@@ -173,3 +173,36 @@
  .adm-body .adm-main .adm-dashboard-reports .dz-kpi{transition:none}
  .adm-body .adm-main .adm-dashboard-reports .dz-kpi:hover{transform:none}
 }
+
+/* Fix long product names and report values escaping their card/table. */
+.adm-body .adm-main .adm-dashboard-reports .adm-report-list{
+  min-width:0;width:100%;max-width:100%;overflow-x:hidden;
+}
+.adm-body .adm-main .adm-dashboard-reports .adm-report-list .adm-report-row{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:10px;min-width:0;width:100%;max-width:100%;box-sizing:border-box;
+}
+.adm-body .adm-main .adm-dashboard-reports .adm-report-list .adm-report-row>span{
+  display:block;flex:1 1 0%;min-width:0;max-width:100%;
+  white-space:normal!important;overflow:visible!important;
+  overflow-wrap:anywhere;word-break:normal;text-overflow:clip!important;
+  line-height:1.65;
+}
+.adm-body .adm-main .adm-dashboard-reports .adm-report-list .adm-report-row>b{
+  flex:0 0 auto;max-width:42%;white-space:normal!important;
+  overflow-wrap:anywhere;text-align:right;line-height:1.5;
+}
+.adm-body .adm-main .adm-dashboard-reports .adm-report-grid>section{
+  min-width:0;max-width:100%;overflow:hidden;box-sizing:border-box;
+}
+@media(max-width:520px){
+ .adm-body .adm-main .adm-dashboard-reports .adm-report-list .adm-report-row{
+   gap:6px;padding:9px 0;
+ }
+ .adm-body .adm-main .adm-dashboard-reports .adm-report-list .adm-report-row>span{
+   flex-basis:65%;font-size:12px;
+ }
+ .adm-body .adm-main .adm-dashboard-reports .adm-report-list .adm-report-row>b{
+   max-width:35%;font-size:11.5px;
+ }
+}
