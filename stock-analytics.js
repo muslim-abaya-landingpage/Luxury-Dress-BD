@@ -334,7 +334,7 @@
     statusEl.textContent = "লোড হচ্ছে...";
     var search = document.getElementById("saSearchInput").value.trim();
     var stockStatus = document.getElementById("saStockStatusFilter").value;
-    window.MaAdmin.getStockVariants({ search: search, stockStatus: stockStatus, category: activeCategory, categoryMap: categoryMap })
+    window.MaAdmin.getStockVariants({ categoryMap: categoryMap })
       .then(function (res) {
         lastVariantRows = res.items || [];
         updateStockOverview(lastVariantRows);
