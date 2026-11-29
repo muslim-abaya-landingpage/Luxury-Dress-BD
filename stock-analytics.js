@@ -132,7 +132,7 @@
       var c = it.category || "অজানা";
       counts[c] = (counts[c] || 0) + 1;
     });
-    var keys = Object.keys(categoryLabels).length ? Object.keys(categoryLabels) : Object.keys(counts);
+    var keys = Array.from(new Set(Object.keys(counts).concat(Object.keys(categoryLabels))));
     var html = '<option value="">সব ক্যাটাগরি (' + items.length + ')</option>';
     keys.forEach(function (key) {
       var label = categoryLabels[key] || key;
