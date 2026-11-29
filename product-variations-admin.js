@@ -305,7 +305,7 @@
               '<label><input type="checkbox" data-pa="used" data-id="' + d.id + '"' + (used.indexOf(d.id) !== -1 ? " checked" : "") + (d.values.length ? "" : " disabled") + "> Used for variations</label></div></div>" +
               '<div><label>Value(s):</label><textarea data-pa="values" data-id="' + d.id + '"' + (readonly ? " readonly" : "") + ' placeholder="Enter some descriptive text. Use “|” to separate different values.">' +
               esc(d.values.map(function (v) { return v.label; }).join(" | ")) + "</textarea>" +
-              (readonly ? '<p class="pmw-hint">Edit these in ' + esc(d.editIn) + ".</p>" : d.setter ? '<p class="pmw-hint">Type any colour names, separated by “|”, e.g. Navy Blue | Teal Green | Maroon. A photo for each colour is optional (More details → Color variations).</p>' : '<p class="pmw-hint">Use “|” to separate values, e.g. 50 | 52 | 54 | 56.</p>') + "</div></div>" : "") +
+              (readonly ? '<p class="pmw-hint">Edit these in ' + esc(d.editIn) + ".</p>" : d.setter ? '<p class="pmw-hint">Type any colour names, separated by “|”, e.g. Navy Blue | Teal Green | Maroon. A photo for each colour is optional (More details → Color variations).</p>' : '<p class="pmw-hint">Custom values are allowed — numbers, letters, ranges or labels (e.g. XS | 2XL | 3XL | 46–52 | Free Size | Custom 1). Separate each value with |, comma or a new line.</p>') + "</div></div>" : "") +
             "</div>";
         }).join("") +
         (present.length ? "" : '<div class="pmw-empty">No attributes yet. Use Add new or Add global.</div>') +
@@ -340,7 +340,7 @@
         if (!d.field) return;
         var ta = box.querySelector('[data-pa="values"][data-id="' + d.id + '"]');
         if (!ta) return;
-        var values = String(ta.value || "").split(/[|,，]/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+        var values = String(ta.value || "").split(/[|,，\n\r]+/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean);
         var uniq = values.filter(function (v, i) { return values.map(norm).indexOf(norm(v)) === i; });
         if (uniq.some(function (v) { return v.length > 40; })) { bad = d.name; return; }
         if (uniq.length) p[d.field] = uniq; else delete p[d.field];
@@ -451,7 +451,17 @@
       box.__pmwAttrBound = true;
       box.addEventListener("click", function (e) { if (box.__pmwAttrLive) box.__pmwAttrLive.click(e.target); });
       box.addEventListener("change", function (e) { if (box.__pmwAttrLive) box.__pmwAttrLive.change(e.target); });
-      box.addEventListener("input", function (e) { if (box.__pmwAttrLive && e.target.matches('[data-pa="values"]')) box.__pmwAttrLive.dirty = true; });
+      box.addEventListener("input", function (e) {
+        if (!box.__pmwAttrLive || !e.target.matches('[data-pa="values"]')) return;
+        box.__pmwAttrLive.dirty = true;
+        var id = e.target.getAttribute("data-id");
+        var toggle = box.querySelector('[data-pa="used"][data-id="' + id + '"]');
+        if (toggle) {
+          var hasValues = String(e.target.value || "").split(/[|,，\n\r]+/).some(function (value) { return value.trim(); });
+          toggle.disabled = !hasValues;
+          if (!hasValues) toggle.checked = false;
+        }
+      });
     }
     draw();
     loadGlobalAttributes();
