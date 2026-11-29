@@ -288,7 +288,10 @@
       box.innerHTML = '<div class="pmw">' +
         // (No WooCommerce “Add descriptive pieces…” tip here: it only took space.)
         '<div class="pmw-bar"><button type="button" class="pmw-btn" data-pa="new">Add new</button>' +
-        '<select data-pa="global" aria-label="Add global attribute"><option value="">Add global</option>' + missing.map(function (d) { return '<option value="' + d.id + '">' + esc(d.name) + "</option>"; }).join("") + "</select>" +
+        '<select data-pa="global" aria-label="Add global attribute"><option value="">Add global</option>' +
+        missing.map(function (d) { return '<option value="local:' + d.id + '">' + esc(d.name) + "</option>"; }).join("") +
+        globalState.attributes.filter(function (attr) { return attr && attr.id && !globalAssignment(attr.id); }).map(function (attr) { return '<option value="global:' + esc(attr.id) + '">' + esc(attr.name) + "</option>"; }).join("") +
+        "</select>" +
         '<span class="pmw-right"><a data-pa="expand">Expand</a> / <a data-pa="close">Close</a></span></div>' +
         (st.showAdd ? '<div class="pmw-inline-add"><label for="pmw-new-attribute">Name</label><input id="pmw-new-attribute" type="text" data-pa="new-name" list="pmw-supported-attributes" placeholder="e.g. Long, Body, Size, Sleeve, Color or Option" autocomplete="off"><datalist id="pmw-supported-attributes">' + missing.map(function (d) { return '<option value="' + esc(d.name) + '"></option>'; }).join('') + '</datalist><button type="button" class="pmw-btn pmw-btn-primary" data-pa="add-selected">Add attribute</button><button type="button" class="pmw-btn" data-pa="cancel-new">Cancel</button><p class="pmw-hint">Type a name in English or Bangla (e.g. কামিজ লং, বডি, হাতা) — or tap one:</p><div class="pmw-quick">' + missing.map(function (d) { return '<button type="button" class="pmw-btn" data-pa="add-quick" data-id="' + d.id + '">+ ' + esc(d.name) + (ATTR_BN[d.id] ? " (" + ATTR_BN[d.id] + ")" : "") + "</button>"; }).join("") + '</div></div>' : '') +
         renderGlobalAttributes() +
@@ -302,7 +305,7 @@
               '<label><input type="checkbox" data-pa="used" data-id="' + d.id + '"' + (used.indexOf(d.id) !== -1 ? " checked" : "") + (d.values.length ? "" : " disabled") + "> Used for variations</label></div></div>" +
               '<div><label>Value(s):</label><textarea data-pa="values" data-id="' + d.id + '"' + (readonly ? " readonly" : "") + ' placeholder="Enter some descriptive text. Use “|” to separate different values.">' +
               esc(d.values.map(function (v) { return v.label; }).join(" | ")) + "</textarea>" +
-              (readonly ? '<p class="pmw-hint">Edit these in ' + esc(d.editIn) + ".</p>" : d.setter ? '<p class="pmw-hint">Type any colour names, separated by “|”, e.g. Navy Blue | Teal Green | Maroon. A photo for each colour is optional (More details → Color variations).</p>' : '<p class="pmw-hint">Use “|” to separate values, e.g. 50 | 52 | 54 | 56.</p>') + "</div></div>" : "") +
+              (readonly ? '<p class="pmw-hint">Edit these in ' + esc(d.editIn) + ".</p>" : d.setter ? '<p class="pmw-hint">Type any colour names, separated by “|”, e.g. Navy Blue | Teal Green | Maroon. A photo for each colour is optional (More details → Color variations).</p>' : '<p class="pmw-hint">Custom values are allowed — numbers, letters, ranges or labels (e.g. XS | 2XL | 3XL | 46–52 | Free Size | Custom 1). Separate each value with |, comma or a new line.</p>') + "</div></div>" : "") +
             "</div>";
         }).join("") +
         (present.length ? "" : '<div class="pmw-empty">No attributes yet. Use Add new or Add global.</div>') +
@@ -337,7 +340,7 @@
         if (!d.field) return;
         var ta = box.querySelector('[data-pa="values"][data-id="' + d.id + '"]');
         if (!ta) return;
-        var values = String(ta.value || "").split(/[|,，]/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+        var values = String(ta.value || "").split(/[|,，\n\r]+/).map(function (s) { return s.replace(/\s+/g, " ").trim(); }).filter(Boolean);
         var uniq = values.filter(function (v, i) { return values.map(norm).indexOf(norm(v)) === i; });
         if (uniq.some(function (v) { return v.length > 40; })) { bad = d.name; return; }
         if (uniq.length) p[d.field] = uniq; else delete p[d.field];
@@ -426,14 +429,39 @@
           return;
         }
         if (t.matches('[data-pa="used"], [data-pa="values"]')) this.dirty = true;
-        if (t.matches('[data-pa="global"]') && t.value) addAttr(t.value);
+        if (t.matches('[data-pa="global"]') && t.value) {
+          var selected = String(t.value);
+          if (selected.indexOf("local:") === 0) {
+            addAttr(selected.slice(6));
+          } else if (selected.indexOf("global:") === 0) {
+            var globalId = selected.slice(7);
+            var definition = globalState.attributes.filter(function (item) { return item && item.id === globalId; })[0];
+            var assignments = Array.isArray(p.globalAttributes) ? p.globalAttributes.slice() : [];
+            if (definition && !assignments.some(function (item) { return item && item.id === globalId; })) {
+              assignments.push({ id: definition.id, name: definition.name, terms: [], variation: definition.variation === true, visible: definition.visible !== false });
+              p.globalAttributes = assignments;
+              if (ctx.changed) ctx.changed("Global attribute added — choose its terms, then click Save changes to publish.");
+            }
+            draw();
+          }
+        }
       }
     };
     if (!box.__pmwAttrBound) {
       box.__pmwAttrBound = true;
       box.addEventListener("click", function (e) { if (box.__pmwAttrLive) box.__pmwAttrLive.click(e.target); });
       box.addEventListener("change", function (e) { if (box.__pmwAttrLive) box.__pmwAttrLive.change(e.target); });
-      box.addEventListener("input", function (e) { if (box.__pmwAttrLive && e.target.matches('[data-pa="values"]')) box.__pmwAttrLive.dirty = true; });
+      box.addEventListener("input", function (e) {
+        if (!box.__pmwAttrLive || !e.target.matches('[data-pa="values"]')) return;
+        box.__pmwAttrLive.dirty = true;
+        var id = e.target.getAttribute("data-id");
+        var toggle = box.querySelector('[data-pa="used"][data-id="' + id + '"]');
+        if (toggle) {
+          var hasValues = String(e.target.value || "").split(/[|,，\n\r]+/).some(function (value) { return value.trim(); });
+          toggle.disabled = !hasValues;
+          if (!hasValues) toggle.checked = false;
+        }
+      });
     }
     draw();
     loadGlobalAttributes();
