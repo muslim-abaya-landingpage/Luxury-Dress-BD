@@ -49,6 +49,19 @@
   <link rel="stylesheet" href="product-manager-phase3-filters.css?v=20261125-phase3-filters">
   <link rel="stylesheet" href="product-manager-phase4-table.css?v=20261125-phase4-table">
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
+
+<style id="pm-category-simple-style">
+.pm-category-simple{max-width:460px!important;padding:22px!important}
+.pm-category-simple h3{margin:0 0 6px!important;font-size:20px}
+.pm-category-help{margin:0 0 18px;color:#667085;font-size:13px;line-height:1.5}
+.pm-category-simple .pm-field{margin:0 0 16px}
+.pm-category-simple .pm-field label{display:block;margin-bottom:7px;font-weight:600}
+.pm-category-simple .pm-field label span{font-weight:400;color:#667085}
+.pm-category-simple .pm-field input,.pm-category-simple .pm-field select{width:100%;min-height:44px;padding:9px 11px;border:1px solid #cbd5e1;border-radius:7px;box-sizing:border-box}
+.pm-category-simple .pm-field small{display:block;margin-top:6px;color:#667085}
+.pm-category-url{margin:0 0 18px;padding:10px 12px;border-radius:7px;background:#f5f7fa;color:#667085;font-size:12px;overflow-wrap:anywhere}
+.pm-category-url.is-ready{color:#175b38;background:#eef8f1}
+</style>
 </head>
 <body class="pl-admin adm-body pm-wp-admin" data-admin-guard="1">
   <div class="adm-shell">
@@ -148,36 +161,26 @@
   </div>
 
   <div class="pm-modal" id="pmCatModal" hidden>
-    <div class="pm-modal-box">
-      <h3 id="pmCatModalTitle">Edit Category</h3>
-      <div class="pm-field" style="margin-bottom:10px">
-        <label>Key (Unique, Slug) — URL ID</label>
-        <input type="text" id="pmCatKey" placeholder="festive-special">
+    <div class="pm-modal-box pm-category-simple">
+      <h3 id="pmCatModalTitle">Add category</h3>
+      <p class="pm-category-help">শুধু ক্যাটাগরির নাম লিখুন। URL নিজে থেকেই তৈরি হবে।</p>
+      <div class="pm-field">
+        <label for="pmCatMenu">Category name</label>
+        <input type="text" id="pmCatMenu" placeholder="e.g. PREMIUM ABAYA" autocomplete="off" maxlength="60">
       </div>
-      <div class="pm-field" style="margin-bottom:10px">
-        <label>Name (English)</label>
-        <input type="text" id="pmCatMenu" placeholder="FESTIVE SPECIAL">
+      <div class="pm-field">
+        <label for="pmCatParent">Subcategory of <span>(optional)</span></label>
+        <select id="pmCatParent"><option value="">None — main category</option></select>
+        <small>কোনো Parent না দিলে এটি Main Category হবে।</small>
       </div>
-      <div class="pm-field" style="margin-bottom:10px">
-        <label>Name (Native)</label>
-        <input type="text" id="pmCatMenuBn" placeholder="Festive Special">
-      </div>
-      <div class="pm-field" style="margin-bottom:10px">
-        <label>Parent category (optional)</label>
-        <select id="pmCatParent"><option value="">None — top-level category</option></select>
-        <small>Choose a parent to make this a subcategory. Existing product URLs remain unchanged.</small>
-      </div>
-      <div class="pm-field" style="margin-bottom:10px">
-        <label>Category page (generated automatically)</label>
-        <input type="text" id="pmCatPage" placeholder="category.html" readonly>
-      </div>
-      <div class="pm-field" style="margin-bottom:10px">
-        <label>Category link (generated automatically)</label>
-        <input type="text" id="pmCatPath" placeholder="/category?category=festive-special" readonly>
-      </div>
+      <p class="pm-category-url" id="pmCatUrlPreview">Category URL will be generated automatically.</p>
+      <input type="hidden" id="pmCatKey">
+      <input type="hidden" id="pmCatMenuBn">
+      <input type="hidden" id="pmCatPage">
+      <input type="hidden" id="pmCatPath">
       <div class="pm-modal-actions">
         <button type="button" class="pl-btn pl-btn-secondary" id="pmCatModalClose">Cancel</button>
-        <button type="button" class="pl-btn pl-btn-primary" id="pmCatSave">Save / Update</button>
+        <button type="button" class="pl-btn pl-btn-primary" id="pmCatSave">Save category</button>
       </div>
     </div>
   </div>
@@ -3980,102 +3983,84 @@
   function openCategoryModal(secOrNull) {
     var modal = document.getElementById("pmCatModal");
     var isNew = !secOrNull;
-    var sec = secOrNull || {
-      key: "",
-      menu: "",
-      menuBn: "",
-      page: "",
-      path: ""
-    };
-    modal.hidden = false;
-    document.getElementById("pmCatModalTitle").textContent = isNew
-      ? "New category"
-      : "Edit category";
-    document.getElementById("pmCatKey").value = sec.key;
-    document.getElementById("pmCatKey").disabled = !isNew;
-    document.getElementById("pmCatKey").readOnly = isNew;
-    document.getElementById("pmCatMenu").value = sec.menu || "";
-    document.getElementById("pmCatMenuBn").value = sec.menuBn || "";
-    document.getElementById("pmCatPage").value = sec.page || "";
-    document.getElementById("pmCatPath").value = sec.path || "";
+    var sec = secOrNull || { key: "", menu: "", menuBn: "", page: "", path: "" };
+    var keyInput = document.getElementById("pmCatKey");
+    var nameInput = document.getElementById("pmCatMenu");
+    var nativeInput = document.getElementById("pmCatMenuBn");
+    var pageInput = document.getElementById("pmCatPage");
+    var pathInput = document.getElementById("pmCatPath");
     var parentSelect = document.getElementById("pmCatParent");
+    var preview = document.getElementById("pmCatUrlPreview");
+    modal.hidden = false;
+    document.getElementById("pmCatModalTitle").textContent = isNew ? "Add category" : "Edit category";
+    document.getElementById("pmCatSave").textContent = isNew ? "Save category" : "Update category";
+    keyInput.value = sec.key || "";
+    keyInput.disabled = !isNew;
+    nameInput.value = sec.menu || sec.menuBn || "";
+    nativeInput.value = sec.menuBn || sec.menu || "";
+    pageInput.value = sec.page || "category.html";
+    pathInput.value = sec.path || "";
     var hasChildren = sections.some(function (item) { return item.parentKey === sec.key; });
-    parentSelect.innerHTML = '<option value="">None — top-level category</option>' + window.MaCategoryHierarchy.parentOptions(sections, sec.key).map(function (item) { return '<option value="' + escapeAttr(item.key) + '">' + escapeHtml(item.menu || item.menuBn || item.key) + '</option>'; }).join("");
+    parentSelect.innerHTML = '<option value="">None — main category</option>' + window.MaCategoryHierarchy.parentOptions(sections, sec.key).map(function (item) {
+      return '<option value="' + escapeAttr(item.key) + '">' + escapeHtml(item.menu || item.menuBn || item.key) + '</option>';
+    }).join("");
     parentSelect.value = sec.parentKey || "";
     parentSelect.disabled = hasChildren;
-    parentSelect.title = hasChildren ? "A category with subcategories must remain a top-level category." : "";
+    parentSelect.title = hasChildren ? "A category with subcategories must remain a main category." : "";
 
-    document.getElementById("pmCatMenu").oninput = document.getElementById(
-      "pmCatMenuBn"
-    ).oninput = function () {
-      if (isNew) {
-        var slug = slugify(document.getElementById("pmCatMenu").value);
-        if (slug) {
-          document.getElementById("pmCatKey").value = slug;
-          document.getElementById("pmCatPage").value = "category.html";
-          document.getElementById("pmCatPath").value = "/category?category=" + encodeURIComponent(slug);
-        }
-      }
-    };
+    function updatePreview() {
+      var name = nameInput.value.trim();
+      var slug = isNew ? slugify(name).replace(/_+/g, "-").replace(/^-+|-+$/g, "") : sec.key;
+      if (isNew) keyInput.value = slug;
+      nativeInput.value = name;
+      pageInput.value = "category.html";
+      pathInput.value = slug ? "/category?category=" + encodeURIComponent(slug) : "";
+      preview.textContent = slug ? "URL: " + location.origin + pathInput.value : "Category URL will be generated automatically.";
+      preview.classList.toggle("is-ready", !!slug);
+    }
+    nameInput.oninput = updatePreview;
+    updatePreview();
 
     document.getElementById("pmCatSave").onclick = function () {
-      var key = document.getElementById("pmCatKey").value.trim();
-      var menu = document.getElementById("pmCatMenu").value.trim();
-      var menuBn = document.getElementById("pmCatMenuBn").value.trim();
-      var page = document.getElementById("pmCatPage").value.trim();
-      var path = document.getElementById("pmCatPath").value.trim();
-      if (!key || !menu) {
-        toast("Enter a key and menu name");
-        return;
-      }
+      var key = keyInput.value.trim();
+      var menu = nameInput.value.trim();
+      var menuBn = menu;
+      var page = pageInput.value.trim() || "category.html";
+      var path = pathInput.value.trim();
+      if (!menu) { toast("Enter a category name"); nameInput.focus(); return; }
       if (isNew) {
-        key = slugify(key).replace(/_+/g, "-").replace(/^-+|-+$/g, "");
+        key = slugify(menu).replace(/_+/g, "-").replace(/^-+|-+$/g, "");
         if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(key) || key.length > 50) {
-          toast("Choose a category name that creates a short, URL-safe key.");
+          toast("Use an English category name so its URL can be generated.");
+          nameInput.focus();
           return;
         }
         page = "category.html";
         path = "/category?category=" + encodeURIComponent(key);
       }
-      if (!page) page = key + ".html";
-      if (!path) path = "/" + key;
-      if (!menuBn) menuBn = menu;
-
-      var row = ROW_CIRCLES[sections.length] || String(sections.length + 1);
       var parentKey = "";
-      try { parentKey = window.MaCategoryHierarchy.validateParent(sections, key, document.getElementById("pmCatParent").value); }
+      try { parentKey = window.MaCategoryHierarchy.validateParent(sections, key, parentSelect.value); }
       catch (parentError) { toast(parentError.message); return; }
+      var existing = sections.find(function (item) { return item.key === key && (!sec || item.key !== sec.key); });
+      if (existing) { toast("This category name already exists"); nameInput.focus(); return; }
+      var row = sec.row || ROW_CIRCLES[sections.length] || String(sections.length + 1);
       var entry = { key: key, row: row, menu: menu, menuBn: menuBn, page: page, path: path };
       if (parentKey) entry.parentKey = parentKey;
-
       if (isNew) {
-        if (sections.some(function (s) {
-          return s.key === key;
-        })) {
-          toast("This key already exists");
-          return;
-        }
         sections.push(entry);
         products[key] = [];
         activeKey = key;
       } else {
-        var i = sections.findIndex(function (s) {
-          return s.key === sec.key;
-        });
-        if (i >= 0) {
-          var oldKey = sections[i].key;
-          sections[i] = entry;
-          if (oldKey !== key && products[oldKey]) {
-            products[key] = products[oldKey];
-            delete products[oldKey];
-          }
+        var index = sections.findIndex(function (item) { return item.key === sec.key; });
+        if (index >= 0) {
+          sections[index] = entry;
           activeKey = key;
         }
       }
       modal.hidden = true;
       renderCatList();
       renderMain();
-      toast(isNew ? "Category added with its link and page generated — click Save changes to publish" : "Updated — save it");
+      toast(isNew ? "Category added — click Save changes to publish" : "Category updated — click Save changes to publish");
     };
   }
 
