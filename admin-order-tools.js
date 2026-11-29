@@ -354,6 +354,42 @@
     toast(list.length + "টি filtered order CSV export হয়েছে");
   }
 
+  /* --- customers CSV: one row per phone, built from all loaded orders --- */
+  function safeCell(v) {
+    var s = String(v == null ? "" : v);
+    return /^[=+\-@\t\r]/.test(s) ? "'" + s : s; // stop spreadsheet formula injection
+  }
+  function exportCustomersCsv(list) {
+    list = list || [];
+    var map = {};
+    list.forEach(function (o) {
+      var d = String(o.phone || "").replace(/[\u09E6-\u09EF]/g, function (c) { return "\u09E6\u09E7\u09E8\u09E9\u09EA\u09EB\u09EC\u09ED\u09EE\u09EF".indexOf(c); }).replace(/\D/g, "");
+      if (d.length < 10) return;
+      var key = d.slice(-10);
+      var c = map[key] || (map[key] = { phone: "0" + key, name: "", address: "", orders: 0, delivered: 0, failed: 0, spent: 0, first: "", last: "" });
+      var st = String(o.status || "");
+      var isDel = /deliver/i.test(st), isBad = /cancel|return|fake|\u09AC\u09BE\u09A4\u09BF\u09B2|\u09AB\u09C7\u09B0\u09A4/i.test(st);
+      c.orders++;
+      if (isDel) { c.delivered++; c.spent += Number(o.total) || 0; }
+      if (isBad) c.failed++;
+      var t = String(o.time || "");
+      if (!c.first || t < c.first) c.first = t;
+      if (!c.last || t >= c.last) { c.last = t; c.name = o.name || c.name; c.address = o.address || c.address; }
+    });
+    var rows = Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return b.spent - a.spent; });
+    if (!rows.length) { toast("Export করার মতো কাস্টমার নেই", true); return; }
+    var headers = ["Customer", "Phone", "Last address", "Total orders", "Delivered", "Cancelled/Returned", "Delivered value", "First order", "Last order"];
+    var lines = rows.map(function (c) {
+      return [safeCell(c.name), c.phone, safeCell(c.address), c.orders, c.delivered, c.failed, c.spent, c.first, c.last].map(csvCell).join(",");
+    });
+    var csv = "\ufeff" + headers.map(csvCell).join(",") + "\r\n" + lines.join("\r\n") + "\r\n";
+    var url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+    a.href = url; a.download = "muslim-abaya-customers-" + new Date().toISOString().slice(0, 10) + ".csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast(rows.length + " জন কাস্টমার CSV export হয়েছে");
+  }
+
   function refreshBulkTracking(btn) {
     var list = selectedOrders(), eligible = list.filter(function (o) { return text(o.tracking) || text(o.consignmentId); });
     var skipped = list.length - eligible.length;
@@ -619,6 +655,8 @@
     });
     var exportBtn = $("ordExportFiltered");
     if (exportBtn) exportBtn.addEventListener("click", function () { exportCsv(filteredOrders()); });
+    var custBtn = $("ordExportCustomers");
+    if (custBtn) custBtn.addEventListener("click", function () { exportCustomersCsv(ordersNow()); });
     document.addEventListener("ma-orders-rendered", function () { if (all) all.checked = false; decorateRows(); paintReport(); });
     decorateRows();
   }
