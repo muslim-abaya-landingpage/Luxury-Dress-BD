@@ -20,11 +20,11 @@
   c.hero.gallerySidePreview = true;
   c.hero.announcement = 'সারা বাংলাদেশে ক্যাশ অন ডেলিভারি';
   c.hero.images = [
-    'images/luluatun-noor/ramisa-front.webp',
-    'images/luluatun-noor/ramisa-side.webp',
-    'images/luluatun-noor/ramisa-front-detail.webp',
-    'images/luluatun-noor/ramisa-back.webp',
-    'images/luluatun-noor/ramisa-niqab.webp'
+    'images/luluatunnoor.webp',
+    'images/luluatunnoor-side.webp',
+    'images/luluatunnoor-front-detail.webp',
+    'images/luluatunnoor-back.webp',
+    'images/luluatunnoor-niqab.webp'
   ];
   c.hero.imageAlt = 'Luluatun Noor Ramisa Set কালো বোরকা';
   c.hero.badge = 'বিশেষ অফার';
@@ -64,7 +64,7 @@
       name: 'রামিসা ফুল সেট',
       details: '(বোরকা + হুডি হিজাব + ২ পার্ট নোজ নিকাব)',
       price: 2900,
-      image: 'images/luluatun-noor/ramisa-front.webp',
+      image: 'images/luluatunnoor.webp',
       sizes: ['48','50','52','54','56','58'],
       inStock: true,
       maxQty: 5,
@@ -73,7 +73,7 @@
         id: 'black',
         name: 'Black',
         swatch: '#111111',
-        image: 'images/luluatun-noor/ramisa-front.webp',
+        image: 'images/luluatunnoor.webp',
         price: 2900,
         stockBySize: {'48':true,'50':true,'52':true,'54':true,'56':true,'58':true}
       }]
@@ -83,7 +83,7 @@
       name: 'হিজাব + নিকাব সেট',
       details: '(হুডি হিজাব + ২ পার্ট নোজ নিকাব)',
       price: 1650,
-      image: 'images/luluatun-noor/ramisa-niqab.webp',
+      image: 'images/luluatunnoor-niqab.webp',
       sizes: [],
       inStock: true,
       maxQty: 5
