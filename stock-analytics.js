@@ -143,12 +143,12 @@
     select.value = activeCategory;
 
     var chipWrap = document.getElementById("saCategoryCounts");
-    var chipsHtml = '<span class="sa-cat-chip' + (!activeCategory ? ' is-active' : '') + '" data-cat="">সব (' + items.length + ')</span>';
+    var chipsHtml = '<button type="button" class="sa-cat-chip' + (!activeCategory ? ' is-active' : '') + '" data-cat="">সব <span>' + items.length + '</span></button>';
     keys.forEach(function (key) {
       var n = counts[key] || 0;
       if (!n) return;
       var label = categoryLabels[key] || key;
-      chipsHtml += '<span class="sa-cat-chip' + (activeCategory === key ? ' is-active' : '') + '" data-cat="' + key + '">' + label + ' (' + n + ')</span>';
+      chipsHtml += '<button type="button" class="sa-cat-chip' + (activeCategory === key ? ' is-active' : '') + '" data-cat="' + key + '">' + label + ' <span>' + n + '</span></button>';
     });
     chipWrap.innerHTML = chipsHtml;
     Array.prototype.forEach.call(chipWrap.querySelectorAll(".sa-cat-chip"), function (chip) {
@@ -308,14 +308,36 @@
     });
   }
 
+  function updateStockOverview(rows) {
+    var products = allProducts();
+    var byProduct = {};
+    (rows || []).forEach(function (v) {
+      if (!byProduct[v.productId]) byProduct[v.productId] = [];
+      byProduct[v.productId].push(v);
+    });
+    var low = 0, out = 0, untracked = 0;
+    products.forEach(function (p) {
+      var variants = byProduct[p.id] || [];
+      if (!variants.length) { untracked++; return; }
+      if (variants.some(function (v) { return v.status === "OUT"; })) out++;
+      else if (variants.some(function (v) { return v.status === "LOW"; })) low++;
+    });
+    var set = function (id, value) { var el = document.getElementById(id); if (el) el.textContent = Number(value).toLocaleString("en-BD"); };
+    set("saOverviewTotal", products.length);
+    set("saOverviewLow", low);
+    set("saOverviewOut", out);
+    set("saOverviewUntracked", untracked);
+  }
+
   function loadStock() {
     var statusEl = document.getElementById("saStockStatus");
     statusEl.textContent = "লোড হচ্ছে...";
     var search = document.getElementById("saSearchInput").value.trim();
     var stockStatus = document.getElementById("saStockStatusFilter").value;
-    window.MaAdmin.getStockVariants({ search: search, stockStatus: stockStatus, category: activeCategory, categoryMap: categoryMap })
+    window.MaAdmin.getStockVariants({ categoryMap: categoryMap })
       .then(function (res) {
         lastVariantRows = res.items || [];
+        updateStockOverview(lastVariantRows);
         // ক্যাটাগরি/সার্চ ফিল্টার প্রয়োগের পরেও পুরো প্রোডাক্ট তালিকার সাপেক্ষে গ্রুপ কাউন্ট দেখাতে allProducts ব্যবহার হয়
         var visibleProducts = allProducts().filter(function (p) {
           if (activeCategory && p.category !== activeCategory) return false;

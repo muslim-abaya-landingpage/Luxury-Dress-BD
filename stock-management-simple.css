@@ -1,0 +1,18 @@
+/* Simplified stock workspace — category filter is horizontal, not a second sidebar */
+.stock-simple-workspace{display:block!important;max-width:100%}
+.stock-simple-workspace>.pl-main{width:100%;min-width:0}
+.sa-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 18px}
+.sa-overview-card{display:flex;flex-direction:column;gap:7px;padding:15px 17px;border:1px solid var(--adm-border,#e6e8eb);border-radius:12px;background:var(--adm-card,#fff);min-width:0}
+.sa-overview-card span{font-size:12px;color:var(--adm-muted,#6b7280)}
+.sa-overview-card strong{font-size:25px;line-height:1.2;font-weight:750;color:var(--adm-text,#16181d);font-variant-numeric:tabular-nums}
+.sa-overview-card:nth-child(2) strong{color:#a15c00}.sa-overview-card:nth-child(3) strong{color:#b3261e}
+.sa-category-bar{display:flex;align-items:flex-start;gap:14px;margin:0 0 14px;padding:12px 0;border-bottom:1px solid var(--adm-border,#e6e8eb)}
+.sa-category-bar>strong{font-size:13px;white-space:nowrap;padding-top:6px}
+.sa-category-chips{display:flex;gap:7px;flex-wrap:wrap;min-width:0}
+.sa-category-chips .sa-cat-chip{display:inline-flex;align-items:center;gap:8px;padding:6px 11px;border:1px solid var(--adm-border,#e6e8eb);border-radius:20px;background:var(--adm-card,#fff);color:var(--adm-text,#333);font:inherit;font-size:12px;cursor:pointer}
+.sa-category-chips .sa-cat-chip span{font-size:11px;color:var(--adm-muted,#777)}
+.sa-category-chips .sa-cat-chip.is-active{background:var(--adm-accent-wash,#fbf3df);border-color:var(--adm-accent,#c69b36);color:var(--adm-accent-ink,#73540a);font-weight:700}
+#saStockTable th{font-size:12px;color:var(--adm-muted,#666);white-space:nowrap}
+#saStockTable td{vertical-align:middle}
+#saStockTable tbody tr:hover{background:var(--adm-bg-alt,#f8f8f8)}
+@media(max-width:760px){.sa-overview{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sa-overview-card{padding:12px}.sa-overview-card strong{font-size:22px}.sa-category-bar{display:block}.sa-category-bar>strong{display:block;margin-bottom:8px}.sa-category-chips{flex-wrap:nowrap;overflow-x:auto;padding-bottom:5px}.sa-category-chips .sa-cat-chip{white-space:nowrap;flex:0 0 auto}.pl-toolbar #saSearchInput{min-width:100%!important;order:-1}.pl-toolbar #saStockStatusFilter{flex:1}}

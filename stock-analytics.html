@@ -47,7 +47,7 @@
 <script src="admin-dashboard-design.js?v=389d008aafabe1a6"></script>
 <link rel="stylesheet" href="admin-premium-layout.css?v=385b5e49870868f4">
 <link rel="stylesheet" href="admin-design-system.css?v=1eaf4362bddc4ad0">
-<link rel="stylesheet" href="inventory-category-workspace.css?v=20261104-v1">
+<link rel="stylesheet" href="stock-management-simple.css?v=20261130-v1">
 <link rel="stylesheet" href="admin-responsive.css?v=1">
 <link rel="stylesheet" href="admin-theme.css?v=20261128-cu-search-fix">
 <link rel="manifest" href="/admin-manifest.webmanifest">
@@ -127,31 +127,19 @@
         <p>প্রোডাক্টের স্টক দেখুন/আপডেট করুন এবং অর্ডার থেকে রেভিনিউ ও বেস্ট-সেলার বিশ্লেষণ দেখুন</p>
       </header>
 
-      <div class="inv-workspace">
-      <aside class="inv-category-sidebar" aria-label="Inventory categories">
-        <div class="inv-category-heading">
-          <span class="inv-eyebrow">WORKSPACE</span>
-          <h2>Inventory &amp; Size</h2>
-          <p>Browse stock by product category.</p>
-        </div>
-        <div class="inv-category-label">PRODUCT CATEGORIES</div>
-        <div id="saCategoryCounts" class="inv-category-host" aria-label="Filter stock by category"></div>
-        <div class="inv-sidebar-foot">
-          <a class="pl-btn pl-btn-secondary" href="admin-sizes.html">Size Manager <span aria-hidden="true">→</span></a>
-          <p>Category filters apply to the stock list.</p>
-        </div>
-      </aside>
-      <main class="pl-main">
+      <div class="inv-workspace stock-simple-workspace"><main class="pl-main">
         <div class="sa-tabs" style="display:flex;gap:8px;margin-bottom:16px;border-bottom:1px solid #e2e2e2;padding-bottom:0">
           <button type="button" class="pl-btn pl-btn-secondary sa-tab-btn is-active" id="saTabStockBtn" data-tab="stock">স্টক</button>
           <button type="button" class="pl-btn pl-btn-secondary sa-tab-btn" id="saTabAnalyticsBtn" data-tab="analytics">অ্যানালিটিক্স</button>
         </div>
 
         <section id="saStockPanel" class="sa-panel">
+          <div class="sa-overview" id="saStockOverview" aria-live="polite"><div class="sa-overview-card"><span>মোট পণ্য</span><strong id="saOverviewTotal">—</strong></div><div class="sa-overview-card"><span>কম স্টক</span><strong id="saOverviewLow">—</strong></div><div class="sa-overview-card"><span>স্টক শেষ</span><strong id="saOverviewOut">—</strong></div><div class="sa-overview-card"><span>ট্র্যাক করা হয়নি</span><strong id="saOverviewUntracked">—</strong></div></div>
+          <div class="sa-category-bar"><strong>ক্যাটাগরি</strong><div id="saCategoryCounts" class="sa-category-chips" aria-label="ক্যাটাগরি অনুযায়ী স্টক ফিল্টার"></div></div>
           <div class="pl-toolbar" style="margin-bottom:12px;flex-wrap:wrap;gap:8px">
             <button type="button" class="pl-btn pl-btn-primary" id="saStockRefresh">রিফ্রেশ করুন</button>
-            <select id="saCategoryFilter" style="padding:6px 10px;border-radius:6px;border:1px solid #ccc;min-width:170px"></select>
-            <input type="text" id="saSearchInput" placeholder="নাম, Product ID বা SKU দিয়ে খুঁজুন" style="padding:6px 10px;border-radius:6px;border:1px solid #ccc;min-width:200px;flex:1">
+            <select id="saCategoryFilter" aria-label="ক্যাটাগরি" style="display:none"></select>
+            <input type="text" id="saSearchInput" placeholder="পণ্যের নাম বা ID দিয়ে খুঁজুন" style="padding:6px 10px;border-radius:6px;border:1px solid #ccc;min-width:200px;flex:1">
             <select id="saStockStatusFilter" style="padding:6px 10px;border-radius:6px;border:1px solid #ccc">
               <option value="all">সব</option>
               <option value="LOW">কম স্টক</option>
