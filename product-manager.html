@@ -89,8 +89,10 @@
 <div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="product-manager.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M9 6V5a3 3 0 0 1 6 0v1M9 10a3 3 0 0 0 6 0"/></svg><span>Products</span></a><div class="adm-nav-children" role="group" aria-label="Products">
 <a class="adm-sidebar-item adm-nav-child is-current" href="product-manager.html" aria-current="page"><span>All Products</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="product-manager.html?action=new"><span>Add new product</span></a>
-<a class="adm-sidebar-item adm-nav-child" href="admin-sizes.html"><span>Sizes</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#categories"><span>Categories</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#brands"><span>Brands</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="product-attributes.html"><span>Attributes</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sizes.html"><span>Sizes</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-reviews.html"><span>Reviews</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="stock-analytics.html"><span>Stock &amp; Analytics</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="product-links.html"><span>Product links</span></a>
@@ -4588,6 +4590,41 @@
   bindById("pmStoreSettings", "click", openStoreSettings);
   if (/store-settings/.test(location.hash)) setTimeout(openStoreSettings, 800);
   window.addEventListener("hashchange", function () { if (/store-settings/.test(location.hash)) openStoreSettings(); });
+  // Sidebar menu: "Categories" jumps to the category list, "Brands" opens a read-only brand overview.
+  function openBrandsOverview() {
+    var old = document.getElementById("pmBrandsModal"); if (old) old.remove();
+    var counts = {}, noBrand = 0, total = 0;
+    Object.keys(products).forEach(function (k) { (products[k] || []).forEach(function (q) { total++; if (q.brand) counts[q.brand] = (counts[q.brand] || 0) + 1; else noBrand++; }); });
+    var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a] || a.localeCompare(b); });
+    var m = document.createElement("div");
+    m.id = "pmBrandsModal"; m.setAttribute("role", "dialog"); m.setAttribute("aria-modal", "true"); m.setAttribute("aria-labelledby", "pmBrandsTitle");
+    m.innerHTML = '<style>#pmBrandsModal{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:20px;font:13px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}' +
+      '#pmBrandsModal .bo-box{background:#fff;color:#1d2327;width:100%;max-width:480px;max-height:90vh;overflow:auto;box-shadow:0 5px 15px rgba(0,0,0,.6)}' +
+      '#pmBrandsModal h1{font-size:18px;font-weight:600;margin:0;padding:14px 18px;border-bottom:1px solid #dcdcde}' +
+      '#pmBrandsModal table{width:100%;border-collapse:collapse}#pmBrandsModal td,#pmBrandsModal th{padding:8px 18px;text-align:left;border-bottom:1px solid #f0f0f1}#pmBrandsModal td:last-child,#pmBrandsModal th:last-child{text-align:right}' +
+      '#pmBrandsModal p{margin:0;padding:12px 18px;color:#646970}#pmBrandsModal .bo-foot{display:flex;justify-content:flex-end;padding:12px 18px}' +
+      '#pmBrandsModal button{background:#f6f7f7;border:1px solid #2271b1;color:#2271b1;border-radius:3px;padding:0 14px;min-height:34px;cursor:pointer}</style>' +
+      '<div class="bo-box"><h1 id="pmBrandsTitle">Brands</h1>' +
+      (names.length ? '<table><thead><tr><th>Brand</th><th>Products</th></tr></thead><tbody>' + names.map(function (n) { return '<tr><td>' + escapeHtml(n) + '</td><td>' + counts[n] + '</td></tr>'; }).join("") + '</tbody></table>' : '<p>এখনো কোনো প্রোডাক্টে ব্র্যান্ড দেওয়া হয়নি।</p>') +
+      '<p>ব্র্যান্ড বিহীন প্রোডাক্ট: ' + noBrand + ' / ' + total + '। নতুন ব্র্যান্ড যোগ করতে বা বদলাতে যেকোনো প্রোডাক্ট এডিট করে “Product brands” বক্স ব্যবহার করুন।</p>' +
+      '<div class="bo-foot"><button type="button" id="pmBrandsClose">Close</button></div></div>';
+    document.body.appendChild(m);
+    function close() { m.remove(); document.removeEventListener("keydown", onKey); if (/brands/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    document.addEventListener("keydown", onKey);
+    m.addEventListener("click", function (e) { if (e.target === m) close(); });
+    document.getElementById("pmBrandsClose").addEventListener("click", close);
+    document.getElementById("pmBrandsClose").focus();
+  }
+  function openMenuHash() {
+    if (/categories/.test(location.hash)) {
+      var list = document.getElementById("pmCatList");
+      if (list) { list.scrollIntoView({ block: "start" }); var first = list.querySelector("button,a"); if (first) first.focus({ preventScroll: true }); }
+    } else if (/brands/.test(location.hash)) openBrandsOverview();
+  }
+  if (/categories|brands/.test(location.hash)) setTimeout(openMenuHash, 800);
+  window.addEventListener("hashchange", openMenuHash);
+
   var chkBtn = document.getElementById("pmCheckImages");
   if (chkBtn) chkBtn.addEventListener("click", checkAllImages);
 

@@ -56,12 +56,20 @@
         "label": "Add new product"
       },
       {
-        "href": "admin-sizes.html",
-        "label": "Sizes"
+        "href": "product-manager.html#categories",
+        "label": "Categories"
+      },
+      {
+        "href": "product-manager.html#brands",
+        "label": "Brands"
       },
       {
         "label": "Attributes",
         "href": "product-attributes.html"
+      },
+      {
+        "href": "admin-sizes.html",
+        "label": "Sizes"
       },
       {
         "href": "admin-reviews.html",
