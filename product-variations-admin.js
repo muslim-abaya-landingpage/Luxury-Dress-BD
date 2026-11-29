@@ -174,7 +174,7 @@
     if (document.getElementById("pmw-css")) return;
     var s = document.createElement("style");
     s.id = "pmw-css";
-    s.textContent = CSS;
+    s.textContent = CSS + ".pmw-var-row{margin:0;border:0;border-bottom:1px solid #e2e4e7;border-radius:0;overflow:visible}.pmw-var-row .pmw-var-head{display:flex;flex-wrap:nowrap;gap:8px;min-height:68px;padding:10px 12px;background:#fff}.pmw-var-row .pmw-var-head select{flex:0 1 145px;width:145px;max-width:145px;min-width:90px;min-height:40px}.pmw-var-row .pmw-id{min-width:34px}.pmw-var-row .pmw-actions{flex:0 0 auto;margin-left:auto;white-space:nowrap}.pmw-var-row .pmw-remove{background:none;border:0;color:#b32d2e;padding:4px;cursor:pointer}.pmw-drag{color:#8c8f94;margin-left:auto;font-size:18px;line-height:1;cursor:grab}.pmw-defaults{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px;border-bottom:1px solid #e2e4e7;background:#fff}.pmw-defaults strong{font-weight:500}.pmw-defaults label{display:flex;align-items:center;gap:8px}.pmw-defaults label span{color:#50575e}.pmw-defaults select{min-height:40px;min-width:130px;padding:4px 8px;border:1px solid #8c8f94;border-radius:3px;background:#fff}@media(max-width:700px){.pmw-var-row .pmw-var-head{flex-wrap:wrap}.pmw-var-row .pmw-var-head select{flex:1 1 42%;max-width:none}.pmw-var-row .pmw-actions{width:auto;margin-left:auto}.pmw-defaults{align-items:stretch}.pmw-defaults label{flex:1 1 100%;justify-content:space-between}.pmw-defaults select{flex:1;max-width:60%}}";
     document.head.appendChild(s);
   }
 
@@ -544,13 +544,10 @@
             '<small>Bangladesh time. Outside these dates this variation sells at its regular price. Empty = follows the product’s Sale price dates.</small></div>' : "") +
           stockHtml + "</div>";
       }
-      return '<div class="pmw-var' + (v.enabled === false ? " is-off" : "") + (bad ? " is-bad" : "") + '" data-row="' + i + '"' + (dup[i] ? ' title="This combination appears twice"' : "") + ">" +
-        '<div class="pmw-var-head"><span class="pmw-id">#' + (i + 1) + "</span>" +
-        '<button type="button" class="pmw-thumb' + (v.image ? " has-img" : "") + '" data-pv="picker" data-i="' + i + '" title="' + (v.image ? "Change variation image" : "Add variation image") + '" aria-label="' + (v.image ? "Change variation image" : "Add variation image") + ' #' + (i + 1) + '">' +
-          (v.image ? '<img src="' + esc(v.image) + '" alt="">' : '<span aria-hidden="true">+</span>') + "</button>" + heads +
-        '<label class="pmw-hprice' + (regularOf(v) || fallback(v) ? "" : " is-missing") + '">Price ৳<input type="number" min="1" step="1" inputmode="numeric" data-pv="hprice" data-i="' + i + '" value="' + esc(regularOf(v)) + '" placeholder="' + esc(fallback(v) || "") + '" aria-label="Regular price of variation #' + (i + 1) + '"></label>' +
-        (saleOf(v) ? '<span class="pmw-hint">Sale ৳' + esc(saleOf(v)) + "</span>" : "") +
-        (v.enabled === false ? " <em>Disabled</em>" : v.stockStatus === "outofstock" ? " <em>Out of stock</em>" : "") +
+      return '<div class="pmw-var pmw-var-row' + (v.enabled === false ? " is-off" : "") + (bad ? " is-bad" : "") + '" data-row="' + i + '"' + (dup[i] ? ' title="This combination appears twice"' : "") + ">" +
+        '<div class="pmw-var-head"><span class="pmw-id">#' + (v.id || (i + 1)) + "</span>" + heads +
+        '<span class="pmw-drag" aria-hidden="true">≡</span>' +
+        (v.enabled === false ? '<em>Disabled</em>' : v.stockStatus === "outofstock" ? '<em>Out of stock</em>' : "") +
         '<span class="pmw-actions"><button type="button" class="pmw-remove" data-pv="del" data-i="' + i + '">Remove</button><a class="pmw-link" data-pv="edit" data-i="' + i + '">' + (open ? "Close" : "Edit") + "</a></span></div>" + body + "</div>";
     }
 
@@ -561,7 +558,9 @@
         seenStock[sk] = true;
         return card(v, i, dup, first);
       }).join("");
-      box.innerHTML = '<div class="pmw">' +
+      var defaults = p.defaultAttributes && typeof p.defaultAttributes === "object" ? p.defaultAttributes : {};
+      var defaultHtml = used.length ? '<div class="pmw-defaults"><strong>Default Form Values:</strong>' + used.map(function (d) { return '<label><span>' + esc(d.name) + '</span><select data-pv-default="' + esc(d.id) + '"><option value="">No default ' + esc(d.name) + '…</option>' + d.values.map(function (x) { return '<option value="' + esc(x.key) + '"' + (String(defaults[d.id] || "") === String(x.key) ? " selected" : "") + '>' + esc(x.label) + '</option>'; }).join("") + '</select></label>'; }).join("") + '</div>' : "";
+      box.innerHTML = '<div class="pmw">' + defaultHtml +
         (used.length ? "" : '<div class="pmw-notice">Before you can add a variation you need to add some variation attributes on the <b>Attributes</b> tab (tick “Used for variations”).</div>') +
         '<div class="pmw-bar"><button type="button" class="pmw-btn" data-pv="generate"' + (used.length ? "" : " disabled") + ">Generate variations</button>" +
         '<button type="button" class="pmw-btn" data-pv="add"' + (used.length ? "" : " disabled") + ">Add manually</button>" +
@@ -724,6 +723,13 @@
       change: function (t) {
         var k = t.getAttribute("data-pv"), i = parseInt(t.getAttribute("data-i"), 10), v = rows[i];
         if (k === "bulk") { var val = t.value; t.value = ""; bulk(val); return; }
+        if (t.hasAttribute("data-pv-default")) {
+          var defaultId = t.getAttribute("data-pv-default");
+          p.defaultAttributes = p.defaultAttributes && typeof p.defaultAttributes === "object" ? p.defaultAttributes : {};
+          if (t.value) p.defaultAttributes[defaultId] = t.value; else delete p.defaultAttributes[defaultId];
+          save("Default form values changed — click Save changes.");
+          return;
+        }
         if (k === "manage") {
           var sk = t.getAttribute("data-sk");
           if (t.checked) shared.managed[sk] = true;
