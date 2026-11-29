@@ -3,21 +3,21 @@
 This profile is isolated from the default Muslim Abaya landing page.
 
 ## Preview
-After the five image files are uploaded, open the Pages preview URL with:
+The five product image files are committed. Open the Pages preview URL with:
 `?site=luluatun-noor`
 
 The existing landing runtime reads `WEBZO_SITE.slug`, sends `Site=luluatun-noor` to `/api/order`, and the Cloudflare Worker validates the cart against the matching `siteMetadata` catalog before forwarding to the existing Apps Script order endpoint.
 
 ## Required product assets
-Upload these files to `landing-shop/images/luluatun-noor/`:
+The uploaded assets are stored in `landing-shop/images/` and referenced by the landing profile:
 
-- `ramisa-front.webp`
-- `ramisa-side.webp`
-- `ramisa-front-detail.webp`
-- `ramisa-back.webp`
-- `ramisa-niqab.webp`
+- `luluatunnoor.webp` — main/front photo
+- `luluatunnoor-side.webp` — side view
+- `luluatunnoor-front-detail.webp` — front/detail view
+- `luluatunnoor-back.webp` — back view
+- `luluatunnoor-niqab.webp` — hijab/niqab view
 
-The image files are not yet committed in this branch. The page must not be previewed or deployed until all five exist.
+All five files were verified in the branch, and the profile image paths now point to these exact filenames.
 
 ## Current configured order values
 - Ramisa full set: regular BDT 2,900; fixed discount BDT 400; checkout price BDT 2,500.
