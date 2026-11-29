@@ -288,7 +288,10 @@
       box.innerHTML = '<div class="pmw">' +
         // (No WooCommerce “Add descriptive pieces…” tip here: it only took space.)
         '<div class="pmw-bar"><button type="button" class="pmw-btn" data-pa="new">Add new</button>' +
-        '<select data-pa="global" aria-label="Add global attribute"><option value="">Add global</option>' + missing.map(function (d) { return '<option value="' + d.id + '">' + esc(d.name) + "</option>"; }).join("") + "</select>" +
+        '<select data-pa="global" aria-label="Add global attribute"><option value="">Add global</option>' +
+        missing.map(function (d) { return '<option value="local:' + d.id + '">' + esc(d.name) + "</option>"; }).join("") +
+        globalState.attributes.filter(function (attr) { return attr && attr.id && !globalAssignment(attr.id); }).map(function (attr) { return '<option value="global:' + esc(attr.id) + '">' + esc(attr.name) + "</option>"; }).join("") +
+        "</select>" +
         '<span class="pmw-right"><a data-pa="expand">Expand</a> / <a data-pa="close">Close</a></span></div>' +
         (st.showAdd ? '<div class="pmw-inline-add"><label for="pmw-new-attribute">Name</label><input id="pmw-new-attribute" type="text" data-pa="new-name" list="pmw-supported-attributes" placeholder="e.g. Long, Body, Size, Sleeve, Color or Option" autocomplete="off"><datalist id="pmw-supported-attributes">' + missing.map(function (d) { return '<option value="' + esc(d.name) + '"></option>'; }).join('') + '</datalist><button type="button" class="pmw-btn pmw-btn-primary" data-pa="add-selected">Add attribute</button><button type="button" class="pmw-btn" data-pa="cancel-new">Cancel</button><p class="pmw-hint">Type a name in English or Bangla (e.g. কামিজ লং, বডি, হাতা) — or tap one:</p><div class="pmw-quick">' + missing.map(function (d) { return '<button type="button" class="pmw-btn" data-pa="add-quick" data-id="' + d.id + '">+ ' + esc(d.name) + (ATTR_BN[d.id] ? " (" + ATTR_BN[d.id] + ")" : "") + "</button>"; }).join("") + '</div></div>' : '') +
         renderGlobalAttributes() +
@@ -426,7 +429,22 @@
           return;
         }
         if (t.matches('[data-pa="used"], [data-pa="values"]')) this.dirty = true;
-        if (t.matches('[data-pa="global"]') && t.value) addAttr(t.value);
+        if (t.matches('[data-pa="global"]') && t.value) {
+          var selected = String(t.value);
+          if (selected.indexOf("local:") === 0) {
+            addAttr(selected.slice(6));
+          } else if (selected.indexOf("global:") === 0) {
+            var globalId = selected.slice(7);
+            var definition = globalState.attributes.filter(function (item) { return item && item.id === globalId; })[0];
+            var assignments = Array.isArray(p.globalAttributes) ? p.globalAttributes.slice() : [];
+            if (definition && !assignments.some(function (item) { return item && item.id === globalId; })) {
+              assignments.push({ id: definition.id, name: definition.name, terms: [], variation: definition.variation === true, visible: definition.visible !== false });
+              p.globalAttributes = assignments;
+              if (ctx.changed) ctx.changed("Global attribute added — choose its terms, then click Save changes to publish.");
+            }
+            draw();
+          }
+        }
       }
     };
     if (!box.__pmwAttrBound) {
