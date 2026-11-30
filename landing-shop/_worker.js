@@ -95,8 +95,8 @@ async function sendTikTok(env, data) {
 }
 const siteSlug = hostname => {
   const host = String(hostname || '').toLowerCase().replace(/^www\./, '');
-  let slug = 'main';
-  for (const root of ['muslimabaya.co', 'muslimabaya.com']) if (host.endsWith('.' + root)) slug = host.slice(0, -root.length - 1).split('.')[0];
+  let slug = host === 'luluatunnoor.muslimabaya.com' ? 'luluatun-noor' : 'main';
+  if (slug === 'main') for (const root of ['muslimabaya.co', 'muslimabaya.com']) if (host.endsWith('.' + root)) slug = host.slice(0, -root.length - 1).split('.')[0];
   return slug;
 };
 /* Recalculate the order total from the deployed catalog. Returns null when it cannot be checked. */
