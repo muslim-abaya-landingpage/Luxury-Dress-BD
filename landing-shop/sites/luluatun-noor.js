@@ -3,8 +3,8 @@
   const c = window.LANDING_CONFIG;
   c.theme.activePreset = 'blackGold';
   c.brand.name = 'Luluatun Noor';
-  c.brand.pageTitle = 'রামিসা সেট | প্রিমিয়াম বোরকা, হিজাব ও নিকাব | Luluatun Noor';
-  c.brand.description = 'Luluatun Noor-এর প্রিমিয়াম রামিসা সেট। বোরকা, হুডি হিজাব ও ২ পার্ট নোজ নিকাব। ক্যাশ অন ডেলিভারি।';
+  c.brand.pageTitle = 'Luluatun Noor | প্রিমিয়াম বোরকা, হিজাব ও নিকাব';
+  c.brand.description = 'Luluatun Noor-এর প্রিমিয়াম বোরকা সেট। বোরকা, হুডি হিজাব ও ২ পার্ট নোজ নিকাব। ক্যাশ অন ডেলিভারি।';
   c.brand.siteUrl = location.origin + '/';
   c.brand.agencyName = 'Webzo BD';
   c.brand.agencyUrl = 'https://www.facebook.com/webzobd/';
@@ -26,9 +26,9 @@
     'images/luluatunnoor-back.webp',
     'images/luluatunnoor-niqab.webp'
   ];
-  c.hero.imageAlt = 'Luluatun Noor Ramisa Set কালো বোরকা';
+  c.hero.imageAlt = 'Luluatun Noor কালো বোরকা সেট';
   c.hero.badge = 'বিশেষ অফার';
-  c.hero.caption = 'রামিসা সেট — বোরকা, হুডি হিজাব ও নিকাব';
+  c.hero.caption = 'প্রিমিয়াম সেট — বোরকা, হুডি হিজাব ও নিকাব';
   c.hero.offerNote = 'ক্যাশ অন ডেলিভারি • অগ্রিম পেমেন্ট প্রয়োজন নেই';
   c.hero.buttonText = 'অর্ডার করুন';
   c.hero.offerEndsAt = '';
@@ -41,7 +41,7 @@
     products: true,
     order: true
   };
-  c.sections.featuresTitle = 'রামিসা সেটের বৈশিষ্ট্য';
+  c.sections.featuresTitle = 'সেটের বৈশিষ্ট্য';
   c.sections.features = [
     'বোরকা: অরিজিনাল প্রিমিয়াম দুবাই চেরি ফ্যাব্রিক',
     'বোরকার ঘের: ১৮০ ইঞ্চির বেশি',
@@ -60,8 +60,8 @@
 
   c.products = [
     {
-      id: 'ramisa-full-set',
-      name: 'রামিসা ফুল সেট',
+      id: 'luluatun-noor-full-set',
+      name: 'প্রিমিয়াম ফুল সেট',
       details: '(বোরকা + হুডি হিজাব + ২ পার্ট নোজ নিকাব)',
       price: 2900,
       image: 'images/luluatunnoor.webp',
@@ -79,7 +79,7 @@
       }]
     },
     {
-      id: 'ramisa-hijab-niqab',
+      id: 'luluatun-noor-hijab-niqab',
       name: 'হিজাব + নিকাব সেট',
       details: '(হুডি হিজাব + ২ পার্ট নোজ নিকাব)',
       price: 1650,
@@ -98,7 +98,7 @@
     enabled: true,
     type: 'fixed',
     value: 400,
-    products: ['ramisa-full-set'],
+    products: ['luluatun-noor-full-set'],
     startsAt: '',
     endsAt: '',
     label: 'অফার ৳২,৫০০'
