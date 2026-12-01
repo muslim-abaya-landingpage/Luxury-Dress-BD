@@ -1,7 +1,8 @@
 /* Luluatun Noor client profile. Preview with ?site=luluatun-noor or its dedicated subdomain. */
 (() => {
   const c = window.LANDING_CONFIG;
-  c.theme.activePreset = 'mochaCream';
+  c.theme.activePreset = 'blackGold';
+  c.theme.custom = {primary:'#242321',primary2:'#373531',accent:'#B79A68',accent2:'#D9C39B',background:'#F5F3EE',surface:'#FFFFFF',surface2:'#EFede7',text:'#242321',muted:'#77736B',border:'#E3DED4',danger:'#A9433B',success:'#47745B',onPrimary:'#FFFFFF',onAccent:'#242321'};
   c.brand.name = 'Luluatun Noor';
   c.brand.pageTitle = 'Luluatun Noor | প্রিমিয়াম বোরকা, হিজাব ও নিকাব';
   c.brand.description = 'Luluatun Noor-এর প্রিমিয়াম বোরকা সেট। বোরকা, হুডি হিজাব ও ২ পার্ট নোজ নিকাব। ক্যাশ অন ডেলিভারি।';
