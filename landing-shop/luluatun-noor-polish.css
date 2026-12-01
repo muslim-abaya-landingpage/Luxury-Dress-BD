@@ -1,0 +1,39 @@
+/* Luluatun Noor — refined premium landing-page polish */
+:root{color-scheme:light;--ln-ink:#18251c;--ln-forest:#173b29;--ln-gold:#d8ba7c;--ln-paper:#fbfaf6;--ln-line:#e6e3d8}
+html{scroll-behavior:smooth;scroll-padding-top:24px}
+body{background:radial-gradient(ellipse at 12% 4%,#e7e9dc 0,transparent 34%),radial-gradient(ellipse at 92% 34%,#e9e2d2 0,transparent 30%),var(--ln-paper);color:var(--ln-ink)}
+.announcement-shell{padding-top:14px;padding-bottom:14px}
+.announcement-bar{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-color:#d9c28d;box-shadow:0 14px 34px #132b1c1c,inset 0 1px #ffffff40}
+.gallery{border:1px solid #d9c18a55;box-shadow:0 26px 65px #10251930,inset 0 1px #ffffff24}
+.gallery .photo{border-radius:18px;box-shadow:0 20px 44px #0005}
+.gallery .photo img{transition:transform .65s cubic-bezier(.2,.65,.3,1),opacity .35s}
+@media(hover:hover){.gallery .photo:hover img{transform:scale(1.018)}}
+.gallery .primary,.announcement-bar a,.shop-next,.quickbuy-cta,.submit{transition:transform .2s ease,box-shadow .2s ease,background .2s ease}
+.gallery .primary:hover,.announcement-bar a:hover,.shop-next:hover,.quickbuy-cta:hover,.submit:not(:disabled):hover{transform:translateY(-2px);box-shadow:0 12px 26px #10271925}
+.feature,.offer-timer,.reviews,.shop,.form{scroll-margin-top:24px}
+.feature{box-shadow:0 18px 45px #1b2b1d0b}
+.feature li{transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+@media(hover:hover){.feature li:hover{transform:translateY(-2px);border-color:#d2c39e;box-shadow:0 9px 22px #1835230c}}
+.offer-timer{border:1px solid #b99b644a;box-shadow:0 20px 45px #13291d26}
+.review-card{transition:transform .22s ease,box-shadow .22s ease}
+@media(hover:hover){.review-card:hover{transform:translateY(-3px);box-shadow:0 18px 35px #1b28101c}}
+.shop{padding-bottom:36px}
+.product{border-color:#e0e2d7;background:linear-gradient(145deg,#fffefa,#f8faf5);box-shadow:0 14px 34px #20332212}
+.product.selected{border-color:#c5a66a;box-shadow:0 18px 40px #7d63302a}
+.product-head img{box-shadow:0 8px 20px #17251d15}
+.form form{border:1px solid #e3e2d8;border-radius:22px;background:#fffefa;box-shadow:0 22px 55px #18291d12}
+.form-heading{margin-bottom:22px}
+.field input,.field textarea{border-color:#dfe3d9;border-radius:10px;background:#fff;transition:border-color .18s,box-shadow .18s}
+.field input:focus,.field textarea:focus{outline:none;border-color:#a58b58;box-shadow:0 0 0 4px #d8ba7c30}
+.delivery .delivery-option{border-radius:15px}
+.summary{border:1px solid #e3e3d8;border-radius:14px;overflow:hidden}
+.summary-header{background:linear-gradient(120deg,#f7f5ed,#eef3eb)}
+.summary-line.summary-total{border-top:1px solid #e8e5db}
+.submit{border-radius:12px;background:linear-gradient(110deg,#173b29,#28553a);box-shadow:0 8px 20px #173b2920}
+.submit:disabled{box-shadow:none}
+.support .whatsapp{border-radius:12px}
+.site-footer{border-top:1px solid #d6c18d;background:linear-gradient(145deg,#10271b,#1b3a28)}
+.mobile-cart{box-shadow:0 -12px 35px #13291d1c;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+:where(a,button,input,textarea,summary):focus-visible{outline:3px solid #b89961;outline-offset:3px}
+@media(max-width:700px){.announcement-shell{padding:8px 10px}.gallery{box-shadow:0 16px 40px #10251924}.feature{border-radius:18px}.form form{border-radius:18px}.gallery .photo{border-radius:15px}.product{border-radius:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.gallery .photo img,.feature li,.review-card,.gallery .primary,.announcement-bar a,.shop-next,.quickbuy-cta,.submit{transition:none}}
