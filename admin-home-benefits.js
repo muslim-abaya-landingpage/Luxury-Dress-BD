@@ -54,10 +54,32 @@
             '<label>বর্ণনা<textarea data-field="solutionDescription" maxlength="240" rows="3">' + escapeHtml(card.solutionDescription) + '</textarea></label>' +
           '</fieldset>' +
         '</div>' +
-      '</article>';
+        '</article>';
     }).join('');
+    renderFeatureGroups(s.featureGroups || []);
     $('hbSave').disabled = true;
     state.dirty = false;
+  }
+  function renderFeatureGroups(groups) {
+    var total = 0;
+    var enabled = 0;
+    $('featureGroups').innerHTML = groups.map(function (group, groupIndex) {
+      var features = Array.isArray(group.features) ? group.features : [];
+      total += features.length;
+      enabled += features.filter(function (feature) { return feature.enabled !== false; }).length;
+      return '<section class="feature-group" data-group-index="' + groupIndex + '">' +
+        '<div class="feature-group-heading"><h3>' + escapeHtml(group.title) + '</h3><span>' + features.length + 'টি ফিচার</span></div>' +
+        '<div class="feature-card-grid">' + features.map(function (feature, featureIndex) {
+          return '<article class="feature-config-card ' + (feature.enabled === false ? 'is-disabled' : '') + '" data-feature-index="' + featureIndex + '">' +
+            '<div class="feature-card-top"><div class="feature-icon">' + escapeHtml(feature.icon) + '</div>' +
+              '<label class="feature-switch" title="ফিচার চালু/বন্ধ"><input type="checkbox" data-feature-field="enabled" ' + (feature.enabled !== false ? 'checked' : '') + '><span></span></label></div>' +
+            '<label>ফিচারের নাম<input data-feature-field="title" maxlength="100" value="' + escapeHtml(feature.title) + '"></label>' +
+            '<label>প্ল্যান/অ্যাক্সেস<input data-feature-field="plan" maxlength="40" value="' + escapeHtml(feature.plan) + '"></label>' +
+            '<label>বর্ণনা<textarea data-feature-field="description" maxlength="240" rows="3">' + escapeHtml(feature.description) + '</textarea></label>' +
+          '</article>';
+        }).join('') + '</div></section>';
+    }).join('');
+    $('featureCount').textContent = enabled + ' / ' + total + 'টি চালু';
   }
   function updateCard(target) {
     var cardNode = target.closest('.benefit-edit-card');
@@ -67,7 +89,25 @@
     if (state.settings.cards[index] && key) state.settings.cards[index][key] = target.value;
     setDirty();
   }
+  function updateFeature(target) {
+    var groupNode = target.closest('.feature-group');
+    var featureNode = target.closest('.feature-config-card');
+    if (!groupNode || !featureNode || !state.settings || !Array.isArray(state.settings.featureGroups)) return;
+    var groupIndex = Number(groupNode.getAttribute('data-group-index'));
+    var featureIndex = Number(featureNode.getAttribute('data-feature-index'));
+    var key = target.getAttribute('data-feature-field');
+    var feature = state.settings.featureGroups[groupIndex] && state.settings.featureGroups[groupIndex].features[featureIndex];
+    if (!feature || !key) return;
+    feature[key] = target.type === 'checkbox' ? target.checked : target.value;
+    if (key === 'enabled') featureNode.classList.toggle('is-disabled', !target.checked);
+    var total = 0;
+    var enabled = 0;
+    state.settings.featureGroups.forEach(function (group) { (group.features || []).forEach(function (item) { total += 1; if (item.enabled !== false) enabled += 1; }); });
+    $('featureCount').textContent = enabled + ' / ' + total + 'টি চালু';
+    setDirty();
+  }
   $('hbCards').addEventListener('input', function (event) { if (event.target.hasAttribute('data-field')) updateCard(event.target); });
+  $('featureGroups').addEventListener('input', function (event) { if (event.target.hasAttribute('data-feature-field')) updateFeature(event.target); });
   $('hbEnabled').addEventListener('change', function () { if (state.settings) { state.settings.enabled = this.checked; setDirty(); } });
   $('hbEyebrow').addEventListener('input', function () { if (state.settings) { state.settings.eyebrow = this.value; setDirty(); } });
   $('hbHeading').addEventListener('input', function () { if (state.settings) { state.settings.heading = this.value; setDirty(); } });
