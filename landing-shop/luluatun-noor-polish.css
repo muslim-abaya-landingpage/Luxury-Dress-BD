@@ -384,3 +384,17 @@ footer,.site-footer{background:#242321!important;color:#e9e5dc!important;border:
 #productList .product-select:focus-visible{outline:2px solid #b79a68!important;outline-offset:2px!important}
 #productList .product-select:disabled{opacity:.55!important;cursor:not-allowed!important}
 #productList .product-check{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
+
+
+/* PRODUCT CARD EXPANSION — reveal size and quantity only after checkbox selection */
+#productList>.product .product-pick-row{display:flex!important;align-items:center!important;gap:9px!important;margin:0 0 14px!important;padding:0 0 12px!important;border-bottom:1px solid #eeeae3!important}
+#productList>.product .product-check{position:static!important;display:inline-block!important;flex:0 0 19px!important;width:19px!important;height:19px!important;min-width:19px!important;margin:0!important;opacity:1!important;pointer-events:auto!important;accent-color:#242321!important;cursor:pointer!important}
+#productList>.product .product-pick-label{display:inline-flex!important;align-items:center!important;min-height:24px!important;color:#35332e!important;font-size:12px!important;font-weight:750!important;line-height:1.4!important;cursor:pointer!important}
+#productList>.product .product-head{display:grid!important;cursor:default!important}
+#productList>.product .select-action{display:none!important}
+#productList>.product .choices{display:none!important;overflow:hidden!important;margin-top:0!important;padding-top:0!important;border-top:0!important}
+#productList>.product.selected .choices{display:flex!important;margin-top:16px!important;padding-top:16px!important;border-top:1px solid #e9e4db!important;animation:productChoicesReveal .24s ease-out both}
+#productList>.product.selected .product-pick-label{color:#8b7857!important}
+@keyframes productChoicesReveal{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#productList>.product.selected .choices{animation:none!important}}
+@media(max-width:760px){#productList>.product .product-pick-row{margin-bottom:11px!important;padding-bottom:10px!important}#productList>.product .product-pick-label{font-size:11px!important}}
