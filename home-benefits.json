@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "enabled": true,
+  "eyebrow": "ALAPI · ২৪/৭ পাশে",
+  "heading": "যে ঝামেলাগুলো Alapi সামলায়",
+  "cards": [
+    {
+      "problemEmoji": "৫০ 😴",
+      "problemTitle": "রাত ২টায় ৫০টা মেসেজ জমে",
+      "problemDescription": "সকালে উত্তর দেওয়ার আগেই কাস্টমার অন্য পেজে চলে যায়।",
+      "solutionEmoji": "⚡ 🤖",
+      "solutionTitle": "Alapi ২৪/৭ সাথে সাথে উত্তর দেয়",
+      "solutionDescription": "রাত হোক বা দিন — একটাও মেসেজ, একটাও কাস্টমার মিস নয়।"
+    },
+    {
+      "problemEmoji": "📩",
+      "problemTitle": "একসাথে অনেক মেসেজ — হাতে অসম্ভব",
+      "problemDescription": "unread জমতে জমতে অর্ডার হাতছাড়া হয়ে যায়।",
+      "solutionEmoji": "✅",
+      "solutionTitle": "বট একসাথে সব সামলায়",
+      "solutionDescription": "প্রতিটা কাস্টমার সাথে সাথে উত্তর পায় — unread শূন্য।"
+    },
+    {
+      "problemEmoji": "↩️ 🎭",
+      "problemTitle": "ফেক অর্ডার, কুরিয়ার রিটার্ন — টাকা লস",
+      "problemDescription": "ভুয়া অর্ডারে ডেলিভারি খরচ আর সময় দুটোই যায়।",
+      "solutionEmoji": "🛡️",
+      "solutionTitle": "শিপের আগেই ফেক যাচাই",
+      "solutionDescription": "কাস্টমারের কুরিয়ার হিস্ট্রি দেখে ঝুঁকি বুঝে নিন — লস কমে।"
+    },
+    {
+      "problemEmoji": "💰 ? 💸",
+      "problemTitle": "বিক্রি হচ্ছে, কিন্তু লাভ কই?",
+      "problemDescription": "কোন অর্ডারে কত থাকল — হিসাব নেই, শেষে লস।",
+      "solutionEmoji": "📈 📊",
+      "solutionTitle": "ডেলিভারড অর্ডারে আসল লাভ পরিষ্কার",
+      "solutionDescription": "কেনা দাম বাদে কত থাকল — এক নজরে dashboard-এ।"
+    },
+    {
+      "problemEmoji": "⌨️ ⌛",
+      "problemTitle": "দাম-ছবি-ঠিকানা হাতে টাইপ, দিন শেষ",
+      "problemDescription": "একজন কাস্টমারের পেছনেই ঘণ্টার পর ঘণ্টা।",
+      "solutionEmoji": "🚀 🤖",
+      "solutionTitle": "বট নিজে অর্ডার নেয়, ছবি পাঠায়",
+      "solutionDescription": "আপনি শুধু ডেলিভারি দেন — বাকিটা Alapi সামলায়।"
+    }
+  ]
+}
