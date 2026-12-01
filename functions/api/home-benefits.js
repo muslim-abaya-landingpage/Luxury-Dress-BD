@@ -57,7 +57,7 @@ export async function handleHomeBenefits(request, env, deps = {}) {
     if (!checked.ok) return json({ ok: false, error: 'INVALID', errors: checked.errors }, 400);
     const current = await readBenefits(gh);
     if ((current.sha || '') !== String(payload.sha || '')) return json({ ok: false, error: 'HOME_BENEFITS_CONFLICT', message: 'এই কনটেন্ট অন্য কোথাও বদলেছে। রিফ্রেশ করে আবার চেষ্টা করুন।' }, 409);
-    const body = { message: 'Admin: update Alapi homepage benefit cards', content: b64(JSON.stringify(checked.settings, null, 2) + '\n'), branch: 'main' };
+    const body = { message: 'Admin: update Tasnim homepage benefit cards', content: b64(JSON.stringify(checked.settings, null, 2) + '\n'), branch: 'main' };
     if (current.sha) body.sha = current.sha;
     const saved = await gh('PUT', 'contents/' + HOME_BENEFITS_FILE, body);
     return json({ ok: true, settings: checked.settings, sha: saved.content && saved.content.sha, commit: saved.commit && saved.commit.sha, message: 'সেভ হয়েছে। Cloudflare deploy শেষ হলে হোমপেজে আপডেট দেখা যাবে।' });

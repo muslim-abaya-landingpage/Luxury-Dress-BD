@@ -1,21 +1,21 @@
-.alapi-benefits{--ab-ink:#18342d;--ab-muted:#64716c;--ab-line:#e6ece8;--ab-green:#0d8b6b;--ab-pale:#eff9f5;padding:clamp(38px,6vw,76px) 18px;background:#f7faf8;color:var(--ab-ink)}
-.alapi-benefits[hidden]{display:none}
-.alapi-benefits-inner{width:min(1120px,100%);margin:0 auto}
-.alapi-benefits-head{text-align:center;max-width:680px;margin:0 auto 28px}
-.alapi-benefits-eyebrow{margin:0 0 8px;color:var(--ab-green);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
-.alapi-benefits-head h2{margin:0;font-size:clamp(24px,4vw,38px);line-height:1.25;letter-spacing:-.025em}
-.alapi-benefits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.alapi-benefit-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:stretch;gap:8px;background:#fff;border:1px solid var(--ab-line);border-radius:18px;padding:16px;box-shadow:0 8px 26px rgba(19,54,42,.045);min-width:0}
-.alapi-benefit-card:last-child:nth-child(odd){grid-column:1/-1;max-width:552px;width:100%;justify-self:center}
-.alapi-benefit-side{min-width:0;border-radius:13px;padding:14px 13px;display:flex;flex-direction:column;align-items:flex-start}
-.alapi-benefit-problem{background:#f6f7f7}
-.alapi-benefit-solution{background:var(--ab-pale)}
-.alapi-benefit-label{margin:0 0 8px;color:var(--ab-muted);font-size:11px;font-weight:800;letter-spacing:.08em}
-.alapi-benefit-solution .alapi-benefit-label{color:var(--ab-green)}
-.alapi-benefit-mark{display:grid;place-items:center;width:39px;height:39px;margin:0 0 9px;border-radius:12px;background:#fff;font-size:22px;box-shadow:0 2px 7px rgba(0,0,0,.045)}
-.alapi-benefit-solution .alapi-benefit-mark{background:#dcf4e9}
-.alapi-benefit-title{margin:0 0 6px;font-size:clamp(14px,1.5vw,17px);line-height:1.45;font-weight:800;overflow-wrap:anywhere}
-.alapi-benefit-description{margin:0;color:#586761;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
-.alapi-benefit-arrow{display:grid;place-items:center;color:#9aa9a2;font-size:22px;font-weight:700}
-@media(max-width:700px){.alapi-benefits-grid{grid-template-columns:1fr;gap:11px}.alapi-benefit-card:last-child:nth-child(odd){grid-column:auto;max-width:none}}
-@media(max-width:420px){.alapi-benefits{padding-inline:12px}.alapi-benefit-card{gap:4px;padding:10px;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.alapi-benefit-side{padding:12px 10px}.alapi-benefit-title{font-size:13px}.alapi-benefit-description{font-size:12px}.alapi-benefit-arrow{font-size:18px}}
+.tasnim-benefits{--ab-ink:#18342d;--ab-muted:#64716c;--ab-line:#e6ece8;--ab-green:#0d8b6b;--ab-pale:#eff9f5;padding:clamp(38px,6vw,76px) 18px;background:#f7faf8;color:var(--ab-ink)}
+.tasnim-benefits[hidden]{display:none}
+.tasnim-benefits-inner{width:min(1120px,100%);margin:0 auto}
+.tasnim-benefits-head{text-align:center;max-width:680px;margin:0 auto 28px}
+.tasnim-benefits-eyebrow{margin:0 0 8px;color:var(--ab-green);font-size:12px;font-weight:800;letter-spacing:.14em;text-transform:uppercase}
+.tasnim-benefits-head h2{margin:0;font-size:clamp(24px,4vw,38px);line-height:1.25;letter-spacing:-.025em}
+.tasnim-benefits-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.tasnim-benefit-card{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 28px minmax(0,1fr);align-items:stretch;gap:8px;background:#fff;border:1px solid var(--ab-line);border-radius:18px;padding:16px;box-shadow:0 8px 26px rgba(19,54,42,.045);min-width:0}
+.tasnim-benefit-card:last-child:nth-child(odd){grid-column:1/-1;max-width:552px;width:100%;justify-self:center}
+.tasnim-benefit-side{min-width:0;border-radius:13px;padding:14px 13px;display:flex;flex-direction:column;align-items:flex-start}
+.tasnim-benefit-problem{background:#f6f7f7}
+.tasnim-benefit-solution{background:var(--ab-pale)}
+.tasnim-benefit-label{margin:0 0 8px;color:var(--ab-muted);font-size:11px;font-weight:800;letter-spacing:.08em}
+.tasnim-benefit-solution .tasnim-benefit-label{color:var(--ab-green)}
+.tasnim-benefit-mark{display:grid;place-items:center;width:39px;height:39px;margin:0 0 9px;border-radius:12px;background:#fff;font-size:22px;box-shadow:0 2px 7px rgba(0,0,0,.045)}
+.tasnim-benefit-solution .tasnim-benefit-mark{background:#dcf4e9}
+.tasnim-benefit-title{margin:0 0 6px;font-size:clamp(14px,1.5vw,17px);line-height:1.45;font-weight:800;overflow-wrap:anywhere}
+.tasnim-benefit-description{margin:0;color:#586761;font-size:13px;line-height:1.65;overflow-wrap:anywhere}
+.tasnim-benefit-arrow{display:grid;place-items:center;color:#9aa9a2;font-size:22px;font-weight:700}
+@media(max-width:700px){.tasnim-benefits-grid{grid-template-columns:1fr;gap:11px}.tasnim-benefit-card:last-child:nth-child(odd){grid-column:auto;max-width:none}}
+@media(max-width:420px){.tasnim-benefits{padding-inline:12px}.tasnim-benefit-card{gap:4px;padding:10px;grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.tasnim-benefit-side{padding:12px 10px}.tasnim-benefit-title{font-size:13px}.tasnim-benefit-description{font-size:12px}.tasnim-benefit-arrow{font-size:18px}}

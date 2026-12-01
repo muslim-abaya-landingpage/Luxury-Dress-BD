@@ -1,6 +1,6 @@
 (function () {
   'use strict';
-  var root = document.getElementById('alapiBenefits');
+  var root = document.getElementById('tasnimBenefits');
   if (!root) return;
   var text = function (value) { return String(value == null ? '' : value); };
   function make(tag, className, value) {
@@ -11,32 +11,32 @@
   }
   function render(data) {
     if (!data || data.enabled === false || !Array.isArray(data.cards) || data.cards.length !== 5) return;
-    var heading = document.getElementById('alapiBenefitsHeading');
-    var eyebrow = document.getElementById('alapiBenefitsEyebrow');
+    var heading = document.getElementById('tasnimBenefitsHeading');
+    var eyebrow = document.getElementById('tasnimBenefitsEyebrow');
     if (heading) heading.textContent = text(data.heading);
     if (eyebrow) eyebrow.textContent = text(data.eyebrow);
-    var list = document.getElementById('alapiBenefitsGrid');
+    var list = document.getElementById('tasnimBenefitsGrid');
     if (!list) return;
     var fragment = document.createDocumentFragment();
     data.cards.forEach(function (card, index) {
-      var article = make('article', 'alapi-benefit-card');
-      article.setAttribute('aria-labelledby', 'alapiBenefitProblem' + index);
-      var problem = make('div', 'alapi-benefit-side alapi-benefit-problem');
-      var problemTag = make('p', 'alapi-benefit-label', '😩 সমস্যা');
-      var problemMark = make('span', 'alapi-benefit-mark', card.problemEmoji);
+      var article = make('article', 'tasnim-benefit-card');
+      article.setAttribute('aria-labelledby', 'tasnimBenefitProblem' + index);
+      var problem = make('div', 'tasnim-benefit-side tasnim-benefit-problem');
+      var problemTag = make('p', 'tasnim-benefit-label', '😩 সমস্যা');
+      var problemMark = make('span', 'tasnim-benefit-mark', card.problemEmoji);
       problemMark.setAttribute('aria-hidden', 'true');
-      var problemTitle = make('h3', 'alapi-benefit-title', card.problemTitle);
-      problemTitle.id = 'alapiBenefitProblem' + index;
-      var problemDesc = make('p', 'alapi-benefit-description', card.problemDescription);
+      var problemTitle = make('h3', 'tasnim-benefit-title', card.problemTitle);
+      problemTitle.id = 'tasnimBenefitProblem' + index;
+      var problemDesc = make('p', 'tasnim-benefit-description', card.problemDescription);
       problem.append(problemTag, problemMark, problemTitle, problemDesc);
-      var arrow = make('div', 'alapi-benefit-arrow', '→');
+      var arrow = make('div', 'tasnim-benefit-arrow', '→');
       arrow.setAttribute('aria-hidden', 'true');
-      var solution = make('div', 'alapi-benefit-side alapi-benefit-solution');
-      var solutionTag = make('p', 'alapi-benefit-label', '✓ ALAPI · স্বস্তি');
-      var solutionMark = make('span', 'alapi-benefit-mark', card.solutionEmoji);
+      var solution = make('div', 'tasnim-benefit-side tasnim-benefit-solution');
+      var solutionTag = make('p', 'tasnim-benefit-label', '✓ তাসনিম · স্বস্তি');
+      var solutionMark = make('span', 'tasnim-benefit-mark', card.solutionEmoji);
       solutionMark.setAttribute('aria-hidden', 'true');
-      var solutionTitle = make('h4', 'alapi-benefit-title', card.solutionTitle);
-      var solutionDesc = make('p', 'alapi-benefit-description', card.solutionDescription);
+      var solutionTitle = make('h4', 'tasnim-benefit-title', card.solutionTitle);
+      var solutionDesc = make('p', 'tasnim-benefit-description', card.solutionDescription);
       solution.append(solutionTag, solutionMark, solutionTitle, solutionDesc);
       article.append(problem, arrow, solution);
       fragment.appendChild(article);

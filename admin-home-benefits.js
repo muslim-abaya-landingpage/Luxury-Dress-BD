@@ -48,7 +48,7 @@
             '<label>শিরোনাম<input data-field="problemTitle" maxlength="120" value="' + escapeHtml(card.problemTitle) + '"></label>' +
             '<label>বর্ণনা<textarea data-field="problemDescription" maxlength="240" rows="3">' + escapeHtml(card.problemDescription) + '</textarea></label>' +
           '</fieldset>' +
-          '<fieldset><legend>ALAPI · স্বস্তি</legend>' +
+          '<fieldset><legend>তাসনিম · স্বস্তি</legend>' +
             '<label>ইমোজি<input data-field="solutionEmoji" maxlength="16" value="' + escapeHtml(card.solutionEmoji) + '"></label>' +
             '<label>শিরোনাম<input data-field="solutionTitle" maxlength="120" value="' + escapeHtml(card.solutionTitle) + '"></label>' +
             '<label>বর্ণনা<textarea data-field="solutionDescription" maxlength="240" rows="3">' + escapeHtml(card.solutionDescription) + '</textarea></label>' +
