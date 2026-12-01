@@ -842,3 +842,32 @@ footer,.site-footer{background:#242321!important;color:#e9e5dc!important;border:
 @media(prefers-reduced-motion:reduce){
   #footer .social-links a{transition:none!important}
 }
+
+
+/* LULUATUN NOOR — SMOOTH PRODUCT CAROUSEL */
+#products .product-slider-shell{position:relative;min-width:0}
+#products .product-slider-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 2px 12px}
+#products .product-slider-hint{color:#817965;font-size:12px;letter-spacing:.025em}
+#products .product-slider-controls{display:flex;gap:8px}
+#products .product-slider-controls button{display:grid;place-items:center;width:38px;height:38px;border:1px solid #ded6c7;border-radius:50%;background:#fff;color:#302d26;font:24px/1 Georgia,serif;box-shadow:0 3px 10px #2b241408;transition:background .2s ease,border-color .2s ease,color .2s ease,transform .2s ease}
+#products .product-slider-controls button:hover:not(:disabled){background:#292b27;border-color:#292b27;color:#fff;transform:translateY(-1px)}
+#products .product-slider-controls button:disabled{opacity:.32;cursor:default;box-shadow:none}
+#products #productList{display:flex;align-items:stretch;gap:16px;overflow-x:auto;overflow-y:hidden;padding:5px 3px 20px;scroll-snap-type:x mandatory;scroll-behavior:smooth;scroll-padding-inline:3px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;touch-action:pan-x pan-y;cursor:grab}
+#products #productList:active{cursor:grabbing}
+#products #productList::-webkit-scrollbar{display:none}
+#products #productList>.product{flex:0 0 min(82%,560px);width:min(82%,560px);min-width:0;margin:0;scroll-snap-align:start;scroll-snap-stop:always;transition:transform .35s cubic-bezier(.2,.7,.2,1),box-shadow .3s ease,border-color .3s ease}
+#products #productList>.product:hover{transform:translateY(-3px)}
+#products #productList:focus-visible{outline:2px solid #aa8e5b;outline-offset:3px;border-radius:14px}
+#products .product-slider-progress{position:relative;height:3px;margin:0 3px 5px;overflow:hidden;border-radius:10px;background:#e9e4da}
+#products .product-slider-progress span{display:block;position:absolute;top:0;left:0;width:100%;height:100%;border-radius:inherit;background:linear-gradient(90deg,#9d8150,#d4bd91);transition:transform .22s ease,width .22s ease}
+@media(max-width:600px){
+ #products .product-slider-top{margin-bottom:9px}
+ #products .product-slider-hint{font-size:11px}
+ #products .product-slider-controls button{width:35px;height:35px}
+ #products #productList{gap:11px;padding:4px 2px 16px;scroll-padding-inline:2px}
+ #products #productList>.product{flex-basis:88%;width:88%;max-width:430px}
+}
+@media(prefers-reduced-motion:reduce){
+ #products #productList{scroll-behavior:auto}
+ #products #productList>.product,#products .product-slider-controls button,#products .product-slider-progress span{transition:none!important}
+}
