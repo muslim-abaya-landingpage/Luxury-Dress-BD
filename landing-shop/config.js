@@ -15,7 +15,7 @@ window.LANDING_CONFIG = {
   },
   brand: {
     name: 'Muslim Abaya',
-    pageTitle: 'হাফেজা সেট বোরকা | Muslim Abaya',
+    pageTitle: 'Luluatun Noor | Premium Collection — Muslim Abaya',
     description: 'অরিজিনাল দুবাই চেরি বোরকা, চায়না সফট জর্জেট হুডি হিজাব ও নিকাব। অগ্রিম ছাড়াই ক্যাশ অন ডেলিভারি।',
     siteUrl: 'https://shop.muslimabaya.com/', // চূড়ান্ত প্রকাশিত ডোমেইন; নতুন ক্লায়েন্টের জন্য বদলান
     agencyName: 'Webzo BD',
@@ -131,5 +131,17 @@ try {
   if (new URLSearchParams(location.search).get('builderPreview') === '1') {
     const draft = localStorage.getItem('webzo_builder_preview');
     if (draft) window.LANDING_CONFIG = JSON.parse(draft);
+  }
+} catch (_) {}
+
+
+// Luluatun Noor visual refinement stylesheet (keeps existing product/order behavior intact).
+try {
+  if (!document.querySelector('link[data-luluatun-noor-polish]')) {
+    const polish = document.createElement('link');
+    polish.rel = 'stylesheet';
+    polish.href = 'luluatun-noor-polish.css';
+    polish.dataset.luluatunNoorPolish = 'true';
+    document.head.appendChild(polish);
   }
 } catch (_) {}
