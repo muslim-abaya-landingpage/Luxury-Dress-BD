@@ -374,3 +374,13 @@ footer,.site-footer{background:#242321!important;color:#e9e5dc!important;border:
  #productList .product-head{grid-template-columns:minmax(0,1fr) 92px!important;gap:10px!important}
  #productList .product-head img{width:92px!important;min-width:92px!important;max-width:92px!important;height:132px!important}
 }
+
+
+/* PRODUCT SELECTION — restore the compact native dropdown interaction */
+#productList .select-action{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:6px!important;margin-top:9px!important;color:#555149!important}
+#productList .select-label{display:block!important;color:#77736b!important;font-size:10px!important;font-weight:700!important}
+#productList .product-select{display:block!important;width:100%!important;min-height:40px!important;padding:8px 34px 8px 11px!important;border:1px solid #d9d3c8!important;border-radius:2px!important;background-color:#fff!important;color:#242321!important;font:600 11px/1.4 inherit!important;cursor:pointer!important;appearance:auto!important}
+#productList>.product.selected .product-select{border-color:#242321!important;background-color:#f7f5f0!important}
+#productList .product-select:focus-visible{outline:2px solid #b79a68!important;outline-offset:2px!important}
+#productList .product-select:disabled{opacity:.55!important;cursor:not-allowed!important}
+#productList .product-check{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important}
