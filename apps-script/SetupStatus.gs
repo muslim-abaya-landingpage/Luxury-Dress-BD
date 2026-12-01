@@ -62,7 +62,9 @@ function getAdminSetupStatus_(e) {
     { id: 'tiktok', label: 'TikTok Events API', ok: has('TIKTOK_ACCESS_TOKEN') && (has('TIKTOK_PIXEL_ID') || has('TIKTOK_PIXEL_CODE')), optional: true,
       help: 'ঐচ্ছিক — Script Properties-এ TIKTOK_ACCESS_TOKEN ও TIKTOK_PIXEL_ID।' },
     { id: 'whatsapp', label: 'WhatsApp Cloud API', ok: has('WHATSAPP_ACCESS_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID'), optional: true,
-      help: 'ঐচ্ছিক — configureWhatsAppProperties দিয়ে সেট করুন।' }
+      help: 'ঐচ্ছিক — configureWhatsAppProperties দিয়ে সেট করুন।' },
+    { id: 'pathao', label: 'Pathao Courier API', ok: has('PATHAO_CLIENT_ID') && has('PATHAO_CLIENT_SECRET') && has('PATHAO_USERNAME') && has('PATHAO_PASSWORD') && has('PATHAO_STORE_ID'), optional: true,
+      help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];
   var jobs = SETUP_TRIGGERS_.map(function (t) {
     return { handler: t.handler, label: t.label, on: (counts[t.handler] || 0) > 0, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action };
@@ -98,7 +100,16 @@ var SETUP_ACTIONS_ = {
   installSteadfastSync: function () { setupSteadfastStatusSyncTriggerInternal_(); return 'Steadfast স্ট্যাটাস আপডেট চালু হয়েছে।'; },
   messengerReceipts: function () { return 'Messenger “দেখেছে” — ' + msgrSubscribeReceipts_().join(' · '); },
   messengerProfileCheck: function () { return msgrProfileCheck_(); },
-  messengerRefreshTokens: function () { return msgrRefreshFromSystemToken_(); }
+  messengerRefreshTokens: function () { return msgrRefreshFromSystemToken_(); },
+  testWhatsApp: function () {
+    var r = sendWhatsAppUtilityTemplate_({ orderId: 'SETUP-TEST', name: 'Muslim Abaya', total: '0', status: 'Setup test' });
+    return 'WhatsApp test message পাঠানো হয়েছে' + (r && r.messages && r.messages[0] && r.messages[0].id ? '।' : '।');
+  },
+  testPathao: function () {
+    var r = pathaoIssueToken_();
+    if (!r.ok) throw new Error(r.message || 'Pathao token নেওয়া যায়নি।');
+    return 'Pathao API token যাচাই হয়েছে; কোনো অর্ডার তৈরি করা হয়নি।';
+  }
 };
 
 function messengerPageTokenStatus_(props) {

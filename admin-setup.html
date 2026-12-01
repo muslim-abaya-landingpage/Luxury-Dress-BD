@@ -235,6 +235,7 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
               <tr><td>Google Sheet পড়া (লগইন, স্টক)</td><td><code>GOOGLE_SA_JSON</code><br>Cloudflare → luxury-dress-bd → Variables and Secrets</td><td>Google Cloud Console → IAM → Service accounts → Keys → Add key (JSON)</td><td>সাধারণত মেয়াদ থাকে না; মুছে না ফেললে চলতে থাকে</td></tr>
               <tr><td>Meta Conversions API</td><td><code>META_ACCESS_TOKEN</code> (Apps Script Script Properties), <code>META_CAPI_TOKEN</code> (Cloudflare → muslimabaya-shop-landing)</td><td>Meta Events Manager → Pixel → Settings → Conversions API → Generate access token</td><td>Meta-তে দেখুন; বদলালে দুই জায়গাতেই বসান</td></tr>
               <tr><td>Steadfast কুরিয়ার</td><td><code>STEADFAST_API_KEY</code>, <code>STEADFAST_SECRET_KEY</code> (Apps Script Script Properties)</td><td>Steadfast প্যানেল → API</td><td>Steadfast বদলালে</td></tr>
+              <tr><td>Pathao কুরিয়ার</td><td><code>PATHAO_CLIENT_ID</code>, <code>PATHAO_CLIENT_SECRET</code>, <code>PATHAO_USERNAME</code>, <code>PATHAO_PASSWORD</code>, <code>PATHAO_STORE_ID</code> (Apps Script Script Properties)</td><td>Pathao merchant developer/API access</td><td>Pathao credential বদলালে</td></tr>
               <tr><td>Telegram নোটিফিকেশন</td><td><code>TELEGRAM_BOT_TOKEN</code> (Apps Script Script Properties)</td><td>Telegram-এ @BotFather</td><td>মেয়াদ নেই</td></tr>
             </tbody>
           </table>
@@ -328,6 +329,8 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
           <h2>টেস্ট</h2>
           <div class="st-tests">
             <button type="button" class="adm-btn adm-btn-secondary" data-action="testTelegram">Telegram-এ টেস্ট মেসেজ</button>
+            <button type="button" class="adm-btn adm-btn-secondary" data-action="testWhatsApp">WhatsApp test template পাঠান</button>
+            <button type="button" class="adm-btn adm-btn-secondary" data-action="testPathao">Pathao API token পরীক্ষা করুন</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="sendDailySummaryNow">গতকালের সারাংশ এখনই পাঠান</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="messengerReceipts">Messenger: “দেখেছে” চালু করুন</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="messengerProfileCheck">Messenger: কাস্টমারের নাম/ছবি পরীক্ষা</button>
