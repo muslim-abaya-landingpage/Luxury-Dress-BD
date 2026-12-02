@@ -111,6 +111,17 @@
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
 
+# The Live Support Inbox's "Facebook Messenger" tab embeds this page in a
+# same-origin iframe (see unified-messenger-panel in admin-support-inbox.html).
+# The sitewide X-Frame-Options: DENY above blocks ALL framing, even from the
+# site's own pages, so that tab showed Chrome's "refused to connect" page
+# instead of the inbox. SAMEORIGIN keeps every other origin from framing this
+# page (the clickjacking protection DENY was meant to give) while allowing
+# this one legitimate same-site embed.
+/admin-inbox.html
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+
 # Admin pages must revalidate immediately after a deployment.
 /admin-support-inbox.html
   ! Cache-Control
