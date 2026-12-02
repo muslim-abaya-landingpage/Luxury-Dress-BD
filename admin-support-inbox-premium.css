@@ -327,3 +327,85 @@ button,input,select,textarea{font-family:inherit}
   .icon-btn{width:38px;height:42px}
   .send-btn{height:42px;min-width:46px;padding:0 12px}
 }
+
+/* ============================================================
+   Clarity pass: the reply-quote box and the "এই পণ্যটি নেই"
+   image shortcut were both left over from the old cream/gold
+   bubble styling from before the Messenger-blue restyle above,
+   so they now sit on top of the new bubble colours as a jarring,
+   disconnected block instead of reading as part of the message.
+   ============================================================ */
+
+/* Reply-quote: on a customer (light-grey) bubble the old cream card
+   still reads fine; only recolour it for the agent's blue bubble,
+   as a translucent white strip instead of a near-black box. */
+.message-reply-quote{
+  border-left-color:rgba(0,0,0,.18);
+  background:rgba(0,0,0,.035);
+  color:#56606e;
+}
+.message-reply-quote strong{color:#3a424d;font-weight:700}
+.message.agent .message-reply-quote{
+  border-left-color:rgba(255,255,255,.55);
+  background:rgba(255,255,255,.16);
+  color:rgba(255,255,255,.92);
+}
+.message.agent .message-reply-quote strong{color:#fff}
+
+/* Image shortcut: make it read as a caption bar fixed to the photo
+   it refers to, not a free-floating pill a few pixels below it. */
+.message a:has(> .image-reply-target){
+  display:block;
+}
+.message a:has(> .image-reply-target) img{
+  display:block;
+}
+.message a:has(> .image-reply-target):has(+ .image-reply-shortcut) img{
+  border-bottom-left-radius:0;
+  border-bottom-right-radius:0;
+}
+.message a:has(> .image-reply-target) + .image-reply-shortcut{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  width:100%;
+  box-sizing:border-box;
+  margin-top:0;
+  border-top:0;
+  border-top-left-radius:0;
+  border-top-right-radius:0;
+  justify-content:center;
+}
+.message a:has(> .image-reply-target) + .image-reply-shortcut::before{
+  content:"↩";
+  font-size:13px;
+}
+
+/* Thread header action bar: give the status a colour cue and make
+   "claim this chat" read as the one primary action in the row. */
+.thread-controls select{font-weight:600}
+.thread-controls select:has(option[value="open"]:checked){background:#eef8f2;border-color:#bfe6d2;color:#17764a}
+.thread-controls select:has(option[value="pending"]:checked){background:#fff5e4;border-color:#f3dcab;color:#95620c}
+.thread-controls select:has(option[value="closed"]:checked){background:#eee;border-color:#ddd;color:#676767}
+#assignBtn{
+  background:linear-gradient(180deg,#c49a56,#b58a48);
+  border-color:#a8803f;
+  color:#fff;
+  font-weight:700;
+  box-shadow:0 2px 6px rgba(181,138,72,.28);
+}
+#assignBtn:hover:not(:disabled){filter:brightness(1.06)}
+#assignBtn:disabled{
+  background:#f3f1ec;
+  border-color:#e6e1d7;
+  color:#8d8572;
+  box-shadow:none;
+  opacity:1;
+}
+#orderBtn{color:#775e32;border-color:#eadfc9}
+#orderBtn:hover{background:#fff9ed}
+
+/* Canned replies: fixed, legible pill size. */
+.canned button{height:32px;display:inline-flex;align-items:center}
+.canned .add{border-style:dashed;color:#8a6a30;font-weight:600}
+.canned .add:hover{background:#fff9ed;border-color:var(--gold)}
