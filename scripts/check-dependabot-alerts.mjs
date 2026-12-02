@@ -7,13 +7,26 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..
 const LOCKFILE_PATH = path.join(REPO_ROOT, 'package-lock.json');
 const ADVISORY_API = 'https://api.github.com/advisories/';
 
-// The three alerts observed in this repository's GitHub Security UI. Querying
-// public GHSA records avoids the private /repos/{owner}/{repo}/dependabot/alerts
-// endpoint, which returned 403 for the configured GitHub App integration.
+// Alerts observed in this repository's GitHub Security UI, plus — for the
+// six added 2026-12-03 — advisories `npm audit` itself reported for the
+// websocket-driver/ws transitive chain (pulled in via @firebase/database's
+// faye-websocket dependency, and via @google/genai's ws dependency). Their
+// repo-specific alert numbers weren't confirmed against the GitHub UI: the
+// private /repos/{owner}/{repo}/dependabot/alerts endpoint returns 403 for
+// the configured GitHub App integration, so this script queries public GHSA
+// records instead. `npm audit fix` resolved all six (websocket-driver
+// 0.7.5 -> 0.8.3, ws 8.21.0 -> 8.23.1) within the existing semver ranges
+// their parents already allowed, with 0 other vulnerabilities remaining.
 const ALERTS = [
   { number: 15, ghsaId: 'GHSA-587h-7wmj-h5pm' },
   { number: 16, ghsaId: 'GHSA-r825-w8mm-5pxw' },
   { number: 14, ghsaId: 'GHSA-698v-4r3x-3vcv' },
+  { number: null, ghsaId: 'GHSA-c4gv-fww2-jp3r' }, // websocket-driver: malformed Sec-WebSocket-Key1 DoS
+  { number: null, ghsaId: 'GHSA-v36f-rjg3-3v46' }, // websocket-driver: message corruption / DoS via crafted client message
+  { number: null, ghsaId: 'GHSA-9g4r-f5gq-qjrr' }, // websocket-driver: DoS via single pong frame
+  { number: null, ghsaId: 'GHSA-7487-9gcw-9w8w' }, // websocket-driver: memory exhaustion via buffered zero-length fragmented frames
+  { number: null, ghsaId: 'GHSA-v674-7268-hvqh' }, // websocket-driver: memory exhaustion via data buffered after socket close
+  { number: null, ghsaId: 'GHSA-37g9-w4hg-h9qr' }, // ws: memory exhaustion DoS via unbounded automatic pong responses
 ];
 
 function fail(message, detail = '') {
@@ -182,7 +195,7 @@ async function main() {
     if (check.vulnerable) vulnerableCount += 1;
     if (check.indeterminate) indeterminateCount += 1;
 
-    console.log(`Observed alert #${alert.number} — ${severityLabel(advisory.severity)} — ${advisory.ghsa_id} (${advisory.cve_id || 'no CVE'})`);
+    console.log(`Observed alert #${alert.number ?? 'unknown'} — ${severityLabel(advisory.severity)} — ${advisory.ghsa_id} (${advisory.cve_id || 'no CVE'})`);
     console.log(`  ${advisory.summary || 'No advisory summary'}`);
     for (const result of check.results) {
       if (result.status === 'not present in lockfile') {
