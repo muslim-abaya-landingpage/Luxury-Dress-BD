@@ -137,6 +137,39 @@
     });
   }
 
+  function saveWhatsAppConfig(event) {
+    event.preventDefault();
+    var button = byId("stWhatsAppSave"), out = byId("stWhatsAppResult");
+    var config = {
+      businessAccountId: byId("stWhatsAppBusinessId").value.trim(),
+      phoneNumberId: byId("stWhatsAppPhoneId").value.trim(),
+      accessToken: byId("stWhatsAppAccessToken").value.trim(),
+      appSecret: byId("stWhatsAppAppSecret").value.trim(),
+      verifyToken: byId("stWhatsAppVerifyToken").value.trim(),
+      testRecipient: byId("stWhatsAppTestRecipient").value.trim(),
+      templateName: byId("stWhatsAppTemplate").value.trim(),
+      templateLanguage: byId("stWhatsAppTemplateLanguage").value.trim()
+    };
+    button.disabled = true;
+    button.textContent = "Meta-তে যাচাই হচ্ছে…";
+    out.className = "st-result";
+    out.textContent = "";
+    MaAdmin.saveWhatsAppConfig(config).then(function (res) {
+      byId("stWhatsAppAccessToken").value = "";
+      byId("stWhatsAppAppSecret").value = "";
+      byId("stWhatsAppVerifyToken").value = "";
+      out.className = res.webhookSubscribed ? "st-result is-ok" : "st-result is-warn";
+      out.textContent = "✓ " + (res.message || "WhatsApp credentials নিরাপদে সংরক্ষণ করা হয়েছে।") + (res.warning ? " ⚠ " + res.warning : "");
+      load();
+    }).catch(function (err) {
+      out.className = "st-result is-bad";
+      out.textContent = "× " + String(err && err.message || err);
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = "যাচাই করে নিরাপদে Save করুন";
+    });
+  }
+
   function saveGithubKey(event) {
     event.preventDefault();
     var input = byId("stGhKey"), button = byId("stGhKeySave"), out = byId("stGhKeyResult");
@@ -267,6 +300,8 @@
   if (messengerPageSelect) { messengerPageSelect.addEventListener("change", syncMessengerTokenLabel); syncMessengerTokenLabel(); }
   var messengerTokenForm = byId("stMessengerTokenForm");
   if (messengerTokenForm) messengerTokenForm.addEventListener("submit", saveMessengerToken);
+  var whatsAppForm = byId("stWhatsAppForm");
+  if (whatsAppForm) whatsAppForm.addEventListener("submit", saveWhatsAppConfig);
   var ghKeyForm = byId("stGhKeyForm");
   if (ghKeyForm) ghKeyForm.addEventListener("submit", saveGithubKey);
   var courierRatesForm = byId("stCourierRatesForm");

@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <meta name="robots" content="noindex, nofollow">
-  <title>Messenger Inbox | Muslim Abaya Admin</title>
+  <title>Messenger ও WhatsApp Inbox | Muslim Abaya Admin</title>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="admin.css?v=d800d917a0c7b197">
   <style>
@@ -710,7 +710,7 @@
             return '<button type="button" data-q="' + i + '" title="' + esc(q) + '">' + esc(q.slice(0, 28)) + (q.length > 28 ? '…' : '') + '</button>';
           }).join('') + '</div>' +
           '<div class="ibx-picker ibx-pill" id="ibxPicker" hidden><input type="search" id="ibxProdQ" placeholder="পণ্যের নাম বা কোড খুঁজুন…" aria-label="পণ্য খুঁজুন"><div class="ibx-picker-list" id="ibxProdList"></div></div>' +
-          '<form class="ibx-compose ibx-pill" id="ibxCompose"><button type="button" class="ibx-prod-btn" id="ibxProdBtn" title="পণ্যের কার্ড পাঠান (ছবি, দাম, অর্ডার বাটন)">🛍 পণ্য</button><textarea id="ibxText" placeholder="উত্তর লিখুন… (Enter = পাঠান, Shift+Enter = নতুন লাইন)"></textarea>' +
+          '<form class="ibx-compose ibx-pill" id="ibxCompose">' + (c.pageId === 'whatsapp' ? '' : '<button type="button" class="ibx-prod-btn" id="ibxProdBtn" title="পণ্যের কার্ড পাঠান (ছবি, দাম, অর্ডার বাটন)">🛍 পণ্য</button>') + '<textarea id="ibxText" placeholder="উত্তর লিখুন… (Enter = পাঠান, Shift+Enter = নতুন লাইন)"></textarea>' +
           '<button type="submit" class="ibx-send" id="ibxSend" aria-label="পাঠান" title="পাঠান">' + ICON.send + '</button></form>';
         if (productsCache) return afterThreadRender();
         // Product cards in the chat need the photo from the shop feed: load it once, then redraw the cards.
@@ -783,6 +783,7 @@
 
       // Profile enrichment runs after the conversation is usable, without replacing drafts or form edits.
       function refreshProfile(pageId, psid, sequence) {
+        if (pageId === 'whatsapp') return;
         var key = pageId + ':' + psid;
         if (profileChecks[key] && Date.now() - profileChecks[key] < 300000) return;
         profileChecks[key] = Date.now();

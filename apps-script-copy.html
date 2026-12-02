@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -51,6 +51,7 @@ function saveSubscribeContact_(contactRaw) {
 
 function doGet(e) {
   if (e &amp;&amp; e.parameter &amp;&amp; e.parameter['hub.mode'] === 'subscribe') {
+    if (String(e.parameter.channel || '') === 'whatsapp') return whatsappVerify_(e);
     return messengerVerify_(e);
   }
   try {
@@ -96,9 +97,11 @@ function doGet(e) {
 function doPost(e) {
   try {
     if (typeof adminActivityRequest_ !== 'undefined') adminActivityRequest_ = e; // ActivityLog.gs records successful admin changes
-    if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents &amp;&amp;
-        e.postData.contents.indexOf('"object":"page"') !== -1) {
-      return messengerWebhook_(e);
+    var incomingType = param_(e, 'RecordType');
+    if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
+    if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents &amp;&amp; e.postData.type &amp;&amp; String(e.postData.type).indexOf('json') !== -1) {
+      var webhookBody = JSON.parse(e.postData.contents);
+      if (webhookBody &amp;&amp; webhookBody.object === 'page') return messengerWebhook_(e);
     }
     if (e &amp;&amp; e.postData &amp;&amp; e.postData.type &amp;&amp; String(e.postData.type).indexOf('json') !== -1) {
       return handleSteadfastWebhookPost_(e);
@@ -263,6 +266,9 @@ function doPost(e) {
     }
     if (type === 'AdminMessengerTokenSave') {
       return jsonOut_(saveMessengerPageToken_(e));
+    }
+    if (type === 'AdminWhatsAppConfigSave') {
+      return jsonOut_(saveWhatsAppConfig_(e));
     }
     if (type === 'AdminCourierRatesGet') {
       return jsonOut_(getAdminCourierRates_(e));
@@ -5486,6 +5492,8 @@ var MSGR_PAGE_ID = '964928770039259';
 var MSGR_DATASET_ID = '1141629002088045';
 var MSGR_SHEET = 'MessengerContacts';
 
+var WA_CHANNEL_ID_ = 'whatsapp';
+
 function messengerVerify_(e) {
   var want = PropertiesService.getScriptProperties().getProperty('MSGR_VERIFY_TOKEN') || '';
   if (want &amp;&amp; e.parameter['hub.verify_token'] === want) {
@@ -5505,8 +5513,7 @@ function messengerContactExists_(sh, psid) {
 }
 
 function getPageAccessToken_(pageId) {
-  var props = PropertiesService.getScriptProperties();
-  return props.getProperty('MSGR_PAGE_TOKEN_' + pageId) || props.getProperty('MSGR_PAGE_TOKEN') || '';
+  return msgrPageToken_(pageId);
 }
 
 function sendMessengerText_(pageId, psid, text) {
@@ -5538,7 +5545,7 @@ function messengerGreetingText_() {
   return 'আসসালামু আলাইকুম! Muslim Abaya / Luxury Dress BD-তে স্বাগতম। 🌸\n\n' +
     'ওয়েবসাইট: https://muslimabaya.com\n' +
     'WhatsApp: 01971642683\n\n' +
-    'অর্ডার স্ট্যাটাস জানতে আপনার ফোন নাম্বার বা অর্ডার আইডি পাঠান।\n' +
+    'অর্ডার স্ট্যাটাস জানতে আপনার অর্ডার আইডি পাঠান।\n' +
     'দাম, ডেলিভারি, পেমেন্ট বা রিটার্ন নিয়ে প্রশ্ন থাকলে লিখুন, সাথে সাথে জানাবো।';
 }
 
@@ -5546,19 +5553,13 @@ function lookupOrderStatusForMessenger_(query) {
   var sheet = SpreadsheetApp.getActive().getSheetByName('Online Order');
   if (!sheet) return [];
   var data = readOnlineOrderRows_(sheet);
-  var phoneDigits = String(query || '').replace(/\D/g, '');
-  var isPhone = /^01\d{9}$/.test(phoneDigits);
   var qOrderId = String(query || '').trim().toLowerCase();
   var matches = [];
   var i;
   for (i = data.length - 1; i >= 1; i--) {
     var row = data[i];
-    var rowPhone = String(row[2] || '').replace(/\D/g, '');
     var rowOrderId = String(row[8] || '').trim().toLowerCase();
-    if (isPhone &amp;&amp; rowPhone === phoneDigits) {
-      matches.push(row);
-      if (matches.length >= 3) break;
-    } else if (!isPhone &amp;&amp; rowOrderId &amp;&amp; rowOrderId === qOrderId) {
+    if (rowOrderId &amp;&amp; rowOrderId === qOrderId) {
       matches.push(row);
       break;
     }
@@ -5571,17 +5572,18 @@ function buildMessengerAutoReply_(rawText) {
   var phoneDigits = text.replace(/\D/g, '');
   var looksLikeOrderId = /^[a-z]{1,4}[-_]?[0-9a-z]{4,}$/i.test(String(rawText || '').trim());
 
-  if (/^01\d{9}$/.test(phoneDigits) || looksLikeOrderId) {
-    var found = lookupOrderStatusForMessenger_(phoneDigits.length === 11 ? phoneDigits : String(rawText || '').trim());
+  if (/^01\d{9}$/.test(phoneDigits)) {
+    return 'গ্রাহকের অর্ডারের তথ্য নিরাপদ রাখতে শুধু ফোন নম্বর দিয়ে স্ট্যাটাস দেখানো হয় না। অর্ডার নিশ্চিতকরণ মেসেজে থাকা অর্ডার আইডি পাঠান; না পেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।';
+  }
+  if (looksLikeOrderId) {
+    var found = lookupOrderStatusForMessenger_(String(rawText || '').trim());
     if (found &amp;&amp; found.length) {
       return found.map(function (row) {
         return '📦 অর্ডার আইডি: ' + row[8] + '\nস্ট্যাটাস: ' + (row[9] || 'Pending') +
           '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0];
       }).join('\n\n');
     }
-    if (/^01\d{9}$/.test(phoneDigits)) {
-      return 'এই নাম্বারে কোনো অর্ডার খুঁজে পাইনি। সঠিক ফোন নাম্বার (01XXXXXXXXX) দিয়ে আবার চেষ্টা করুন, অথবা WhatsApp করুন: 01971642683';
-    }
+    return 'এই অর্ডার আইডি খুঁজে পাইনি। অর্ডার আইডি যাচাই করে আবার পাঠান, অথবা WhatsApp করুন: 01971642683';
   }
 
   if (/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(text)) {
@@ -5604,7 +5606,7 @@ function buildMessengerAutoReply_(rawText) {
   }
 
   return 'ধন্যবাদ আপনার মেসেজের জন্য! 🙏\n\n' +
-    'অর্ডার স্ট্যাটাস জানতে ফোন নাম্বার বা অর্ডার আইডি পাঠান।\n' +
+    'অর্ডার স্ট্যাটাস জানতে অর্ডার আইডি পাঠান।\n' +
     'দাম/ডেলিভারি/পেমেন্ট/রিটার্ন/সাইজ নিয়ে প্রশ্ন থাকলে লিখুন।\n' +
     'সরাসরি কথা বলতে WhatsApp করুন: 01971642683\nওয়েবসাইট: https://muslimabaya.com';
 }
@@ -5633,20 +5635,21 @@ function messengerWebhook_(e) {
           isNew = msgrFindContactRow_(values, pageId, String(psid)) === -1;
         } catch (lookupErr) {}
 
+        var recorded = false;
         try {
-          msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message &amp;&amp; ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message &amp;&amp; ev.message.attachments);
+          recorded = msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message &amp;&amp; ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message &amp;&amp; ev.message.attachments);
         } catch (recErr) {}
+        if (recorded === false) return;
 
         try {
           var replySent = '';
           if (ev.postback &amp;&amp; ev.postback.payload === 'GET_STARTED') {
-            replySent = messengerGreetingText_();
-            sendMessengerText_(pageId, psid, replySent);
+            var greeting = messengerGreetingText_();
+            if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message &amp;&amp; ev.message.text) {
             var replyText = buildMessengerAutoReply_(ev.message.text);
             if (isNew) replyText = messengerGreetingText_() + '\n\n' + replyText;
-            replySent = replyText;
-            sendMessengerText_(pageId, psid, replyText);
+            if (sendMessengerText_(pageId, psid, replyText).ok) replySent = replyText;
           }
           if (replySent) {
             try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, '', 'Bot', ''); } catch (recErr2) {}
@@ -5656,6 +5659,91 @@ function messengerWebhook_(e) {
     });
   } catch (err) {}
   return ContentService.createTextOutput('EVENT_RECEIVED');
+}
+
+function whatsappVerify_(e) {
+  var props = PropertiesService.getScriptProperties();
+  var want = String(props.getProperty('WHATSAPP_WEBHOOK_VERIFY_TOKEN') || '');
+  var p = (e &amp;&amp; e.parameter) || {};
+  var challenge = String(p['hub.challenge'] || '');
+  if (want &amp;&amp; p['hub.mode'] === 'subscribe' &amp;&amp; p['hub.verify_token'] === want &amp;&amp; challenge &amp;&amp; challenge.length &lt;= 200) {
+    return ContentService.createTextOutput(challenge);
+  }
+  return ContentService.createTextOutput('forbidden');
+}
+
+function whatsappSignatureValid_(raw, signature) {
+  var secret = String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_APP_SECRET') || '');
+  var match = /^sha256=([0-9a-f]{64})$/i.exec(String(signature || ''));
+  if (!secret || !match) return false;
+  var bytes = Utilities.computeHmacSha256Signature(String(raw || ''), secret, Utilities.Charset.UTF_8);
+  var actual = bytes.map(function (b) { var n = b &lt; 0 ? b + 256 : b; return ('0' + n.toString(16)).slice(-2); }).join('');
+  var expected = match[1].toLowerCase();
+  var diff = actual.length ^ expected.length;
+  for (var i = 0; i &lt; Math.min(actual.length, expected.length); i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+function whatsappWebhookMessageText_(message) {
+  if (!message) return '';
+  if (message.type === 'text') return String((message.text &amp;&amp; message.text.body) || '');
+  if (message.type === 'reaction') return '';
+  return message.type ? '[' + String(message.type).slice(0, 40) + ']' : '[message]';
+}
+
+function handleWhatsAppWebhookRelay_(e) {
+  var raw = String(param_(e, 'Payload') || '');
+  var signature = String(param_(e, 'Signature') || '');
+  if (!raw || raw.length > 1024 * 1024 || !whatsappSignatureValid_(raw, signature)) {
+    return ContentService.createTextOutput('forbidden');
+  }
+  var body;
+  try { body = JSON.parse(raw); } catch (parseErr) { return ContentService.createTextOutput('bad json'); }
+  if (!body || body.object !== 'whatsapp_business_account') return ContentService.createTextOutput('ignored');
+  var expectedPhoneId = String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_PHONE_NUMBER_ID') || '');
+  var processingFailed = false;
+  try {
+    (body.entry || []).forEach(function (entry) {
+      (entry.changes || []).forEach(function (change) {
+        if (change.field !== 'messages') return;
+        var value = change.value || {};
+        var receivedPhoneId = String((value.metadata || {}).phone_number_id || '');
+        if (!expectedPhoneId || receivedPhoneId !== expectedPhoneId) return;
+        var names = {};
+        (value.contacts || []).forEach(function (c) {
+          var id = String(c.wa_id || c.user_id || '');
+          if (id) names[id] = String((c.profile || {}).name || '');
+        });
+        (value.messages || []).forEach(function (message) {
+          var recipient = String(message.from || message.user_id || '');
+          var mid = String(message.id || '');
+          if (!recipient || !mid) return;
+          var text = whatsappWebhookMessageText_(message);
+          if (!text) return;
+          var contactsSh = msgrContactsSheet_();
+          var contactRows = contactsSh.getDataRange().getValues();
+          var isNew = msgrFindContactRow_(contactRows, WA_CHANNEL_ID_, recipient) === -1;
+          var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
+          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
+          if (!recorded || message.type !== 'text') return;
+          var reply = buildMessengerAutoReply_(message.text &amp;&amp; message.text.body);
+          if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(message.text &amp;&amp; message.text.body || ''))) {
+            reply = messengerGreetingText_() + '\n\n' + reply;
+          }
+          var sent = sendWhatsAppText_(recipient, reply);
+          if (sent &amp;&amp; sent.ok) {
+            msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', reply, sent.messageId || '', 'Bot', '');
+          } else {
+            try { recordAutomationLog_('WHATSAPP_AUTO_REPLY', false, 0, 0, 'send failed · ' + String((sent &amp;&amp; (sent.error || sent.code)) || 'unknown').slice(0, 160)); } catch (logErr) {}
+          }
+        });
+      });
+    });
+  } catch (err) {
+    processingFailed = true;
+    try { recordAutomationLog_('WHATSAPP_WEBHOOK', false, 0, 0, String(err &amp;&amp; err.message || err).slice(0, 200)); } catch (logErr2) {}
+  }
+  return ContentService.createTextOutput(processingFailed ? 'TEMPORARY_ERROR' : 'EVENT_RECEIVED');
 }
 
 function setupMessengerProfileForAllPages_() {
@@ -5720,6 +5808,7 @@ function msgrPageToken_(pageId) {
 }
 
 function msgrPageName_(pageId) {
+  if (String(pageId) === WA_CHANNEL_ID_) return 'WhatsApp Business';
   return MSGR_PAGES[String(pageId)] || String(pageId || '');
 }
 
@@ -5797,42 +5886,62 @@ function msgrCellMs_(v) {
   return isFinite(n) ? n : 0;
 }
 
-function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments) {
-  var now = new Date();
-  msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments))]);
-  var sh = msgrContactsSheet_();
-  var values = sh.getDataRange().getValues();
-  var rowNum = msgrFindContactRow_(values, pageId, psid);
-  var preview = String(text || '').slice(0, 200);
-  if (rowNum === -1) {
-    var row = new Array(MC_HEADERS.length);
-    for (var i = 0; i &lt; row.length; i++) row[i] = '';
-    row[MC.PSID - 1] = psid;
-    var profile = getMessengerProfile_(psid, pageId);
-    row[MC.NAME - 1] = profile.name || '';
-    row[MC.PROFILE - 1] = profile.profile_pic || '';
-    row[MC.FIRST - 1] = now;
-    row[MC.LAST - 1] = now;
-    row[MC.FROM_AD - 1] = fromAd || '';
-    row[MC.PAGE - 1] = pageId;
-    row[MC.STATUS - 1] = MSGR_STATUSES[0];
-    row[MC.LAST_MSG - 1] = preview;
-    row[MC.LAST_DIR - 1] = direction;
-    row[MC.UNREAD - 1] = direction === 'in' ? 1 : 0;
-    sh.appendRow(row);
-    return;
+function msgrHasMessageMid_(pageId, mid) {
+  if (!mid) return false;
+  var values = msgrMessagesSheet_().getDataRange().getValues();
+  for (var i = values.length - 1, floor = Math.max(1, values.length - 5000); i >= floor; i--) {
+    if (String(values[i][1] || '') === String(pageId) &amp;&amp; String(values[i][5] || '') === String(mid)) return true;
   }
-  var cur = values[rowNum - 1];
-  cur[MC.LAST - 1] = now;
-  cur[MC.PAGE - 1] = pageId;
-  cur[MC.LAST_MSG - 1] = preview;
-  cur[MC.LAST_DIR - 1] = direction;
-  cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
-  if (fromAd) cur[MC.FROM_AD - 1] = 'yes';
-  if (!cur[MC.STATUS - 1]) cur[MC.STATUS - 1] = MSGR_STATUSES[0];
-  if (!cur[MC.NAME - 1]) cur[MC.NAME - 1] = getMessengerName_(psid, pageId);
-  while (cur.length &lt; MC_HEADERS.length) cur.push('');
-  sh.getRange(rowNum, 1, 1, MC_HEADERS.length).setValues([cur.slice(0, MC_HEADERS.length)]);
+  return false;
+}
+
+function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments, contactName) {
+  var lock = null;
+  if (direction === 'in' &amp;&amp; mid &amp;&amp; typeof LockService !== 'undefined') {
+    lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+  }
+  try {
+    if (direction === 'in' &amp;&amp; mid &amp;&amp; msgrHasMessageMid_(pageId, mid)) return false;
+    var now = new Date();
+    msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments))]);
+    var sh = msgrContactsSheet_();
+    var values = sh.getDataRange().getValues();
+    var rowNum = msgrFindContactRow_(values, pageId, psid);
+    var preview = String(text || '').slice(0, 200);
+    if (rowNum === -1) {
+      var row = new Array(MC_HEADERS.length);
+      for (var i = 0; i &lt; row.length; i++) row[i] = '';
+      row[MC.PSID - 1] = psid;
+      var profile = pageId === WA_CHANNEL_ID_ ? { name: String(contactName || ''), profile_pic: '' } : getMessengerProfile_(psid, pageId);
+      row[MC.NAME - 1] = profile.name || '';
+      row[MC.PROFILE - 1] = profile.profile_pic || '';
+      row[MC.FIRST - 1] = now;
+      row[MC.LAST - 1] = now;
+      row[MC.FROM_AD - 1] = fromAd || '';
+      row[MC.PAGE - 1] = pageId;
+      row[MC.STATUS - 1] = MSGR_STATUSES[0];
+      row[MC.LAST_MSG - 1] = preview;
+      row[MC.LAST_DIR - 1] = direction;
+      row[MC.UNREAD - 1] = direction === 'in' ? 1 : 0;
+      sh.appendRow(row);
+      return true;
+    }
+    var cur = values[rowNum - 1];
+    cur[MC.LAST - 1] = now;
+    cur[MC.PAGE - 1] = pageId;
+    cur[MC.LAST_MSG - 1] = preview;
+    cur[MC.LAST_DIR - 1] = direction;
+    cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
+    if (fromAd) cur[MC.FROM_AD - 1] = 'yes';
+    if (!cur[MC.STATUS - 1]) cur[MC.STATUS - 1] = MSGR_STATUSES[0];
+    if (!cur[MC.NAME - 1]) cur[MC.NAME - 1] = pageId === WA_CHANNEL_ID_ ? String(contactName || '') : getMessengerName_(psid, pageId);
+    while (cur.length &lt; MC_HEADERS.length) cur.push('');
+    sh.getRange(rowNum, 1, 1, MC_HEADERS.length).setValues([cur.slice(0, MC_HEADERS.length)]);
+    return true;
+  } finally {
+    if (lock) lock.releaseLock();
+  }
 }
 
 // Kept for compatibility with older callers.
@@ -6020,6 +6129,9 @@ function inboxList_(e) {
   var pages = Object.keys(MSGR_PAGES).map(function (id) {
     return { id: id, name: MSGR_PAGES[id], connected: !!msgrPageToken_(id) };
   });
+  var waProps = PropertiesService.getScriptProperties();
+  pages.push({ id: WA_CHANNEL_ID_, name: msgrPageName_(WA_CHANNEL_ID_),
+    connected: !!(waProps.getProperty('WHATSAPP_ACCESS_TOKEN') &amp;&amp; waProps.getProperty('WHATSAPP_PHONE_NUMBER_ID')) });
   return {
     ok: true,
     contacts: list.slice(0, limit),
@@ -6064,6 +6176,7 @@ function inboxProfile_(e) {
   var values = sh.getDataRange().getValues();
   var rowNum = msgrFindContactRow_(values, pageId, psid);
   if (rowNum === -1) return { ok: false, error: 'NOT_FOUND' };
+  if (pageId === WA_CHANNEL_ID_) return { ok: true, contact: msgrContactFromRow_(values[rowNum - 1]), profileError: '' };
   var profile = getMessengerProfile_(psid, pageId);
   var row = values[rowNum - 1];
   if (profile.name &amp;&amp; row[MC.NAME - 1] !== profile.name) { row[MC.NAME - 1] = profile.name; sh.getRange(rowNum, MC.NAME).setValue(profile.name); }
@@ -6132,6 +6245,15 @@ function inboxReply_(e, session) {
   var text = String(param_(e, 'Text') || '').trim();
   if (!pageId || !psid || !text) return { ok: false, error: 'MISSING_FIELDS', message: 'মেসেজ লিখুন।' };
   if (text.length > 2000) return { ok: false, error: 'TOO_LONG', message: 'মেসেজ ২০০০ অক্ষরের বেশি হতে পারবে না।' };
+  if (pageId === WA_CHANNEL_ID_) {
+    var waSent = sendWhatsAppText_(psid, text);
+    if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent &amp;&amp; waSent.message) || (waSent &amp;&amp; waSent.error) || 'WhatsApp-এ পাঠানো যায়নি।').slice(0, 240) };
+    var waLock = LockService.getScriptLock();
+    waLock.waitLock(20000);
+    try { msgrRecordMessage_(pageId, psid, 'out', text, waSent.messageId || '', session.name || session.email || 'Admin', ''); }
+    finally { waLock.releaseLock(); }
+    return { ok: true, messageId: waSent.messageId || '' };
+  }
   var token = msgrPageToken_(pageId);
   if (!token) {
     return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই (Script Properties → MSGR_PAGE_TOKEN_' + pageId + ')।' };
@@ -6177,6 +6299,7 @@ function msgrShopUrl_(value) {
 function inboxProductCard_(e, session) {
   var pageId = param_(e, 'PageId');
   var psid = param_(e, 'PSID');
+  if (pageId === WA_CHANNEL_ID_) return { ok: false, error: 'UNSUPPORTED_CHANNEL', message: 'WhatsApp-এ Messenger পণ্য-কার্ড পাঠানো যায় না। পণ্যের লিংক টেক্সট হিসেবে পাঠান।' };
   var title = String(param_(e, 'Title') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   var subtitle = String(param_(e, 'Subtitle') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   var url = msgrShopUrl_(param_(e, 'Url'));
@@ -6243,7 +6366,7 @@ function inboxUpdate_(e, session) {
     var won = row[MC.STATUS - 1] === MSGR_CONFIRMED_STATUS || row[MC.STATUS - 1] === MSGR_DELIVERED_STATUS;
     var value = parseOrderValue_(row[MC.ORDER_VALUE - 1]);
     // Send the Purchase event to Meta once per conversation, when it is won and has a value.
-    if (won &amp;&amp; value > 0 &amp;&amp; !row[MC.PURCHASE_SENT - 1]) {
+    if (pageId !== WA_CHANNEL_ID_ &amp;&amp; won &amp;&amp; value > 0 &amp;&amp; !row[MC.PURCHASE_SENT - 1]) {
       purchase = sendMessengerPurchase_(psid, value, row[MC.ORDER_ID - 1] || (pageId + '_' + psid), pageId);
       if (purchase.ok) row[MC.PURCHASE_SENT - 1] = new Date();
     }
@@ -10929,6 +11052,34 @@ function sendWhatsAppUtilityTemplate_(order) {
   return JSON.parse(body);
 }
 
+function sendWhatsAppText_(to, text) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
+  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  var recipient = String(to || '').trim();
+  var message = String(text || '').trim().slice(0, 2000);
+  if (!token || !phoneNumberId) return { ok: false, code: 'MISSING_CONFIG', message: 'WhatsApp access token বা Phone Number ID সেট করা নেই।' };
+  if (!/^[A-Za-z0-9._:+-]{3,128}$/.test(recipient) || !message) return { ok: false, code: 'INVALID_INPUT', message: 'WhatsApp গ্রাহক বা মেসেজের তথ্য ঠিক নয়।' };
+  try {
+    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'text', text: { preview_url: false, body: message } }),
+      muteHttpExceptions: true
+    });
+    var code = response.getResponseCode(), body = {};
+    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+    var sentId = body.messages &amp;&amp; body.messages[0] &amp;&amp; body.messages[0].id;
+    if (code >= 200 &amp;&amp; code &lt; 300 &amp;&amp; sentId) return { ok: true, messageId: String(sentId) };
+    var apiError = body.error || {};
+    var detail = String(apiError.message || ('HTTP ' + code));
+    if (Number(apiError.code) === 131047) detail = '২৪ ঘণ্টার customer-service window পেরিয়েছে; এখন অনুমোদিত WhatsApp template পাঠাতে হবে।';
+    return { ok: false, code: 'GRAPH_API_ERROR', message: detail.slice(0, 220) };
+  } catch (err) {
+    return { ok: false, code: 'NETWORK_ERROR', message: String(err &amp;&amp; err.message || err).slice(0, 180) };
+  }
+}
+
 function logWhatsAppDeliveryStatus_(messageId, status, recipient) {
   recordAutomationLog_('WHATSAPP_DELIVERY', true, 0, 0,
     JSON.stringify({ messageId: messageId, status: status, recipient: recipient }));
@@ -11631,8 +11782,113 @@ function setupOperationsTriggersFromMenu() {
 }
 </textarea><br>
 <button type="button" id="copyFile18">OrderSync.gs কপি</button>
-<h2>19. ProductPicker.html</h2>
-<textarea id="fileBox19" readonly>&lt;!DOCTYPE html>
+<h2>19. PathaoCourier.gs</h2>
+<textarea id="fileBox19" readonly>/**
+ * Pathao Courier adapter.
+ * Credentials must live in Apps Script Script Properties; never return or log them.
+ * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
+ * PATHAO_PASSWORD, PATHAO_STORE_ID. Optional: PATHAO_BASE_URL,
+ * PATHAO_TRACK_URL_TEMPLATE.
+ */
+var PATHAO_DEFAULT_BASE_URL_ = 'https://api-hermes.pathao.com';
+
+function pathaoProps_() {
+  var p = PropertiesService.getScriptProperties();
+  return {
+    clientId: String(p.getProperty('PATHAO_CLIENT_ID') || '').trim(),
+    clientSecret: String(p.getProperty('PATHAO_CLIENT_SECRET') || '').trim(),
+    username: String(p.getProperty('PATHAO_USERNAME') || '').trim(),
+    password: String(p.getProperty('PATHAO_PASSWORD') || '').trim(),
+    storeId: String(p.getProperty('PATHAO_STORE_ID') || '').trim(),
+    baseUrl: String(p.getProperty('PATHAO_BASE_URL') || PATHAO_DEFAULT_BASE_URL_).trim().replace(/\/+$/, ''),
+    trackTemplate: String(p.getProperty('PATHAO_TRACK_URL_TEMPLATE') || '').trim()
+  };
+}
+
+function pathaoIssueToken_() {
+  var cfg = pathaoProps_();
+  if (!cfg.clientId || !cfg.clientSecret || !cfg.username || !cfg.password || !cfg.storeId) {
+    return { ok: false, message: 'Pathao credentials বা PATHAO_STORE_ID সেট করা নেই।' };
+  }
+  var response;
+  try {
+    response = UrlFetchApp.fetch(cfg.baseUrl + '/aladdin/api/v1/issue-token', {
+      method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      payload: JSON.stringify({ client_id: cfg.clientId, client_secret: cfg.clientSecret, username: cfg.username, password: cfg.password, grant_type: 'password' })
+    });
+  } catch (err) {
+    return { ok: false, message: 'Pathao token endpoint-এ পৌঁছানো যায়নি।' };
+  }
+  var body = {};
+  try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+  var token = String(body.access_token || '').trim();
+  if (response.getResponseCode() &lt; 200 || response.getResponseCode() >= 300 || !token) {
+    return { ok: false, message: 'Pathao credentials যাচাই হয়নি (HTTP ' + response.getResponseCode() + ')।' };
+  }
+  var expires = Number(body.expires_in || 86400);
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('PATHAO_ACCESS_TOKEN', token);
+  props.setProperty('PATHAO_TOKEN_EXPIRES_AT', String(Date.now() + Math.max(300, expires - 120) * 1000));
+  return { ok: true, token: token };
+}
+
+function pathaoAccessToken_() {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('PATHAO_ACCESS_TOKEN') || '').trim();
+  var expiresAt = Number(props.getProperty('PATHAO_TOKEN_EXPIRES_AT') || 0);
+  if (token &amp;&amp; expiresAt > Date.now() + 60000) return token;
+  var issued = pathaoIssueToken_();
+  if (!issued.ok) throw new Error(issued.message);
+  return issued.token;
+}
+
+function pathaoApiRequest_(method, path, payload) {
+  var cfg = pathaoProps_();
+  var token = pathaoAccessToken_();
+  var options = { method: method, headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true };
+  if (payload != null) { options.contentType = 'application/json'; options.payload = JSON.stringify(payload); }
+  var response = UrlFetchApp.fetch(cfg.baseUrl + path, options);
+  var body = {};
+  try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) { body.raw = response.getContentText(); }
+  if (response.getResponseCode() === 401) {
+    PropertiesService.getScriptProperties().deleteProperty('PATHAO_ACCESS_TOKEN');
+    PropertiesService.getScriptProperties().deleteProperty('PATHAO_TOKEN_EXPIRES_AT');
+  }
+  return { ok: response.getResponseCode() >= 200 &amp;&amp; response.getResponseCode() &lt; 300, status: response.getResponseCode(), body: body };
+}
+
+function pathaoCreateOrder_(order) {
+  var cfg = pathaoProps_();
+  var payload = {
+    store_id: Number(cfg.storeId), merchant_order_id: String(order.merchantOrderId || order.orderId || '').slice(0, 100),
+    recipient_name: String(order.recipientName || order.name || '').slice(0, 100),
+    recipient_phone: String(order.recipientPhone || order.phone || '').replace(/\D/g, '').slice(-15),
+    recipient_address: String(order.recipientAddress || order.address || '').slice(0, 250),
+    delivery_type: Number(order.deliveryType || 48), item_type: Number(order.itemType || 2),
+    special_instruction: String(order.specialInstruction || '').slice(0, 250), item_quantity: Number(order.itemQuantity || 1),
+    item_weight: Number(order.itemWeight || 0.5), amount_to_collect: Number(order.amountToCollect || order.total || 0),
+    item_description: String(order.itemDescription || '').slice(0, 250)
+  };
+  if (!payload.merchant_order_id || !payload.recipient_name || payload.recipient_phone.length &lt; 10 || !payload.recipient_address) {
+    return { ok: false, error: 'INVALID_PATHAO_ORDER', message: 'Pathao order-এর merchant ID, নাম, ফোন ও ঠিকানা লাগবে।' };
+  }
+  var result = pathaoApiRequest_('post', '/aladdin/api/v1/orders', payload);
+  if (!result.ok) return { ok: false, error: 'PATHAO_ORDER_FAILED', status: result.status, message: 'Pathao order তৈরি হয়নি (HTTP ' + result.status + ')।' };
+  return { ok: true, response: result.body, consignmentId: result.body.data &amp;&amp; (result.body.data.consignment_id || result.body.data.consignmentId) };
+}
+
+function pathaoTrackOrder_(identifier) {
+  var cfg = pathaoProps_();
+  var id = encodeURIComponent(String(identifier || '').trim());
+  if (!id) return { ok: false, error: 'MISSING_IDENTIFIER' };
+  var template = cfg.trackTemplate || '/aladdin/api/v1/orders/{id}';
+  var result = pathaoApiRequest_('get', template.replace('{id}', id), null);
+  return result.ok ? { ok: true, response: result.body } : { ok: false, status: result.status, error: 'PATHAO_TRACK_FAILED' };
+}
+</textarea><br>
+<button type="button" id="copyFile19">PathaoCourier.gs কপি</button>
+<h2>20. ProductPicker.html</h2>
+<textarea id="fileBox20" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -11843,9 +12099,9 @@ function setupOperationsTriggersFromMenu() {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile19">ProductPicker.html কপি</button>
-<h2>20. ProductProfit.gs</h2>
-<textarea id="fileBox20" readonly>/**
+<button type="button" id="copyFile20">ProductPicker.html কপি</button>
+<h2>21. ProductProfit.gs</h2>
+<textarea id="fileBox21" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -12003,9 +12259,9 @@ function adminProductCostsSave_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile20">ProductProfit.gs কপি</button>
-<h2>21. ReviewPhotos.gs</h2>
-<textarea id="fileBox21" readonly>/**
+<button type="button" id="copyFile21">ProductProfit.gs কপি</button>
+<h2>22. ReviewPhotos.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -12089,9 +12345,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile21">ReviewPhotos.gs কপি</button>
-<h2>22. ServerConversions.gs</h2>
-<textarea id="fileBox22" readonly>/**
+<button type="button" id="copyFile22">ReviewPhotos.gs কপি</button>
+<h2>23. ServerConversions.gs</h2>
+<textarea id="fileBox23" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -12315,9 +12571,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile22">ServerConversions.gs কপি</button>
-<h2>23. SetupStatus.gs</h2>
-<textarea id="fileBox23" readonly>/**
+<button type="button" id="copyFile23">ServerConversions.gs কপি</button>
+<h2>24. SetupStatus.gs</h2>
+<textarea id="fileBox24" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -12380,8 +12636,13 @@ function getAdminSetupStatus_(e) {
       help: 'ঐচ্ছিক — Script Properties-এ META_ACCESS_TOKEN ও META_PIXEL_ID।' },
     { id: 'tiktok', label: 'TikTok Events API', ok: has('TIKTOK_ACCESS_TOKEN') &amp;&amp; (has('TIKTOK_PIXEL_ID') || has('TIKTOK_PIXEL_CODE')), optional: true,
       help: 'ঐচ্ছিক — Script Properties-এ TIKTOK_ACCESS_TOKEN ও TIKTOK_PIXEL_ID।' },
-    { id: 'whatsapp', label: 'WhatsApp Cloud API', ok: has('WHATSAPP_ACCESS_TOKEN') &amp;&amp; has('WHATSAPP_PHONE_NUMBER_ID'), optional: true,
-      help: 'ঐচ্ছিক — configureWhatsAppProperties দিয়ে সেট করুন।' }
+    { id: 'whatsapp', label: 'WhatsApp Cloud API · দুই-দিকের মেসেজ',
+      ok: has('WHATSAPP_ACCESS_TOKEN') &amp;&amp; has('WHATSAPP_PHONE_NUMBER_ID') &amp;&amp; has('WHATSAPP_BUSINESS_ACCOUNT_ID') &amp;&amp; has('WHATSAPP_APP_SECRET') &amp;&amp; has('WHATSAPP_WEBHOOK_VERIFY_TOKEN') &amp;&amp; has('WHATSAPP_WABA_SUBSCRIBED_AT'),
+      partial: has('WHATSAPP_ACCESS_TOKEN') &amp;&amp; has('WHATSAPP_PHONE_NUMBER_ID'), optional: true,
+      detail: has('WHATSAPP_WABA_SUBSCRIBED_AT') ? 'API credential যাচাই হয়েছে · WABA subscribe হয়েছে' : '',
+      help: 'Admin → Setup-এ WhatsApp credentials সংরক্ষণ করুন। Meta Developer Dashboard-এ callback ও messages field একবার সেট করুন।' },
+    { id: 'pathao', label: 'Pathao Courier API', ok: has('PATHAO_CLIENT_ID') &amp;&amp; has('PATHAO_CLIENT_SECRET') &amp;&amp; has('PATHAO_USERNAME') &amp;&amp; has('PATHAO_PASSWORD') &amp;&amp; has('PATHAO_STORE_ID'), optional: true,
+      help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];
   var jobs = SETUP_TRIGGERS_.map(function (t) {
     return { handler: t.handler, label: t.label, on: (counts[t.handler] || 0) > 0, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action };
@@ -12417,7 +12678,16 @@ var SETUP_ACTIONS_ = {
   installSteadfastSync: function () { setupSteadfastStatusSyncTriggerInternal_(); return 'Steadfast স্ট্যাটাস আপডেট চালু হয়েছে।'; },
   messengerReceipts: function () { return 'Messenger “দেখেছে” — ' + msgrSubscribeReceipts_().join(' · '); },
   messengerProfileCheck: function () { return msgrProfileCheck_(); },
-  messengerRefreshTokens: function () { return msgrRefreshFromSystemToken_(); }
+  messengerRefreshTokens: function () { return msgrRefreshFromSystemToken_(); },
+  testWhatsApp: function () {
+    var r = sendWhatsAppUtilityTemplate_({ orderId: 'SETUP-TEST', name: 'Muslim Abaya', total: '0', status: 'Setup test' });
+    return 'WhatsApp test message পাঠানো হয়েছে' + (r &amp;&amp; r.messages &amp;&amp; r.messages[0] &amp;&amp; r.messages[0].id ? '।' : '।');
+  },
+  testPathao: function () {
+    var r = pathaoIssueToken_();
+    if (!r.ok) throw new Error(r.message || 'Pathao token নেওয়া যায়নি।');
+    return 'Pathao API token যাচাই হয়েছে; কোনো অর্ডার তৈরি করা হয়নি।';
+  }
 };
 
 function messengerPageTokenStatus_(props) {
@@ -12548,6 +12818,98 @@ function saveMessengerPageToken_(e) {
       message: MSGR_PAGES[pageId] + ' Page-এর Token যাচাই করে নিরাপদে সংরক্ষণ করা হয়েছে।' };
   } catch (err) {
     return { ok: false, error: 'TOKEN_VERIFY_FAILED', message: 'Facebook-এর সঙ্গে যাচাই করা যায়নি: ' + String(err &amp;&amp; err.message || err).slice(0, 160) };
+  }
+}
+
+function whatsappSetupGraphGet_(path, token) {
+  var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + path, {
+    headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+  });
+  var body = {};
+  try { body = JSON.parse(response.getContentText() || '{}'); } catch (err) {}
+  return { code: response.getResponseCode(), body: body };
+}
+
+function whatsappSetupSafeError_(body, token, secret) {
+  var msg = String((body &amp;&amp; body.error &amp;&amp; body.error.message) || 'Meta API credential যাচাই করতে পারেনি।');
+  [token, secret].forEach(function (value) { if (value) msg = msg.split(value).join('[গোপন]'); });
+  return msg.slice(0, 220);
+}
+
+function whatsappSetupRecipient_(raw) {
+  var bn = '০১২৩৪৫৬৭৮৯';
+  var digits = String(raw || '').replace(/[০-৯]/g, function (d) { return String(bn.indexOf(d)); }).replace(/\D/g, '');
+  if (digits.indexOf('00880') === 0) digits = digits.slice(2);
+  else if (digits.indexOf('0') === 0 &amp;&amp; digits.length === 11) digits = '88' + digits;
+  else if (digits.length === 10 &amp;&amp; digits.charAt(0) === '1') digits = '880' + digits;
+  return /^\d{10,15}$/.test(digits) ? digits : '';
+}
+
+/** Store WhatsApp credentials only after Meta validates the number/WABA. Secrets are never echoed. */
+function saveWhatsAppConfig_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var token = String(param_(e, 'AccessToken') || '').trim();
+  var phoneId = String(param_(e, 'PhoneNumberId') || '').trim();
+  var wabaId = String(param_(e, 'BusinessAccountId') || '').trim();
+  var appSecret = String(param_(e, 'AppSecret') || '').trim();
+  var verifyToken = String(param_(e, 'VerifyToken') || '').trim();
+  var recipientRaw = String(param_(e, 'TestRecipient') || '').trim();
+  var recipient = recipientRaw ? whatsappSetupRecipient_(recipientRaw) : '';
+  var template = String(param_(e, 'TemplateName') || '').trim();
+  var language = String(param_(e, 'TemplateLanguage') || '').trim();
+  if (token.length &lt; 20 || token.length > 5000 || /\s/.test(token)) return { ok: false, error: 'INVALID_TOKEN', message: 'সম্পূর্ণ System User access token দিন।' };
+  if (!/^\d{5,30}$/.test(phoneId) || !/^\d{5,30}$/.test(wabaId)) return { ok: false, error: 'INVALID_ID', message: 'Phone Number ID ও WhatsApp Business Account ID সংখ্যায় দিন।' };
+  if (appSecret.length &lt; 16 || appSecret.length > 256 || /\s/.test(appSecret)) return { ok: false, error: 'INVALID_APP_SECRET', message: 'Meta App Secret-টি সম্পূর্ণ দিন।' };
+  if (verifyToken.length &lt; 16 || verifyToken.length > 128 || /\s/.test(verifyToken)) return { ok: false, error: 'INVALID_VERIFY_TOKEN', message: 'Webhook verify token অন্তত ১৬ অক্ষরের হতে হবে এবং ফাঁকা স্থান থাকা যাবে না।' };
+  if (recipientRaw &amp;&amp; !recipient) return { ok: false, error: 'INVALID_TEST_RECIPIENT', message: 'টেস্ট নম্বরটি আন্তর্জাতিক ফরম্যাটে দিন, যেমন 8801XXXXXXXXX।' };
+  if (template &amp;&amp; !/^[a-z0-9_]{1,60}$/.test(template)) return { ok: false, error: 'INVALID_TEMPLATE', message: 'WhatsApp template name ছোট হাতের অক্ষর, সংখ্যা ও underscore দিয়ে দিন।' };
+  if (language &amp;&amp; !/^[a-z]{2}_[A-Z]{2}$/.test(language)) return { ok: false, error: 'INVALID_LANGUAGE', message: 'Template language-এর ফরম্যাট en_US-এর মতো হতে হবে।' };
+  try {
+    var phone = whatsappSetupGraphGet_(encodeURIComponent(phoneId) + '?fields=id,display_phone_number,verified_name', token);
+    if (phone.code !== 200 || phone.body.error || String(phone.body.id || '') !== phoneId) {
+      return { ok: false, error: 'PHONE_ID_VERIFY_FAILED', message: whatsappSetupSafeError_(phone.body, token, appSecret) };
+    }
+    var waba = whatsappSetupGraphGet_(encodeURIComponent(wabaId) + '/phone_numbers?fields=id,display_phone_number&amp;limit=100', token);
+    if (waba.code !== 200 || waba.body.error || !Array.isArray(waba.body.data)) {
+      return { ok: false, error: 'WABA_VERIFY_FAILED', message: whatsappSetupSafeError_(waba.body, token, appSecret) };
+    }
+    var belongs = waba.body.data.some(function (p) { return String(p &amp;&amp; p.id || '') === phoneId; });
+    if (!belongs) return { ok: false, error: 'PHONE_WABA_MISMATCH', message: 'এই Phone Number ID দেওয়া WhatsApp Business Account-এ নেই।' };
+    var props = PropertiesService.getScriptProperties();
+    props.setProperties({
+      WHATSAPP_ACCESS_TOKEN: token,
+      WHATSAPP_PHONE_NUMBER_ID: phoneId,
+      WHATSAPP_BUSINESS_ACCOUNT_ID: wabaId,
+      WHATSAPP_APP_SECRET: appSecret,
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: verifyToken
+    }, false);
+    if (recipient) props.setProperty('WHATSAPP_TEST_RECIPIENT', recipient);
+    if (template) props.setProperty('WHATSAPP_TEMPLATE_NAME', template);
+    if (language) props.setProperty('WHATSAPP_TEMPLATE_LANGUAGE', language);
+    props.deleteProperty('WHATSAPP_WABA_SUBSCRIBED_AT');
+    var subscribed = false, subscribeMessage = '';
+    try {
+      var sub = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(wabaId) + '/subscribed_apps', {
+        method: 'post', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+      });
+      var subBody = {};
+      try { subBody = JSON.parse(sub.getContentText() || '{}'); } catch (subParseErr) {}
+      subscribed = sub.getResponseCode() >= 200 &amp;&amp; sub.getResponseCode() &lt; 300 &amp;&amp; !subBody.error &amp;&amp; subBody.success !== false;
+      if (subscribed) props.setProperty('WHATSAPP_WABA_SUBSCRIBED_AT', new Date().toISOString());
+      else {
+        props.deleteProperty('WHATSAPP_WABA_SUBSCRIBED_AT');
+        subscribeMessage = whatsappSetupSafeError_(subBody, token, appSecret);
+      }
+    } catch (subErr) { subscribeMessage = String(subErr &amp;&amp; subErr.message || subErr).slice(0, 180); }
+    return { ok: true, phone: String(phone.body.display_phone_number || ''), webhookSubscribed: subscribed,
+      message: 'WhatsApp credentials Meta-তে যাচাই করে নিরাপদে সংরক্ষণ করা হয়েছে.' +
+        (subscribed ? ' WABA subscription চালু হয়েছে.' : ' WABA subscription স্বয়ংক্রিয়ভাবে চালু হয়নি; Meta permission যাচাই করুন.'),
+      warning: subscribed ? '' : subscribeMessage };
+  } catch (err) {
+    return { ok: false, error: 'WHATSAPP_VERIFY_FAILED', message: 'Meta API যাচাই করা যায়নি: ' + String(err &amp;&amp; err.message || err).slice(0, 160) };
   }
 }
 
@@ -12931,9 +13293,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: masked, hasKey: !!settings.apiKey };
 }
 </textarea><br>
-<button type="button" id="copyFile23">SetupStatus.gs কপি</button>
-<h2>24. SizeCore.gs</h2>
-<textarea id="fileBox24" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile24">SetupStatus.gs কপি</button>
+<h2>25. SizeCore.gs</h2>
+<textarea id="fileBox25" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -13086,7 +13448,7 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile24">SizeCore.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile25">SizeCore.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -13109,4 +13471,5 @@ bind('copyFile20', 'fileBox20');
 bind('copyFile21', 'fileBox21');
 bind('copyFile22', 'fileBox22');
 bind('copyFile23', 'fileBox23');
-bind('copyFile24', 'fileBox24');</script></body></html>
+bind('copyFile24', 'fileBox24');
+bind('copyFile25', 'fileBox25');</script></body></html>

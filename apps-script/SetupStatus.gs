@@ -61,8 +61,11 @@ function getAdminSetupStatus_(e) {
       help: 'ঐচ্ছিক — Script Properties-এ META_ACCESS_TOKEN ও META_PIXEL_ID।' },
     { id: 'tiktok', label: 'TikTok Events API', ok: has('TIKTOK_ACCESS_TOKEN') && (has('TIKTOK_PIXEL_ID') || has('TIKTOK_PIXEL_CODE')), optional: true,
       help: 'ঐচ্ছিক — Script Properties-এ TIKTOK_ACCESS_TOKEN ও TIKTOK_PIXEL_ID।' },
-    { id: 'whatsapp', label: 'WhatsApp Cloud API', ok: has('WHATSAPP_ACCESS_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID'), optional: true,
-      help: 'ঐচ্ছিক — configureWhatsAppProperties দিয়ে সেট করুন।' },
+    { id: 'whatsapp', label: 'WhatsApp Cloud API · দুই-দিকের মেসেজ',
+      ok: has('WHATSAPP_ACCESS_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID') && has('WHATSAPP_BUSINESS_ACCOUNT_ID') && has('WHATSAPP_APP_SECRET') && has('WHATSAPP_WEBHOOK_VERIFY_TOKEN') && has('WHATSAPP_WABA_SUBSCRIBED_AT'),
+      partial: has('WHATSAPP_ACCESS_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID'), optional: true,
+      detail: has('WHATSAPP_WABA_SUBSCRIBED_AT') ? 'API credential যাচাই হয়েছে · WABA subscribe হয়েছে' : '',
+      help: 'Admin → Setup-এ WhatsApp credentials সংরক্ষণ করুন। Meta Developer Dashboard-এ callback ও messages field একবার সেট করুন।' },
     { id: 'pathao', label: 'Pathao Courier API', ok: has('PATHAO_CLIENT_ID') && has('PATHAO_CLIENT_SECRET') && has('PATHAO_USERNAME') && has('PATHAO_PASSWORD') && has('PATHAO_STORE_ID'), optional: true,
       help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];
@@ -240,6 +243,98 @@ function saveMessengerPageToken_(e) {
       message: MSGR_PAGES[pageId] + ' Page-এর Token যাচাই করে নিরাপদে সংরক্ষণ করা হয়েছে।' };
   } catch (err) {
     return { ok: false, error: 'TOKEN_VERIFY_FAILED', message: 'Facebook-এর সঙ্গে যাচাই করা যায়নি: ' + String(err && err.message || err).slice(0, 160) };
+  }
+}
+
+function whatsappSetupGraphGet_(path, token) {
+  var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + path, {
+    headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+  });
+  var body = {};
+  try { body = JSON.parse(response.getContentText() || '{}'); } catch (err) {}
+  return { code: response.getResponseCode(), body: body };
+}
+
+function whatsappSetupSafeError_(body, token, secret) {
+  var msg = String((body && body.error && body.error.message) || 'Meta API credential যাচাই করতে পারেনি।');
+  [token, secret].forEach(function (value) { if (value) msg = msg.split(value).join('[গোপন]'); });
+  return msg.slice(0, 220);
+}
+
+function whatsappSetupRecipient_(raw) {
+  var bn = '০১২৩৪৫৬৭৮৯';
+  var digits = String(raw || '').replace(/[০-৯]/g, function (d) { return String(bn.indexOf(d)); }).replace(/\D/g, '');
+  if (digits.indexOf('00880') === 0) digits = digits.slice(2);
+  else if (digits.indexOf('0') === 0 && digits.length === 11) digits = '88' + digits;
+  else if (digits.length === 10 && digits.charAt(0) === '1') digits = '880' + digits;
+  return /^\d{10,15}$/.test(digits) ? digits : '';
+}
+
+/** Store WhatsApp credentials only after Meta validates the number/WABA. Secrets are never echoed. */
+function saveWhatsAppConfig_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var token = String(param_(e, 'AccessToken') || '').trim();
+  var phoneId = String(param_(e, 'PhoneNumberId') || '').trim();
+  var wabaId = String(param_(e, 'BusinessAccountId') || '').trim();
+  var appSecret = String(param_(e, 'AppSecret') || '').trim();
+  var verifyToken = String(param_(e, 'VerifyToken') || '').trim();
+  var recipientRaw = String(param_(e, 'TestRecipient') || '').trim();
+  var recipient = recipientRaw ? whatsappSetupRecipient_(recipientRaw) : '';
+  var template = String(param_(e, 'TemplateName') || '').trim();
+  var language = String(param_(e, 'TemplateLanguage') || '').trim();
+  if (token.length < 20 || token.length > 5000 || /\s/.test(token)) return { ok: false, error: 'INVALID_TOKEN', message: 'সম্পূর্ণ System User access token দিন।' };
+  if (!/^\d{5,30}$/.test(phoneId) || !/^\d{5,30}$/.test(wabaId)) return { ok: false, error: 'INVALID_ID', message: 'Phone Number ID ও WhatsApp Business Account ID সংখ্যায় দিন।' };
+  if (appSecret.length < 16 || appSecret.length > 256 || /\s/.test(appSecret)) return { ok: false, error: 'INVALID_APP_SECRET', message: 'Meta App Secret-টি সম্পূর্ণ দিন।' };
+  if (verifyToken.length < 16 || verifyToken.length > 128 || /\s/.test(verifyToken)) return { ok: false, error: 'INVALID_VERIFY_TOKEN', message: 'Webhook verify token অন্তত ১৬ অক্ষরের হতে হবে এবং ফাঁকা স্থান থাকা যাবে না।' };
+  if (recipientRaw && !recipient) return { ok: false, error: 'INVALID_TEST_RECIPIENT', message: 'টেস্ট নম্বরটি আন্তর্জাতিক ফরম্যাটে দিন, যেমন 8801XXXXXXXXX।' };
+  if (template && !/^[a-z0-9_]{1,60}$/.test(template)) return { ok: false, error: 'INVALID_TEMPLATE', message: 'WhatsApp template name ছোট হাতের অক্ষর, সংখ্যা ও underscore দিয়ে দিন।' };
+  if (language && !/^[a-z]{2}_[A-Z]{2}$/.test(language)) return { ok: false, error: 'INVALID_LANGUAGE', message: 'Template language-এর ফরম্যাট en_US-এর মতো হতে হবে।' };
+  try {
+    var phone = whatsappSetupGraphGet_(encodeURIComponent(phoneId) + '?fields=id,display_phone_number,verified_name', token);
+    if (phone.code !== 200 || phone.body.error || String(phone.body.id || '') !== phoneId) {
+      return { ok: false, error: 'PHONE_ID_VERIFY_FAILED', message: whatsappSetupSafeError_(phone.body, token, appSecret) };
+    }
+    var waba = whatsappSetupGraphGet_(encodeURIComponent(wabaId) + '/phone_numbers?fields=id,display_phone_number&limit=100', token);
+    if (waba.code !== 200 || waba.body.error || !Array.isArray(waba.body.data)) {
+      return { ok: false, error: 'WABA_VERIFY_FAILED', message: whatsappSetupSafeError_(waba.body, token, appSecret) };
+    }
+    var belongs = waba.body.data.some(function (p) { return String(p && p.id || '') === phoneId; });
+    if (!belongs) return { ok: false, error: 'PHONE_WABA_MISMATCH', message: 'এই Phone Number ID দেওয়া WhatsApp Business Account-এ নেই।' };
+    var props = PropertiesService.getScriptProperties();
+    props.setProperties({
+      WHATSAPP_ACCESS_TOKEN: token,
+      WHATSAPP_PHONE_NUMBER_ID: phoneId,
+      WHATSAPP_BUSINESS_ACCOUNT_ID: wabaId,
+      WHATSAPP_APP_SECRET: appSecret,
+      WHATSAPP_WEBHOOK_VERIFY_TOKEN: verifyToken
+    }, false);
+    if (recipient) props.setProperty('WHATSAPP_TEST_RECIPIENT', recipient);
+    if (template) props.setProperty('WHATSAPP_TEMPLATE_NAME', template);
+    if (language) props.setProperty('WHATSAPP_TEMPLATE_LANGUAGE', language);
+    props.deleteProperty('WHATSAPP_WABA_SUBSCRIBED_AT');
+    var subscribed = false, subscribeMessage = '';
+    try {
+      var sub = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(wabaId) + '/subscribed_apps', {
+        method: 'post', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+      });
+      var subBody = {};
+      try { subBody = JSON.parse(sub.getContentText() || '{}'); } catch (subParseErr) {}
+      subscribed = sub.getResponseCode() >= 200 && sub.getResponseCode() < 300 && !subBody.error && subBody.success !== false;
+      if (subscribed) props.setProperty('WHATSAPP_WABA_SUBSCRIBED_AT', new Date().toISOString());
+      else {
+        props.deleteProperty('WHATSAPP_WABA_SUBSCRIBED_AT');
+        subscribeMessage = whatsappSetupSafeError_(subBody, token, appSecret);
+      }
+    } catch (subErr) { subscribeMessage = String(subErr && subErr.message || subErr).slice(0, 180); }
+    return { ok: true, phone: String(phone.body.display_phone_number || ''), webhookSubscribed: subscribed,
+      message: 'WhatsApp credentials Meta-তে যাচাই করে নিরাপদে সংরক্ষণ করা হয়েছে.' +
+        (subscribed ? ' WABA subscription চালু হয়েছে.' : ' WABA subscription স্বয়ংক্রিয়ভাবে চালু হয়নি; Meta permission যাচাই করুন.'),
+      warning: subscribed ? '' : subscribeMessage };
+  } catch (err) {
+    return { ok: false, error: 'WHATSAPP_VERIFY_FAILED', message: 'Meta API যাচাই করা যায়নি: ' + String(err && err.message || err).slice(0, 160) };
   }
 }
 

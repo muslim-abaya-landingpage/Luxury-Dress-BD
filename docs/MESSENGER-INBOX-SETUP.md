@@ -1,6 +1,6 @@
 # Messenger ইনবক্স — সেটআপ গাইড (বিনামূল্যে)
 
-তিনটি Facebook Page-এর সব মেসেজ এক জায়গায় দেখা, উত্তর দেওয়া, টিমের কাউকে দায়িত্ব দেওয়া
+চারটি Facebook Page-এর সব মেসেজ এক জায়গায় দেখা, উত্তর দেওয়া, টিমের কাউকে দায়িত্ব দেওয়া
 আর কোন কথোপকথন থেকে অর্ডার হলো তা ট্র্যাক করা — Admin Panel → **Messenger ইনবক্স**
 (`admin-inbox.html`)।
 
@@ -9,41 +9,36 @@
 
 | Page | Page ID |
 |---|---|
-| Luxury Dress BD (facebook.com/luxurydressbd) | 964928770039259 |
+| Luxury Dress BD (facebook.com/luxurdressbd) | 964928770039259 |
 | Muslim Abaya (facebook.com/muslimabayaofficial) | 381729145014885 |
-| Luxury Dress (facebook.com/luxurydress.shop) | 258170054039575 |
+| Luluatun Noor | 1373328422533938 |
+| Muslimabaya.com | 1343804848819482 |
 
 > Page ID-গুলো Meta Ads থেকে নাম দেখে মেলানো হয়েছে। নিশ্চিত হতে: Page → About → Page transparency → Page ID।
 
-## ১. প্রতিটি Page-এর token Script Properties-এ রাখুন
+## ১. Messenger token Admin Setup-এ দিন
 
-1. developers.facebook.com → **Luxury Dress BD Messenger** অ্যাপ → Messenger → Messenger API Settings।
-2. "Generate access tokens" অংশে **Add Page** দিয়ে তিনটি Page-ই যোগ করুন, প্রতিটির জন্য **Generate** চাপুন।
-3. Apps Script → Project Settings → **Script properties**-এ যোগ করুন:
-   - `MSGR_PAGE_TOKEN_964928770039259` = Luxury Dress BD-এর token
-   - `MSGR_PAGE_TOKEN_381729145014885` = Muslim Abaya-এর token
-   - `MSGR_PAGE_TOKEN_258170054039575` = Luxury Dress-এর token
+1. Meta Business Settings → **System Users**-এ token বানিয়ে চারটি Page-কে ওই System User-এর asset হিসেবে assign করুন। Token তৈরি করার সময় expiry **Never** রাখুন এবং Messenger app/Page-এ messaging permission চালু আছে নিশ্চিত করুন।
+2. `https://muslimabaya.com/admin-setup.html` খুলে **Messenger Page Access Token** অংশে “সব Page একসাথে — System User Token” বেছে token paste করে **Token যাচাই করে Save করুন** চাপুন। Backend token দিয়ে assigned Page-গুলোর আলাদা Page Access Token বের করে Script Properties-এ রাখে।
+3. System User পদ্ধতি না ব্যবহার করলে একই form-এ নির্দিষ্ট Page বেছে তার Page Access Token জমা দিতে পারেন। Page ID token-এর সঙ্গে মিলছে কি না সার্ভার যাচাই করে। Token চ্যাটে, GitHub-এ বা কোনো source file-এ লিখবেন না।
 
-   (পুরোনো `MSGR_PAGE_TOKEN` থাকলে সেটা Luxury Dress BD-এর জন্য এখনও কাজ করবে।)
+## ২. Callback ও webhook subscription দিন
 
-⚠️ Token কখনো চ্যাটে, GitHub-এ বা কোনো ফাইলে লিখবেন না — শুধু Script properties-এ।
+Meta Developer Dashboard → Messenger → Webhooks-এ callback URL দিন:
 
-## ২. তিনটি Page-কে webhook-এ যুক্ত করুন
+```text
+https://muslimabaya.com/api/messenger-webhook
+```
 
-একই পেজে (Messenger API Settings → Webhooks) প্রতিটি Page-এর পাশে **Add subscriptions** চাপুন এবং টিক দিন:
-`messages`, `messaging_postbacks`, `messaging_referrals`, **`message_echoes`**।
+Apps Script Script Properties-এ `MSGR_VERIFY_TOKEN` রাখুন এবং Meta-র Verify Token field-এ একই মান দিন। চারটি Page-এর প্রতিটিতে **Add subscriptions** করে `messages`, `messaging_postbacks`, `messaging_referrals`, `message_reads` এবং `message_deliveries` নির্বাচন করুন। `message_echoes` এই integration-এ store করা হয় না; Business Suite/ফোন থেকে পাঠানো Page-side replies তাই ইনবক্সের message log-এ আসবে না।
 
-`message_echoes` দিলে Business Suite বা ফোন থেকে দেওয়া উত্তরও ইনবক্সে দেখা যাবে।
+Production signature validation চালু রাখতে Cloudflare Pages project-এ `MSGR_APP_SECRET` নামে Meta App Secret-টি Secret হিসেবে দিন।
 
-## ৩. Apps Script-এ নতুন কোড deploy করুন
+## ৩. সব Apps Script source deploy করুন
 
-1. কম্পিউটারে repo ফোল্ডারে **`API-কোড-পেস্ট-ও-Deploy.bat`** ডাবল-ক্লিক করুন — পুরো কোড কপি হবে ও
-   Apps Script Editor খুলবে। Editor-এ `Code.gs` → **Ctrl+A → Ctrl+V → Ctrl+S**।
-   (বিকল্প: `apps-script-copy.html` খুলে "সম্পূর্ণ কোড কপি", অথবা `clasp push`।)
+নতুন Admin Setup ও WhatsApp integration একাধিক `.gs` file-এ থাকে। শুধু `Code.gs` replace করলে সেটআপ সম্পূর্ণ হবে না। Repository-র `apps-script-copy.html`-এ থাকা প্রতিটি canonical `.gs` ও `.html` file একই নাম রেখে Apps Script project-এ তৈরি/update করুন; অথবা project-এর নির্ধারিত `clasp push` workflow ব্যবহার করুন। Source-এর আসল অবস্থান `apps-script/`; root-এর পুরোনো `Code.gs` ব্যবহার করবেন না।
 
-   ⚠️ repo-র মূল ফোল্ডারের পুরোনো `Code.gs` **ব্যবহার করবেন না** — আসল কোড `apps-script/Code.gs`।
-2. **Deploy → Manage deployments → Edit (✏️) → Version: New version → Deploy**।
-   (নতুন deployment নয় — একই deployment-এ New version, যাতে URL না বদলায়।)
+তারপর **Deploy → Manage deployments → Edit → Version: New version → Deploy** করে একই Web App URL রাখুন। Deploy করার আগে repository tests চালান।
 
 ## ৪. টিম যোগ করা
 
@@ -53,7 +48,7 @@
 
 ## কীভাবে ব্যবহার করবেন
 
-- **সব Page এক জায়গায়:** উপরে "সব Page" রাখলে তিন Page-এর মেসেজ একসাথে, নতুনটা উপরে।
+- **সব Page এক জায়গায়:** উপরে "সব Page" রাখলে চার Page-এর মেসেজ একসাথে, নতুনটা উপরে।
 - **দ্রুত উত্তর:** নিচের তৈরি-উত্তর বাটনে চাপ দিন → Enter। (Meta-র নিয়মে গ্রাহকের শেষ মেসেজের
   ২৪ ঘণ্টার মধ্যে উত্তর দিতে হয়; পরে দিলে ইনবক্স সেটা জানিয়ে দেবে।)
 - **দায়িত্ব:** "দায়িত্বে" থেকে নাম বেছে **সেভ করুন**।

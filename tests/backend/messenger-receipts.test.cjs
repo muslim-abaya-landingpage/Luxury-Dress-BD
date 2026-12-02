@@ -81,6 +81,7 @@ test('InboxProductCard: Messenger card with photo, price and order button; only 
   const fn = (name) => { const s = code.indexOf('function ' + name + '('); let d = 0; for (let i = code.indexOf('{', s); i < code.length; i++) { if (code[i] === '{') d++; else if (code[i] === '}' && --d === 0) return code.slice(s, i + 1); } };
   const sent = [], recorded = [];
   const ctx = { JSON, String, Math, Error,
+    WA_CHANNEL_ID_: 'whatsapp',
     param_: (e, k) => e[k], msgrPageToken_: (p) => (p === 'P1' ? 'tok' : ''),
     UrlFetchApp: { fetch: (url, o) => { sent.push(JSON.parse(o.payload)); return { getResponseCode: () => 200, getContentText: () => '{"message_id":"mid.1"}' }; } },
     CacheService: { getScriptCache: () => ({ put() {} }) }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },

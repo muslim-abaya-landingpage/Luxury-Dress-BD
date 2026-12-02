@@ -623,6 +623,14 @@
   function runSetupAction(action) { return call("AdminSetupAction", { Action: action }, { timeoutMs: 60000 }); }
   function saveGithubAppKey(privateKey) { return call("AdminGithubAppKeySave", { PrivateKey: privateKey }, { timeoutMs: 30000 }); }
   function saveMessengerPageToken(pageId, accessToken) { return call("AdminMessengerTokenSave", { PageId: pageId, AccessToken: accessToken }, { timeoutMs: 30000 }); }
+  function saveWhatsAppConfig(config) {
+    config = config || {};
+    return call("AdminWhatsAppConfigSave", {
+      BusinessAccountId: config.businessAccountId || "", PhoneNumberId: config.phoneNumberId || "",
+      AccessToken: config.accessToken || "", AppSecret: config.appSecret || "", VerifyToken: config.verifyToken || "",
+      TestRecipient: config.testRecipient || "", TemplateName: config.templateName || "", TemplateLanguage: config.templateLanguage || ""
+    }, { timeoutMs: 60000 });
+  }
 
   function getAnalyticsV2(opts) {
     var s = getSession();
@@ -759,6 +767,7 @@
     getSetupStatus: getSetupStatus,
     runSetupAction: runSetupAction,
     saveMessengerPageToken: saveMessengerPageToken,
+    saveWhatsAppConfig: saveWhatsAppConfig,
     saveGithubAppKey: saveGithubAppKey,
     getCourierRates: getCourierRates,
     saveCourierRates: saveCourierRates,

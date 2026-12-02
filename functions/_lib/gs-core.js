@@ -57,6 +57,7 @@ function saveSubscribeContact_(contactRaw) {
 
 function doGet(e) {
   if (e && e.parameter && e.parameter['hub.mode'] === 'subscribe') {
+    if (String(e.parameter.channel || '') === 'whatsapp') return whatsappVerify_(e);
     return messengerVerify_(e);
   }
   try {
@@ -102,9 +103,11 @@ function doGet(e) {
 function doPost(e) {
   try {
     if (typeof adminActivityRequest_ !== 'undefined') adminActivityRequest_ = e; // ActivityLog.gs records successful admin changes
-    if (e && e.postData && e.postData.contents &&
-        e.postData.contents.indexOf('"object":"page"') !== -1) {
-      return messengerWebhook_(e);
+    var incomingType = param_(e, 'RecordType');
+    if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
+    if (e && e.postData && e.postData.contents && e.postData.type && String(e.postData.type).indexOf('json') !== -1) {
+      var webhookBody = JSON.parse(e.postData.contents);
+      if (webhookBody && webhookBody.object === 'page') return messengerWebhook_(e);
     }
     if (e && e.postData && e.postData.type && String(e.postData.type).indexOf('json') !== -1) {
       return handleSteadfastWebhookPost_(e);
@@ -269,6 +272,9 @@ function doPost(e) {
     }
     if (type === 'AdminMessengerTokenSave') {
       return jsonOut_(saveMessengerPageToken_(e));
+    }
+    if (type === 'AdminWhatsAppConfigSave') {
+      return jsonOut_(saveWhatsAppConfig_(e));
     }
     if (type === 'AdminCourierRatesGet') {
       return jsonOut_(getAdminCourierRates_(e));
@@ -5492,6 +5498,8 @@ var MSGR_PAGE_ID = '964928770039259';
 var MSGR_DATASET_ID = '1141629002088045';
 var MSGR_SHEET = 'MessengerContacts';
 
+var WA_CHANNEL_ID_ = 'whatsapp';
+
 function messengerVerify_(e) {
   var want = PropertiesService.getScriptProperties().getProperty('MSGR_VERIFY_TOKEN') || '';
   if (want && e.parameter['hub.verify_token'] === want) {
@@ -5511,8 +5519,7 @@ function messengerContactExists_(sh, psid) {
 }
 
 function getPageAccessToken_(pageId) {
-  var props = PropertiesService.getScriptProperties();
-  return props.getProperty('MSGR_PAGE_TOKEN_' + pageId) || props.getProperty('MSGR_PAGE_TOKEN') || '';
+  return msgrPageToken_(pageId);
 }
 
 function sendMessengerText_(pageId, psid, text) {
@@ -5544,7 +5551,7 @@ function messengerGreetingText_() {
   return 'আসসালামু আলাইকুম! Muslim Abaya / Luxury Dress BD-তে স্বাগতম। 🌸\n\n' +
     'ওয়েবসাইট: https://muslimabaya.com\n' +
     'WhatsApp: 01971642683\n\n' +
-    'অর্ডার স্ট্যাটাস জানতে আপনার ফোন নাম্বার বা অর্ডার আইডি পাঠান।\n' +
+    'অর্ডার স্ট্যাটাস জানতে আপনার অর্ডার আইডি পাঠান।\n' +
     'দাম, ডেলিভারি, পেমেন্ট বা রিটার্ন নিয়ে প্রশ্ন থাকলে লিখুন, সাথে সাথে জানাবো।';
 }
 
@@ -5552,19 +5559,13 @@ function lookupOrderStatusForMessenger_(query) {
   var sheet = SpreadsheetApp.getActive().getSheetByName('Online Order');
   if (!sheet) return [];
   var data = readOnlineOrderRows_(sheet);
-  var phoneDigits = String(query || '').replace(/\D/g, '');
-  var isPhone = /^01\d{9}$/.test(phoneDigits);
   var qOrderId = String(query || '').trim().toLowerCase();
   var matches = [];
   var i;
   for (i = data.length - 1; i >= 1; i--) {
     var row = data[i];
-    var rowPhone = String(row[2] || '').replace(/\D/g, '');
     var rowOrderId = String(row[8] || '').trim().toLowerCase();
-    if (isPhone && rowPhone === phoneDigits) {
-      matches.push(row);
-      if (matches.length >= 3) break;
-    } else if (!isPhone && rowOrderId && rowOrderId === qOrderId) {
+    if (rowOrderId && rowOrderId === qOrderId) {
       matches.push(row);
       break;
     }
@@ -5577,17 +5578,18 @@ function buildMessengerAutoReply_(rawText) {
   var phoneDigits = text.replace(/\D/g, '');
   var looksLikeOrderId = /^[a-z]{1,4}[-_]?[0-9a-z]{4,}$/i.test(String(rawText || '').trim());
 
-  if (/^01\d{9}$/.test(phoneDigits) || looksLikeOrderId) {
-    var found = lookupOrderStatusForMessenger_(phoneDigits.length === 11 ? phoneDigits : String(rawText || '').trim());
+  if (/^01\d{9}$/.test(phoneDigits)) {
+    return 'গ্রাহকের অর্ডারের তথ্য নিরাপদ রাখতে শুধু ফোন নম্বর দিয়ে স্ট্যাটাস দেখানো হয় না। অর্ডার নিশ্চিতকরণ মেসেজে থাকা অর্ডার আইডি পাঠান; না পেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।';
+  }
+  if (looksLikeOrderId) {
+    var found = lookupOrderStatusForMessenger_(String(rawText || '').trim());
     if (found && found.length) {
       return found.map(function (row) {
         return '📦 অর্ডার আইডি: ' + row[8] + '\nস্ট্যাটাস: ' + (row[9] || 'Pending') +
           '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0];
       }).join('\n\n');
     }
-    if (/^01\d{9}$/.test(phoneDigits)) {
-      return 'এই নাম্বারে কোনো অর্ডার খুঁজে পাইনি। সঠিক ফোন নাম্বার (01XXXXXXXXX) দিয়ে আবার চেষ্টা করুন, অথবা WhatsApp করুন: 01971642683';
-    }
+    return 'এই অর্ডার আইডি খুঁজে পাইনি। অর্ডার আইডি যাচাই করে আবার পাঠান, অথবা WhatsApp করুন: 01971642683';
   }
 
   if (/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(text)) {
@@ -5610,7 +5612,7 @@ function buildMessengerAutoReply_(rawText) {
   }
 
   return 'ধন্যবাদ আপনার মেসেজের জন্য! 🙏\n\n' +
-    'অর্ডার স্ট্যাটাস জানতে ফোন নাম্বার বা অর্ডার আইডি পাঠান।\n' +
+    'অর্ডার স্ট্যাটাস জানতে অর্ডার আইডি পাঠান।\n' +
     'দাম/ডেলিভারি/পেমেন্ট/রিটার্ন/সাইজ নিয়ে প্রশ্ন থাকলে লিখুন।\n' +
     'সরাসরি কথা বলতে WhatsApp করুন: 01971642683\nওয়েবসাইট: https://muslimabaya.com';
 }
@@ -5639,20 +5641,21 @@ function messengerWebhook_(e) {
           isNew = msgrFindContactRow_(values, pageId, String(psid)) === -1;
         } catch (lookupErr) {}
 
+        var recorded = false;
         try {
-          msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message && ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message && ev.message.attachments);
+          recorded = msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message && ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message && ev.message.attachments);
         } catch (recErr) {}
+        if (recorded === false) return;
 
         try {
           var replySent = '';
           if (ev.postback && ev.postback.payload === 'GET_STARTED') {
-            replySent = messengerGreetingText_();
-            sendMessengerText_(pageId, psid, replySent);
+            var greeting = messengerGreetingText_();
+            if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message && ev.message.text) {
             var replyText = buildMessengerAutoReply_(ev.message.text);
             if (isNew) replyText = messengerGreetingText_() + '\n\n' + replyText;
-            replySent = replyText;
-            sendMessengerText_(pageId, psid, replyText);
+            if (sendMessengerText_(pageId, psid, replyText).ok) replySent = replyText;
           }
           if (replySent) {
             try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, '', 'Bot', ''); } catch (recErr2) {}
@@ -5662,6 +5665,91 @@ function messengerWebhook_(e) {
     });
   } catch (err) {}
   return ContentService.createTextOutput('EVENT_RECEIVED');
+}
+
+function whatsappVerify_(e) {
+  var props = PropertiesService.getScriptProperties();
+  var want = String(props.getProperty('WHATSAPP_WEBHOOK_VERIFY_TOKEN') || '');
+  var p = (e && e.parameter) || {};
+  var challenge = String(p['hub.challenge'] || '');
+  if (want && p['hub.mode'] === 'subscribe' && p['hub.verify_token'] === want && challenge && challenge.length <= 200) {
+    return ContentService.createTextOutput(challenge);
+  }
+  return ContentService.createTextOutput('forbidden');
+}
+
+function whatsappSignatureValid_(raw, signature) {
+  var secret = String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_APP_SECRET') || '');
+  var match = /^sha256=([0-9a-f]{64})$/i.exec(String(signature || ''));
+  if (!secret || !match) return false;
+  var bytes = Utilities.computeHmacSha256Signature(String(raw || ''), secret, Utilities.Charset.UTF_8);
+  var actual = bytes.map(function (b) { var n = b < 0 ? b + 256 : b; return ('0' + n.toString(16)).slice(-2); }).join('');
+  var expected = match[1].toLowerCase();
+  var diff = actual.length ^ expected.length;
+  for (var i = 0; i < Math.min(actual.length, expected.length); i++) diff |= actual.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+function whatsappWebhookMessageText_(message) {
+  if (!message) return '';
+  if (message.type === 'text') return String((message.text && message.text.body) || '');
+  if (message.type === 'reaction') return '';
+  return message.type ? '[' + String(message.type).slice(0, 40) + ']' : '[message]';
+}
+
+function handleWhatsAppWebhookRelay_(e) {
+  var raw = String(param_(e, 'Payload') || '');
+  var signature = String(param_(e, 'Signature') || '');
+  if (!raw || raw.length > 1024 * 1024 || !whatsappSignatureValid_(raw, signature)) {
+    return ContentService.createTextOutput('forbidden');
+  }
+  var body;
+  try { body = JSON.parse(raw); } catch (parseErr) { return ContentService.createTextOutput('bad json'); }
+  if (!body || body.object !== 'whatsapp_business_account') return ContentService.createTextOutput('ignored');
+  var expectedPhoneId = String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_PHONE_NUMBER_ID') || '');
+  var processingFailed = false;
+  try {
+    (body.entry || []).forEach(function (entry) {
+      (entry.changes || []).forEach(function (change) {
+        if (change.field !== 'messages') return;
+        var value = change.value || {};
+        var receivedPhoneId = String((value.metadata || {}).phone_number_id || '');
+        if (!expectedPhoneId || receivedPhoneId !== expectedPhoneId) return;
+        var names = {};
+        (value.contacts || []).forEach(function (c) {
+          var id = String(c.wa_id || c.user_id || '');
+          if (id) names[id] = String((c.profile || {}).name || '');
+        });
+        (value.messages || []).forEach(function (message) {
+          var recipient = String(message.from || message.user_id || '');
+          var mid = String(message.id || '');
+          if (!recipient || !mid) return;
+          var text = whatsappWebhookMessageText_(message);
+          if (!text) return;
+          var contactsSh = msgrContactsSheet_();
+          var contactRows = contactsSh.getDataRange().getValues();
+          var isNew = msgrFindContactRow_(contactRows, WA_CHANNEL_ID_, recipient) === -1;
+          var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
+          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
+          if (!recorded || message.type !== 'text') return;
+          var reply = buildMessengerAutoReply_(message.text && message.text.body);
+          if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(message.text && message.text.body || ''))) {
+            reply = messengerGreetingText_() + '\n\n' + reply;
+          }
+          var sent = sendWhatsAppText_(recipient, reply);
+          if (sent && sent.ok) {
+            msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', reply, sent.messageId || '', 'Bot', '');
+          } else {
+            try { recordAutomationLog_('WHATSAPP_AUTO_REPLY', false, 0, 0, 'send failed · ' + String((sent && (sent.error || sent.code)) || 'unknown').slice(0, 160)); } catch (logErr) {}
+          }
+        });
+      });
+    });
+  } catch (err) {
+    processingFailed = true;
+    try { recordAutomationLog_('WHATSAPP_WEBHOOK', false, 0, 0, String(err && err.message || err).slice(0, 200)); } catch (logErr2) {}
+  }
+  return ContentService.createTextOutput(processingFailed ? 'TEMPORARY_ERROR' : 'EVENT_RECEIVED');
 }
 
 function setupMessengerProfileForAllPages_() {
@@ -5726,6 +5814,7 @@ function msgrPageToken_(pageId) {
 }
 
 function msgrPageName_(pageId) {
+  if (String(pageId) === WA_CHANNEL_ID_) return 'WhatsApp Business';
   return MSGR_PAGES[String(pageId)] || String(pageId || '');
 }
 
@@ -5803,42 +5892,62 @@ function msgrCellMs_(v) {
   return isFinite(n) ? n : 0;
 }
 
-function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments) {
-  var now = new Date();
-  msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments))]);
-  var sh = msgrContactsSheet_();
-  var values = sh.getDataRange().getValues();
-  var rowNum = msgrFindContactRow_(values, pageId, psid);
-  var preview = String(text || '').slice(0, 200);
-  if (rowNum === -1) {
-    var row = new Array(MC_HEADERS.length);
-    for (var i = 0; i < row.length; i++) row[i] = '';
-    row[MC.PSID - 1] = psid;
-    var profile = getMessengerProfile_(psid, pageId);
-    row[MC.NAME - 1] = profile.name || '';
-    row[MC.PROFILE - 1] = profile.profile_pic || '';
-    row[MC.FIRST - 1] = now;
-    row[MC.LAST - 1] = now;
-    row[MC.FROM_AD - 1] = fromAd || '';
-    row[MC.PAGE - 1] = pageId;
-    row[MC.STATUS - 1] = MSGR_STATUSES[0];
-    row[MC.LAST_MSG - 1] = preview;
-    row[MC.LAST_DIR - 1] = direction;
-    row[MC.UNREAD - 1] = direction === 'in' ? 1 : 0;
-    sh.appendRow(row);
-    return;
+function msgrHasMessageMid_(pageId, mid) {
+  if (!mid) return false;
+  var values = msgrMessagesSheet_().getDataRange().getValues();
+  for (var i = values.length - 1, floor = Math.max(1, values.length - 5000); i >= floor; i--) {
+    if (String(values[i][1] || '') === String(pageId) && String(values[i][5] || '') === String(mid)) return true;
   }
-  var cur = values[rowNum - 1];
-  cur[MC.LAST - 1] = now;
-  cur[MC.PAGE - 1] = pageId;
-  cur[MC.LAST_MSG - 1] = preview;
-  cur[MC.LAST_DIR - 1] = direction;
-  cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
-  if (fromAd) cur[MC.FROM_AD - 1] = 'yes';
-  if (!cur[MC.STATUS - 1]) cur[MC.STATUS - 1] = MSGR_STATUSES[0];
-  if (!cur[MC.NAME - 1]) cur[MC.NAME - 1] = getMessengerName_(psid, pageId);
-  while (cur.length < MC_HEADERS.length) cur.push('');
-  sh.getRange(rowNum, 1, 1, MC_HEADERS.length).setValues([cur.slice(0, MC_HEADERS.length)]);
+  return false;
+}
+
+function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments, contactName) {
+  var lock = null;
+  if (direction === 'in' && mid && typeof LockService !== 'undefined') {
+    lock = LockService.getScriptLock();
+    lock.waitLock(10000);
+  }
+  try {
+    if (direction === 'in' && mid && msgrHasMessageMid_(pageId, mid)) return false;
+    var now = new Date();
+    msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments))]);
+    var sh = msgrContactsSheet_();
+    var values = sh.getDataRange().getValues();
+    var rowNum = msgrFindContactRow_(values, pageId, psid);
+    var preview = String(text || '').slice(0, 200);
+    if (rowNum === -1) {
+      var row = new Array(MC_HEADERS.length);
+      for (var i = 0; i < row.length; i++) row[i] = '';
+      row[MC.PSID - 1] = psid;
+      var profile = pageId === WA_CHANNEL_ID_ ? { name: String(contactName || ''), profile_pic: '' } : getMessengerProfile_(psid, pageId);
+      row[MC.NAME - 1] = profile.name || '';
+      row[MC.PROFILE - 1] = profile.profile_pic || '';
+      row[MC.FIRST - 1] = now;
+      row[MC.LAST - 1] = now;
+      row[MC.FROM_AD - 1] = fromAd || '';
+      row[MC.PAGE - 1] = pageId;
+      row[MC.STATUS - 1] = MSGR_STATUSES[0];
+      row[MC.LAST_MSG - 1] = preview;
+      row[MC.LAST_DIR - 1] = direction;
+      row[MC.UNREAD - 1] = direction === 'in' ? 1 : 0;
+      sh.appendRow(row);
+      return true;
+    }
+    var cur = values[rowNum - 1];
+    cur[MC.LAST - 1] = now;
+    cur[MC.PAGE - 1] = pageId;
+    cur[MC.LAST_MSG - 1] = preview;
+    cur[MC.LAST_DIR - 1] = direction;
+    cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
+    if (fromAd) cur[MC.FROM_AD - 1] = 'yes';
+    if (!cur[MC.STATUS - 1]) cur[MC.STATUS - 1] = MSGR_STATUSES[0];
+    if (!cur[MC.NAME - 1]) cur[MC.NAME - 1] = pageId === WA_CHANNEL_ID_ ? String(contactName || '') : getMessengerName_(psid, pageId);
+    while (cur.length < MC_HEADERS.length) cur.push('');
+    sh.getRange(rowNum, 1, 1, MC_HEADERS.length).setValues([cur.slice(0, MC_HEADERS.length)]);
+    return true;
+  } finally {
+    if (lock) lock.releaseLock();
+  }
 }
 
 // Kept for compatibility with older callers.
@@ -6026,6 +6135,9 @@ function inboxList_(e) {
   var pages = Object.keys(MSGR_PAGES).map(function (id) {
     return { id: id, name: MSGR_PAGES[id], connected: !!msgrPageToken_(id) };
   });
+  var waProps = PropertiesService.getScriptProperties();
+  pages.push({ id: WA_CHANNEL_ID_, name: msgrPageName_(WA_CHANNEL_ID_),
+    connected: !!(waProps.getProperty('WHATSAPP_ACCESS_TOKEN') && waProps.getProperty('WHATSAPP_PHONE_NUMBER_ID')) });
   return {
     ok: true,
     contacts: list.slice(0, limit),
@@ -6070,6 +6182,7 @@ function inboxProfile_(e) {
   var values = sh.getDataRange().getValues();
   var rowNum = msgrFindContactRow_(values, pageId, psid);
   if (rowNum === -1) return { ok: false, error: 'NOT_FOUND' };
+  if (pageId === WA_CHANNEL_ID_) return { ok: true, contact: msgrContactFromRow_(values[rowNum - 1]), profileError: '' };
   var profile = getMessengerProfile_(psid, pageId);
   var row = values[rowNum - 1];
   if (profile.name && row[MC.NAME - 1] !== profile.name) { row[MC.NAME - 1] = profile.name; sh.getRange(rowNum, MC.NAME).setValue(profile.name); }
@@ -6138,6 +6251,15 @@ function inboxReply_(e, session) {
   var text = String(param_(e, 'Text') || '').trim();
   if (!pageId || !psid || !text) return { ok: false, error: 'MISSING_FIELDS', message: 'মেসেজ লিখুন।' };
   if (text.length > 2000) return { ok: false, error: 'TOO_LONG', message: 'মেসেজ ২০০০ অক্ষরের বেশি হতে পারবে না।' };
+  if (pageId === WA_CHANNEL_ID_) {
+    var waSent = sendWhatsAppText_(psid, text);
+    if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent && waSent.message) || (waSent && waSent.error) || 'WhatsApp-এ পাঠানো যায়নি।').slice(0, 240) };
+    var waLock = LockService.getScriptLock();
+    waLock.waitLock(20000);
+    try { msgrRecordMessage_(pageId, psid, 'out', text, waSent.messageId || '', session.name || session.email || 'Admin', ''); }
+    finally { waLock.releaseLock(); }
+    return { ok: true, messageId: waSent.messageId || '' };
+  }
   var token = msgrPageToken_(pageId);
   if (!token) {
     return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই (Script Properties → MSGR_PAGE_TOKEN_' + pageId + ')।' };
@@ -6183,6 +6305,7 @@ function msgrShopUrl_(value) {
 function inboxProductCard_(e, session) {
   var pageId = param_(e, 'PageId');
   var psid = param_(e, 'PSID');
+  if (pageId === WA_CHANNEL_ID_) return { ok: false, error: 'UNSUPPORTED_CHANNEL', message: 'WhatsApp-এ Messenger পণ্য-কার্ড পাঠানো যায় না। পণ্যের লিংক টেক্সট হিসেবে পাঠান।' };
   var title = String(param_(e, 'Title') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   var subtitle = String(param_(e, 'Subtitle') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   var url = msgrShopUrl_(param_(e, 'Url'));
@@ -6249,7 +6372,7 @@ function inboxUpdate_(e, session) {
     var won = row[MC.STATUS - 1] === MSGR_CONFIRMED_STATUS || row[MC.STATUS - 1] === MSGR_DELIVERED_STATUS;
     var value = parseOrderValue_(row[MC.ORDER_VALUE - 1]);
     // Send the Purchase event to Meta once per conversation, when it is won and has a value.
-    if (won && value > 0 && !row[MC.PURCHASE_SENT - 1]) {
+    if (pageId !== WA_CHANNEL_ID_ && won && value > 0 && !row[MC.PURCHASE_SENT - 1]) {
       purchase = sendMessengerPurchase_(psid, value, row[MC.ORDER_ID - 1] || (pageId + '_' + psid), pageId);
       if (purchase.ok) row[MC.PURCHASE_SENT - 1] = new Date();
     }

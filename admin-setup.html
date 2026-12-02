@@ -299,7 +299,7 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
             <div><span class="st-msgr-eyebrow">META · MESSENGER INTEGRATION</span><h2>Messenger Page Access Token</h2>
               <p class="st-hint">প্রতিটি Facebook Page-এর Token আলাদাভাবে যাচাই ও সংরক্ষণ করুন। Token শুধু নিরাপদ Apps Script properties-এ থাকবে—এই পেজে কখনো প্রকাশ হবে না।</p></div>
           </div>
-          <div class="st-msgr-status-head"><strong>আপনার সংযুক্ত Page</strong><span>৫টি Page · আলাদা Token</span></div>
+          <div class="st-msgr-status-head"><strong>আপনার সংযুক্ত Page</strong><span>৪টি Page · আলাদা Token</span></div>
           <ul class="st-msgr-grid" id="stMessengerTokenStatus" aria-live="polite"><li class="st-empty">লোড হচ্ছে…</li></ul>
           <div class="st-msgr-form-wrap">
             <div class="st-msgr-form-title"><strong>নতুন Token যোগ / আপডেট</strong><span>Page নির্বাচন করে Token পেস্ট করুন</span></div>
@@ -324,6 +324,43 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
           </div>
           <div class="st-msgr-security"><span aria-hidden="true">🔒</span><span><strong>নিরাপদ সংরক্ষণ</strong> · Token সার্ভারে Page ID-এর সঙ্গে মিলিয়ে যাচাই হয়। ভুল Page-এর Token গ্রহণ করা হবে না।</span></div>
           <p class="st-result" id="stMessengerTokenResult" role="status" aria-live="polite"></p>
+        </section>
+        <section class="adm-panel st-msgr-panel" id="stWhatsAppConfig">
+          <div class="st-msgr-heading">
+            <div class="st-msgr-mark" aria-hidden="true" style="background:linear-gradient(145deg,#20a86b,#11824e)">WA</div>
+            <div><span class="st-msgr-eyebrow">META · WHATSAPP CLOUD API</span><h2>WhatsApp automation credentials</h2>
+              <p class="st-hint">System User access token, Phone Number ID, WABA ID, App Secret ও verify token এখানে দিলে Apps Script-এ নিরাপদে থাকে। Save করলে Meta API যাচাই এবং WABA webhook subscription চেষ্টা হবে; কোনো test message পাঠানো হবে না।</p></div>
+          </div>
+          <div class="st-msgr-status-head"><strong>Webhook callback URL</strong><span><code>https://muslimabaya.com/api/whatsapp-webhook</code></span></div>
+          <div class="st-msgr-form-wrap">
+            <form id="stWhatsAppForm" class="st-msgr-form" autocomplete="off">
+              <div class="st-msgr-field"><label for="stWhatsAppBusinessId">WhatsApp Business Account ID (WABA ID)</label>
+                <input id="stWhatsAppBusinessId" type="text" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" spellcheck="false" placeholder="WABA ID"></div>
+              <div class="st-msgr-field"><label for="stWhatsAppPhoneId">Phone Number ID</label>
+                <input id="stWhatsAppPhoneId" type="text" required inputmode="numeric" pattern="[0-9]{5,30}" maxlength="30" autocomplete="off" spellcheck="false" placeholder="Meta WhatsApp Phone Number ID"></div>
+              <div class="st-msgr-field"><label for="stWhatsAppAccessToken">System User access token</label>
+                <input id="stWhatsAppAccessToken" type="password" required minlength="20" maxlength="5000" autocomplete="new-password" spellcheck="false" placeholder="Bearer token — এখানে পেস্ট করুন">
+                <small>Meta Business Settings → System Users থেকে permanent token নিন। প্রয়োজন: whatsapp_business_messaging ও whatsapp_business_management।</small></div>
+              <div class="st-msgr-field"><label for="stWhatsAppAppSecret">Meta App Secret</label>
+                <input id="stWhatsAppAppSecret" type="password" required minlength="16" maxlength="256" autocomplete="new-password" spellcheck="false" placeholder="App Dashboard → Settings → Basic">
+                <small>Webhook-এর X-Hub-Signature-256 যাচাইয়ে ব্যবহার হয়; কখনো browser response-এ ফেরত আসে না।</small></div>
+              <div class="st-msgr-field"><label for="stWhatsAppVerifyToken">Webhook Verify Token</label>
+                <input id="stWhatsAppVerifyToken" type="password" required minlength="16" maxlength="128" autocomplete="new-password" spellcheck="false" placeholder="নিজের তৈরি ১৬+ অক্ষরের secret">
+                <small>এই একই মান Meta Developer Dashboard-এর Webhook Verify Token ঘরে বসান। ফাঁকা স্থান রাখবেন না।</small></div>
+              <div class="st-msgr-field"><label for="stWhatsAppTestRecipient">Test recipient (ঐচ্ছিক)</label>
+                <input id="stWhatsAppTestRecipient" type="tel" inputmode="tel" autocomplete="off" placeholder="8801XXXXXXXXX">
+                <small>শুধু “WhatsApp test template” বোতাম ব্যবহার করলে লাগে; test template-টি Meta-তে approved থাকতে হবে।</small></div>
+              <div class="st-msgr-field"><label for="stWhatsAppTemplate">Test template name (ঐচ্ছিক)</label>
+                <input id="stWhatsAppTemplate" type="text" maxlength="60" autocomplete="off" placeholder="order_alert"></div>
+              <div class="st-msgr-field"><label for="stWhatsAppTemplateLanguage">Template language (ঐচ্ছিক)</label>
+                <input id="stWhatsAppTemplateLanguage" type="text" maxlength="5" autocomplete="off" placeholder="en_US"></div>
+              <div class="st-msgr-form-actions">
+                <button type="submit" class="adm-btn adm-btn-primary" id="stWhatsAppSave">✓ যাচাই করে নিরাপদে Save করুন</button>
+              </div>
+            </form>
+          </div>
+          <div class="st-msgr-security"><span aria-hidden="true">🔒</span><span><strong>Save করলে মেসেজ যায় না</strong> · Meta-তে callback URL ও <code>messages</code> field আলাদাভাবে একবার subscribe করতে হবে। credentials কখনো এই পেজে আবার দেখানো হবে না।</span></div>
+          <p class="st-result" id="stWhatsAppResult" role="status" aria-live="polite"></p>
         </section>
         <section class="adm-panel">
           <h2>টেস্ট</h2>
