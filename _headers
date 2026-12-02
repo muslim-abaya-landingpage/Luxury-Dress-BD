@@ -118,7 +118,14 @@
 # instead of the inbox. SAMEORIGIN keeps every other origin from framing this
 # page (the clickjacking protection DENY was meant to give) while allowing
 # this one legitimate same-site embed.
+# /admin-inbox.html itself 308-redirects to the clean URL /admin-inbox, and
+# the iframe follows that redirect, so the override has to cover both paths —
+# the extensionless one is what the browser actually renders.
 /admin-inbox.html
+  ! X-Frame-Options
+  X-Frame-Options: SAMEORIGIN
+
+/admin-inbox
   ! X-Frame-Options
   X-Frame-Options: SAMEORIGIN
 
