@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="wp-admin-shell" lang="en">
+<html class="wp-admin-shell" lang="en" data-admin-guard="1">
 <head>
   <meta charset="UTF-8">
   <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
@@ -40,7 +40,7 @@
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
 </head>
 
-<body class="pl-admin adm-body" data-admin-guard="1">
+<body class="pl-admin adm-body">
   <div class="adm-shell">
     <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div>
     <aside class="adm-sidebar" id="admSidebar">
@@ -108,19 +108,20 @@
             <p>Choose which catalog products appear on each category page and arrange their display order.</p>
           </div>
           <div class="pl-header-actions">
-            <button type="button" class="pl-btn pl-btn-primary" id="plSave">Export Changes</button>
+            <button type="button" class="pl-btn pl-btn-primary" id="plPublish">Publish to Live Site</button>
+            <button type="button" class="pl-btn pl-btn-secondary" id="plSave">Export Changes</button>
             <button type="button" class="pl-btn pl-btn-secondary" id="plImport">Reload Catalog</button>
             <button type="button" class="pl-btn pl-btn-secondary" id="plPreview">Preview</button>
           </div>
         </div>
         <div class="pl-status-line"><span id="plSummary">Loading catalog…</span><span id="plSaveStatus">Ready</span></div>
       </header>
-      <main class="pl-main">
+      <main class="pl-main" id="plSections">
         <section class="pl-info-panel">
           <div class="pl-info-icon" aria-hidden="true">i</div>
           <div><strong>How this manager works</strong>
             <p>Products are loaded from Product Manager. Select or hide products and use the arrows to change their order on the category page. Product names, prices, stock and product records remain managed in Product Manager.</p>
-            <small>Export Changes downloads the category image-order file. It does not directly publish to Google Sheets or the live site; replace <code>product-links-data.js</code> in the project and deploy to publish.</small>
+            <small><strong>Publish to Live Site</strong> saves your order/visibility changes straight to the live site (auto-deploys in about a minute) — one click, nothing to download or copy. <strong>Export Changes</strong> is only needed if you want a backup copy of the file on your own computer; it does not publish by itself.</small>
           </div>
         </section>
         <nav class="pl-category-tabs" id="plCategoryTabs" aria-label="Product categories"></nav>
@@ -145,7 +146,7 @@
   <script defer src="category-products.js?v=e12061816c7e9d6f"></script>
   <script defer src="product-links-data.js?v=202cec5a853e9f49"></script>
   <script defer src="product-catalog-loader.js?v=52b440e993917f01"></script>
-  <script defer src="product-links-admin.js?v=20261130-manager-refresh-v1"></script>
+  <script defer src="product-links-admin.js?v=20261203-plm-fix-v1"></script>
   <script defer>
     (function () {
       function wire() {

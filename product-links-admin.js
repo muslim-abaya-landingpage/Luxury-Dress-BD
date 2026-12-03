@@ -138,8 +138,34 @@
   }
   document.getElementById("plSave").addEventListener("click", function () {
     download(generateFile(collect()), "product-links-data.js");
-    dirty = false; updateSummary();
-    toast("Export ready: replace product-links-data.js in the site project, then deploy to publish.");
+    toast("Backup file downloaded. This does not publish — use \"Publish to Live Site\" for that.");
+  });
+  document.getElementById("plPublish").addEventListener("click", function () {
+    var btn = document.getElementById("plPublish");
+    if (!window.MaAdmin || typeof window.MaAdmin.publishFile !== "function") {
+      toast("Publish feature not available — অ্যাডমিন সেশন লোড হয়নি, পেজ রিলোড করে আবার চেষ্টা করুন।");
+      return;
+    }
+    var content = generateFile(collect());
+    btn.disabled = true;
+    var originalLabel = btn.textContent;
+    btn.textContent = "Publishing…";
+    window.MaAdmin.publishFile("product-links-data.js", content, "Update product-links-data.js — Product Link Manager থেকে")
+      .then(function (res) {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+        if (res && res.ok) {
+          dirty = false; updateSummary();
+          toast("লাইভ সাইটে পাবলিশ হয়েছে। প্রায় ১ মিনিটের মধ্যে ডিপ্লয় হয়ে যাবে।");
+        } else {
+          toast("পাবলিশ ব্যর্থ: " + ((res && (res.message || res.error)) || "অজানা সমস্যা") + " — নিচে \"Export Changes\" দিয়ে ফাইল ডাউনলোড করে ম্যানুয়ালি বসাতে পারেন।");
+        }
+      })
+      .catch(function (err) {
+        btn.disabled = false;
+        btn.textContent = originalLabel;
+        toast("পাবলিশ ব্যর্থ: " + (err && err.message || err) + " — নিচে \"Export Changes\" দিয়ে ফাইল ডাউনলোড করে ম্যানুয়ালি বসাতে পারেন।");
+      });
   });
   document.getElementById("plImport").addEventListener("click", function () {
     buildState(); dirty = true; renderTabs(); renderActive(); updateSummary();
