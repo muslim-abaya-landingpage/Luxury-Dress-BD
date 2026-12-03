@@ -1,13 +1,15 @@
 /* Load each dependency only after the site override is ready. */
 (async () => {
   'use strict';
-  const runtimeFiles = {"landing":"runtime-landing.63b0bbf04fff.js","thanks":"runtime-thanks.3ff73e5dfd78.js"};
+  const runtimeFiles = {"landing":"runtime-landing.product-labels-v3.js","thanks":"runtime-thanks.3ff73e5dfd78.js"};
   const host = location.hostname.toLowerCase().replace(/^www\./, '');
   const rootDomains = ['muslimabaya.com', 'muslimabaya.co'];
   const params = new URLSearchParams(location.search);
   let slug = 'main';
   for (const root of rootDomains) if (host.endsWith('.' + root)) slug = host.slice(0, -(root.length + 1)).split('.')[0];
   if (params.has('site')) slug = params.get('site');
+  // The public subdomain omits the internal profile hyphen.
+  if (slug === 'luluatunnoor') slug = 'luluatun-noor';
   if (!/^[a-z0-9-]{1,63}$/.test(slug)) slug = 'main';
   window.WEBZO_SITE = { slug, host, rootDomains };
   document.documentElement.dataset.site = slug;
