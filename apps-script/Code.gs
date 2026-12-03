@@ -5725,8 +5725,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
-          var reply = buildMessengerAutoReply_(message.text && message.text.body);
-          if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(message.text && message.text.body || ''))) {
+          var rawBody = message.text && message.text.body;
+          var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
+          try { smart = waBuildSmartReply_(recipient, rawBody); } catch (smartErr) {
+            try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
+          }
+          var reply = smart.text;
+          if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
             reply = messengerGreetingText_() + '\n\n' + reply;
           }
           var sent = sendWhatsAppText_(recipient, reply);

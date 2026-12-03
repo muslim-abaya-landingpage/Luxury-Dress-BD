@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -5726,8 +5726,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
-          var reply = buildMessengerAutoReply_(message.text &amp;&amp; message.text.body);
-          if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(message.text &amp;&amp; message.text.body || ''))) {
+          var rawBody = message.text &amp;&amp; message.text.body;
+          var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
+          try { smart = waBuildSmartReply_(recipient, rawBody); } catch (smartErr) {
+            try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
+          }
+          var reply = smart.text;
+          if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
             reply = messengerGreetingText_() + '\n\n' + reply;
           }
           var sent = sendWhatsAppText_(recipient, reply);
@@ -13448,7 +13453,222 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile25">SizeCore.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile25">SizeCore.gs কপি</button><h2>26. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox26" readonly>/**
+ * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
+ * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
+ *   1. Catalog search — finds products by name/tags/category from a customer's free-text
+ *      message, replies with name+price+link, and sends the product photo(s).
+ *   2. Automatic order creation — when a message already has enough of a name, phone,
+ *      address and product (parseWhatsappOrderText_ in Code.gs, the same parser the admin's
+ *      manual-order sidebar uses), the order is created the same way a human admin creates
+ *      one (submitWhatsappMiniOrder_ in Code.gs, writing into the "Online Order" sheet),
+ *      and the bot replies with the order ID instead of a generic auto-reply.
+ *
+ * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
+ * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
+ * existing generic FAQ reply when neither a catalog match nor an order is found.
+ */
+
+var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v2';
+var WA_CATALOG_CACHE_SECONDS_ = 600; // 10 minutes — matches the site's own short catalog cache
+var WA_LAST_INTEREST_CACHE_PREFIX_ = 'wa_last_interest_';
+var WA_LAST_INTEREST_CACHE_SECONDS_ = 3600; // 1 hour: how long a "what's this product" question stays
+                                             // linked so a later "name/address/phone only" message can
+                                             // still be turned into an order for that product.
+var WA_MAX_MATCHES_ = 3;
+var WA_MAX_IMAGES_ = 2; // cap photos sent per incoming message (cost/spam control)
+
+/** Fetches and flattens the live public catalog (same file the website itself serves to browsers). */
+function waFetchCatalogProducts_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get(WA_CATALOG_CACHE_KEY_);
+  if (cached) { try { return JSON.parse(cached); } catch (parseErr) {} }
+
+  var res = UrlFetchApp.fetch('https://muslimabaya.com/category-products.js?catalog=1', { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('CATALOG_FETCH_' + res.getResponseCode());
+  var src = res.getContentText();
+
+  // The file is our own published static asset (window.CATEGORY_PRODUCTS = {...}); evaluate it the
+  // same way scripts/build-catalog-validation.mjs does with Node's vm, just with Apps Script's Function().
+  var box = {};
+  var runner = new Function('box', src.replace('window.CATEGORY_PRODUCTS', 'box.CATEGORY_PRODUCTS') + '\nreturn box;');
+  var categories = (runner(box) || {}).CATEGORY_PRODUCTS || {};
+
+  var flat = [];
+  Object.keys(categories).forEach(function (cat) {
+    (categories[cat] || []).forEach(function (p) {
+      if (!p || p.status === 'trash' || !p.id) return;
+      flat.push({
+        id: String(p.id),
+        name: String(p.name || ''),
+        price: p.price,
+        image: String(p.image || ''),
+        category: cat,
+        categoryLabel: String(p.categoryLabel || ''),
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        sizes: Array.isArray(p.sizes) ? p.sizes : []
+      });
+    });
+  });
+  try { cache.put(WA_CATALOG_CACHE_KEY_, JSON.stringify(flat), WA_CATALOG_CACHE_SECONDS_); } catch (cacheErr) {}
+  return flat;
+}
+
+function waSearchableText_(p) {
+  return [p.name, p.categoryLabel].concat(p.tags || []).join(' ').toLowerCase();
+}
+
+/** Splits a message into tokens worth matching against (Bangla words are kept whole; short stopword-ish tokens dropped). */
+function waQueryTokens_(text) {
+  var cleaned = String(text || '').toLowerCase().replace(/[,.!?।()\/]/g, ' ');
+  var tokens = cleaned.split(/\s+/).filter(function (t) { return t &amp;&amp; t.length >= 2; });
+  return tokens;
+}
+
+/** Returns up to WA_MAX_MATCHES_ products scored by how many query tokens they contain. */
+function waMatchCatalogProducts_(text, products) {
+  var tokens = waQueryTokens_(text);
+  if (!tokens.length) return [];
+  var scored = products.map(function (p) {
+    var hay = waSearchableText_(p);
+    var score = 0;
+    tokens.forEach(function (t) { if (hay.indexOf(t) !== -1) score++; });
+    return { p: p, score: score };
+  }).filter(function (r) { return r.score > 0; });
+  scored.sort(function (a, b) { return b.score - a.score; });
+  return scored.slice(0, WA_MAX_MATCHES_).map(function (r) { return r.p; });
+}
+
+function waProductUrl_(p) {
+  return 'https://muslimabaya.com/' + encodeURIComponent(p.category);
+}
+
+function waBuildCatalogReplyText_(matches) {
+  var lines = matches.map(function (p) {
+    var price = p.price ? '৳' + p.price : 'দাম জানতে যোগাযোগ করুন';
+    return '🛍️ ' + p.name + '\nদাম: ' + price + '\nবিস্তারিত: ' + waProductUrl_(p);
+  });
+  return lines.join('\n\n') + '\n\nঅর্ডার করতে চাইলে এই মেসেজেই আপনার নাম, সম্পূর্ণ ঠিকানা ও ফোন নম্বর লিখে পাঠান — আমরা অর্ডার নিশ্চিত করে জানিয়ে দেব।';
+}
+
+function waSendImage_(to, imageUrl, caption) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
+  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  if (!token || !phoneNumberId || !imageUrl) return { ok: false, code: 'MISSING_CONFIG' };
+  try {
+    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({
+        messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to),
+        type: 'image', image: { link: imageUrl, caption: String(caption || '').slice(0, 1000) }
+      }),
+      muteHttpExceptions: true
+    });
+    var code = response.getResponseCode(), body = {};
+    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+    var sentId = body.messages &amp;&amp; body.messages[0] &amp;&amp; body.messages[0].id;
+    if (code >= 200 &amp;&amp; code &lt; 300 &amp;&amp; sentId) return { ok: true, messageId: String(sentId) };
+    return { ok: false, code: 'GRAPH_API_ERROR', message: String((body.error || {}).message || ('HTTP ' + code)).slice(0, 220) };
+  } catch (err) {
+    return { ok: false, code: 'NETWORK_ERROR', message: String(err &amp;&amp; err.message || err).slice(0, 220) };
+  }
+}
+
+function waRememberInterest_(recipient, productName) {
+  try { CacheService.getScriptCache().put(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient, productName, WA_LAST_INTEREST_CACHE_SECONDS_); } catch (e) {}
+}
+function waRecallInterest_(recipient) {
+  try { return CacheService.getScriptCache().get(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient) || ''; } catch (e) { return ''; }
+}
+
+/**
+ * Tries to auto-create an order from this message. Only acts when the parser
+ * (parseWhatsappOrderText_, Code.gs) already found a phone + address + some product/design line
+ * (if the message itself has no product line, the customer's last-asked-about product, if any
+ * and recent, fills it in) — so a plain chat message never turns into a spurious order.
+ * Returns the confirmation reply text, or '' if no order was created.
+ */
+function waTryAutoCreateOrder_(recipient, rawText) {
+  var parsed;
+  try { parsed = parseWhatsappOrderText_(rawText); } catch (e) { return ''; }
+  if (!parsed || !parsed.phone || !parsed.address) return '';
+
+  var design = parsed.design;
+  if (!design) {
+    var recalled = waRecallInterest_(recipient);
+    if (!recalled) return '';
+    design = recalled;
+  }
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matched = waMatchCatalogProducts_(design, products)[0];
+
+  var total = parsed.total;
+  if ((!total || Number(total) &lt;= 0) &amp;&amp; matched &amp;&amp; matched.price) {
+    total = String(Number(matched.price) * (parseInt(parsed.qty, 10) || 1));
+  }
+  if (!total || Number(total) &lt;= 0) return ''; // not enough to safely create a priced order
+
+  var name = parsed.name || 'WhatsApp গ্রাহক';
+  var result;
+  try {
+    result = submitWhatsappMiniOrder({
+      name: name,
+      phone: parsed.phone,
+      district: parsed.district || '',
+      address: parsed.address,
+      design: matched ? matched.name : design,
+      qty: parsed.qty || '1',
+      total: total,
+      payment: parsed.payment || 'Cash On Delivery',
+      notes: 'WhatsApp bot (auto)',
+      sendCourierNow: false
+    });
+  } catch (e) {
+    try { recordAutomationLog_('WHATSAPP_BOT_ORDER', false, 0, 0, String(e &amp;&amp; e.message || e).slice(0, 200)); } catch (logErr) {}
+    return '';
+  }
+  if (!result || !result.ok) return '';
+
+  try { recordAutomationLog_('WHATSAPP_BOT_ORDER', true, 0, 0, 'order ' + result.orderId); } catch (logErr2) {}
+  return '✅ ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে।\n\nঅর্ডার আইডি: ' + result.orderId +
+    '\nমোট: ৳' + total + '\nআমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+}
+
+/**
+ * The WhatsApp-channel reply builder: order auto-create, then catalog product match
+ * (with photos), then the existing generic FAQ reply as a last resort.
+ * Returns { text, imagesSent } — imagesSent is informational only (images are sent inline here
+ * since they need the recipient, not just reply text).
+ */
+function waBuildSmartReply_(recipient, rawText) {
+  var orderReply = '';
+  try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
+  if (orderReply) return { text: orderReply, imagesSent: 0 };
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (matches.length) {
+    var imagesSent = 0;
+    matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
+      if (!p.image) return;
+      var imageUrl = /^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image;
+      var sent = waSendImage_(recipient, imageUrl, p.name + (p.price ? ' — ৳' + p.price : ''));
+      if (sent &amp;&amp; sent.ok) imagesSent++;
+    });
+    waRememberInterest_(recipient, matches[0].name);
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
+  }
+
+  return { text: buildMessengerAutoReply_(rawText), imagesSent: 0 };
+}
+</textarea><br>
+<button type="button" id="copyFile26">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -13472,4 +13692,5 @@ bind('copyFile21', 'fileBox21');
 bind('copyFile22', 'fileBox22');
 bind('copyFile23', 'fileBox23');
 bind('copyFile24', 'fileBox24');
+bind('copyFile26', 'fileBox26');
 bind('copyFile25', 'fileBox25');</script></body></html>
