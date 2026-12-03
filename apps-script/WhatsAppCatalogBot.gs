@@ -1,0 +1,213 @@
+/**
+ * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
+ * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
+ *   1. Catalog search — finds products by name/tags/category from a customer's free-text
+ *      message, replies with name+price+link, and sends the product photo(s).
+ *   2. Automatic order creation — when a message already has enough of a name, phone,
+ *      address and product (parseWhatsappOrderText_ in Code.gs, the same parser the admin's
+ *      manual-order sidebar uses), the order is created the same way a human admin creates
+ *      one (submitWhatsappMiniOrder_ in Code.gs, writing into the "Online Order" sheet),
+ *      and the bot replies with the order ID instead of a generic auto-reply.
+ *
+ * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
+ * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
+ * existing generic FAQ reply when neither a catalog match nor an order is found.
+ */
+
+var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v2';
+var WA_CATALOG_CACHE_SECONDS_ = 600; // 10 minutes — matches the site's own short catalog cache
+var WA_LAST_INTEREST_CACHE_PREFIX_ = 'wa_last_interest_';
+var WA_LAST_INTEREST_CACHE_SECONDS_ = 3600; // 1 hour: how long a "what's this product" question stays
+                                             // linked so a later "name/address/phone only" message can
+                                             // still be turned into an order for that product.
+var WA_MAX_MATCHES_ = 3;
+var WA_MAX_IMAGES_ = 2; // cap photos sent per incoming message (cost/spam control)
+
+/** Fetches and flattens the live public catalog (same file the website itself serves to browsers). */
+function waFetchCatalogProducts_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get(WA_CATALOG_CACHE_KEY_);
+  if (cached) { try { return JSON.parse(cached); } catch (parseErr) {} }
+
+  var res = UrlFetchApp.fetch('https://muslimabaya.com/category-products.js?catalog=1', { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('CATALOG_FETCH_' + res.getResponseCode());
+  var src = res.getContentText();
+
+  // The file is our own published static asset (window.CATEGORY_PRODUCTS = {...}); evaluate it the
+  // same way scripts/build-catalog-validation.mjs does with Node's vm, just with Apps Script's Function().
+  var box = {};
+  var runner = new Function('box', src.replace('window.CATEGORY_PRODUCTS', 'box.CATEGORY_PRODUCTS') + '\nreturn box;');
+  var categories = (runner(box) || {}).CATEGORY_PRODUCTS || {};
+
+  var flat = [];
+  Object.keys(categories).forEach(function (cat) {
+    (categories[cat] || []).forEach(function (p) {
+      if (!p || p.status === 'trash' || !p.id) return;
+      flat.push({
+        id: String(p.id),
+        name: String(p.name || ''),
+        price: p.price,
+        image: String(p.image || ''),
+        category: cat,
+        categoryLabel: String(p.categoryLabel || ''),
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        sizes: Array.isArray(p.sizes) ? p.sizes : []
+      });
+    });
+  });
+  try { cache.put(WA_CATALOG_CACHE_KEY_, JSON.stringify(flat), WA_CATALOG_CACHE_SECONDS_); } catch (cacheErr) {}
+  return flat;
+}
+
+function waSearchableText_(p) {
+  return [p.name, p.categoryLabel].concat(p.tags || []).join(' ').toLowerCase();
+}
+
+/** Splits a message into tokens worth matching against (Bangla words are kept whole; short stopword-ish tokens dropped). */
+function waQueryTokens_(text) {
+  var cleaned = String(text || '').toLowerCase().replace(/[,.!?।()\/]/g, ' ');
+  var tokens = cleaned.split(/\s+/).filter(function (t) { return t && t.length >= 2; });
+  return tokens;
+}
+
+/** Returns up to WA_MAX_MATCHES_ products scored by how many query tokens they contain. */
+function waMatchCatalogProducts_(text, products) {
+  var tokens = waQueryTokens_(text);
+  if (!tokens.length) return [];
+  var scored = products.map(function (p) {
+    var hay = waSearchableText_(p);
+    var score = 0;
+    tokens.forEach(function (t) { if (hay.indexOf(t) !== -1) score++; });
+    return { p: p, score: score };
+  }).filter(function (r) { return r.score > 0; });
+  scored.sort(function (a, b) { return b.score - a.score; });
+  return scored.slice(0, WA_MAX_MATCHES_).map(function (r) { return r.p; });
+}
+
+function waProductUrl_(p) {
+  return 'https://muslimabaya.com/' + encodeURIComponent(p.category);
+}
+
+function waBuildCatalogReplyText_(matches) {
+  var lines = matches.map(function (p) {
+    var price = p.price ? '৳' + p.price : 'দাম জানতে যোগাযোগ করুন';
+    return '🛍️ ' + p.name + '\nদাম: ' + price + '\nবিস্তারিত: ' + waProductUrl_(p);
+  });
+  return lines.join('\n\n') + '\n\nঅর্ডার করতে চাইলে এই মেসেজেই আপনার নাম, সম্পূর্ণ ঠিকানা ও ফোন নম্বর লিখে পাঠান — আমরা অর্ডার নিশ্চিত করে জানিয়ে দেব।';
+}
+
+function waSendImage_(to, imageUrl, caption) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
+  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  if (!token || !phoneNumberId || !imageUrl) return { ok: false, code: 'MISSING_CONFIG' };
+  try {
+    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({
+        messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to),
+        type: 'image', image: { link: imageUrl, caption: String(caption || '').slice(0, 1000) }
+      }),
+      muteHttpExceptions: true
+    });
+    var code = response.getResponseCode(), body = {};
+    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+    var sentId = body.messages && body.messages[0] && body.messages[0].id;
+    if (code >= 200 && code < 300 && sentId) return { ok: true, messageId: String(sentId) };
+    return { ok: false, code: 'GRAPH_API_ERROR', message: String((body.error || {}).message || ('HTTP ' + code)).slice(0, 220) };
+  } catch (err) {
+    return { ok: false, code: 'NETWORK_ERROR', message: String(err && err.message || err).slice(0, 220) };
+  }
+}
+
+function waRememberInterest_(recipient, productName) {
+  try { CacheService.getScriptCache().put(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient, productName, WA_LAST_INTEREST_CACHE_SECONDS_); } catch (e) {}
+}
+function waRecallInterest_(recipient) {
+  try { return CacheService.getScriptCache().get(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient) || ''; } catch (e) { return ''; }
+}
+
+/**
+ * Tries to auto-create an order from this message. Only acts when the parser
+ * (parseWhatsappOrderText_, Code.gs) already found a phone + address + some product/design line
+ * (if the message itself has no product line, the customer's last-asked-about product, if any
+ * and recent, fills it in) — so a plain chat message never turns into a spurious order.
+ * Returns the confirmation reply text, or '' if no order was created.
+ */
+function waTryAutoCreateOrder_(recipient, rawText) {
+  var parsed;
+  try { parsed = parseWhatsappOrderText_(rawText); } catch (e) { return ''; }
+  if (!parsed || !parsed.phone || !parsed.address) return '';
+
+  var design = parsed.design;
+  if (!design) {
+    var recalled = waRecallInterest_(recipient);
+    if (!recalled) return '';
+    design = recalled;
+  }
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matched = waMatchCatalogProducts_(design, products)[0];
+
+  var total = parsed.total;
+  if ((!total || Number(total) <= 0) && matched && matched.price) {
+    total = String(Number(matched.price) * (parseInt(parsed.qty, 10) || 1));
+  }
+  if (!total || Number(total) <= 0) return ''; // not enough to safely create a priced order
+
+  var name = parsed.name || 'WhatsApp গ্রাহক';
+  var result;
+  try {
+    result = submitWhatsappMiniOrder({
+      name: name,
+      phone: parsed.phone,
+      district: parsed.district || '',
+      address: parsed.address,
+      design: matched ? matched.name : design,
+      qty: parsed.qty || '1',
+      total: total,
+      payment: parsed.payment || 'Cash On Delivery',
+      notes: 'WhatsApp bot (auto)',
+      sendCourierNow: false
+    });
+  } catch (e) {
+    try { recordAutomationLog_('WHATSAPP_BOT_ORDER', false, 0, 0, String(e && e.message || e).slice(0, 200)); } catch (logErr) {}
+    return '';
+  }
+  if (!result || !result.ok) return '';
+
+  try { recordAutomationLog_('WHATSAPP_BOT_ORDER', true, 0, 0, 'order ' + result.orderId); } catch (logErr2) {}
+  return '✅ ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে।\n\nঅর্ডার আইডি: ' + result.orderId +
+    '\nমোট: ৳' + total + '\nআমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+}
+
+/**
+ * The WhatsApp-channel reply builder: order auto-create, then catalog product match
+ * (with photos), then the existing generic FAQ reply as a last resort.
+ * Returns { text, imagesSent } — imagesSent is informational only (images are sent inline here
+ * since they need the recipient, not just reply text).
+ */
+function waBuildSmartReply_(recipient, rawText) {
+  var orderReply = '';
+  try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
+  if (orderReply) return { text: orderReply, imagesSent: 0 };
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (matches.length) {
+    var imagesSent = 0;
+    matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
+      if (!p.image) return;
+      var imageUrl = /^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image;
+      var sent = waSendImage_(recipient, imageUrl, p.name + (p.price ? ' — ৳' + p.price : ''));
+      if (sent && sent.ok) imagesSent++;
+    });
+    waRememberInterest_(recipient, matches[0].name);
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
+  }
+
+  return { text: buildMessengerAutoReply_(rawText), imagesSent: 0 };
+}
