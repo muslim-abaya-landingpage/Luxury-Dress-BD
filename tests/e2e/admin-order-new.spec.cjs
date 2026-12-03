@@ -76,3 +76,30 @@ test('new order page refuses to create without required details', async ({ page 
   await expect(page.locator('#noStatusMsg')).toContainText('নাম');
   expect(await page.evaluate(() => window.__calls.some((c) => c[0] === 'AdminOrderCreate'))).toBe(false);
 });
+
+test('new order date field stays usable across desktop and mobile layouts', async ({ page }) => {
+  await stubAdmin(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.goto('/admin-order-new.html');
+
+  const desktopDateWidth = await page.locator('#noDate').evaluate((el) => el.getBoundingClientRect().width);
+  const desktopGeneralWidth = await page.locator('.no-col').first().evaluate((el) => el.getBoundingClientRect().width);
+  const desktopCardWidth = await page.locator('.no-card').first().evaluate((el) => el.getBoundingClientRect().width);
+  expect(desktopDateWidth).toBeGreaterThanOrEqual(120);
+  expect(desktopGeneralWidth).toBeGreaterThan(desktopCardWidth * 0.9);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const mobileDateWidth = await page.locator('#noDate').evaluate((el) => el.getBoundingClientRect().width);
+  const mobileScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  const mobileItemsWidth = await page.locator('.no-table').evaluate((el) => el.getBoundingClientRect().width);
+  const mobileItemsCardWidth = await page.locator('.no-items-card').evaluate((el) => el.getBoundingClientRect().width);
+  expect(mobileDateWidth).toBeGreaterThanOrEqual(120);
+  expect(mobileScrollWidth).toBeLessThanOrEqual(390);
+  expect(mobileItemsWidth).toBeLessThanOrEqual(mobileItemsCardWidth + 1);
+
+  await page.setViewportSize({ width: 320, height: 740 });
+  const narrowDateWidth = await page.locator('#noDate').evaluate((el) => el.getBoundingClientRect().width);
+  const narrowScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+  expect(narrowDateWidth).toBeGreaterThanOrEqual(120);
+  expect(narrowScrollWidth).toBeLessThanOrEqual(320);
+});
