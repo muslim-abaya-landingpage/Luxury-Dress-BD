@@ -13,6 +13,10 @@ function addFields(src, id, fields) {
 let catalog = real;
 catalog = addFields(catalog, 'ABY-MAROON-1', 'regularPrice: 1299, regularPriceByType: {"Full Set": 1299}');
 catalog = addFields(catalog, 'ABY-BLK-3P-02', 'status: "draft"');
+// ABY-BLACK-3 already carries real bilingual search tags in the live catalog. Strip that existing
+// "tags" line before injecting the fixture's own — otherwise the object literal ends up with two
+// "tags" keys, and the real (later) one silently wins over this test's ["eid", "Black Abaya"].
+catalog = catalog.replace(/(id: "ABY-BLACK-3",\n\s*)tags: \[[^\]]*\],\n/, '$1');
 catalog = addFields(catalog, 'ABY-BLACK-3', 'featured: true, tags: ["eid", "Black Abaya"]');
 catalog += '\n(function(){var p=(window.CATEGORY_PRODUCTS.abaya||[]).find(function(x){return x.id==="ABY-MAROON-1";});if(p)p.colorVariants=[{color:"maroon",colorLabel:"Maroon",image:p.image},{color:"navy-blue",colorLabel:"Navy Blue",image:p.image}];var q=(window.CATEGORY_PRODUCTS.abaya||[]).find(function(x){return x.id==="ABY-BLACK-3";});if(q)q.colorLabel="MAROON, Navy Blue";})();\n';
 // Isolate sale-price assertions from changing real store prices.

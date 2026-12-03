@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -3264,6 +3264,13 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
       Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
       ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout'
     };
+    // If this customer's phone has an unexpired Click-to-WhatsApp ad click on file (any order
+    // channel — the bot auto-creates some, but a customer may also have clicked a CTWA ad before
+    // ordering some other way), attach it so the Purchase event credits that ad.
+    try {
+      var ctwa = waRecallCtwaClid_(vals[2]);
+      if (ctwa &amp;&amp; ctwa.ctwaClid) data.CtwaClid = ctwa.ctwaClid;
+    } catch (ctwaErr) {}
     try {
       var client = readOnlineOrderTrackingClient_(sheet, row);
       if (client.ip) data.ClientIP = client.ip;
@@ -3514,9 +3521,11 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   var cleanFbc = String(data.FBC || '').trim();
   var cleanFbp = String(data.FBP || '').trim();
   var cleanExternalId = String(data.ExternalID || '').trim().toLowerCase();
-  var sourceUrl = String(data.EventSourceUrl || '').trim();
-  // Meta blocks CAPI website events without event_source_url for this business category.
-  if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+  // Click-to-WhatsApp ad click ID (see waStoreCtwaClid_/waRecallCtwaClid_, WhatsAppCatalogBot.gs):
+  // when present, this order's conversation started from such an ad, and Meta requires a different
+  // event shape (action_source "business_messaging" + messaging_channel) to credit it, rather than
+  // the normal website-visit shape below.
+  var cleanCtwaClid = String(data.CtwaClid || '').trim();
   var userAgent = String(data.ClientUserAgent || '').trim();
   var testEventCode = String(data.TestEventCode || '').trim();
   var userData = {
@@ -3529,31 +3538,39 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   if (cleanFbc) userData.fbc = cleanFbc;
   if (cleanFbp) userData.fbp = cleanFbp;
   if (cleanExternalId) userData.external_id = [SHA256_Hash(cleanExternalId)];
-  if (userAgent) userData.client_user_agent = userAgent;
-  var clientIp = cleanTrackingClientIp_(data.ClientIP);
-  if (clientIp) userData.client_ip_address = clientIp;
+  if (cleanCtwaClid) userData.ctwa_clid = cleanCtwaClid;
+  var actionSource = cleanCtwaClid ? 'business_messaging' : 'website';
+  var sourceUrl = '';
+  if (actionSource === 'website') {
+    sourceUrl = String(data.EventSourceUrl || '').trim();
+    // Meta blocks CAPI website events without event_source_url for this business category.
+    if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+    if (userAgent) userData.client_user_agent = userAgent;
+    var clientIp = cleanTrackingClientIp_(data.ClientIP);
+    if (clientIp) userData.client_ip_address = clientIp;
+  }
   var metaContents = Array.isArray(data.Contents) ? data.Contents : [];
 
-  var payload = {
-    data: [{
-      event_name: eventName || 'Purchase',
-      event_time: Math.floor(Date.now() / 1000),
-      event_id: eventID,
-      action_source: 'website',
-      user_data: userData,
-      event_source_url: sourceUrl,
-      custom_data: {
-        currency: 'BDT',
-        value: parseOrderValue_(data.Total),
-        content_name: data.Design || '',
-        content_type: 'product'
-      }
-    }]
+  var eventEntry = {
+    event_name: eventName || 'Purchase',
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: eventID,
+    action_source: actionSource,
+    user_data: userData,
+    custom_data: {
+      currency: 'BDT',
+      value: parseOrderValue_(data.Total),
+      content_name: data.Design || '',
+      content_type: 'product'
+    }
   };
+  if (actionSource === 'business_messaging') eventEntry.messaging_channel = 'whatsapp';
+  else eventEntry.event_source_url = sourceUrl;
+  var payload = { data: [eventEntry] };
   if (metaContents.length) {
-    payload.data[0].custom_data.contents = metaContents;
-    payload.data[0].custom_data.content_ids = metaContents.map(function (c) { return c.id; });
-    payload.data[0].custom_data.num_items = metaContents.reduce(function (n, c) { return n + c.quantity; }, 0);
+    eventEntry.custom_data.contents = metaContents;
+    eventEntry.custom_data.content_ids = metaContents.map(function (c) { return c.id; });
+    eventEntry.custom_data.num_items = metaContents.reduce(function (n, c) { return n + c.quantity; }, 0);
   }
   if (testEventCode) payload.test_event_code = testEventCode;
 
@@ -5718,6 +5735,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
           if (!recipient || !mid) return;
+          // Click-to-WhatsApp ads attach this to the first inbound message of the conversation;
+          // save it so a later Meta Purchase CAPI event for this customer (sendToFacebookCAPI) can
+          // credit the ad that actually started the chat (waStoreCtwaClid_/waRecallCtwaClid_ in
+          // WhatsAppCatalogBot.gs).
+          if (message.referral &amp;&amp; message.referral.ctwa_clid) {
+            try { waStoreCtwaClid_(recipient, message.referral.ctwa_clid, message.referral.source_id); } catch (refErr) {}
+          }
           var text = whatsappWebhookMessageText_(message);
           if (!text) return;
           var contactsSh = msgrContactsSheet_();
@@ -5726,8 +5750,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
-          var reply = buildMessengerAutoReply_(message.text &amp;&amp; message.text.body);
-          if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(message.text &amp;&amp; message.text.body || ''))) {
+          var rawBody = message.text &amp;&amp; message.text.body;
+          var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
+          try { smart = waBuildSmartReply_(recipient, rawBody); } catch (smartErr) {
+            try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
+          }
+          var reply = smart.text;
+          if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
             reply = messengerGreetingText_() + '\n\n' + reply;
           }
           var sent = sendWhatsAppText_(recipient, reply);
@@ -13448,7 +13477,346 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile25">SizeCore.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile25">SizeCore.gs কপি</button><h2>26. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox26" readonly>/**
+ * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
+ * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
+ *   1. Catalog search — finds products by name/tags/category from a customer's free-text
+ *      message, replies with name+price+link, and sends the product photo(s).
+ *   2. Automatic order creation — when a message already has enough of a name, phone,
+ *      address and product (parseWhatsappOrderText_ in Code.gs, the same parser the admin's
+ *      manual-order sidebar uses), the order is created the same way a human admin creates
+ *      one (submitWhatsappMiniOrder_ in Code.gs, writing into the "Online Order" sheet),
+ *      and the bot replies with the order ID instead of a generic auto-reply.
+ *   3. Click-to-WhatsApp ad attribution — captures the `ctwa_clid` Meta attaches to the first
+ *      inbound message of a conversation that started from a Click-to-WhatsApp ad, and makes it
+ *      available (waRecallCtwaClid_) so the existing Meta Purchase CAPI call
+ *      (sendToFacebookCAPI in Code.gs) can tie the eventual order back to that specific ad —
+ *      otherwise Meta receives the purchase but cannot credit the ad that actually drove it.
+ *
+ * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
+ * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
+ * existing generic FAQ reply when neither a catalog match nor an order is found.
+ */
+
+var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v2';
+var WA_CATALOG_CACHE_SECONDS_ = 600; // 10 minutes — matches the site's own short catalog cache
+var WA_LAST_INTEREST_CACHE_PREFIX_ = 'wa_last_interest_';
+var WA_LAST_INTEREST_CACHE_SECONDS_ = 3600; // 1 hour: how long a "what's this product" question stays
+                                             // linked so a later "name/address/phone only" message can
+                                             // still be turned into an order for that product.
+var WA_MAX_MATCHES_ = 3;
+var WA_MAX_IMAGES_ = 2; // cap photos sent per incoming message (cost/spam control)
+
+var WA_CTWA_SHEET_NAME_ = 'WaAdClicks';
+var WA_CTWA_WINDOW_MS_ = 7 * 24 * 60 * 60 * 1000; // Meta's own Click-to-WhatsApp attribution window
+
+function waCtwaSheet_() {
+  return ensureSheet_(WA_CTWA_SHEET_NAME_, ['Phone', 'CtwaClid', 'SourceId', 'CapturedAt']);
+}
+
+function waFindCtwaRow_(sheet, phone) {
+  var data = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; data.length; i++) {
+    if (String(data[i][0] || '').trim() === phone) return i + 1;
+  }
+  return -1;
+}
+
+/**
+ * Stores (or refreshes) a customer's Click-to-WhatsApp ad click ID, from the `referral` object
+ * Meta attaches to the first inbound message of a conversation that started from such an ad.
+ * Call this from handleWhatsAppWebhookRelay_ for every inbound message that carries one — a later
+ * click (a new ad-started conversation with the same customer) replaces the older value, matching
+ * how Meta itself attributes the most recent qualifying click.
+ */
+function waStoreCtwaClid_(rawPhone, ctwaClid, sourceId) {
+  var clid = String(ctwaClid || '').trim();
+  if (!clid) return;
+  var phone = normalizePhone_(rawPhone) || String(rawPhone || '').trim();
+  if (!phone) return;
+  try {
+    var sheet = waCtwaSheet_();
+    var row = waFindCtwaRow_(sheet, phone);
+    var now = new Date();
+    if (row === -1) appendRow_(sheet, [phone, clid, String(sourceId || ''), now]);
+    else sheet.getRange(row, 2, 1, 3).setValues([[clid, String(sourceId || ''), now]]);
+  } catch (e) {}
+}
+
+/**
+ * Returns { ctwaClid, sourceId } for a phone number if a Click-to-WhatsApp click was captured
+ * within Meta's 7-day attribution window, otherwise null (including when nothing is on file, or
+ * the one on file has aged out — an expired click must never be sent to CAPI).
+ */
+function waRecallCtwaClid_(rawPhone) {
+  var phone = normalizePhone_(rawPhone) || String(rawPhone || '').trim();
+  if (!phone) return null;
+  try {
+    var sheet = waCtwaSheet_();
+    var row = waFindCtwaRow_(sheet, phone);
+    if (row === -1) return null;
+    var vals = sheet.getRange(row, 1, 1, 4).getValues()[0];
+    var capturedAt = vals[3] instanceof Date ? vals[3].getTime() : new Date(vals[3]).getTime();
+    if (!capturedAt || (Date.now() - capturedAt) > WA_CTWA_WINDOW_MS_) return null;
+    var clid = String(vals[1] || '').trim();
+    if (!clid) return null;
+    return { ctwaClid: clid, sourceId: String(vals[2] || '').trim() };
+  } catch (e) { return null; }
+}
+
+/** Fetches and flattens the live public catalog (same file the website itself serves to browsers). */
+function waFetchCatalogProducts_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get(WA_CATALOG_CACHE_KEY_);
+  if (cached) { try { return JSON.parse(cached); } catch (parseErr) {} }
+
+  var res = UrlFetchApp.fetch('https://muslimabaya.com/category-products.js?catalog=1', { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('CATALOG_FETCH_' + res.getResponseCode());
+  var src = res.getContentText();
+
+  // The file is our own published static asset: it assigns window.CATEGORY_PRODUCTS,
+  // window.CATEGORY_META and window.CATEGORY_NAV as top-level statements. Apps Script has no
+  // `window` global, so instead of rewriting one assignment, run the whole file with a parameter
+  // literally named "window" — every `window.X = ...` then just sets a property on that object.
+  var runner = new Function('window', src + '\nreturn window;');
+  var win = runner({});
+  var categories = (win || {}).CATEGORY_PRODUCTS || {};
+
+  var flat = [];
+  Object.keys(categories).forEach(function (cat) {
+    (categories[cat] || []).forEach(function (p) {
+      // Skip trashed items, items with no id, and image-only entries (alternate photo views of
+      // another product, e.g. a back/side shot) — the storefront excludes those from listings too,
+      // and recommending one as if it were its own purchasable design would confuse the customer.
+      if (!p || p.status === 'trash' || !p.id || p.isImageView) return;
+      flat.push({
+        id: String(p.id),
+        name: String(p.name || ''),
+        price: p.price,
+        priceByType: (p.priceByType &amp;&amp; typeof p.priceByType === 'object') ? p.priceByType : null,
+        image: String(p.image || ''),
+        category: cat,
+        categoryLabel: String(p.categoryLabel || ''),
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        sizes: Array.isArray(p.sizes) ? p.sizes : []
+      });
+    });
+  });
+  try { cache.put(WA_CATALOG_CACHE_KEY_, JSON.stringify(flat), WA_CATALOG_CACHE_SECONDS_); } catch (cacheErr) {}
+  return flat;
+}
+
+function waSearchableText_(p) {
+  return [p.name, p.categoryLabel].concat(p.tags || []).join(' ').toLowerCase();
+}
+
+// Common short filler words (English + Bangla) that show up in ordinary questions (e.g. the
+// delivery-charge FAQ) and must never, on their own, count as a product match.
+var WA_STOPWORDS_ = {
+  'is': 1, 'it': 1, 'a': 1, 'an': 1, 'to': 1, 'of': 1, 'in': 1, 'on': 1, 'at': 1, 'for': 1,
+  'and': 1, 'or': 1, 'are': 1, 'was': 1, 'be': 1, 'do': 1, 'does': 1, 'how': 1, 'what': 1,
+  'when': 1, 'where': 1, 'why': 1, 'you': 1, 'your': 1, 'the': 1, 'this': 1, 'that': 1,
+  'কি': 1, 'কী': 1, 'কত': 1, 'কবে': 1, 'কোথায়': 1, 'আছে': 1, 'করে': 1, 'হয়': 1, 'হবে': 1
+};
+
+/** Splits a message into tokens worth matching against (short stopword-ish tokens dropped). */
+function waQueryTokens_(text) {
+  var cleaned = String(text || '').toLowerCase().replace(/[,.!?।()\/]/g, ' ');
+  return cleaned.split(/\s+/).filter(function (t) { return t &amp;&amp; t.length >= 2 &amp;&amp; !WA_STOPWORDS_[t]; });
+}
+
+function waHayWords_(p) {
+  return waSearchableText_(p).split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Returns up to WA_MAX_MATCHES_ products scored by how many query tokens they contain.
+ * Matching is whole-word (not substring) so a short word like "is" can never match inside an
+ * unrelated catalog word like "Stylish"; a longer token (4+ chars) may still match as a substring
+ * of a hay word, so "abaya" still matches a tagged "abayas"-style variant.
+ */
+function waMatchCatalogProducts_(text, products) {
+  var tokens = waQueryTokens_(text);
+  if (!tokens.length) return [];
+  var scored = products.map(function (p) {
+    var words = waHayWords_(p);
+    var score = 0;
+    tokens.forEach(function (t) {
+      if (words.indexOf(t) !== -1) score++;
+      else if (t.length >= 4 &amp;&amp; words.some(function (w) { return w.indexOf(t) !== -1; })) score++;
+    });
+    return { p: p, score: score };
+  }).filter(function (r) { return r.score > 0; });
+  scored.sort(function (a, b) { return b.score - a.score; });
+  return scored.slice(0, WA_MAX_MATCHES_).map(function (r) { return r.p; });
+}
+
+function waProductUrl_(p) {
+  return 'https://muslimabaya.com/product/' + encodeURIComponent(p.id);
+}
+
+/** Formats a product's price, showing a range when it has per-type pricing (e.g. "Abaya Only" vs "Full Set"). */
+function waFormatPrice_(p) {
+  if (p.priceByType) {
+    var vals = Object.keys(p.priceByType).map(function (k) { return Number(p.priceByType[k]); }).filter(function (n) { return n > 0; });
+    if (vals.length) {
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      return min === max ? ('৳' + min) : ('৳' + min + ' - ৳' + max + ' (টাইপভেদে)');
+    }
+  }
+  return p.price ? '৳' + p.price : 'দাম জানতে যোগাযোগ করুন';
+}
+
+function waBuildCatalogReplyText_(matches) {
+  var lines = matches.map(function (p) {
+    var typesNote = p.priceByType ? ('\nধরন: ' + Object.keys(p.priceByType).join(' / ')) : '';
+    return '🛍️ ' + p.name + '\nদাম: ' + waFormatPrice_(p) + typesNote + '\nবিস্তারিত: ' + waProductUrl_(p);
+  });
+  return lines.join('\n\n') + '\n\nঅর্ডার করতে চাইলে এই মেসেজেই আপনার নাম, সম্পূর্ণ ঠিকানা ও ফোন নম্বর লিখে পাঠান — আমরা অর্ডার নিশ্চিত করে জানিয়ে দেব।';
+}
+
+/**
+ * Picks the right price for an order: if the customer's text names one of the product's
+ * priceByType keys (e.g. "Abaya Only"), use that type's price; otherwise, when the product has
+ * per-type pricing but no type was named, quote the cheapest type rather than guess a higher one.
+ * Returns { price, type } (type is null when no specific type was identified) or null.
+ */
+function waPriceForRequest_(matched, text) {
+  if (!matched) return null;
+  if (matched.priceByType) {
+    var lower = String(text || '').toLowerCase();
+    var keys = Object.keys(matched.priceByType);
+    for (var i = 0; i &lt; keys.length; i++) {
+      if (lower.indexOf(keys[i].toLowerCase()) !== -1) {
+        return { price: Number(matched.priceByType[keys[i]]), type: keys[i] };
+      }
+    }
+    var vals = keys.map(function (k) { return Number(matched.priceByType[k]); }).filter(function (n) { return n > 0; });
+    if (vals.length) return { price: Math.min.apply(null, vals), type: null };
+  }
+  return matched.price ? { price: Number(matched.price), type: null } : null;
+}
+
+function waSendImage_(to, imageUrl, caption) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
+  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  if (!token || !phoneNumberId || !imageUrl) return { ok: false, code: 'MISSING_CONFIG' };
+  try {
+    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({
+        messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to),
+        type: 'image', image: { link: imageUrl, caption: String(caption || '').slice(0, 1000) }
+      }),
+      muteHttpExceptions: true
+    });
+    var code = response.getResponseCode(), body = {};
+    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+    var sentId = body.messages &amp;&amp; body.messages[0] &amp;&amp; body.messages[0].id;
+    if (code >= 200 &amp;&amp; code &lt; 300 &amp;&amp; sentId) return { ok: true, messageId: String(sentId) };
+    return { ok: false, code: 'GRAPH_API_ERROR', message: String((body.error || {}).message || ('HTTP ' + code)).slice(0, 220) };
+  } catch (err) {
+    return { ok: false, code: 'NETWORK_ERROR', message: String(err &amp;&amp; err.message || err).slice(0, 220) };
+  }
+}
+
+function waRememberInterest_(recipient, productName) {
+  try { CacheService.getScriptCache().put(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient, productName, WA_LAST_INTEREST_CACHE_SECONDS_); } catch (e) {}
+}
+function waRecallInterest_(recipient) {
+  try { return CacheService.getScriptCache().get(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient) || ''; } catch (e) { return ''; }
+}
+
+/**
+ * Tries to auto-create an order from this message. Only acts when the parser
+ * (parseWhatsappOrderText_, Code.gs) already found a phone + address + some product/design line
+ * (if the message itself has no product line, the customer's last-asked-about product, if any
+ * and recent, fills it in) — so a plain chat message never turns into a spurious order.
+ * Returns the confirmation reply text, or '' if no order was created.
+ */
+function waTryAutoCreateOrder_(recipient, rawText) {
+  var parsed;
+  try { parsed = parseWhatsappOrderText_(rawText); } catch (e) { return ''; }
+  if (!parsed || !parsed.phone || !parsed.address) return '';
+
+  var design = parsed.design;
+  if (!design) {
+    var recalled = waRecallInterest_(recipient);
+    if (!recalled) return '';
+    design = recalled;
+  }
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matched = waMatchCatalogProducts_(design, products)[0];
+  var priceInfo = waPriceForRequest_(matched, rawText + ' ' + design);
+
+  var total = parsed.total;
+  if ((!total || Number(total) &lt;= 0) &amp;&amp; priceInfo) {
+    total = String(priceInfo.price * (parseInt(parsed.qty, 10) || 1));
+  }
+  if (!total || Number(total) &lt;= 0) return ''; // not enough to safely create a priced order
+
+  var name = parsed.name || 'WhatsApp গ্রাহক';
+  var orderDesign = matched ? (matched.name + (priceInfo &amp;&amp; priceInfo.type ? ' (' + priceInfo.type + ')' : '')) : design;
+  var result;
+  try {
+    result = submitWhatsappMiniOrder({
+      name: name,
+      phone: parsed.phone,
+      district: parsed.district || '',
+      address: parsed.address,
+      design: orderDesign,
+      qty: parsed.qty || '1',
+      total: total,
+      payment: parsed.payment || 'Cash On Delivery',
+      notes: 'WhatsApp bot (auto)',
+      sendCourierNow: false
+    });
+  } catch (e) {
+    try { recordAutomationLog_('WHATSAPP_BOT_ORDER', false, 0, 0, String(e &amp;&amp; e.message || e).slice(0, 200)); } catch (logErr) {}
+    return '';
+  }
+  if (!result || !result.ok) return '';
+
+  try { recordAutomationLog_('WHATSAPP_BOT_ORDER', true, 0, 0, 'order ' + result.orderId); } catch (logErr2) {}
+  return '✅ ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে।\n\nঅর্ডার আইডি: ' + result.orderId +
+    '\nমোট: ৳' + total + '\nআমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+}
+
+/**
+ * The WhatsApp-channel reply builder: order auto-create, then catalog product match
+ * (with photos), then the existing generic FAQ reply as a last resort.
+ * Returns { text, imagesSent } — imagesSent is informational only (images are sent inline here
+ * since they need the recipient, not just reply text).
+ */
+function waBuildSmartReply_(recipient, rawText) {
+  var orderReply = '';
+  try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
+  if (orderReply) return { text: orderReply, imagesSent: 0 };
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (matches.length) {
+    var imagesSent = 0;
+    matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
+      if (!p.image) return;
+      var imageUrl = /^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image;
+      var sent = waSendImage_(recipient, imageUrl, p.name + ' — ' + waFormatPrice_(p));
+      if (sent &amp;&amp; sent.ok) imagesSent++;
+    });
+    waRememberInterest_(recipient, matches[0].name);
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
+  }
+
+  return { text: buildMessengerAutoReply_(rawText), imagesSent: 0 };
+}
+</textarea><br>
+<button type="button" id="copyFile26">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -13472,4 +13840,5 @@ bind('copyFile21', 'fileBox21');
 bind('copyFile22', 'fileBox22');
 bind('copyFile23', 'fileBox23');
 bind('copyFile24', 'fileBox24');
+bind('copyFile26', 'fileBox26');
 bind('copyFile25', 'fileBox25');</script></body></html>

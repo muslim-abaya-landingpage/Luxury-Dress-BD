@@ -3270,6 +3270,13 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
       Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
       ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout'
     };
+    // If this customer's phone has an unexpired Click-to-WhatsApp ad click on file (any order
+    // channel — the bot auto-creates some, but a customer may also have clicked a CTWA ad before
+    // ordering some other way), attach it so the Purchase event credits that ad.
+    try {
+      var ctwa = waRecallCtwaClid_(vals[2]);
+      if (ctwa && ctwa.ctwaClid) data.CtwaClid = ctwa.ctwaClid;
+    } catch (ctwaErr) {}
     try {
       var client = readOnlineOrderTrackingClient_(sheet, row);
       if (client.ip) data.ClientIP = client.ip;
@@ -3520,9 +3527,11 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   var cleanFbc = String(data.FBC || '').trim();
   var cleanFbp = String(data.FBP || '').trim();
   var cleanExternalId = String(data.ExternalID || '').trim().toLowerCase();
-  var sourceUrl = String(data.EventSourceUrl || '').trim();
-  // Meta blocks CAPI website events without event_source_url for this business category.
-  if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+  // Click-to-WhatsApp ad click ID (see waStoreCtwaClid_/waRecallCtwaClid_, WhatsAppCatalogBot.gs):
+  // when present, this order's conversation started from such an ad, and Meta requires a different
+  // event shape (action_source "business_messaging" + messaging_channel) to credit it, rather than
+  // the normal website-visit shape below.
+  var cleanCtwaClid = String(data.CtwaClid || '').trim();
   var userAgent = String(data.ClientUserAgent || '').trim();
   var testEventCode = String(data.TestEventCode || '').trim();
   var userData = {
@@ -3535,31 +3544,39 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   if (cleanFbc) userData.fbc = cleanFbc;
   if (cleanFbp) userData.fbp = cleanFbp;
   if (cleanExternalId) userData.external_id = [SHA256_Hash(cleanExternalId)];
-  if (userAgent) userData.client_user_agent = userAgent;
-  var clientIp = cleanTrackingClientIp_(data.ClientIP);
-  if (clientIp) userData.client_ip_address = clientIp;
+  if (cleanCtwaClid) userData.ctwa_clid = cleanCtwaClid;
+  var actionSource = cleanCtwaClid ? 'business_messaging' : 'website';
+  var sourceUrl = '';
+  if (actionSource === 'website') {
+    sourceUrl = String(data.EventSourceUrl || '').trim();
+    // Meta blocks CAPI website events without event_source_url for this business category.
+    if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+    if (userAgent) userData.client_user_agent = userAgent;
+    var clientIp = cleanTrackingClientIp_(data.ClientIP);
+    if (clientIp) userData.client_ip_address = clientIp;
+  }
   var metaContents = Array.isArray(data.Contents) ? data.Contents : [];
 
-  var payload = {
-    data: [{
-      event_name: eventName || 'Purchase',
-      event_time: Math.floor(Date.now() / 1000),
-      event_id: eventID,
-      action_source: 'website',
-      user_data: userData,
-      event_source_url: sourceUrl,
-      custom_data: {
-        currency: 'BDT',
-        value: parseOrderValue_(data.Total),
-        content_name: data.Design || '',
-        content_type: 'product'
-      }
-    }]
+  var eventEntry = {
+    event_name: eventName || 'Purchase',
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: eventID,
+    action_source: actionSource,
+    user_data: userData,
+    custom_data: {
+      currency: 'BDT',
+      value: parseOrderValue_(data.Total),
+      content_name: data.Design || '',
+      content_type: 'product'
+    }
   };
+  if (actionSource === 'business_messaging') eventEntry.messaging_channel = 'whatsapp';
+  else eventEntry.event_source_url = sourceUrl;
+  var payload = { data: [eventEntry] };
   if (metaContents.length) {
-    payload.data[0].custom_data.contents = metaContents;
-    payload.data[0].custom_data.content_ids = metaContents.map(function (c) { return c.id; });
-    payload.data[0].custom_data.num_items = metaContents.reduce(function (n, c) { return n + c.quantity; }, 0);
+    eventEntry.custom_data.contents = metaContents;
+    eventEntry.custom_data.content_ids = metaContents.map(function (c) { return c.id; });
+    eventEntry.custom_data.num_items = metaContents.reduce(function (n, c) { return n + c.quantity; }, 0);
   }
   if (testEventCode) payload.test_event_code = testEventCode;
 
@@ -5724,6 +5741,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
           if (!recipient || !mid) return;
+          // Click-to-WhatsApp ads attach this to the first inbound message of the conversation;
+          // save it so a later Meta Purchase CAPI event for this customer (sendToFacebookCAPI) can
+          // credit the ad that actually started the chat (waStoreCtwaClid_/waRecallCtwaClid_ in
+          // WhatsAppCatalogBot.gs).
+          if (message.referral && message.referral.ctwa_clid) {
+            try { waStoreCtwaClid_(recipient, message.referral.ctwa_clid, message.referral.source_id); } catch (refErr) {}
+          }
           var text = whatsappWebhookMessageText_(message);
           if (!text) return;
           var contactsSh = msgrContactsSheet_();
@@ -5732,8 +5756,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
-          var reply = buildMessengerAutoReply_(message.text && message.text.body);
-          if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(message.text && message.text.body || ''))) {
+          var rawBody = message.text && message.text.body;
+          var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
+          try { smart = waBuildSmartReply_(recipient, rawBody); } catch (smartErr) {
+            try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
+          }
+          var reply = smart.text;
+          if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
             reply = messengerGreetingText_() + '\n\n' + reply;
           }
           var sent = sendWhatsAppText_(recipient, reply);
