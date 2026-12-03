@@ -30,6 +30,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-BLK-3P-02",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Classic Black","কালো","Premium Chiffon Georgette + Dubai Cherry","Muslim Abaya"],
       name: "Premium Black 3 Part Abaya Set",
       image: "/images/premium-black-3-part-abaya-set-muslim-abaya-bd.webp",
       price: 1450,
@@ -51,6 +52,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-BLACK-3",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Stone Work","Gold Stone Work","Classic Black","কালো","Original Cherry Clothing","Muslim Abaya"],
       name: "Premium Black Gold Stone Work Abaya Set",
       image: "/images/premium-black-gold-stone-work-abaya-1080x1350.webp",
       price: 1650,
@@ -71,6 +73,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-BLACK-4",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Stone Work","Silver Stone Work","Classic Black","কালো","Original Cherry Clothing","Muslim Abaya"],
       name: "Premium Black Silver Stone Work Abaya Set",
       image: "/images/premium-black-silver-stone-work-abaya-1080x1350.webp",
       price: 1650,
@@ -93,6 +96,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-BLACK-6",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Black Abaya Set - Side",
       image: "/images/Black.jpeg",
       price: 999,
@@ -168,6 +172,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-VERSACE-9",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Versace Border","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Versace Border Premium Abaya Set",
       image: "/images/Versace Border Premium Abaya Set...jpg",
       images: ["/images/gallery/aby-versace-9-1792180650386-g1.webp", "/images/gallery/aby-versace-9-1792180660161-g2.webp", "/images/gallery/aby-versace-9-1792180671387-g3.webp", "/images/gallery/aby-versace-9-1792180680076-g4.webp"],
@@ -190,6 +195,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-FLORAL-10",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Floral","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Premium Floral Motif Abaya Set",
       image: "/images/Premium-Floral-Motif-Abaya-Set...jpeg",
       images: ["/images/opt/Premium-Floral-Motif-Abaya-Set.webp"],
@@ -211,6 +217,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-FLORAL-11",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Floral","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Premium Floral Motif Abaya Set - Back",
       image: "/images/Premium-Floral-Motif-Abaya-Set..jpeg",
       price: 1850,
@@ -231,6 +238,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-FLORAL-12",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Floral","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Premium Floral Motif Abaya Set - Side",
       image: "/images/Premium-Floral-Motif-Abaya-Set.jpeg",
       price: 1850,
@@ -251,6 +259,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-BUTTERFLY-13",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Butterfly","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Butterfly Abaya Set",
       image: "/images/Butterfly-Ababa....jpg",
       images: ["/images/opt/Butterfly-Ababa.webp"],
@@ -337,6 +346,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "ABY-BUTTERFLY-16",
+      tags: ["Abaya","বোরখা","বুরকা","আবায়া","Butterfly","Classic Black","কালো","Dubai Cherry","Muslim Abaya"],
       name: "Butterfly Abaya Set - Detail",
       image: "/images/Butterfly-Ababa.jpg",
       price: 1350,
@@ -391,6 +401,7 @@ window.CATEGORY_PRODUCTS = {
   "cover-up": [
     {
       id: "ABY-COVERUP-01",
+      tags: ["Cover Up","Khimar Abaya","খিমার","কভার আপ","Niqab","Butterfly","Khimar","Classic Black","কালো","Premium Cherry Fabric"],
       name: "Premium Black Butterfly Khimar Abaya with Niqab",
       image: "/images/cover-up/premium-black-butterfly-khimar-abaya-with-niqab-luxury-modest-fashion-bangladesh-1080x1350.webp",
       price: 1800,
@@ -438,6 +449,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-02",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Print","Baby Pink Floral","গোলাপি","Alex Soft Georgette","Muslim Abaya"],
       name: "Baby Pink Floral Print Women's Two-Piece Set",
       image: "/images/Baby-Pink-Floral-Print.jpeg",
       price: 550,
@@ -455,6 +467,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-03",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Print","Black / Rose Floral","কালো","Alex Soft Georgette","Muslim Abaya"],
       name: "Black Rose Floral Print Women's Two-Piece Set",
       image: "/images/Black-Base-Rose-Floral.jpeg",
       price: 550,
@@ -501,6 +514,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-5",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Print","Royal Blue / Golden Floral","নীল","Alex Soft Georgette","Muslim Abaya"],
       name: "Royal Blue Golden Floral Print Women's Two-Piece Set",
       image: "/images/Royal-Blue-Golden-Floral-Print.jpeg",
       price: 550,
@@ -548,6 +562,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-7",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Print","White & Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya"],
       name: "Premium White Pink Floral Print Women's Co-ord Set",
       image: "/images/white-pink-floral-print-womens-co-ord-set-premium.webp",
       price: 650,
@@ -657,6 +672,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-11",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya"],
       name: "Premium Pink Floral Women's Co-ord Set",
       image: "/images/premium-pink-floral-co-ord-set.webp",
       price: 650,
@@ -676,6 +692,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-12",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Multiple Colors","মাল্টিকালার","Alex Soft Georgette","Muslim Abaya"],
       name: "Premium Floral Women's Co-ord Set",
       image: "/images/Gowns/black-cream-floral-womens-two-piece-dress.jpg",
       price: 650,
@@ -695,6 +712,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-13",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Black","কালো","Alex Soft Georgette","Muslim Abaya"],
       name: "Premium Black Floral Women's Co-ord Set (Gold Accent)",
       image: "/images/premium-black-floral-co-ord-set-gold-accent.webp",
       price: 650,
@@ -714,6 +732,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "TP-14",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Green Yellow Floral","সবুজ","Premium V.I.P Linen","Muslim Abaya"],
       name: "Premium Green Yellow Floral Women's 2-Piece Set",
       image: "/images/two-piece-dress/premium-green-yellow-floral-cotton-womens-maxi-dress-bangladesh-1080x1350.webp",
       price: 1000,
@@ -733,6 +752,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "TP-15",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Green","সবুজ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Premium Green Cotton Embroidered Women's Two-Piece Set",
       image: "/images/two-piece-dress/premium-green-cotton-embroidered-2-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
       price: 750,
@@ -752,6 +772,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "TP-16",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Navy Blue","নেভি ব্লু","Premium Cotton Fabric","Muslim Abaya"],
       name: "Premium Navy Blue Cotton Embroidered Women's Two-Piece Set",
       image: "/images/two-piece-dress/premium-navy-blue-embroidered-cotton-two-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
       price: 750,
@@ -771,6 +792,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "TP-17",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Red","লাল","Premium Cotton Fabric","Muslim Abaya"],
       name: "Premium Red Cotton Embroidered Women's Two-Piece Set",
       image: "/images/two-piece-dress/premium-red-embroidered-cotton-two-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
       price: 750,
@@ -790,6 +812,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "TP-18",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Mustard Yellow","সরিষা হলুদ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Premium Mustard Yellow Cotton Embroidered Women's Two-Piece Set",
       image: "/images/two-piece-dress/premium-mustard-yellow-embroidered-cotton-two-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
       price: 750,
@@ -809,6 +832,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-19",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","14 Colors","মাল্টিকালার","Alex Soft Georgette","Muslim Abaya"],
       name: "Premium Luxury Two-Piece Dress",
       image: "/images/two-piece-dress/black-purple-floral-printed-long-kurti-womens-dress.webp",
       price: 650,
@@ -826,6 +850,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "DR-20",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","12 Colors","মাল্টিকালার","Premium Poppon Clothing Fabric","Muslim Abaya"],
       name: "Premium Stylish Ladies Two-Piece Dress",
       image: "/images/two-piece-dress/yellow-womens-kurti-3-piece-dress-green-flower-design.webp",
       price: 750,
@@ -845,6 +870,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-01",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Charcoal Black","চারকোল কালো","Premium Cotton","Muslim Abaya"],
       name: "Charcoal Black Embroidered Kurti",
       image: "/images/embroidery/charcoal-black-embroidered-kurti.webp",
       price: 750,
@@ -862,6 +888,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-02",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Mustard Yellow","সরিষা হলুদ","Premium Cotton","Muslim Abaya"],
       name: "Mustard Yellow Embroidered Kurti",
       image: "/images/embroidery/mustard-yellow-embroidered-kurti.webp",
       price: 750,
@@ -879,6 +906,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-03",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Pastel Pink","প্যাস্টেল পিংক","Premium Cotton","Muslim Abaya"],
       name: "Pastel Pink Embroidered Kurti",
       image: "/images/embroidery/pastel-pink-embroidered-kurti.webp",
       price: 750,
@@ -896,6 +924,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-04",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Maroon","মেরুন","Premium Cotton","Muslim Abaya"],
       name: "Maroon Embroidered Kurti",
       image: "/images/embroidery/maroon-embroidered-kurti-for-women.webp",
       price: 750,
@@ -913,6 +942,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-05",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Dusty Rose","ডাস্টি রোজ","Premium Cotton","Muslim Abaya"],
       name: "Dusty Rose Embroidered Kurti",
       image: "/images/embroidery/dusty-rose-embroidered-kurti-for-women-bangladesh.webp",
       price: 750,
@@ -930,6 +960,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-06",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Mauve Lavender","মভ ল্যাভেন্ডার","Premium Cotton","Muslim Abaya"],
       name: "Mauve Lavender Embroidered Kurta",
       image: "/images/embroidery/mauve-lavender-embroidered-kurta-for-women.webp",
       price: 750,
@@ -947,6 +978,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-EMB-07",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Embroidered","Cream Beige","ক্রিম বেইজ","Premium Cotton","Muslim Abaya"],
       name: "Cream Beige Floral Embroidered Kurti",
       image: "/images/embroidery/cream-beige-womens-embroidered-kurti-floral-design.webp",
       price: 750,
@@ -964,6 +996,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "leopard-print-linen-kameez-pajama-set",
+      tags: ["Two Piece","টু-পিস","Co-ord Set","লিলেন","Muslim Abaya"],
       name: "লেপার্ড প্রিন্ট লিলেন কামিজ ও পায়জামা সেট",
       image: "https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-de2c7b80553e563121df.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-card-df80781f5b5555b145a0.webp",
@@ -1022,6 +1055,7 @@ window.CATEGORY_PRODUCTS = {
   "tops-kurti": [
     {
       id: "KURTI-01",
+      tags: ["Kurti","কুর্তি","টপস","Lace","Purple","বেগুনি","TC Cotton","Muslim Abaya"],
       name: "Classic Purple Lace-Work Kurti",
       image: "/images/Classic Purple Lace-Work Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1039,6 +1073,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-02",
+      tags: ["Kurti","কুর্তি","টপস","Print","Leaf Print","Grey","ধূসর","TC Cotton","Muslim Abaya"],
       name: "Elegant Grey Leaf Print Kurti",
       image: "/images/Elegant Grey Leaf Print Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1056,6 +1091,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-03",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Purple","বেগুনি","TC Cotton","Muslim Abaya"],
       name: "Elegant Purple Floral Kurti",
       image: "/images/Elegant Purple Floral Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1073,6 +1109,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-04",
+      tags: ["Kurti","কুর্তি","টপস","Print","Leaf Print","White","সাদা","TC Cotton","Muslim Abaya"],
       name: "Elegant White Leaf Print Kurti",
       image: "/images/Elegant White Leaf Print Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1090,6 +1127,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-05",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Light Pink","গোলাপি","TC Cotton","Muslim Abaya"],
       name: "Light Pink Floral Kurti",
       image: "/images/Light Pink Soft Floral Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1107,6 +1145,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-06",
+      tags: ["Kurti","কুর্তি","টপস","Print","Leaf Print","Magenta","ম্যাজেন্টা","TC Cotton","Muslim Abaya"],
       name: "Magenta Leaf Print Kurti",
       image: "/images/Magenta Leaf Print Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1124,6 +1163,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-07",
+      tags: ["Kurti","কুর্তি","টপস","Tassel","Magenta","ম্যাজেন্টা","TC Cotton","Muslim Abaya"],
       name: "Magenta Tassel Detail Kurti",
       image: "/images/Magenta Tassel Detail Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1141,6 +1181,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-08",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Lace","Pink","গোলাপি","TC Cotton","Muslim Abaya"],
       name: "Pink Floral Lace Work Kurti",
       image: "/images/Premium Pink Floral Lace-Work Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1158,6 +1199,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-09",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Magenta","ম্যাজেন্টা","TC Cotton","Muslim Abaya"],
       name: "Vibrant Magenta Floral Kurti",
       image: "/images/Vibrant Magenta Floral Kurti  MUSLIM ABAYA.WebP",
       price: 250,
@@ -1175,6 +1217,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-10",
+      tags: ["Kurti","কুর্তি","টপস","Maxi Dress","Cotton","Tie-Dye","Yellow","হলুদ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Premium Yellow Tie-Dye Cotton Maxi Dress",
       image: "/images/premium-yellow-tie-dye-cotton-maxi-dress-for-women.webp",
       price: 350,
@@ -1192,6 +1235,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-11",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Midi Dress","Cotton","Green","সবুজ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Stylish Green Floral Cotton Midi Dress",
       image: "/images/stylish-green-floral-cotton-midi-dress-womens-fashion.webp",
       price: 350,
@@ -1209,6 +1253,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-12",
+      tags: ["Kurti","কুর্তি","টপস","Print","One Piece","Cotton","White","সাদা","Premium Cotton Fabric","Muslim Abaya"],
       name: "White Cherry Print Cotton One Piece",
       image: "/images/white-cherry-print-cotton-one-piece-dress-for-women.webp",
       price: 350,
@@ -1226,6 +1271,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-13",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Cotton","White / Lavender","সাদা","Premium Cotton Fabric","Muslim Abaya"],
       name: "White Lavender Floral Cotton Dress",
       image: "/images/card/images/white-lavender-floral-cotton-one-piece-dress-for-women-muslimabaya.webp.webp",
       price: 350,
@@ -1243,6 +1289,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-14",
+      tags: ["Kurti","কুর্তি","টপস","Print","Cotton","White / Maroon","সাদা","Premium Cotton Fabric","Muslim Abaya"],
       name: "White Maroon Block Print Cotton Dress",
       image: "/images/card/images/white-maroon-block-print-cotton-one-piece-dress-for-women.webp.webp",
       price: 350,
@@ -1260,6 +1307,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-15",
+      tags: ["Kurti","কুর্তি","টপস","Print","Cotton","White / Red","সাদা","Premium Cotton Fabric","Muslim Abaya"],
       name: "White Red Heart Print Cotton Dress",
       image: "/images/white-red-heart-print-cotton-one-piece-dress-for-women.webp",
       price: 350,
@@ -1277,6 +1325,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-16",
+      tags: ["Kurti","কুর্তি","টপস","One Piece","Cotton","Yellow","হলুদ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Yellow Cotton Flared One Piece",
       image: "/images/yellow-cotton-flared-one-piece-dress-for-women.webp",
       price: 350,
@@ -1294,6 +1343,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-17",
+      tags: ["Kurti","কুর্তি","টপস","One Piece","Cotton","Yellow","হলুদ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Yellow Striped Cotton One Piece",
       image: "/images/yellow-striped-cotton-one-piece-dress-for-women.webp",
       price: 350,
@@ -1311,6 +1361,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-18",
+      tags: ["Kurti","কুর্তি","টপস","Print","One Piece","Cotton","Botanical Print","Sky Blue","নীল","Premium Cotton Fabric"],
       name: "Premium Sky Blue Botanical Print Cotton One Piece Dress",
       image: "/images/premium-sky-blue-botanical-print-cotton-one-piece-dress-for-women.webp",
       price: 350,
@@ -1330,6 +1381,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-19",
+      tags: ["Kurti","কুর্তি","টপস","Print","One Piece","Cotton","Botanical Print","White / Lilac","সাদা","Premium Cotton Fabric"],
       name: "White Lilac Botanical Print Cotton One Piece Dress",
       image: "/images/white-lilac-botanical-print-cotton-one-piece-dress-for-women.webp",
       price: 350,
@@ -1349,6 +1401,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-20",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Puff Sleeve","Maxi Dress","Black / White","কালো","Premium Cotton Fabric","Muslim Abaya"],
       name: "Black White Floral Puff Sleeve Maxi Dress",
       image: "/images/black-white-floral-puff-sleeve-maxi-dress-modern-lifestyle.webp",
       price: 350,
@@ -1368,6 +1421,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-21",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Puff Sleeve","Maxi Dress","Cotton","White / Yellow","সাদা","Premium Cotton Fabric"],
       name: "White Yellow Floral Puff Sleeve Cotton Maxi Dress",
       image: "/images/white-yellow-floral-puff-sleeve-cotton-maxi-dress-premium-lifestyle.webp",
       price: 350,
@@ -1387,6 +1441,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-22",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Maxi Dress","Cotton","Navy Blue / White","নেভি ব্লু","Premium Cotton Fabric","Muslim Abaya"],
       name: "Navy Blue White Floral Cotton Maxi Dress",
       image: "/images/navy-blue-white-floral-cotton-maxi-dress-premium-lifestyle.webp",
       price: 350,
@@ -1406,6 +1461,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-23",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Maxi Dress","Cotton","Cream / Black","ক্রিম","Premium Cotton Fabric","Muslim Abaya"],
       name: "Cream Black Floral Cotton Maxi Dress",
       image: "/images/cream-black-floral-cotton-maxi-dress-premium-lifestyle.webp",
       price: 350,
@@ -1423,6 +1479,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-24",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Maxi Dress","Cotton","Sage Green / White","সবুজ","Premium Cotton Fabric","Muslim Abaya"],
       name: "Sage Green White Floral Cotton Maxi Dress",
       image: "/images/sage-green-white-floral-cotton-maxi-dress-premium-lifestyle.webp",
       price: 350,
@@ -1442,6 +1499,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-25",
+      tags: ["Kurti","কুর্তি","টপস","Print","One Piece","Cotton","Geometric Print","Black / White","কালো","Premium Cotton Fabric"],
       name: "Black White Geometric Print Cotton One Piece Kurti",
       image: "/images/black-white-geometric-print-cotton-one-piece-kurti-for-women-bangladesh.webp",
       price: 350,
@@ -1461,6 +1519,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-26",
+      tags: ["Kurti","কুর্তি","টপস","Print","Tribal","Maxi Dress","Cotton","Black","কালো","Premium Cotton Fabric"],
       name: "Premium Tribal Print Cotton One-Piece Maxi Dress - Black",
       image: "/images/Premium-Tribal-Print-One-Piece-Black.webp",
       price: 450,
@@ -1480,6 +1539,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-27",
+      tags: ["Kurti","কুর্তি","টপস","Print","Tribal","Maxi Dress","Cotton","Cherry Red","লাল","Premium Cotton Fabric"],
       name: "Premium Tribal Print Cotton One-Piece Maxi Dress - Cherry Red",
       image: "/images/Premium-Tribal-Print-One-Piece-Cherry-Red.webp",
       price: 450,
@@ -1499,6 +1559,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-28",
+      tags: ["Kurti","কুর্তি","টপস","Print","Tribal","Maxi Dress","Cotton","Navy Blue","নীল","Premium Cotton Fabric"],
       name: "Premium Tribal Print Cotton One-Piece Maxi Dress - Navy Blue",
       image: "/images/Premium-Tribal-Print-One-Piece-Navy-Blue.webp",
       price: 450,
@@ -1518,6 +1579,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-29",
+      tags: ["Kurti","কুর্তি","টপস","Print","Tribal","Maxi Dress","Cotton","Rust Brown","বাদামি","Premium Cotton Fabric"],
       name: "Premium Tribal Print Cotton One-Piece Maxi Dress - Rust Brown",
       image: "/images/Premium-Tribal-Print-One-Piece-Rust-Brown.webp",
       price: 450,
@@ -1537,6 +1599,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-32",
+      tags: ["Kurti","কুর্তি","টপস","Floral","Midi Dress","Pink Floral","গোলাপি","Premium Cotton Fabric","Muslim Abaya"],
       name: "Premium Pink Floral Midi Dress",
       image: "/images/premium-pink-floral-midi-dress-for-women-bangladesh.webp",
       price: 350,
@@ -1556,6 +1619,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "KURTI-33",
+      tags: ["Kurti","কুর্তি","টপস","Midi Dress","Brown","Premium Popcorn Fabric","Muslim Abaya"],
       name: "Premium Yellow Striped Midi Dress",
       image: "/images/premium-yellow-striped-midi-dress-women-bangladesh.webp",
       price: 750,
@@ -1577,6 +1641,7 @@ window.CATEGORY_PRODUCTS = {
   embroidery: [
     {
       id: "ABY-BLACK-1",
+      tags: ["Embroidery Abaya","এম্ব্রয়ডারি","Premium Abaya","Classic Black","কালো","Original Dubai Cherry","Muslim Abaya"],
       name: "Dil Bahar Abaya Full Set",
       image: "/images/dil-bahar-black-stone-work-abaya-original-dubai-cherry-fabric-bangladesh.webp",
       price: 1899,
@@ -1665,6 +1730,7 @@ window.CATEGORY_PRODUCTS = {
   hijab: [
     {
       id: "HIJAB-01",
+      tags: ["Hijab","হিজাব","Khimar","Dusty Pink","ডাস্টি পিংক","Premium Soft Jersey Fabric","Muslim Abaya"],
       name: "Premium Short Khimar Hijab – Dusty Pink",
       image: "/images/premium-short-khimar-hijab-dusty-pink-soft-jersey.webp",
       price: 150,
@@ -1685,6 +1751,7 @@ window.CATEGORY_PRODUCTS = {
   panjabi: [
     {
       id: "PAN-001",
+      tags: ["Panjabi","পাঞ্জাবী","Islamic Panjabi","White","সাদা","Premium Cotton","Muslim Abaya"],
       name: "Premium White Islamic Panjabi",
       image: "/images/premium-white-islamic-mens-kurta-full-sleeve-outdoor-portrait-bangladesh.webp",
       price: 1050,
@@ -1702,6 +1769,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "PAN-002",
+      tags: ["Panjabi","পাঞ্জাবী","Islamic Panjabi","Off White","অফ হোয়াইট","Premium Cotton","Muslim Abaya"],
       name: "Premium Off White Islamic Panjabi",
       image: "/images/premium-mens-off-white-cotton-panjabi-modern-1080x1350.webp",
       price: 1050,
@@ -1719,6 +1787,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "PAN-003",
+      tags: ["Panjabi","পাঞ্জাবী","Islamic Panjabi","Cotton","White","সাদা","Premium Cotton","Muslim Abaya"],
       name: "Premium White Cotton Panjabi",
       image: "/images/premium-white-cotton-panjabi-mens-islamic-fashion-modern-design-1080x1350.webp",
       price: 1050,
