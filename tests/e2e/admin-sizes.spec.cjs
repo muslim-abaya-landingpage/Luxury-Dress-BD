@@ -28,7 +28,7 @@ function fakeD1() {
   };
 }
 
-/** Google service-account + admin sheet stand-ins, so the real owner check runs (as in tests/backend). */
+/** Google service-account/sheet stand-ins plus the Apps Script AdminVerify contract used by size-admin. */
 async function ownerAuth() {
   const { _resetTokenCache } = await lib('_lib/google-auth.js');
   const { _resetMetaCache } = await lib('_lib/sheet-snapshot.js');
@@ -44,9 +44,16 @@ async function ownerAuth() {
     Admins: [['Email', 'Phone', 'Name', 'PasswordHash', 'Salt', 'Status', 'CreatedAt', 'Role', 'UpdatedAt'],
       ['owner@example.com', '01700000000', 'Owner', 'h', 's', 'active', serial(new Date(NOW - 9e9)), 'admin']],
   };
-  const fakeFetch = async (url) => {
-    const ok = (body) => ({ ok: true, status: 200, json: async () => body });
+  const fakeFetch = async (url, init = {}) => {
+    const ok = (body) => ({ ok: true, status: 200, json: async () => body, text: async () => JSON.stringify(body) });
     if (String(url).startsWith('https://oauth2.googleapis.com/token')) return ok({ access_token: 'AT', expires_in: 3600 });
+    if (String(url).startsWith('https://script.google.com/')) {
+      const form = new URLSearchParams(String(init.body || ''));
+      const owner = form.get('RecordType') === 'AdminVerify' && form.get('Token') === 'tok-owner';
+      return ok(owner
+        ? { ok: true, role: 'admin', isOwner: true, email: 'owner@example.com' }
+        : { ok: false, error: 'NOT_LOGGED_IN' });
+    }
     if (/values:batchGet/.test(url)) {
       const asked = new URL(url).searchParams.getAll('ranges').map((r) => r.replace(/^'|'$/g, ''));
       const formatted = /FORMATTED_VALUE/.test(url) && !/UNFORMATTED/.test(url);
@@ -72,7 +79,12 @@ async function setup(page, { token = 'tok-owner', role = 'admin' } = {}) {
   });
   await page.route('**/api/size-config*', async (route) => toRoute(route, await handleSizeConfig(new Request('http://127.0.0.1/api/size-config'), env)));
   // Login checks by the shared admin code never leave the test.
-  await page.route('**/api/admin-read', (route) => route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, role, token, email: 'owner@example.com' }) }));
+  await page.route('**/api/admin-read', (route) => route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    headers: { 'X-MA-Source': 'edge' },
+    body: JSON.stringify({ ok: true, role, token, email: 'owner@example.com' }),
+  }));
   await page.route('https://script.google.com/**', (route) => route.fulfill({ contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify({ ok: true, role, token, email: 'owner@example.com' }) }));
   await page.addInitScript(({ token, role }) => {
     localStorage.setItem('ma_admin_session', JSON.stringify({ token, role, email: 'owner@example.com', expires: Date.now() + 3600000 }));
