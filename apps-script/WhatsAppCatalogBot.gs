@@ -8,6 +8,11 @@
  *      manual-order sidebar uses), the order is created the same way a human admin creates
  *      one (submitWhatsappMiniOrder_ in Code.gs, writing into the "Online Order" sheet),
  *      and the bot replies with the order ID instead of a generic auto-reply.
+ *   3. Click-to-WhatsApp ad attribution — captures the `ctwa_clid` Meta attaches to the first
+ *      inbound message of a conversation that started from a Click-to-WhatsApp ad, and makes it
+ *      available (waRecallCtwaClid_) so the existing Meta Purchase CAPI call
+ *      (sendToFacebookCAPI in Code.gs) can tie the eventual order back to that specific ad —
+ *      otherwise Meta receives the purchase but cannot credit the ad that actually drove it.
  *
  * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
  * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
@@ -22,6 +27,63 @@ var WA_LAST_INTEREST_CACHE_SECONDS_ = 3600; // 1 hour: how long a "what's this p
                                              // still be turned into an order for that product.
 var WA_MAX_MATCHES_ = 3;
 var WA_MAX_IMAGES_ = 2; // cap photos sent per incoming message (cost/spam control)
+
+var WA_CTWA_SHEET_NAME_ = 'WaAdClicks';
+var WA_CTWA_WINDOW_MS_ = 7 * 24 * 60 * 60 * 1000; // Meta's own Click-to-WhatsApp attribution window
+
+function waCtwaSheet_() {
+  return ensureSheet_(WA_CTWA_SHEET_NAME_, ['Phone', 'CtwaClid', 'SourceId', 'CapturedAt']);
+}
+
+function waFindCtwaRow_(sheet, phone) {
+  var data = sheet.getDataRange().getValues();
+  for (var i = 1; i < data.length; i++) {
+    if (String(data[i][0] || '').trim() === phone) return i + 1;
+  }
+  return -1;
+}
+
+/**
+ * Stores (or refreshes) a customer's Click-to-WhatsApp ad click ID, from the `referral` object
+ * Meta attaches to the first inbound message of a conversation that started from such an ad.
+ * Call this from handleWhatsAppWebhookRelay_ for every inbound message that carries one — a later
+ * click (a new ad-started conversation with the same customer) replaces the older value, matching
+ * how Meta itself attributes the most recent qualifying click.
+ */
+function waStoreCtwaClid_(rawPhone, ctwaClid, sourceId) {
+  var clid = String(ctwaClid || '').trim();
+  if (!clid) return;
+  var phone = normalizePhone_(rawPhone) || String(rawPhone || '').trim();
+  if (!phone) return;
+  try {
+    var sheet = waCtwaSheet_();
+    var row = waFindCtwaRow_(sheet, phone);
+    var now = new Date();
+    if (row === -1) appendRow_(sheet, [phone, clid, String(sourceId || ''), now]);
+    else sheet.getRange(row, 2, 1, 3).setValues([[clid, String(sourceId || ''), now]]);
+  } catch (e) {}
+}
+
+/**
+ * Returns { ctwaClid, sourceId } for a phone number if a Click-to-WhatsApp click was captured
+ * within Meta's 7-day attribution window, otherwise null (including when nothing is on file, or
+ * the one on file has aged out — an expired click must never be sent to CAPI).
+ */
+function waRecallCtwaClid_(rawPhone) {
+  var phone = normalizePhone_(rawPhone) || String(rawPhone || '').trim();
+  if (!phone) return null;
+  try {
+    var sheet = waCtwaSheet_();
+    var row = waFindCtwaRow_(sheet, phone);
+    if (row === -1) return null;
+    var vals = sheet.getRange(row, 1, 1, 4).getValues()[0];
+    var capturedAt = vals[3] instanceof Date ? vals[3].getTime() : new Date(vals[3]).getTime();
+    if (!capturedAt || (Date.now() - capturedAt) > WA_CTWA_WINDOW_MS_) return null;
+    var clid = String(vals[1] || '').trim();
+    if (!clid) return null;
+    return { ctwaClid: clid, sourceId: String(vals[2] || '').trim() };
+  } catch (e) { return null; }
+}
 
 /** Fetches and flattens the live public catalog (same file the website itself serves to browsers). */
 function waFetchCatalogProducts_() {

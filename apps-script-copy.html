@@ -3264,6 +3264,13 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
       Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
       ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout'
     };
+    // If this customer's phone has an unexpired Click-to-WhatsApp ad click on file (any order
+    // channel — the bot auto-creates some, but a customer may also have clicked a CTWA ad before
+    // ordering some other way), attach it so the Purchase event credits that ad.
+    try {
+      var ctwa = waRecallCtwaClid_(vals[2]);
+      if (ctwa &amp;&amp; ctwa.ctwaClid) data.CtwaClid = ctwa.ctwaClid;
+    } catch (ctwaErr) {}
     try {
       var client = readOnlineOrderTrackingClient_(sheet, row);
       if (client.ip) data.ClientIP = client.ip;
@@ -3514,9 +3521,11 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   var cleanFbc = String(data.FBC || '').trim();
   var cleanFbp = String(data.FBP || '').trim();
   var cleanExternalId = String(data.ExternalID || '').trim().toLowerCase();
-  var sourceUrl = String(data.EventSourceUrl || '').trim();
-  // Meta blocks CAPI website events without event_source_url for this business category.
-  if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+  // Click-to-WhatsApp ad click ID (see waStoreCtwaClid_/waRecallCtwaClid_, WhatsAppCatalogBot.gs):
+  // when present, this order's conversation started from such an ad, and Meta requires a different
+  // event shape (action_source "business_messaging" + messaging_channel) to credit it, rather than
+  // the normal website-visit shape below.
+  var cleanCtwaClid = String(data.CtwaClid || '').trim();
   var userAgent = String(data.ClientUserAgent || '').trim();
   var testEventCode = String(data.TestEventCode || '').trim();
   var userData = {
@@ -3529,31 +3538,39 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   if (cleanFbc) userData.fbc = cleanFbc;
   if (cleanFbp) userData.fbp = cleanFbp;
   if (cleanExternalId) userData.external_id = [SHA256_Hash(cleanExternalId)];
-  if (userAgent) userData.client_user_agent = userAgent;
-  var clientIp = cleanTrackingClientIp_(data.ClientIP);
-  if (clientIp) userData.client_ip_address = clientIp;
+  if (cleanCtwaClid) userData.ctwa_clid = cleanCtwaClid;
+  var actionSource = cleanCtwaClid ? 'business_messaging' : 'website';
+  var sourceUrl = '';
+  if (actionSource === 'website') {
+    sourceUrl = String(data.EventSourceUrl || '').trim();
+    // Meta blocks CAPI website events without event_source_url for this business category.
+    if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+    if (userAgent) userData.client_user_agent = userAgent;
+    var clientIp = cleanTrackingClientIp_(data.ClientIP);
+    if (clientIp) userData.client_ip_address = clientIp;
+  }
   var metaContents = Array.isArray(data.Contents) ? data.Contents : [];
 
-  var payload = {
-    data: [{
-      event_name: eventName || 'Purchase',
-      event_time: Math.floor(Date.now() / 1000),
-      event_id: eventID,
-      action_source: 'website',
-      user_data: userData,
-      event_source_url: sourceUrl,
-      custom_data: {
-        currency: 'BDT',
-        value: parseOrderValue_(data.Total),
-        content_name: data.Design || '',
-        content_type: 'product'
-      }
-    }]
+  var eventEntry = {
+    event_name: eventName || 'Purchase',
+    event_time: Math.floor(Date.now() / 1000),
+    event_id: eventID,
+    action_source: actionSource,
+    user_data: userData,
+    custom_data: {
+      currency: 'BDT',
+      value: parseOrderValue_(data.Total),
+      content_name: data.Design || '',
+      content_type: 'product'
+    }
   };
+  if (actionSource === 'business_messaging') eventEntry.messaging_channel = 'whatsapp';
+  else eventEntry.event_source_url = sourceUrl;
+  var payload = { data: [eventEntry] };
   if (metaContents.length) {
-    payload.data[0].custom_data.contents = metaContents;
-    payload.data[0].custom_data.content_ids = metaContents.map(function (c) { return c.id; });
-    payload.data[0].custom_data.num_items = metaContents.reduce(function (n, c) { return n + c.quantity; }, 0);
+    eventEntry.custom_data.contents = metaContents;
+    eventEntry.custom_data.content_ids = metaContents.map(function (c) { return c.id; });
+    eventEntry.custom_data.num_items = metaContents.reduce(function (n, c) { return n + c.quantity; }, 0);
   }
   if (testEventCode) payload.test_event_code = testEventCode;
 
@@ -5718,6 +5735,13 @@ function handleWhatsAppWebhookRelay_(e) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
           if (!recipient || !mid) return;
+          // Click-to-WhatsApp ads attach this to the first inbound message of the conversation;
+          // save it so a later Meta Purchase CAPI event for this customer (sendToFacebookCAPI) can
+          // credit the ad that actually started the chat (waStoreCtwaClid_/waRecallCtwaClid_ in
+          // WhatsAppCatalogBot.gs).
+          if (message.referral &amp;&amp; message.referral.ctwa_clid) {
+            try { waStoreCtwaClid_(recipient, message.referral.ctwa_clid, message.referral.source_id); } catch (refErr) {}
+          }
           var text = whatsappWebhookMessageText_(message);
           if (!text) return;
           var contactsSh = msgrContactsSheet_();
@@ -13464,6 +13488,11 @@ function saveAdminSmsSettings_(e) {
  *      manual-order sidebar uses), the order is created the same way a human admin creates
  *      one (submitWhatsappMiniOrder_ in Code.gs, writing into the "Online Order" sheet),
  *      and the bot replies with the order ID instead of a generic auto-reply.
+ *   3. Click-to-WhatsApp ad attribution — captures the `ctwa_clid` Meta attaches to the first
+ *      inbound message of a conversation that started from a Click-to-WhatsApp ad, and makes it
+ *      available (waRecallCtwaClid_) so the existing Meta Purchase CAPI call
+ *      (sendToFacebookCAPI in Code.gs) can tie the eventual order back to that specific ad —
+ *      otherwise Meta receives the purchase but cannot credit the ad that actually drove it.
  *
  * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
  * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
@@ -13478,6 +13507,63 @@ var WA_LAST_INTEREST_CACHE_SECONDS_ = 3600; // 1 hour: how long a "what's this p
                                              // still be turned into an order for that product.
 var WA_MAX_MATCHES_ = 3;
 var WA_MAX_IMAGES_ = 2; // cap photos sent per incoming message (cost/spam control)
+
+var WA_CTWA_SHEET_NAME_ = 'WaAdClicks';
+var WA_CTWA_WINDOW_MS_ = 7 * 24 * 60 * 60 * 1000; // Meta's own Click-to-WhatsApp attribution window
+
+function waCtwaSheet_() {
+  return ensureSheet_(WA_CTWA_SHEET_NAME_, ['Phone', 'CtwaClid', 'SourceId', 'CapturedAt']);
+}
+
+function waFindCtwaRow_(sheet, phone) {
+  var data = sheet.getDataRange().getValues();
+  for (var i = 1; i &lt; data.length; i++) {
+    if (String(data[i][0] || '').trim() === phone) return i + 1;
+  }
+  return -1;
+}
+
+/**
+ * Stores (or refreshes) a customer's Click-to-WhatsApp ad click ID, from the `referral` object
+ * Meta attaches to the first inbound message of a conversation that started from such an ad.
+ * Call this from handleWhatsAppWebhookRelay_ for every inbound message that carries one — a later
+ * click (a new ad-started conversation with the same customer) replaces the older value, matching
+ * how Meta itself attributes the most recent qualifying click.
+ */
+function waStoreCtwaClid_(rawPhone, ctwaClid, sourceId) {
+  var clid = String(ctwaClid || '').trim();
+  if (!clid) return;
+  var phone = normalizePhone_(rawPhone) || String(rawPhone || '').trim();
+  if (!phone) return;
+  try {
+    var sheet = waCtwaSheet_();
+    var row = waFindCtwaRow_(sheet, phone);
+    var now = new Date();
+    if (row === -1) appendRow_(sheet, [phone, clid, String(sourceId || ''), now]);
+    else sheet.getRange(row, 2, 1, 3).setValues([[clid, String(sourceId || ''), now]]);
+  } catch (e) {}
+}
+
+/**
+ * Returns { ctwaClid, sourceId } for a phone number if a Click-to-WhatsApp click was captured
+ * within Meta's 7-day attribution window, otherwise null (including when nothing is on file, or
+ * the one on file has aged out — an expired click must never be sent to CAPI).
+ */
+function waRecallCtwaClid_(rawPhone) {
+  var phone = normalizePhone_(rawPhone) || String(rawPhone || '').trim();
+  if (!phone) return null;
+  try {
+    var sheet = waCtwaSheet_();
+    var row = waFindCtwaRow_(sheet, phone);
+    if (row === -1) return null;
+    var vals = sheet.getRange(row, 1, 1, 4).getValues()[0];
+    var capturedAt = vals[3] instanceof Date ? vals[3].getTime() : new Date(vals[3]).getTime();
+    if (!capturedAt || (Date.now() - capturedAt) > WA_CTWA_WINDOW_MS_) return null;
+    var clid = String(vals[1] || '').trim();
+    if (!clid) return null;
+    return { ctwaClid: clid, sourceId: String(vals[2] || '').trim() };
+  } catch (e) { return null; }
+}
 
 /** Fetches and flattens the live public catalog (same file the website itself serves to browsers). */
 function waFetchCatalogProducts_() {
