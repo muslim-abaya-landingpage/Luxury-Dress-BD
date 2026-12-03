@@ -33,20 +33,26 @@ function waFetchCatalogProducts_() {
   if (res.getResponseCode() !== 200) throw new Error('CATALOG_FETCH_' + res.getResponseCode());
   var src = res.getContentText();
 
-  // The file is our own published static asset (window.CATEGORY_PRODUCTS = {...}); evaluate it the
-  // same way scripts/build-catalog-validation.mjs does with Node's vm, just with Apps Script's Function().
-  var box = {};
-  var runner = new Function('box', src.replace('window.CATEGORY_PRODUCTS', 'box.CATEGORY_PRODUCTS') + '\nreturn box;');
-  var categories = (runner(box) || {}).CATEGORY_PRODUCTS || {};
+  // The file is our own published static asset: it assigns window.CATEGORY_PRODUCTS,
+  // window.CATEGORY_META and window.CATEGORY_NAV as top-level statements. Apps Script has no
+  // `window` global, so instead of rewriting one assignment, run the whole file with a parameter
+  // literally named "window" — every `window.X = ...` then just sets a property on that object.
+  var runner = new Function('window', src + '\nreturn window;');
+  var win = runner({});
+  var categories = (win || {}).CATEGORY_PRODUCTS || {};
 
   var flat = [];
   Object.keys(categories).forEach(function (cat) {
     (categories[cat] || []).forEach(function (p) {
-      if (!p || p.status === 'trash' || !p.id) return;
+      // Skip trashed items, items with no id, and image-only entries (alternate photo views of
+      // another product, e.g. a back/side shot) — the storefront excludes those from listings too,
+      // and recommending one as if it were its own purchasable design would confuse the customer.
+      if (!p || p.status === 'trash' || !p.id || p.isImageView) return;
       flat.push({
         id: String(p.id),
         name: String(p.name || ''),
         price: p.price,
+        priceByType: (p.priceByType && typeof p.priceByType === 'object') ? p.priceByType : null,
         image: String(p.image || ''),
         category: cat,
         categoryLabel: String(p.categoryLabel || ''),
@@ -63,21 +69,41 @@ function waSearchableText_(p) {
   return [p.name, p.categoryLabel].concat(p.tags || []).join(' ').toLowerCase();
 }
 
-/** Splits a message into tokens worth matching against (Bangla words are kept whole; short stopword-ish tokens dropped). */
+// Common short filler words (English + Bangla) that show up in ordinary questions (e.g. the
+// delivery-charge FAQ) and must never, on their own, count as a product match.
+var WA_STOPWORDS_ = {
+  'is': 1, 'it': 1, 'a': 1, 'an': 1, 'to': 1, 'of': 1, 'in': 1, 'on': 1, 'at': 1, 'for': 1,
+  'and': 1, 'or': 1, 'are': 1, 'was': 1, 'be': 1, 'do': 1, 'does': 1, 'how': 1, 'what': 1,
+  'when': 1, 'where': 1, 'why': 1, 'you': 1, 'your': 1, 'the': 1, 'this': 1, 'that': 1,
+  'কি': 1, 'কী': 1, 'কত': 1, 'কবে': 1, 'কোথায়': 1, 'আছে': 1, 'করে': 1, 'হয়': 1, 'হবে': 1
+};
+
+/** Splits a message into tokens worth matching against (short stopword-ish tokens dropped). */
 function waQueryTokens_(text) {
   var cleaned = String(text || '').toLowerCase().replace(/[,.!?।()\/]/g, ' ');
-  var tokens = cleaned.split(/\s+/).filter(function (t) { return t && t.length >= 2; });
-  return tokens;
+  return cleaned.split(/\s+/).filter(function (t) { return t && t.length >= 2 && !WA_STOPWORDS_[t]; });
 }
 
-/** Returns up to WA_MAX_MATCHES_ products scored by how many query tokens they contain. */
+function waHayWords_(p) {
+  return waSearchableText_(p).split(/\s+/).filter(Boolean);
+}
+
+/**
+ * Returns up to WA_MAX_MATCHES_ products scored by how many query tokens they contain.
+ * Matching is whole-word (not substring) so a short word like "is" can never match inside an
+ * unrelated catalog word like "Stylish"; a longer token (4+ chars) may still match as a substring
+ * of a hay word, so "abaya" still matches a tagged "abayas"-style variant.
+ */
 function waMatchCatalogProducts_(text, products) {
   var tokens = waQueryTokens_(text);
   if (!tokens.length) return [];
   var scored = products.map(function (p) {
-    var hay = waSearchableText_(p);
+    var words = waHayWords_(p);
     var score = 0;
-    tokens.forEach(function (t) { if (hay.indexOf(t) !== -1) score++; });
+    tokens.forEach(function (t) {
+      if (words.indexOf(t) !== -1) score++;
+      else if (t.length >= 4 && words.some(function (w) { return w.indexOf(t) !== -1; })) score++;
+    });
     return { p: p, score: score };
   }).filter(function (r) { return r.score > 0; });
   scored.sort(function (a, b) { return b.score - a.score; });
@@ -85,15 +111,49 @@ function waMatchCatalogProducts_(text, products) {
 }
 
 function waProductUrl_(p) {
-  return 'https://muslimabaya.com/' + encodeURIComponent(p.category);
+  return 'https://muslimabaya.com/product/' + encodeURIComponent(p.id);
+}
+
+/** Formats a product's price, showing a range when it has per-type pricing (e.g. "Abaya Only" vs "Full Set"). */
+function waFormatPrice_(p) {
+  if (p.priceByType) {
+    var vals = Object.keys(p.priceByType).map(function (k) { return Number(p.priceByType[k]); }).filter(function (n) { return n > 0; });
+    if (vals.length) {
+      var min = Math.min.apply(null, vals), max = Math.max.apply(null, vals);
+      return min === max ? ('৳' + min) : ('৳' + min + ' - ৳' + max + ' (টাইপভেদে)');
+    }
+  }
+  return p.price ? '৳' + p.price : 'দাম জানতে যোগাযোগ করুন';
 }
 
 function waBuildCatalogReplyText_(matches) {
   var lines = matches.map(function (p) {
-    var price = p.price ? '৳' + p.price : 'দাম জানতে যোগাযোগ করুন';
-    return '🛍️ ' + p.name + '\nদাম: ' + price + '\nবিস্তারিত: ' + waProductUrl_(p);
+    var typesNote = p.priceByType ? ('\nধরন: ' + Object.keys(p.priceByType).join(' / ')) : '';
+    return '🛍️ ' + p.name + '\nদাম: ' + waFormatPrice_(p) + typesNote + '\nবিস্তারিত: ' + waProductUrl_(p);
   });
   return lines.join('\n\n') + '\n\nঅর্ডার করতে চাইলে এই মেসেজেই আপনার নাম, সম্পূর্ণ ঠিকানা ও ফোন নম্বর লিখে পাঠান — আমরা অর্ডার নিশ্চিত করে জানিয়ে দেব।';
+}
+
+/**
+ * Picks the right price for an order: if the customer's text names one of the product's
+ * priceByType keys (e.g. "Abaya Only"), use that type's price; otherwise, when the product has
+ * per-type pricing but no type was named, quote the cheapest type rather than guess a higher one.
+ * Returns { price, type } (type is null when no specific type was identified) or null.
+ */
+function waPriceForRequest_(matched, text) {
+  if (!matched) return null;
+  if (matched.priceByType) {
+    var lower = String(text || '').toLowerCase();
+    var keys = Object.keys(matched.priceByType);
+    for (var i = 0; i < keys.length; i++) {
+      if (lower.indexOf(keys[i].toLowerCase()) !== -1) {
+        return { price: Number(matched.priceByType[keys[i]]), type: keys[i] };
+      }
+    }
+    var vals = keys.map(function (k) { return Number(matched.priceByType[k]); }).filter(function (n) { return n > 0; });
+    if (vals.length) return { price: Math.min.apply(null, vals), type: null };
+  }
+  return matched.price ? { price: Number(matched.price), type: null } : null;
 }
 
 function waSendImage_(to, imageUrl, caption) {
@@ -150,14 +210,16 @@ function waTryAutoCreateOrder_(recipient, rawText) {
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matched = waMatchCatalogProducts_(design, products)[0];
+  var priceInfo = waPriceForRequest_(matched, rawText + ' ' + design);
 
   var total = parsed.total;
-  if ((!total || Number(total) <= 0) && matched && matched.price) {
-    total = String(Number(matched.price) * (parseInt(parsed.qty, 10) || 1));
+  if ((!total || Number(total) <= 0) && priceInfo) {
+    total = String(priceInfo.price * (parseInt(parsed.qty, 10) || 1));
   }
   if (!total || Number(total) <= 0) return ''; // not enough to safely create a priced order
 
   var name = parsed.name || 'WhatsApp গ্রাহক';
+  var orderDesign = matched ? (matched.name + (priceInfo && priceInfo.type ? ' (' + priceInfo.type + ')' : '')) : design;
   var result;
   try {
     result = submitWhatsappMiniOrder({
@@ -165,7 +227,7 @@ function waTryAutoCreateOrder_(recipient, rawText) {
       phone: parsed.phone,
       district: parsed.district || '',
       address: parsed.address,
-      design: matched ? matched.name : design,
+      design: orderDesign,
       qty: parsed.qty || '1',
       total: total,
       payment: parsed.payment || 'Cash On Delivery',
@@ -202,7 +264,7 @@ function waBuildSmartReply_(recipient, rawText) {
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
       if (!p.image) return;
       var imageUrl = /^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image;
-      var sent = waSendImage_(recipient, imageUrl, p.name + (p.price ? ' — ৳' + p.price : ''));
+      var sent = waSendImage_(recipient, imageUrl, p.name + ' — ' + waFormatPrice_(p));
       if (sent && sent.ok) imagesSent++;
     });
     waRememberInterest_(recipient, matches[0].name);
