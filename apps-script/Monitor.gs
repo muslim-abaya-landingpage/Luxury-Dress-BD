@@ -98,6 +98,14 @@ function setupUptimeMonitorTrigger() {
   return { ok: true, interval: 'every hour' };
 }
 
+// Turns the hourly site-down alert off. Safe to leave off: nothing self-heals this trigger back on.
+function disableUptimeMonitorTrigger_() {
+  ScriptApp.getProjectTriggers().forEach(function (t) {
+    if (t.getHandlerFunction() === 'siteUptimeCheck') ScriptApp.deleteTrigger(t);
+  });
+  return { ok: true };
+}
+
 /**
  * Backup catch-up. The daily backup trigger occasionally dies with a Google
  * "server error" before our code can catch it. If the last successful backup
