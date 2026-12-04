@@ -33,7 +33,9 @@ import { handleTrackingAdmin, resolveTrackingProfile, decryptTrackingToken, clai
 
 const META_PIXEL_ID = '1141629002088045';
 const META_API_VERSION = 'v26.0';
-const ALLOWED_HOSTS = ['muslimabaya.com', 'www.muslimabaya.com', 'shop.muslimabaya.com'];
+const ALLOWED_HOSTS = ['muslimabaya.com', 'www.muslimabaya.com', 'shop.muslimabaya.com', 'luluatunnoor.muslimabaya.com'];
+// Landing-page hosts (same landing-shop template): get the server-side relay script injected into their HTML.
+const LANDING_HOSTS = ['shop.muslimabaya.com', 'luluatunnoor.muslimabaya.com'];
 const ALLOWED_EVENTS = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Purchase', 'Lead'];
 const MAX_BODY_BYTES = 16384;
 const DEFAULT_ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtHmEgW2ggkTxAoQKjO6on1cactlDgJDhoRLndCh3kK_hz/exec';
@@ -317,8 +319,9 @@ export default {
     if (url.hostname === 'shop.muslimabaya.com' && path === '/api/order' && request.method === 'POST') {
       return handleLandingOrder(request, env, ctx);
     }
-    // Landing page (shop.muslimabaya.com, Cloudflare Pages): add the server-side relay script.
-    if (url.hostname === 'shop.muslimabaya.com') {
+    // Landing pages (shop. and luluatunnoor.muslimabaya.com, Cloudflare Pages): add the server-side relay
+    // script to HTML. Everything else (e.g. luluatunnoor's own /api/order) passes straight to Pages unchanged.
+    if (LANDING_HOSTS.includes(url.hostname)) {
       return serveLanding(request);
     }
 
