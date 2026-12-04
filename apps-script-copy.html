@@ -14504,16 +14504,22 @@ function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
  * owner's own WhatsApp number (COURIER_APPROVAL_OWNER_PHONE_ / _TO_, from CourierApproval.gs).
  *
  * Capabilities, each independently toggleable from admin-whatsapp-assistant.html:
- *   - নতুন অর্ডার   — sendNewOrderAlertOnce_ (OrderSync.gs) also sends a WhatsApp copy.
- *   - অসম্পূর্ণ অর্ডার — abandonedCartAlertCheck_ (Code.gs) also sends a WhatsApp copy.
+ * Every owner-facing alert goes out on BOTH channels — WhatsApp and Telegram — never only one,
+ * so the owner sees it wherever they happen to be checking.
+ *
+ *   - নতুন অর্ডার   — sendNewOrderAlertOnce_ (OrderSync.gs) sends Telegram + email already; this
+ *                      file adds the WhatsApp copy.
+ *   - অসম্পূর্ণ অর্ডার — abandonedCartAlertCheck_ (Code.gs) sends Telegram already; this file adds
+ *                      the WhatsApp copy.
  *   - অভিযোগ        — inbound customer WhatsApp/Messenger text is scanned for complaint
  *                      keywords (waAssistantCheckComplaint_, called from handleWhatsAppWebhookRelay_
  *                      and messengerWebhook_); a match is logged to the "Complaints" sheet and
- *                      alerts the owner.
+ *                      alerts the owner on WhatsApp AND Telegram.
  *   - নোট ও রিমাইন্ডার — the owner sends "NOTE &lt;text>" or "REMIND &lt;2h|2026-12-10 14:00> &lt;text>"
  *                      from their own WhatsApp number; saved to the "OwnerNotes" sheet. A due
- *                      reminder is sent back to the owner by waAssistantReminderCheck_, called
- *                      every 15 minutes from orderSyncTriggerHandler_ (OrderSync.gs).
+ *                      reminder is sent back to the owner on WhatsApp AND Telegram by
+ *                      waAssistantReminderCheck_, called every 15 minutes from
+ *                      orderSyncTriggerHandler_ (OrderSync.gs).
  *
  * All owner-only inbound commands are recognized in waAssistantHandleInboundIfOwner_, checked
  * right after courierApprovalHandleInboundIfOwner_ in handleWhatsAppWebhookRelay_ — same place,
@@ -14620,13 +14626,13 @@ function waAssistantCheckComplaint_(phone, name, text) {
   } catch (sheetErr) {
     return false;
   }
-  try {
-    sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_,
-      '⚠️ সম্ভাব্য অভিযোগ এসেছে\n\n' +
-      'গ্রাহক: ' + (name || '(নাম নেই)') + ' (' + phone + ')\n' +
-      'মেসেজ: ' + String(text || '').slice(0, 300) + '\n\n' +
-      'Admin → WhatsApp সহকারী পেজে বিস্তারিত দেখুন।');
-  } catch (sendErr) {}
+  var complaintMsg =
+    '⚠️ সম্ভাব্য অভিযোগ এসেছে\n\n' +
+    'গ্রাহক: ' + (name || '(নাম নেই)') + ' (' + phone + ')\n' +
+    'মেসেজ: ' + String(text || '').slice(0, 300) + '\n\n' +
+    'Admin → WhatsApp সহকারী পেজে বিস্তারিত দেখুন।';
+  try { sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, complaintMsg); } catch (sendErr) {}
+  try { if (typeof sendTelegramText_ === 'function') sendTelegramText_(complaintMsg); } catch (tgErr) {}
   return true;
 }
 
@@ -14706,13 +14712,23 @@ function waAssistantReminderCheck_() {
     var due = data[i][2] instanceof Date ? data[i][2].getTime() : Date.parse(data[i][2]);
     if (!isFinite(due) || due > now) continue;
     var row = i + 2;
+    var reminderMsg = '⏰ রিমাইন্ডার: ' + String(data[i][3] || '');
+    var waOk = false;
     try {
-      var res = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '⏰ রিমাইন্ডার: ' + String(data[i][3] || ''));
-      if (res &amp;&amp; res.ok) {
-        sheet.getRange(row, 5).setValue('sent');
-        sentCount++;
-      }
+      var res = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, reminderMsg);
+      waOk = !!(res &amp;&amp; res.ok);
     } catch (e) {}
+    var tgOk = false;
+    try {
+      if (typeof sendTelegramText_ === 'function') {
+        var tgRes = sendTelegramText_(reminderMsg);
+        tgOk = !!(tgRes &amp;&amp; tgRes.ok);
+      }
+    } catch (tgErr) {}
+    if (waOk || tgOk) {
+      sheet.getRange(row, 5).setValue('sent');
+      sentCount++;
+    }
   }
   return { ok: true, sent: sentCount };
 }

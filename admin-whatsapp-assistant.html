@@ -117,7 +117,7 @@
       <main class="adm-main">
         <section class="adm-panel">
           <h2>কীভাবে কাজ করে</h2>
-          <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">নতুন অর্ডার, অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার ও সম্ভাব্য অভিযোগের খবর এখন সরাসরি আপনার নিজের WhatsApp নম্বরে (<strong id="waOwnerPhone">—</strong>) যায়। নিচের কমান্ডগুলো সেই একই নম্বর থেকে WhatsApp-এ লিখে পাঠালে কাজ করবে — গ্রাহকের নম্বর থেকে নয়।</p>
+          <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">নতুন অর্ডার, অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার, সম্ভাব্য অভিযোগ ও রিমাইন্ডারের খবর এখন আপনার নিজের WhatsApp নম্বরে (<strong id="waOwnerPhone">—</strong>) <strong>এবং</strong> Telegram-এ — দুই জায়গাতেই একসাথে যায়, যাতে যেখানেই থাকুন খবরটা মিস না হয়। Telegram-এ পেতে হলে Admin → সেটআপ পেজ থেকে Telegram বট টোকেন ও চ্যাট আইডি একবার সেট করে নিন। নিচের NOTE/REMIND কমান্ডগুলো আপনার নিজের WhatsApp নম্বর থেকে লিখে পাঠালে কাজ করবে — গ্রাহকের নম্বর থেকে নয়।</p>
           <div class="wa-cheatsheet">
             <div><code>NOTE এজেন্সি পেমেন্ট দিতে হবে</code> — একটা নোট রাখবে</div>
             <div><code>REMIND 2h কাস্টমারকে কল দিতে হবে</code> — ২ ঘণ্টা পর মনে করাবে (m/h/d — মিনিট/ঘণ্টা/দিন)</div>
@@ -171,9 +171,9 @@
 
       var TOGGLE_DEFS = [
         { key: "master", title: "WhatsApp সহকারী (মূল সুইচ)", desc: "বন্ধ করলে নিচের সব কটাই বন্ধ হয়ে যাবে।" },
-        { key: "newOrder", title: "নতুন অর্ডার", desc: "নতুন অর্ডার এলে WhatsApp-এ জানাবে।" },
-        { key: "abandoned", title: "অসম্পূর্ণ অর্ডার", desc: "Checkout শুরু করে শেষ না করা গ্রাহকের খবর WhatsApp-এ জানাবে।" },
-        { key: "complaint", title: "অভিযোগ শনাক্তকরণ", desc: "গ্রাহকের মেসেজে অভিযোগের ইঙ্গিত পেলে জানাবে।" },
+        { key: "newOrder", title: "নতুন অর্ডার", desc: "নতুন অর্ডার এলে WhatsApp + Telegram দুটোতেই জানাবে।" },
+        { key: "abandoned", title: "অসম্পূর্ণ অর্ডার", desc: "Checkout শুরু করে শেষ না করা গ্রাহকের খবর WhatsApp + Telegram দুটোতেই জানাবে।" },
+        { key: "complaint", title: "অভিযোগ শনাক্তকরণ", desc: "গ্রাহকের মেসেজে অভিযোগের ইঙ্গিত পেলে WhatsApp + Telegram দুটোতেই জানাবে।" },
         { key: "notes", title: "নোট ও রিমাইন্ডার", desc: "NOTE / REMIND / NOTES / DONE কমান্ড চালু রাখবে।" }
       ];
 
