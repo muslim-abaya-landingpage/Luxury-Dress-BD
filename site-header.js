@@ -1082,8 +1082,16 @@ function buildNavMenuItems() {
     document.body.appendChild(s);
   }
 
+  // Tracking (GTM → Meta pixel/CAPI, GA, TikTok) runs only on the live domains, so local
+  // tests (127.0.0.1), *.pages.dev previews and copies of the site never send events into
+  // the real Meta dataset.
+  function isLiveTrackingHost() {
+    return /^(www\.)?muslimabaya\.com$|^shop\.muslimabaya\.com$/i.test(location.hostname);
+  }
+
   function ensureGtmLoaded() {
     if (window.__maGtmLoaded) return;
+    if (!isLiveTrackingHost()) { window.__maGtmLoaded = true; return; }
         var hasInlineGtm = !!document.querySelector('script[src*="muslimabaya.com/gtm.js?id=' + GTM_ID + '"]');
     if (hasInlineGtm) {
       window.__maGtmLoaded = true;
