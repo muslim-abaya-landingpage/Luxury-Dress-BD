@@ -154,10 +154,6 @@
     ".pmw-box-body{display:grid;grid-template-columns:minmax(160px,1fr) 2fr;gap:10px 16px;padding:0 0 14px}.pmw-box-body label{display:block}" +
     ".pmw-box-body input[type=text],.pmw-box-body textarea{width:100%;box-sizing:border-box}.pmw-box-body textarea{min-height:90px}" +
     ".pmw-checks label{display:flex;gap:6px;align-items:center;margin:6px 0}.pmw-hint{color:#646970;font-size:12px;margin:4px 0 0}" +
-    ".pmw-thumb{width:40px;height:40px;flex:0 0 40px;padding:0;border:1px dashed #8c8f94;border-radius:3px;background:#f6f7f7;color:#2271b1;font-size:20px;line-height:1;cursor:pointer;overflow:hidden;display:inline-flex;align-items:center;justify-content:center}" +
-    ".pmw-thumb.has-img{border-style:solid;border-color:#c3c4c7;background:#fff}.pmw-thumb img{width:100%;height:100%;object-fit:cover;display:block}.pmw-thumb:hover{border-color:#2271b1}" +
-    ".pmw-hprice{display:inline-flex;align-items:center;gap:4px;font-size:13px;color:#50575e}.pmw-hprice input{width:90px;min-height:36px;box-sizing:border-box;border:1px solid #8c8f94;border-radius:4px;padding:0 8px}" +
-    ".pmw-hprice.is-missing input{border-color:#d63638;background:#fcf0f1}" +
     ".pmw-quick{display:flex;flex-wrap:wrap;gap:6px;width:100%}.pmw-quick .pmw-btn{min-height:32px;padding:0 10px}" +
     ".pmw-var{border-bottom:1px solid #eee}.pmw-var-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0}.pmw-var-head .pmw-id{font-weight:600;min-width:30px}" +
     ".pmw-var-head .pmw-actions{margin-left:auto;display:flex;gap:12px}.pmw-var-head select{max-width:180px}.pmw-var.is-off .pmw-var-head{opacity:.6}" +
@@ -747,11 +743,6 @@
           ["type", "color", "size"].forEach(function (f) { if (nv[f]) v[f] = nv[f]; else delete v[f]; });
           if (nv.globalAttributes && nv.globalAttributes.length) v.globalAttributes = nv.globalAttributes; else delete v.globalAttributes;
         } else if (k === "enabled") { if (t.checked) delete v.enabled; else v.enabled = false; }
-        else if (k === "hprice") {
-          // Price box on the row: the regular price; an existing sale price stays if it is still lower.
-          var sale = saleOf(v), reg = int(t.value);
-          setPrices(v, reg, sale && reg > sale ? sale : "");
-        }
         else if (k === "regular" || k === "sale") {
           var cardEl = t.closest(".pmw-var");
           setPrices(v, cardEl.querySelector('[data-pv="regular"]').value, cardEl.querySelector('[data-pv="sale"]').value);

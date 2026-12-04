@@ -78,7 +78,7 @@ test('product type, attributes with "Used for variations", generate, edit variat
   await page.route('**/media-manifest.json*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ version: 1, items: [{ path: 'images/variation-photo.webp', date: 1 }] }) }));
   await page.route('**/api/media-library', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, items: [] }) }));
   const galleryBefore = await page.locator('#pmGalView .pm-wp-gallery li').count();
-  await c1.locator('.pmw-thumb').click();
+  await c1.locator('.pmw-img').click();
   const lib = page.locator('#maMediaModal');
   await expect(lib.locator('.mam-head h1')).toHaveText('Variation image #1');
   await expect(lib.locator('#mamFilter')).toHaveValue('mine'); // opens on this product's photos
@@ -86,7 +86,7 @@ test('product type, attributes with "Used for variations", generate, edit variat
   await lib.locator('.mam-item[title="variation-photo.webp"]').click();
   await lib.locator('.mam-go').click();
   await expect(lib).toBeHidden();
-  await expect(vars.nth(0).locator('.pmw-thumb img')).toHaveAttribute('src', /variation-photo\.webp/);
+  await expect(vars.nth(0).locator('.pmw-img img')).toHaveAttribute('src', /variation-photo\.webp/);
   // The website shows a variation photo from the gallery, so it was added there too.
   await expect(page.locator('#pmGalView .pm-wp-gallery li')).toHaveCount(galleryBefore + 1);
 
@@ -175,7 +175,7 @@ test('variation image remains attached to the same photo after gallery reorder',
   await page.route('**/api/media-library', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"items":[]}' }));
   await variation.locator('[data-pv="edit"]').click();
   // The Media Library opens on "This product's photos"; choose photo B.
-  await variation.locator('.pmw-thumb').click();
+  await variation.locator('.pmw-img').click();
   const lib = page.locator('#maMediaModal');
   await expect(lib.locator('#mamFilter')).toHaveValue('mine');
   await lib.locator('.mam-item[title="e2e-photo-b.webp"]').click();
@@ -252,19 +252,15 @@ test('assigns saved Global Attribute terms to a product without changing variati
   expect(after).toEqual(before);
 });
 
-test('variation price box on each row (no Edit needed) saves the variation price', async ({ page }) => {
+test('a variation price set through its Edit panel saves and publishes', async ({ page }) => {
   await openMaroon(page);
   await page.selectOption('#pmProductType', 'variable');
   await page.click('[data-etab="variations"]');
   await page.click('[data-pv="generate"]');
   const vars = page.locator('[data-epanel="variations"] .pmw-var');
-  const box = vars.first().locator('[data-pv="hprice"]');
-  await expect(box).toBeVisible();
-  await box.fill('1777');
-  await box.blur();
-  // The same value shows in the Edit panel.
   await vars.first().locator('[data-pv="edit"]').click();
-  await expect(vars.first().locator('[data-pv="regular"]')).toHaveValue('1777');
+  await vars.first().locator('[data-pv="regular"]').fill('1777');
+  await vars.first().locator('[data-pv="regular"]').blur();
   await page.click('#pmEditUpdate');
   const block = await publishedBlock(page);
   expect(block).toContain('"price":1777');
@@ -372,12 +368,12 @@ test('Global Attributes marked for variations generate purchasable term-specific
   await expect(selectors).toHaveCount(2);
   await expect(selectors.nth(0)).toHaveValue('cotton');
   await expect(selectors.nth(1)).toHaveValue('linen');
-  const cottonPrice = rows.nth(0).locator('[data-pv="hprice"]');
-  const linenPrice = rows.nth(1).locator('[data-pv="hprice"]');
-  await cottonPrice.fill('1200');
-  await cottonPrice.blur();
-  await linenPrice.fill('1400');
-  await linenPrice.blur();
+  await rows.nth(0).locator('[data-pv="edit"]').click();
+  await rows.nth(0).locator('[data-pv="regular"]').fill('1200');
+  await rows.nth(0).locator('[data-pv="regular"]').blur();
+  await rows.nth(1).locator('[data-pv="edit"]').click();
+  await rows.nth(1).locator('[data-pv="regular"]').fill('1400');
+  await rows.nth(1).locator('[data-pv="regular"]').blur();
   await page.locator('#pmEditUpdate').click();
   const block = await publishedBlock(page);
   expect(block).toContain('"variation":true');
