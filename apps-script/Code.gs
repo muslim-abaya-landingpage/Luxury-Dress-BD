@@ -4359,6 +4359,14 @@ function installDailySummaryTrigger_() {
   ScriptApp.newTrigger('sendDailySummaryEmail_').timeBased().atHour(8).everyDays(1).inTimezone('Asia/Dhaka').create();
 }
 
+// Turns the daily 8am sales-summary email off. Safe to leave off: nothing self-heals this trigger back on.
+function disableDailySummaryTrigger_() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i < triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'sendDailySummaryEmail_') ScriptApp.deleteTrigger(triggers[i]);
+  }
+}
+
 function listAdminStaff_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;

@@ -4360,6 +4360,14 @@ function installDailySummaryTrigger_() {
   ScriptApp.newTrigger('sendDailySummaryEmail_').timeBased().atHour(8).everyDays(1).inTimezone('Asia/Dhaka').create();
 }
 
+// Turns the daily 8am sales-summary email off. Safe to leave off: nothing self-heals this trigger back on.
+function disableDailySummaryTrigger_() {
+  var triggers = ScriptApp.getProjectTriggers();
+  for (var i = 0; i &lt; triggers.length; i++) {
+    if (triggers[i].getHandlerFunction() === 'sendDailySummaryEmail_') ScriptApp.deleteTrigger(triggers[i]);
+  }
+}
+
 function listAdminStaff_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
@@ -10593,17 +10601,20 @@ function siteUptimeCheck() {
   var streak = failures.length ? (parseInt(props.getProperty('MONITOR_FAIL_STREAK') || '0', 10) || 0) + 1 : 0;
   props.setProperty('MONITOR_FAIL_STREAK', String(streak));
   props.setProperty('MONITOR_LAST_CHECK', new Date().toISOString());
+  var alertsOff = props.getProperty('UPTIME_ALERT_DISABLED') === '1';
   var notified = '';
   if (streak >= 2 &amp;&amp; !wasDown) {
     props.setProperty('MONITOR_DOWN', '1');
     notified = 'DOWN';
-    monitorNotify_('⚠ muslimabaya.com খোলা যাচ্ছে না',
-      'পরপর ' + streak + ' বার যাচাইয়ে সমস্যা পাওয়া গেছে:\n' + failures.join('\n') +
-      '\n\nCloudflare ড্যাশবোর্ড ও ডোমেইন যাচাই করুন। ঠিক হলে আবার জানানো হবে।');
+    if (!alertsOff) {
+      monitorNotify_('⚠ muslimabaya.com খোলা যাচ্ছে না',
+        'পরপর ' + streak + ' বার যাচাইয়ে সমস্যা পাওয়া গেছে:\n' + failures.join('\n') +
+        '\n\nCloudflare ড্যাশবোর্ড ও ডোমেইন যাচাই করুন। ঠিক হলে আবার জানানো হবে।');
+    }
   } else if (!failures.length &amp;&amp; wasDown) {
     props.setProperty('MONITOR_DOWN', '0');
     notified = 'RECOVERED';
-    monitorNotify_('✅ muslimabaya.com আবার চালু', 'সাইট আবার স্বাভাবিকভাবে খুলছে।');
+    if (!alertsOff) monitorNotify_('✅ muslimabaya.com আবার চালু', 'সাইট আবার স্বাভাবিকভাবে খুলছে।');
   }
   var backup = '';
   try { backup = ensureRecentBackup_(); } catch (backupErr) { backup = 'ERROR'; }
@@ -10663,11 +10674,20 @@ function monitorNotify_(subject, body) {
 }
 
 function setupUptimeMonitorTrigger() {
+  PropertiesService.getScriptProperties().deleteProperty('UPTIME_ALERT_DISABLED');
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'siteUptimeCheck') ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('siteUptimeCheck').timeBased().everyHours(1).create();
   return { ok: true, interval: 'every hour' };
+}
+
+// Turns OFF only the site-down email/Telegram alert. The hourly trigger itself keeps running and
+// keeps doing its other jobs (backup catch-up, edge health, Messenger token check, abandoned-cart
+// alerts — see siteUptimeCheck()); only the DOWN/RECOVERED notification is suppressed.
+function disableUptimeMonitorTrigger_() {
+  PropertiesService.getScriptProperties().setProperty('UPTIME_ALERT_DISABLED', '1');
+  return { ok: true };
 }
 
 /**
@@ -12612,8 +12632,8 @@ function scParseTrackingInfo_(raw) {
 var SETUP_TRIGGERS_ = [
   { handler: 'orderSyncTriggerHandler', label: 'অর্ডার সিঙ্ক (প্রতি ১৫ মিনিট)', action: 'installOrderSync' },
   { handler: 'dailySafetyBackupTriggerHandler', label: 'প্রতিদিন শিটের ব্যাকআপ', action: 'installBackup' },
-  { handler: 'sendDailySummaryEmail_', label: 'প্রতিদিন সকাল ৮টায় বিক্রির সারাংশ', action: 'installDailySummary' },
-  { handler: 'siteUptimeCheck', label: 'সাইট বন্ধ হলে সতর্কবার্তা (প্রতি ঘণ্টা)', action: 'installUptimeMonitor' },
+  { handler: 'sendDailySummaryEmail_', label: 'প্রতিদিন সকাল ৮টায় বিক্রির সারাংশ', action: 'installDailySummary', offAction: 'disableDailySummary' },
+  { handler: 'siteUptimeCheck', label: 'সাইট বন্ধ হলে সতর্কবার্তা (প্রতি ঘণ্টা)', action: 'installUptimeMonitor', offAction: 'disableUptimeMonitor' },
   { handler: 'steadfastStatusSyncTriggerHandler', label: 'Steadfast ডেলিভারি স্ট্যাটাস আপডেট', action: 'installSteadfastSync' },
   { handler: 'autoCourierOnEditTrigger', label: 'Confirmed হলে কুরিয়ারে পাঠানো', action: '' },
   { handler: 'automationSummaryTriggerHandler', label: 'সাপ্তাহিক অটোমেশন রিপোর্ট', action: '' },
@@ -12674,7 +12694,12 @@ function getAdminSetupStatus_(e) {
       help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];
   var jobs = SETUP_TRIGGERS_.map(function (t) {
-    return { handler: t.handler, label: t.label, on: (counts[t.handler] || 0) > 0, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action };
+    var on = (counts[t.handler] || 0) > 0;
+    // siteUptimeCheck's trigger also runs backup catch-up, edge health, Messenger token checks and
+    // abandoned-cart alerts (see Monitor.gs), so it is never deleted — only its own DOWN/RECOVERED
+    // alert is muted via UPTIME_ALERT_DISABLED. Reflect that flag here, not just whether the trigger exists.
+    if (t.handler === 'siteUptimeCheck' &amp;&amp; on &amp;&amp; has('UPTIME_ALERT_DISABLED')) on = false;
+    return { handler: t.handler, label: t.label, on: on, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action, offAction: t.offAction || '' };
   });
   return {
     ok: true,
@@ -12690,6 +12715,7 @@ function getAdminSetupStatus_(e) {
 
 var SETUP_ACTIONS_ = {
   installDailySummary: function () { installDailySummaryTrigger_(); return 'প্রতিদিন সকাল ৮টায় সারাংশ চালু হয়েছে।'; },
+  disableDailySummary: function () { disableDailySummaryTrigger_(); return 'প্রতিদিন সকাল ৮টার সারাংশ বন্ধ করা হয়েছে।'; },
   sendDailySummaryNow: function () {
     var r = sendDailySummaryEmail_() || {};
     if (r.error) throw new Error(r.error);
@@ -12702,6 +12728,7 @@ var SETUP_ACTIONS_ = {
     return 'Telegram-এ টেস্ট মেসেজ পাঠানো হয়েছে।';
   },
   installUptimeMonitor: function () { setupUptimeMonitorTrigger(); return 'সাইট মনিটর চালু হয়েছে (প্রতি ঘণ্টা)।'; },
+  disableUptimeMonitor: function () { disableUptimeMonitorTrigger_(); return 'সাইট মনিটর বন্ধ করা হয়েছে।'; },
   installOrderSync: function () { setupOrderSyncNewOrderAutomation(); return 'অর্ডার সিঙ্ক চালু হয়েছে (প্রতি ১৫ মিনিট)।'; },
   installBackup: function () { setupDailySafetyBackupTriggerInternal_(); return 'প্রতিদিনের ব্যাকআপ চালু হয়েছে।'; },
   installSteadfastSync: function () { setupSteadfastStatusSyncTriggerInternal_(); return 'Steadfast স্ট্যাটাস আপডেট চালু হয়েছে।'; },
@@ -13477,7 +13504,8 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile25">SizeCore.gs কপি</button><h2>26. WhatsAppCatalogBot.gs</h2>
+<button type="button" id="copyFile25">SizeCore.gs কপি</button>
+<h2>26. WhatsAppCatalogBot.gs</h2>
 <textarea id="fileBox26" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
@@ -13840,5 +13868,5 @@ bind('copyFile21', 'fileBox21');
 bind('copyFile22', 'fileBox22');
 bind('copyFile23', 'fileBox23');
 bind('copyFile24', 'fileBox24');
-bind('copyFile26', 'fileBox26');
-bind('copyFile25', 'fileBox25');</script></body></html>
+bind('copyFile25', 'fileBox25');
+bind('copyFile26', 'fileBox26');</script></body></html>

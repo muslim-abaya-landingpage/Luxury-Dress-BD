@@ -28,7 +28,16 @@
 
     byId("stJobs").innerHTML = jobs.map(function (j) {
       var detail = j.on ? (j.duplicates ? "চালু · একই কাজ " + (j.duplicates + 1) + " বার সেট করা — “আবার সেট করুন” চাপলে একটিতে নামবে" : "চালু") : "বন্ধ";
-      var btn = j.action ? '<button type="button" class="adm-btn ' + (j.on ? "adm-btn-secondary" : "adm-btn-primary") + '" data-action="' + esc(j.action) + '">' + (j.on ? (j.duplicates ? "আবার সেট করুন" : "আবার সেট") : "চালু করুন") + "</button>" : "";
+      // Jobs with offAction (daily summary, uptime monitor) have no self-heal — a real on/off toggle is safe.
+      // Jobs without it (order sync, backup, steadfast sync) self-heal every ~15 min, so an "off" would silently
+      // flip back on — those only get a one-click "fix/reset" action, never a trustworthy off switch.
+      var btnLabel, btnAction, btnClass;
+      if (j.on && j.duplicates) { btnLabel = "আবার সেট করুন"; btnAction = j.action; btnClass = "adm-btn-secondary"; }
+      else if (j.on && j.offAction) { btnLabel = "বন্ধ করুন"; btnAction = j.offAction; btnClass = "adm-btn-secondary"; }
+      else if (j.on && j.action) { btnLabel = "আবার সেট"; btnAction = j.action; btnClass = "adm-btn-secondary"; }
+      else if (!j.on && j.action) { btnLabel = "চালু করুন"; btnAction = j.action; btnClass = "adm-btn-primary"; }
+      else { btnLabel = ""; btnAction = ""; btnClass = ""; }
+      var btn = btnAction ? '<button type="button" class="adm-btn ' + btnClass + '" data-action="' + esc(btnAction) + '">' + btnLabel + "</button>" : "";
       return row(j.on ? (j.duplicates ? "warn" : "ok") : "bad", j.label, detail, btn);
     }).join("") || '<li class="st-empty">তথ্য নেই</li>';
     if (res.triggerError) byId("stJobs").insertAdjacentHTML("afterbegin", row("warn", "অটোমেটিক কাজের তালিকা পড়া যায়নি", res.triggerError));

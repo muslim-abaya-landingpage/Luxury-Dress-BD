@@ -8,8 +8,8 @@
 var SETUP_TRIGGERS_ = [
   { handler: 'orderSyncTriggerHandler', label: 'অর্ডার সিঙ্ক (প্রতি ১৫ মিনিট)', action: 'installOrderSync' },
   { handler: 'dailySafetyBackupTriggerHandler', label: 'প্রতিদিন শিটের ব্যাকআপ', action: 'installBackup' },
-  { handler: 'sendDailySummaryEmail_', label: 'প্রতিদিন সকাল ৮টায় বিক্রির সারাংশ', action: 'installDailySummary' },
-  { handler: 'siteUptimeCheck', label: 'সাইট বন্ধ হলে সতর্কবার্তা (প্রতি ঘণ্টা)', action: 'installUptimeMonitor' },
+  { handler: 'sendDailySummaryEmail_', label: 'প্রতিদিন সকাল ৮টায় বিক্রির সারাংশ', action: 'installDailySummary', offAction: 'disableDailySummary' },
+  { handler: 'siteUptimeCheck', label: 'সাইট বন্ধ হলে সতর্কবার্তা (প্রতি ঘণ্টা)', action: 'installUptimeMonitor', offAction: 'disableUptimeMonitor' },
   { handler: 'steadfastStatusSyncTriggerHandler', label: 'Steadfast ডেলিভারি স্ট্যাটাস আপডেট', action: 'installSteadfastSync' },
   { handler: 'autoCourierOnEditTrigger', label: 'Confirmed হলে কুরিয়ারে পাঠানো', action: '' },
   { handler: 'automationSummaryTriggerHandler', label: 'সাপ্তাহিক অটোমেশন রিপোর্ট', action: '' },
@@ -70,7 +70,12 @@ function getAdminSetupStatus_(e) {
       help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];
   var jobs = SETUP_TRIGGERS_.map(function (t) {
-    return { handler: t.handler, label: t.label, on: (counts[t.handler] || 0) > 0, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action };
+    var on = (counts[t.handler] || 0) > 0;
+    // siteUptimeCheck's trigger also runs backup catch-up, edge health, Messenger token checks and
+    // abandoned-cart alerts (see Monitor.gs), so it is never deleted — only its own DOWN/RECOVERED
+    // alert is muted via UPTIME_ALERT_DISABLED. Reflect that flag here, not just whether the trigger exists.
+    if (t.handler === 'siteUptimeCheck' && on && has('UPTIME_ALERT_DISABLED')) on = false;
+    return { handler: t.handler, label: t.label, on: on, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action, offAction: t.offAction || '' };
   });
   return {
     ok: true,
@@ -86,6 +91,7 @@ function getAdminSetupStatus_(e) {
 
 var SETUP_ACTIONS_ = {
   installDailySummary: function () { installDailySummaryTrigger_(); return 'প্রতিদিন সকাল ৮টায় সারাংশ চালু হয়েছে।'; },
+  disableDailySummary: function () { disableDailySummaryTrigger_(); return 'প্রতিদিন সকাল ৮টার সারাংশ বন্ধ করা হয়েছে।'; },
   sendDailySummaryNow: function () {
     var r = sendDailySummaryEmail_() || {};
     if (r.error) throw new Error(r.error);
@@ -98,6 +104,7 @@ var SETUP_ACTIONS_ = {
     return 'Telegram-এ টেস্ট মেসেজ পাঠানো হয়েছে।';
   },
   installUptimeMonitor: function () { setupUptimeMonitorTrigger(); return 'সাইট মনিটর চালু হয়েছে (প্রতি ঘণ্টা)।'; },
+  disableUptimeMonitor: function () { disableUptimeMonitorTrigger_(); return 'সাইট মনিটর বন্ধ করা হয়েছে।'; },
   installOrderSync: function () { setupOrderSyncNewOrderAutomation(); return 'অর্ডার সিঙ্ক চালু হয়েছে (প্রতি ১৫ মিনিট)।'; },
   installBackup: function () { setupDailySafetyBackupTriggerInternal_(); return 'প্রতিদিনের ব্যাকআপ চালু হয়েছে।'; },
   installSteadfastSync: function () { setupSteadfastStatusSyncTriggerInternal_(); return 'Steadfast স্ট্যাটাস আপডেট চালু হয়েছে।'; },
