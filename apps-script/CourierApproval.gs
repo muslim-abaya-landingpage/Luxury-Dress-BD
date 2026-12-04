@@ -43,10 +43,13 @@ function courierApprovalRiskForOrder_(order) {
   return admHistoryForPhone_(rows, normalizePhone_(order.phone), order.orderId);
 }
 
-/** Sends the owner the approve/reject request and records a pending row. Returns the WhatsApp send result. */
+/**
+ * Sends the owner the approve/reject request. Records a 'pending' row ONLY when the WhatsApp
+ * send actually succeeds — a failed send leaves no row, so the next attempt (a later courier-send
+ * click, or the next auto-courier run) retries the notification instead of seeing a stale
+ * "pending" row and just waiting forever for a message that was never delivered.
+ */
 function courierApprovalRequest_(order, hist) {
-  var sheet = courierApprovalSheet_();
-  appendRow_(sheet, [order.orderId, new Date(), hist.risk, hist.successRate == null ? '' : hist.successRate, 'pending', '', '']);
   var riskLabelBn = hist.risk === 'high' ? 'উচ্চ' : 'মাঝারি';
   var lines = [
     '⚠️ ঝুঁকিপূর্ণ অর্ডার — কুরিয়ারে পাঠানোর আগে অনুমোদন দরকার',
@@ -61,28 +64,39 @@ function courierApprovalRequest_(order, hist) {
     'পাঠাতে রিপ্লাই দিন: APPROVE ' + order.orderId,
     'বাতিল করতে রিপ্লাই দিন: REJECT ' + order.orderId
   ];
-  return sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, lines.join('\n'));
+  var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, lines.join('\n'));
+  if (sent && sent.ok) {
+    appendRow_(courierApprovalSheet_(), [order.orderId, new Date(), hist.risk, hist.successRate == null ? '' : hist.successRate, 'pending', '', '']);
+  }
+  return sent;
 }
 
 /**
- * Called from adminSendCourierCore_ right before placing the courier order.
- * Returns { gate: 'proceed' } (low/new/unknown risk, or already approved), { gate: 'hold', message }
- * (a request is pending — just sent, or sent earlier), or { gate: 'rejected', message } (owner
- * already rejected this order over WhatsApp).
+ * Called from adminSendCourierCore_ (and tryAutoCourierForOrder_) right before placing the
+ * courier order. Returns { gate: 'proceed' } (low/new/unknown risk and no standing decision, or
+ * already approved), { gate: 'hold', message } (a request is pending — just sent, or sent
+ * earlier, or this send attempt failed), or { gate: 'rejected', message } (owner already
+ * rejected this order over WhatsApp).
+ *
+ * A standing decision (approved/rejected) is checked FIRST, before the current risk level —
+ * risk is recomputed from live order history, so it can drift (e.g. a rejected customer's risk
+ * later reads as 'low' once other orders are recorded); that must never silently un-reject or
+ * re-require approval for an order the owner already decided on.
  */
 function courierApprovalGate_(order) {
+  var existing = courierApprovalLatest_(order.orderId);
+  if (existing && existing.status === 'rejected') {
+    return { gate: 'rejected', message: 'এই অর্ডারটি আগে WhatsApp-এ রিজেক্ট করা হয়েছে, তাই কুরিয়ারে পাঠানো হয়নি।' };
+  }
+  if (existing && existing.status === 'approved') return { gate: 'proceed' };
+  if (existing && existing.status === 'pending') {
+    return { gate: 'hold', message: 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ আগেই পাঠানো হয়েছে, উত্তরের অপেক্ষায়।' };
+  }
+
   var hist;
   try { hist = courierApprovalRiskForOrder_(order); } catch (e) { return { gate: 'proceed' }; } // never block courier on a lookup failure
   if (hist.risk !== 'high' && hist.risk !== 'medium') return { gate: 'proceed' };
 
-  var existing = courierApprovalLatest_(order.orderId);
-  if (existing && existing.status === 'approved') return { gate: 'proceed' };
-  if (existing && existing.status === 'rejected') {
-    return { gate: 'rejected', message: 'এই অর্ডারটি আগে WhatsApp-এ রিজেক্ট করা হয়েছে, তাই কুরিয়ারে পাঠানো হয়নি।' };
-  }
-  if (existing && existing.status === 'pending') {
-    return { gate: 'hold', message: 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ আগেই পাঠানো হয়েছে, উত্তরের অপেক্ষায়।' };
-  }
   var sent = courierApprovalRequest_(order, hist);
   var message = (sent && sent.ok)
     ? 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ পাঠানো হয়েছে। অনুমোদন পেলে স্বয়ংক্রিয়ভাবে কুরিয়ারে পাঠানো হবে।'
@@ -90,24 +104,58 @@ function courierApprovalGate_(order) {
   return { gate: 'hold', message: message };
 }
 
-/** Marks the approval decision and, on approve, actually sends the order to courier. Returns a reply line for the owner. */
+function courierApprovalSetStatus_(row, status) {
+  courierApprovalSheet_().getRange(row, 5, 1, 2).setValues([[status, new Date()]]);
+}
+
+/** True only once the order actually has a courier tracking/consignment number — the real
+ * source of truth for "already sent", independent of this sheet's own 'approved' status. */
+function courierApprovalOrderShipped_(orderId) {
+  try {
+    var sheet = admGetSheet_();
+    var row = admFindRow_(sheet, orderId);
+    if (!row) return false;
+    var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
+    var o = admRowToOrder_(vals, row);
+    return !!(o.tracking || o.consignmentId);
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Marks the approval decision and, on approve, actually sends the order to courier. Returns a
+ * reply line for the owner. A prior 'approved' decision whose courier send failed (no tracking
+ * number on the order yet) can be retried with another "APPROVE <orderId>" reply.
+ * Re-checking that the order is still eligible (not Cancelled/Fake since the request went out —
+ * it could have been while this approval was pending) happens inside adminSendCourierCore_
+ * itself (AdminOrders.gs), which both this path and the admin-panel path call through, so that
+ * check never needs duplicating here. */
 function courierApprovalDecide_(orderId, approve) {
   var existing = courierApprovalLatest_(orderId);
   if (!existing) return '⚠️ অর্ডার ' + orderId + '-এর জন্য কোনো অপেক্ষমাণ অনুমোদনের অনুরোধ পাওয়া যায়নি।';
-  if (existing.status === 'approved') return 'ℹ️ অর্ডার ' + orderId + ' ইতিমধ্যে অনুমোদিত হয়ে কুরিয়ারে পাঠানো হয়ে গেছে।';
 
-  var sheet = courierApprovalSheet_();
-  sheet.getRange(existing.row, 5, 1, 2).setValues([[approve ? 'approved' : 'rejected', new Date()]]);
-  if (!approve) return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
+  if (existing.status === 'approved') {
+    if (courierApprovalOrderShipped_(orderId)) {
+      return 'ℹ️ অর্ডার ' + orderId + ' ইতিমধ্যে অনুমোদিত হয়ে কুরিয়ারে পাঠানো হয়ে গেছে।';
+    }
+    if (!approve) {
+      courierApprovalSetStatus_(existing.row, 'rejected');
+      return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
+    }
+    // Approved earlier but never actually shipped (the courier attempt failed) — retry below.
+  } else {
+    courierApprovalSetStatus_(existing.row, approve ? 'approved' : 'rejected');
+    if (!approve) return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
+  }
 
   var res;
   try { res = adminSendCourierByOrderId_(orderId); } catch (e) {
-    return '⚠️ অনুমোদন সংরক্ষণ হয়েছে, কিন্তু কুরিয়ারে পাঠাতে গিয়ে সমস্যা হয়েছে: ' + String(e && e.message || e).slice(0, 150);
+    return '⚠️ অনুমোদন সংরক্ষণ হয়েছে, কিন্তু কুরিয়ারে পাঠাতে গিয়ে সমস্যা হয়েছে: ' + String(e && e.message || e).slice(0, 150) + ' আবার "APPROVE ' + orderId + '" পাঠিয়ে চেষ্টা করতে পারেন।';
   }
   if (res && res.ok) {
     return '✅ অর্ডার ' + orderId + ' অনুমোদিত হলো এবং কুরিয়ারে পাঠানো হয়েছে। Tracking: ' + (res.tracking || res.consignmentId || '—');
   }
-  return '⚠️ অনুমোদিত হলো, কিন্তু কুরিয়ারে পাঠানো যায়নি: ' + ((res && res.message) || 'অজানা ত্রুটি');
+  return '⚠️ অনুমোদিত হলো, কিন্তু কুরিয়ারে পাঠানো যায়নি: ' + ((res && res.message) || 'অজানা ত্রুটি') + ' আবার "APPROVE ' + orderId + '" পাঠিয়ে রিট্রাই করতে পারেন।';
 }
 
 /**

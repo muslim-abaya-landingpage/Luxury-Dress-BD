@@ -2848,6 +2848,20 @@ function tryAutoCourierForOrder_(ctx) {
     if (!ctx || !ctx.sheet || !ctx.row) return { ok: false, reason: 'CTX_MISSING' };
     if (!isAutoCourierEnabled_()) return { ok: false, reason: 'AUTO_OFF' };
 
+    // Same WhatsApp approval gate adminSendCourierCore_ (AdminOrders.gs) checks before a manual
+    // admin-panel send — without this, a risky order moved to "Confirmed" (or any other
+    // auto-courier trigger) would reach Steadfast straight away, bypassing owner approval entirely.
+    var gateOrder = { orderId: ctx.orderId, phone: ctx.phone, name: ctx.name, address: ctx.address, design: ctx.design, qty: ctx.qty, due: ctx.total, payment: ctx.payment };
+    var gate = courierApprovalGate_(gateOrder);
+    if (gate.gate === 'hold') {
+      appendAutoCourierNote_(ctx.sheet, ctx.row, 'AUTO_COURIER_HELD: WhatsApp অনুমোদনের অপেক্ষায়');
+      return { ok: false, reason: 'AWAITING_WHATSAPP_APPROVAL' };
+    }
+    if (gate.gate === 'rejected') {
+      appendAutoCourierNote_(ctx.sheet, ctx.row, 'AUTO_COURIER_HELD: WhatsApp-এ রিজেক্ট হয়েছে');
+      return { ok: false, reason: 'REJECTED_VIA_WHATSAPP' };
+    }
+
     var keys = getSteadfastKeys_();
     if (!keys.apiKey || !keys.secretKey) {
       var missNote = 'AUTO_COURIER: API Key/Secret missing — Apps Script → Script properties';
