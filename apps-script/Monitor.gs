@@ -21,17 +21,20 @@ function siteUptimeCheck() {
   var streak = failures.length ? (parseInt(props.getProperty('MONITOR_FAIL_STREAK') || '0', 10) || 0) + 1 : 0;
   props.setProperty('MONITOR_FAIL_STREAK', String(streak));
   props.setProperty('MONITOR_LAST_CHECK', new Date().toISOString());
+  var alertsOff = props.getProperty('UPTIME_ALERT_DISABLED') === '1';
   var notified = '';
   if (streak >= 2 && !wasDown) {
     props.setProperty('MONITOR_DOWN', '1');
     notified = 'DOWN';
-    monitorNotify_('⚠ muslimabaya.com খোলা যাচ্ছে না',
-      'পরপর ' + streak + ' বার যাচাইয়ে সমস্যা পাওয়া গেছে:\n' + failures.join('\n') +
-      '\n\nCloudflare ড্যাশবোর্ড ও ডোমেইন যাচাই করুন। ঠিক হলে আবার জানানো হবে।');
+    if (!alertsOff) {
+      monitorNotify_('⚠ muslimabaya.com খোলা যাচ্ছে না',
+        'পরপর ' + streak + ' বার যাচাইয়ে সমস্যা পাওয়া গেছে:\n' + failures.join('\n') +
+        '\n\nCloudflare ড্যাশবোর্ড ও ডোমেইন যাচাই করুন। ঠিক হলে আবার জানানো হবে।');
+    }
   } else if (!failures.length && wasDown) {
     props.setProperty('MONITOR_DOWN', '0');
     notified = 'RECOVERED';
-    monitorNotify_('✅ muslimabaya.com আবার চালু', 'সাইট আবার স্বাভাবিকভাবে খুলছে।');
+    if (!alertsOff) monitorNotify_('✅ muslimabaya.com আবার চালু', 'সাইট আবার স্বাভাবিকভাবে খুলছে।');
   }
   var backup = '';
   try { backup = ensureRecentBackup_(); } catch (backupErr) { backup = 'ERROR'; }
@@ -91,6 +94,7 @@ function monitorNotify_(subject, body) {
 }
 
 function setupUptimeMonitorTrigger() {
+  PropertiesService.getScriptProperties().deleteProperty('UPTIME_ALERT_DISABLED');
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (t.getHandlerFunction() === 'siteUptimeCheck') ScriptApp.deleteTrigger(t);
   });
@@ -98,11 +102,11 @@ function setupUptimeMonitorTrigger() {
   return { ok: true, interval: 'every hour' };
 }
 
-// Turns the hourly site-down alert off. Safe to leave off: nothing self-heals this trigger back on.
+// Turns OFF only the site-down email/Telegram alert. The hourly trigger itself keeps running and
+// keeps doing its other jobs (backup catch-up, edge health, Messenger token check, abandoned-cart
+// alerts — see siteUptimeCheck()); only the DOWN/RECOVERED notification is suppressed.
 function disableUptimeMonitorTrigger_() {
-  ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (t.getHandlerFunction() === 'siteUptimeCheck') ScriptApp.deleteTrigger(t);
-  });
+  PropertiesService.getScriptProperties().setProperty('UPTIME_ALERT_DISABLED', '1');
   return { ok: true };
 }
 

@@ -70,7 +70,12 @@ function getAdminSetupStatus_(e) {
       help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];
   var jobs = SETUP_TRIGGERS_.map(function (t) {
-    return { handler: t.handler, label: t.label, on: (counts[t.handler] || 0) > 0, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action, offAction: t.offAction || '' };
+    var on = (counts[t.handler] || 0) > 0;
+    // siteUptimeCheck's trigger also runs backup catch-up, edge health, Messenger token checks and
+    // abandoned-cart alerts (see Monitor.gs), so it is never deleted — only its own DOWN/RECOVERED
+    // alert is muted via UPTIME_ALERT_DISABLED. Reflect that flag here, not just whether the trigger exists.
+    if (t.handler === 'siteUptimeCheck' && on && has('UPTIME_ALERT_DISABLED')) on = false;
+    return { handler: t.handler, label: t.label, on: on, duplicates: Math.max(0, (counts[t.handler] || 0) - 1), action: t.action, offAction: t.offAction || '' };
   });
   return {
     ok: true,
