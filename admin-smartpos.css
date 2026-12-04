@@ -3,3 +3,12 @@
 #stSmartPosFraud .st-smartpos-steps code{background:#f1f5f9;border-radius:4px;padding:2px 5px}
 #stSmartPosFraud .st-smartpos-key-field{grid-column:1/-1}
 @media(max-width:640px){#stSmartPosFraud .st-msgr-form-wrap{padding:14px}#stSmartPosFraud .st-smartpos-steps{font-size:12px}}
+.st-smartpos-quota{margin-top:16px;padding:16px;border:1px solid #dbe5ee;border-radius:12px;background:#f8fbfe;color:#172b3d}
+.st-smartpos-quota-head{display:flex;justify-content:space-between;align-items:flex-start;gap:14px;margin-bottom:12px}
+.st-smartpos-quota-head h3{margin:0 0 4px;font-size:16px}.st-smartpos-quota-head p{margin:0;color:#64748b;font-size:12px;line-height:1.5}
+.st-smartpos-quota-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st-smartpos-quota-grid article{display:grid;gap:5px;padding:12px;border:1px solid #e2e8f0;border-radius:9px;background:#fff}
+.st-smartpos-quota-grid article span{font-size:12px;color:#64748b}.st-smartpos-quota-grid article strong{font-size:20px;color:#183b58}.st-smartpos-quota-grid article small{font-size:11px;color:#64748b;line-height:1.5}
+.st-smartpos-quota-message{margin:10px 0 0;color:#526579;font-size:12px;line-height:1.5}.st-smartpos-quota-message.is-warn{color:#9a5a00}.st-smartpos-quota-message.is-bad{color:#b42318}
+html[data-admin-theme="dark"] .st-smartpos-quota{background:#15221d;border-color:#304a3e;color:#e7f1eb}html[data-admin-theme="dark"] .st-smartpos-quota-grid article{background:#1c2c24;border-color:#354a3e}html[data-admin-theme="dark"] .st-smartpos-quota-head p,html[data-admin-theme="dark"] .st-smartpos-quota-grid article span,html[data-admin-theme="dark"] .st-smartpos-quota-grid article small{color:#a6b9ad}html[data-admin-theme="dark"] .st-smartpos-quota-grid article strong{color:#d9eee2}
+@media(max-width:640px){.st-smartpos-quota-head{flex-direction:column}.st-smartpos-quota-grid{grid-template-columns:1fr}}

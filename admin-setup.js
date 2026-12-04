@@ -48,6 +48,7 @@
       return row(state, c.label, detail, "");
     }).join("");
     renderMessengerTokenStatus(res.messengerPages || []);
+    loadSmartPosQuota();
     loadCloudflareTokens();
   }
 
@@ -197,6 +198,47 @@
     }).finally(function () { button.disabled = false; button.textContent = "Key যাচাই করে Save করুন"; });
   }
 
+  var smartPosQuotaBusy = false;
+  function renderSmartPosQuota(res) {
+    var daily = res.dailyUsage || {}, count = Number(daily.count) || 0;
+    var limit = Number(daily.freePlanLimit) || 20;
+    byId("stSmartPosDailyCount").textContent = count + " / " + limit + " attempt" + (count === 1 ? "" : "s");
+    byId("stSmartPosDailyDetail").textContent = "এই integration-এর request only · আনুমানিক বাকি " + Math.max(0, limit - count) + " · reset " + (daily.resetsAt || "Dhaka 00:00");
+    var quota = res.quota || {};
+    if (!res.configured) {
+      byId("stSmartPosAccountQuota").textContent = "API key নেই";
+      byId("stSmartPosAccountQuotaDetail").textContent = "আগে SmartPOS Merchant API key যাচাই করে Save করুন।";
+    } else if (res.providerOk && quota.remaining != null) {
+      byId("stSmartPosAccountQuota").textContent = quota.remaining + " remaining";
+      byId("stSmartPosAccountQuotaDetail").textContent = (quota.used != null ? "ব্যবহৃত " + quota.used : "ব্যবহার তথ্য নেই") +
+        (quota.limit != null ? " · মোট " + quota.limit : "") + (quota.resetsAt ? " · reset " + quota.resetsAt : "");
+    } else if (res.providerOk) {
+      byId("stSmartPosAccountQuota").textContent = "Quota তথ্য নেই";
+      byId("stSmartPosAccountQuotaDetail").textContent = "Key কাজ করছে, তবে endpoint quota counter দেয়নি।";
+    } else {
+      byId("stSmartPosAccountQuota").textContent = "এখন পাওয়া যায়নি";
+      byId("stSmartPosAccountQuotaDetail").textContent = "Key, connection বা SmartPOS status যাচাই করুন।";
+    }
+    var message = byId("stSmartPosQuotaMessage");
+    message.className = "st-smartpos-quota-message" + (count >= limit ? " is-warn" : !res.providerOk && res.configured ? " is-warn" : "");
+    message.textContent = (res.message || "") + (count >= limit ? " · Free plan-এর প্রকাশিত দৈনিক সীমা ছুঁয়েছে; SmartPOS Dashboard-এ account usage মিলিয়ে নিন।" : "") +
+      (res.checkedAt ? " · সর্বশেষ আপডেট " + res.checkedAt + " (বাংলাদেশ সময়)" : "");
+  }
+  function loadSmartPosQuota() {
+    if (smartPosQuotaBusy) return;
+    var button = byId("stSmartPosQuotaRefresh"), message = byId("stSmartPosQuotaMessage");
+    smartPosQuotaBusy = true;
+    if (button) { button.disabled = true; button.textContent = "কোটা আনা হচ্ছে…"; }
+    MaAdmin.getSmartPosQuotaStatus().then(renderSmartPosQuota).catch(function (err) {
+      message.className = "st-smartpos-quota-message is-bad";
+      message.textContent = "কোটা হালনাগাদ হয়নি: " + String(err && err.message || err);
+      byId("stSmartPosAccountQuota").textContent = "এখন পাওয়া যায়নি";
+    }).finally(function () {
+      smartPosQuotaBusy = false;
+      if (button) { button.disabled = false; button.textContent = "↻ হালনাগাদ"; }
+    });
+  }
+
   function saveSmartPosKey(event) {
     event.preventDefault();
     var input = byId("stSmartPosApiKey"), button = byId("stSmartPosKeySave"), out = byId("stSmartPosKeyResult");
@@ -335,6 +377,8 @@
   if (ghKeyForm) ghKeyForm.addEventListener("submit", saveGithubKey);
   var smartPosKeyForm = byId("stSmartPosKeyForm");
   if (smartPosKeyForm) smartPosKeyForm.addEventListener("submit", saveSmartPosKey);
+  var smartPosQuotaRefresh = byId("stSmartPosQuotaRefresh");
+  if (smartPosQuotaRefresh) smartPosQuotaRefresh.addEventListener("click", loadSmartPosQuota);
   var courierRatesForm = byId("stCourierRatesForm");
   if (courierRatesForm) courierRatesForm.addEventListener("submit", saveCourierRates);
 

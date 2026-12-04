@@ -277,6 +277,9 @@ function doPost(e) {
     if (type === 'AdminSmartPosFraudKeySave') {
       return jsonOut_(saveSmartPosFraudApiKey_(e));
     }
+    if (type === 'AdminSmartPosQuotaStatus') {
+      return jsonOut_(getSmartPosQuotaStatus_(e));
+    }
     if (type === 'AdminWhatsAppConfigSave') {
       return jsonOut_(saveWhatsAppConfig_(e));
     }

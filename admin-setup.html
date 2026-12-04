@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
   <link rel="preload" as="script" href="admin-config.js?v=765c69bebedc46a8">
-  <link rel="preload" as="script" href="admin-api.js?v=20261205-smartpos1">
+  <link rel="preload" as="script" href="admin-api.js?v=20261205-smartpos-quota1">
   <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -28,7 +28,7 @@
 <link rel="stylesheet" href="admin-wp.css?v=20261129-sidebarless-fix">
 <link rel="stylesheet" href="admin-dashboard-modern.css?v=20261126-dashboard-offset-final-v4">
 <link rel="stylesheet" href="admin-dashboard-unified.css?v=20261127-forest-green-brand">
-<link rel="stylesheet" href="admin-smartpos.css?v=20261205-smartpos1">
+<link rel="stylesheet" href="admin-smartpos.css?v=20261205-smartpos-quota1">
 <style>.st-token-table{overflow-x:auto;margin:8px 0}.st-token-table table{border-collapse:collapse;width:100%;min-width:640px;font-size:13px}.st-token-table th,.st-token-table td{border:1px solid #dcdcde;padding:8px;text-align:left;vertical-align:top}.st-token-table th{background:#f6f7f7}.st-token-table code{font-size:12px}.st-howto{margin-top:10px}.st-howto summary{cursor:pointer;font-weight:600}.st-howto ol{margin:8px 0 0 18px;line-height:1.6}
 .st-msgr-panel{overflow:hidden;border:1px solid #d8e2f0;background:linear-gradient(145deg,#fff 0%,#f8faff 100%)}
 .st-msgr-heading{display:flex;align-items:flex-start;gap:14px;margin-bottom:22px}
@@ -383,6 +383,15 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
               <div class="st-msgr-form-actions"><button type="submit" class="adm-btn adm-btn-primary" id="stSmartPosKeySave">✓ Key যাচাই করে নিরাপদে Save করুন</button></div>
             </form>
           </div>
+          <div class="st-smartpos-quota" aria-labelledby="stSmartPosQuotaTitle">
+            <div class="st-smartpos-quota-head"><div><h3 id="stSmartPosQuotaTitle">কোটা ও দৈনিক সার্চ মনিটর</h3><p>SmartPOS account quota ও এই সাইট থেকে আজ শুরু করা check request আলাদা করে দেখানো হয়। সাইটের count-এ dashboard/API-র অন্য usage নেই; provider quota-র সময়কাল আলাদা হতে পারে।</p></div>
+              <button type="button" class="adm-btn adm-btn-secondary" id="stSmartPosQuotaRefresh">↻ হালনাগাদ</button></div>
+            <div class="st-smartpos-quota-grid">
+              <article><span>এই সাইটে আজকের check attempt</span><strong id="stSmartPosDailyCount">লোড হচ্ছে…</strong><small id="stSmartPosDailyDetail">Free plan reference: ২০/দিন · Dhaka সময় ০০:০০-তে reset</small></article>
+              <article><span>SmartPOS account quota</span><strong id="stSmartPosAccountQuota">লোড হচ্ছে…</strong><small id="stSmartPosAccountQuotaDetail">Provider-এর quota endpoint থেকে</small></article>
+            </div>
+            <p class="st-smartpos-quota-message" id="stSmartPosQuotaMessage" role="status" aria-live="polite"></p>
+          </div>
           <div class="st-msgr-security"><span aria-hidden="true">🔒</span><span><strong>Privacy ও ফলাফল</strong> · শুধু আপনার স্পষ্ট click-এর পর নির্বাচিত অর্ডারের ফোন SmartPOS-এ পাঠানো হবে। SmartPOS-এর privacy policy অনুযায়ী score cache সর্বোচ্চ ১৫ দিন থাকতে পারে। ফলাফল সহায়ক সংকেত—চূড়ান্ত fraud সিদ্ধান্ত নয়; কোনো অর্ডার স্বয়ংক্রিয়ভাবে আটকে/বাতিল হবে না।</span></div>
           <p class="st-result" id="stSmartPosKeyResult" role="status" aria-live="polite"></p>
         </section>
@@ -405,10 +414,10 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
 
   <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
-  <script src="admin-api.js?v=20261205-smartpos1"></script>
+  <script src="admin-api.js?v=20261205-smartpos-quota1"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-page-shell.js?v=1"></script>
-  <script src="admin-setup.js?v=20261205-smartpos1"></script>
+  <script src="admin-setup.js?v=20261205-smartpos-quota1"></script>
 <script src="admin-search.js?v=1" defer></script>
 <script src="admin-app.js?v=1" defer></script>
 <script src="admin-wp.js?v=20261124-cache-nav" defer></script>

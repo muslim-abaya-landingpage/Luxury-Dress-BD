@@ -5,6 +5,9 @@
  */
 var SMARTPOS_API_BASE_ = 'https://fraudchecker.smartposbd.com/api/v1';
 var SMARTPOS_SITE_DOMAIN_ = 'muslimabaya.com';
+var SMARTPOS_FREE_DAILY_LIMIT_ = 20;
+var SMARTPOS_DAILY_COUNT_PROP_ = 'SMARTPOS_DAILY_CHECK_COUNT';
+var SMARTPOS_DAILY_DATE_PROP_ = 'SMARTPOS_DAILY_CHECK_DATE';
 
 function smartposFetch_(method, path, apiKey, phone) {
   var options = {
@@ -67,6 +70,63 @@ function smartposQuotaSummary_(quota) {
     limit: num(quota.limit != null ? quota.limit : (quota.daily_limit != null ? quota.daily_limit : quota.total)),
     resetsAt: typeof quota.resets_at === 'string' ? quota.resets_at.slice(0, 40) : ''
   };
+}
+
+function smartposDailyUsage_(props) {
+  var today = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd');
+  var savedDate = String(props.getProperty(SMARTPOS_DAILY_DATE_PROP_) || '');
+  var count = savedDate === today ? Math.max(0, Math.floor(Number(props.getProperty(SMARTPOS_DAILY_COUNT_PROP_)) || 0)) : 0;
+  return {
+    date: today,
+    count: count,
+    freePlanLimit: SMARTPOS_FREE_DAILY_LIMIT_,
+    remainingEstimate: Math.max(0, SMARTPOS_FREE_DAILY_LIMIT_ - count),
+    resetsAt: today + ' 00:00 Asia/Dhaka'
+  };
+}
+
+function smartposRecordDailyAttempt_() {
+  var props = PropertiesService.getScriptProperties();
+  var lock = LockService.getScriptLock();
+  lock.waitLock(5000);
+  try {
+    var usage = smartposDailyUsage_(props);
+    usage.count++;
+    usage.remainingEstimate = Math.max(0, usage.freePlanLimit - usage.count);
+    props.setProperty(SMARTPOS_DAILY_DATE_PROP_, usage.date);
+    props.setProperty(SMARTPOS_DAILY_COUNT_PROP_, String(usage.count));
+    return usage;
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function getSmartPosQuotaStatus_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var props = PropertiesService.getScriptProperties();
+  var dailyUsage = smartposDailyUsage_(props);
+  var apiKey = String(props.getProperty('SMARTPOS_FRAUD_API_KEY') || '').trim();
+  if (!apiKey) return { ok: true, configured: false, providerOk: false, dailyUsage: dailyUsage, quota: null, message: 'API key সংরক্ষণ করা নেই।' };
+  try {
+    var response = smartposFetch_('get', '/quota', apiKey, '');
+    if (response.code !== 200 || !response.body || response.body.status !== 'success' || response.body.error) {
+      return { ok: true, configured: true, providerOk: false, dailyUsage: dailyUsage, quota: null, message: 'SmartPOS account quota এখন পড়া যায়নি; key, সংযোগ বা provider status যাচাই করুন।' };
+    }
+    return {
+      ok: true,
+      configured: true,
+      providerOk: true,
+      dailyUsage: dailyUsage,
+      quota: smartposQuotaSummary_(response.body.data || {}),
+      checkedAt: Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss'),
+      message: 'SmartPOS account quota হালনাগাদ হয়েছে।'
+    };
+  } catch (err) {
+    return { ok: true, configured: true, providerOk: false, dailyUsage: dailyUsage, quota: null, message: 'SmartPOS account quota-তে সংযোগ করা যায়নি; পরে আবার চেষ্টা করুন।' };
+  }
 }
 
 function smartposPhone_(value) {
@@ -135,6 +195,8 @@ function checkSmartPosFraudForOrder_(e) {
   var apiKey = String(PropertiesService.getScriptProperties().getProperty('SMARTPOS_FRAUD_API_KEY') || '').trim();
   if (!apiKey) return { ok: false, error: 'SMARTPOS_NOT_CONFIGURED', message: 'SmartPOS API key সেট করা নেই। Setup & Status-এ key যাচাই করে Save করুন।' };
   try {
+    // Count this integration's request attempt before the network call; it contains no customer data.
+    var dailyUsage = smartposRecordDailyAttempt_();
     var response = smartposFetch_('post', '/fraud-check', apiKey, phone);
     if (response.code !== 200 || !response.body || !response.body.status || response.body.error) {
       return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS এই মুহূর্তে যাচাইয়ের ফল দেয়নি। API key, quota ও সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' };
@@ -147,6 +209,7 @@ function checkSmartPosFraudForOrder_(e) {
       ok: true,
       provider: 'SmartPOS',
       orderId: String(order.orderId || ''),
+      dailyUsage: dailyUsage,
       score: score,
       risk: risk,
       totalParcel: smartposNumber_(data, ['total_parcel', 'total']),

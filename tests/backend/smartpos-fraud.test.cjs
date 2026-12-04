@@ -13,6 +13,7 @@ function harness(opts) {
   const calls = [];
   let response = opts.response || { code: 200, body: { phone: '01712345678', score: 25, status: 'High Risk', total_parcel: 8, success_parcel: 2, cancel_parcel: 6, response: { steadfast: { data: { total: 8, success: 2, cancel: 6, deliveredPercentage: 25, returnPercentage: 75 }, status: true, message: 'Successful.' } }, community_reports: [{ title: 'customer report', phone: '01999999999' }], unresolved_reports: 1 } };
   let quotaResponse = opts.quotaResponse || { code: 200, body: { status: 'success', data: { type: 'merchant_monthly', total: 1000, used: 24, remaining: 976, resets_at: '2026-11-30T23:59:59+06:00' } } };
+  let today = opts.today || '2026-12-05';
   const context = {
     verifyAdminSession_: token => token === 'valid' ? { ok: true, role: opts.sessionRole || 'admin' } : { ok: false, error: 'INVALID_TOKEN' },
     requireOwnerAdmin_: user => user.role === 'admin' ? null : { ok: false, error: 'OWNER_ONLY' },
@@ -25,6 +26,8 @@ function harness(opts) {
       getProperty: name => props[name] || '',
       setProperty: (name, value) => { props[name] = value; }
     }) },
+    LockService: { getScriptLock: () => ({ waitLock: () => {}, releaseLock: () => {} }) },
+    Utilities: { formatDate: () => today },
     UrlFetchApp: { fetch: (url, options) => {
       calls.push({ url, options });
       const selected = /\/quota$/.test(url) ? quotaResponse : response;
@@ -41,7 +44,7 @@ function harness(opts) {
   };
   vm.createContext(context);
   vm.runInContext(source, context);
-  return { context, calls, props, setResponse: value => { response = value; }, setQuotaResponse: value => { quotaResponse = value; } };
+  return { context, calls, props, setResponse: value => { response = value; }, setQuotaResponse: value => { quotaResponse = value; }, setToday: value => { today = value; } };
 }
 
 const event = (fields) => ({ parameter: Object.assign({ Token: 'valid' }, fields || {}) });
@@ -60,6 +63,57 @@ test('key is validated with quota only and stored server-side without returning 
   assert.equal(res.quota.remaining, 976);
   assert.equal(res.quota.limit, 1000);
   assert.equal(JSON.stringify(res).includes(secret), false);
+});
+
+test('quota widget status returns provider quota and this-site daily attempts without sending a phone or key', () => {
+  const key = 'stored_smartpos_secret_123456';
+  const h = harness({ props: { SMARTPOS_FRAUD_API_KEY: key, SMARTPOS_DAILY_CHECK_DATE: '2026-12-05', SMARTPOS_DAILY_CHECK_COUNT: '6' } });
+  const res = h.context.getSmartPosQuotaStatus_(event());
+  assert.equal(res.ok, true);
+  assert.equal(res.configured, true);
+  assert.equal(res.providerOk, true);
+  assert.equal(res.dailyUsage.count, 6);
+  assert.equal(res.dailyUsage.freePlanLimit, 20);
+  assert.equal(res.dailyUsage.remainingEstimate, 14);
+  assert.equal(res.quota.used, 24);
+  assert.equal(res.quota.remaining, 976);
+  assert.equal(res.quota.limit, 1000);
+  assert.equal(h.calls.length, 1);
+  assert.match(h.calls[0].url, /\/api\/v1\/quota$/);
+  assert.equal(h.calls[0].options.method, 'get');
+  assert.equal(h.calls[0].options.payload, undefined);
+  assert.equal(JSON.stringify(res).includes(key), false);
+  assert.equal(JSON.stringify(res).includes('01712345678'), false);
+});
+
+test('quota widget status is owner-only and local daily count resets at Dhaka midnight', () => {
+  const staff = harness({ sessionRole: 'staff' });
+  assert.equal(staff.context.getSmartPosQuotaStatus_(event()).error, 'OWNER_ONLY');
+  assert.equal(staff.calls.length, 0);
+  const h = harness({ props: { SMARTPOS_DAILY_CHECK_DATE: '2026-12-04', SMARTPOS_DAILY_CHECK_COUNT: '19' } });
+  h.setToday('2026-12-05');
+  const res = h.context.getSmartPosQuotaStatus_(event());
+  assert.equal(res.configured, false);
+  assert.equal(res.dailyUsage.count, 0);
+  assert.equal(res.dailyUsage.remainingEstimate, 20);
+  assert.equal(res.dailyUsage.resetsAt, '2026-12-05 00:00 Asia/Dhaka');
+  assert.equal(h.calls.length, 0);
+});
+
+test('quota widget preserves local usage when SmartPOS quota is unavailable and sanitizes provider failure details', () => {
+  const h = harness({
+    props: { SMARTPOS_FRAUD_API_KEY: 'stored_smartpos_secret_123456', SMARTPOS_DAILY_CHECK_DATE: '2026-12-05', SMARTPOS_DAILY_CHECK_COUNT: '3' },
+    quotaResponse: { code: 503, body: { status: 'error', message: 'stored_smartpos_secret_123456 01712345678' } }
+  });
+  const res = h.context.getSmartPosQuotaStatus_(event());
+  assert.equal(res.ok, true);
+  assert.equal(res.configured, true);
+  assert.equal(res.providerOk, false);
+  assert.equal(res.dailyUsage.count, 3);
+  assert.equal(res.quota, null);
+  assert.equal(h.calls.length, 1);
+  assert.equal(h.calls[0].options.payload, undefined);
+  assert.doesNotMatch(JSON.stringify(res), /stored_smartpos_secret|01712345678/);
 });
 
 test('invalid quota response never replaces the stored key and returns no provider detail', () => {
@@ -95,6 +149,9 @@ test('explicit check reads phone from authenticated stored order, not request ph
   assert.equal(res.cancelParcel, 6);
   assert.equal(res.couriers[0].courier, 'Steadfast');
   assert.equal(res.couriers[0].successRate, 25);
+  assert.equal(res.dailyUsage.count, 1);
+  assert.equal(h.props.SMARTPOS_DAILY_CHECK_COUNT, '1');
+  assert.equal(h.props.SMARTPOS_DAILY_CHECK_DATE, '2026-12-05');
   assert.equal(res.unresolvedReports, 1);
   assert.equal(JSON.stringify(res).includes('01712345678'), false);
   assert.equal(JSON.stringify(res).includes('01999999999'), false);
