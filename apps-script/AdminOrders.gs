@@ -729,11 +729,21 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  return adminSendCourierCore_(param_(e, 'OrderId'));
+}
+
+/** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
+ * (courierApprovalDecide_, CourierApproval.gs) after the owner approves a held, risky order. */
+function adminSendCourierByOrderId_(orderId) {
+  return adminSendCourierCore_(orderId);
+}
+
+function adminSendCourierCore_(orderId) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sheet = admGetSheet_();
-    var row = admFindRow_(sheet, param_(e, 'OrderId'));
+    var row = admFindRow_(sheet, orderId);
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
     var o = admRowToOrder_(vals, row);
@@ -746,6 +756,9 @@ function adminSendCourier_(e) {
     if (!o.name || !o.phone || !o.address) {
       return { ok: false, error: 'MISSING_FIELDS', message: 'নাম, ফোন বা ঠিকানা খালি।' };
     }
+    var gate = courierApprovalGate_(o);
+    if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
+    if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };
     var isCod = /cash\s*on\s*delivery/i.test(o.payment || 'Cash On Delivery');
     var payload = {
       invoice: String(o.orderId || ('MA-ROW-' + row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
