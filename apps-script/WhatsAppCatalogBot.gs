@@ -250,6 +250,89 @@ function waRecallInterest_(recipient) {
   try { return CacheService.getScriptCache().get(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient) || ''; } catch (e) { return ''; }
 }
 
+// ===== Taught corrections ("remember, learn yourself") =====
+// When a staff member marks a bot reply wrong in the admin inbox and types the right answer
+// (inboxTeachCorrection_ in Code.gs writes the row below), every future question whose words
+// overlap enough with the taught keywords gets that answer instead of the usual catalog/FAQ
+// reply — taught once, applied automatically after, with no redeploy needed.
+var BOT_CORRECTIONS_SHEET_ = 'BotCorrections';
+var BOT_CORRECTIONS_CACHE_KEY_ = 'bot_corrections_v1';
+var BOT_CORRECTIONS_CACHE_SECONDS_ = 300;
+
+function botCorrectionsSheet_() {
+  return ensureSheet_(BOT_CORRECTIONS_SHEET_, ['Keywords', 'CorrectAnswer', 'SourceQuestion', 'Channel', 'AddedBy', 'AddedAt', 'Active']);
+}
+
+function botLoadCorrections_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get(BOT_CORRECTIONS_CACHE_KEY_);
+  if (cached) { try { return JSON.parse(cached); } catch (parseErr) {} }
+  var rows = botCorrectionsSheet_().getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i < rows.length; i++) {
+    var r = rows[i];
+    if (String(r[6] || '').toLowerCase() === 'no') continue; // Active column (G) — blank/"yes" = active
+    var kw = String(r[0] || '').trim();
+    var answer = String(r[1] || '').trim();
+    if (!kw || !answer) continue;
+    var tokens = waQueryTokens_(kw);
+    if (!tokens.length) continue;
+    out.push({ tokens: tokens, answer: answer });
+  }
+  try { cache.put(BOT_CORRECTIONS_CACHE_KEY_, JSON.stringify(out), BOT_CORRECTIONS_CACHE_SECONDS_); } catch (cacheErr) {}
+  return out;
+}
+
+/**
+ * Returns the taught answer for this message, or '' when nothing was taught for it (or close
+ * enough to it). Requires at least half of a correction's taught keywords to appear in the
+ * message (and at least one), so one shared word never fires an unrelated correction; the
+ * best-scoring correction wins when more than one qualifies.
+ */
+function botFindCorrection_(text) {
+  var tokens = waQueryTokens_(text);
+  if (!tokens.length) return '';
+  var corrections = [];
+  try { corrections = botLoadCorrections_(); } catch (e) { return ''; }
+  var best = '', bestScore = 0;
+  corrections.forEach(function (c) {
+    var score = 0;
+    c.tokens.forEach(function (t) { if (tokens.indexOf(t) !== -1) score++; });
+    if (score > 0 && score >= Math.ceil(c.tokens.length / 2) && score > bestScore) { bestScore = score; best = c.answer; }
+  });
+  return best;
+}
+
+/** Looks up the most recent order placed from this phone number, or null if none is on file. */
+function waFindLatestOrderByPhone_(phone) {
+  var norm = normalizePhone_(phone);
+  if (!norm) return null;
+  var sheet = SpreadsheetApp.getActive().getSheetByName('Online Order');
+  if (!sheet) return null;
+  var data;
+  try { data = readOnlineOrderRows_(sheet); } catch (e) { return null; }
+  for (var i = data.length - 1; i >= 1; i--) {
+    var row = data[i];
+    if (normalizePhone_(row[2]) === norm) {
+      return { orderId: String(row[8] || ''), status: String(row[9] || 'Pending') };
+    }
+  }
+  return null;
+}
+
+/**
+ * For a returning WhatsApp customer whose message didn't match a catalog product, correction or
+ * any FAQ keyword (i.e. the generic reply is all the bot has), recalls their most recent order so
+ * the reply greets them with real context ("মনে রাখে") instead of sounding like a first-time one.
+ * Returns '' when there's nothing on file, or the lookup itself fails.
+ */
+function waReturningCustomerNote_(phone) {
+  var order = null;
+  try { order = waFindLatestOrderByPhone_(phone); } catch (e) {}
+  if (!order || !order.orderId) return '';
+  return 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার সর্বশেষ অর্ডার (' + order.orderId + ') বর্তমানে "' + order.status + '" অবস্থায় আছে।\n\n';
+}
+
 /**
  * Tries to auto-create an order from this message. Only acts when the parser
  * (parseWhatsappOrderText_, Code.gs) already found a phone + address + some product/design line
@@ -308,15 +391,21 @@ function waTryAutoCreateOrder_(recipient, rawText) {
 }
 
 /**
- * The WhatsApp-channel reply builder: order auto-create, then catalog product match
- * (with photos), then the existing generic FAQ reply as a last resort.
+ * The WhatsApp-channel reply builder: order auto-create, then a staff-taught correction (if one
+ * was taught for this question — see botFindCorrection_), then catalog product match (with
+ * photos), then the existing generic FAQ reply — personalized with the customer's last order
+ * status when they're a returning customer (waReturningCustomerNote_) — as a last resort.
  * Returns { text, imagesSent } — imagesSent is informational only (images are sent inline here
  * since they need the recipient, not just reply text).
  */
-function waBuildSmartReply_(recipient, rawText) {
+function waBuildSmartReply_(recipient, rawText, isReturning) {
   var orderReply = '';
   try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
   if (orderReply) return { text: orderReply, imagesSent: 0 };
+
+  var corrected = '';
+  try { corrected = botFindCorrection_(rawText); } catch (e) {}
+  if (corrected) return { text: corrected, imagesSent: 0 };
 
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
@@ -333,5 +422,11 @@ function waBuildSmartReply_(recipient, rawText) {
     return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
   }
 
-  return { text: buildMessengerAutoReply_(rawText), imagesSent: 0 };
+  var fallback = buildMessengerAutoReply_(rawText);
+  if (isReturning) {
+    var note = '';
+    try { note = waReturningCustomerNote_(recipient); } catch (e) {}
+    if (note) fallback = note + fallback;
+  }
+  return { text: fallback, imagesSent: 0 };
 }

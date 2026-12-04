@@ -86,6 +86,16 @@
     .ibx-note.err { color:var(--adm-danger); }
     .ibx-note.ok { color:var(--adm-ok); }
     .ibx-pages { font-size:.8rem; color:var(--adm-muted); margin:-6px 0 12px; }
+    .ibx-teach-btn { align-self:flex-end; margin-top:-4px; border:0; background:none; color:var(--adm-muted,#6b7280); font-size:.72rem; cursor:pointer; padding:2px 4px; text-decoration:underline; }
+    .ibx-teach-btn:hover { color:var(--adm-primary); }
+    .ibx-teach-panel { align-self:flex-end; max-width:92%; width:320px; border:1px solid var(--adm-border-strong); border-radius:10px; background:var(--adm-card-2); padding:10px; display:flex; flex-direction:column; gap:6px; font-size:.82rem; }
+    .ibx-teach-panel .ibx-teach-q { color:var(--adm-muted); font-size:.76rem; }
+    .ibx-teach-panel textarea, .ibx-teach-panel input { width:100%; box-sizing:border-box; padding:7px 9px; border:1px solid var(--adm-border); border-radius:8px; font:inherit; }
+    .ibx-teach-panel textarea { min-height:56px; resize:vertical; }
+    .ibx-teach-actions { display:flex; gap:6px; justify-content:flex-end; margin-top:2px; }
+    .ibx-teach-note { font-size:.76rem; }
+    .ibx-teach-note.err { color:var(--adm-danger); }
+    .ibx-teach-note.ok { color:var(--adm-ok); }
     @media (max-width: 1180px) {
       .ibx-layout { grid-template-columns:minmax(250px,340px) 1fr; }
       .ibx-channels { grid-column:1 / -1; flex-direction:row; overflow-x:auto; padding:6px; gap:6px; }
@@ -674,7 +684,9 @@
         return '<div class="ibx-receipt">✓ পাঠানো হয়েছে</div>';
       }
 
+      var currentMessages = [];
       function renderThread(contact, messages, note) {
+        currentMessages = messages || [];
         var c = contact || {};
         var assignees = meta.team.slice();
         if (c.assignedTo && assignees.indexOf(c.assignedTo) === -1) assignees.push(c.assignedTo);
@@ -688,8 +700,11 @@
           '<div class="ibx-msgs" id="ibxMsgs">' +
           (messages.length ? messages.map(function (m, i) {
             var card = m.direction === 'out' ? productCardHtml(m) : '';
+            var teachBtn = (!card && m.direction === 'out' && m.by === 'Bot') ?
+              '<button type="button" class="ibx-teach-btn" data-teach="' + i + '">✏️ ভুল? ঠিক করুন</button>' : '';
             return (card || '<div class="ibx-msg ibx-pill ' + (m.direction === 'out' ? 'out' : 'in') + '">' + esc(m.direction === 'out' ? m.text : friendlyText(m.text)) + attachments(m) +
               '<div class="ibx-msg-meta">' + esc(m.time) + (m.by ? ' · ' + esc(m.by) : '') + '</div></div>') +
+              teachBtn + '<div class="ibx-teach-slot" data-slot="' + i + '"></div>' +
               (i === lastOutIndex(messages) ? receiptHtml(c, m) : '');
           }).join('') : '<div class="ibx-empty">এই সিস্টেম চালুর পর থেকে কোনো মেসেজ সেভ হয়নি।</div>') +
           '</div>' +
@@ -748,6 +763,57 @@
         if (!n) return;
         n.textContent = text;
         n.className = 'ibx-note ' + (err ? 'err' : 'ok');
+      }
+
+      // ---- "✏️ ভুল? ঠিক করুন": teach the bot a correction for a question it answered badly ----
+      function precedingQuestion(idx) {
+        for (var j = idx - 1; j >= 0; j--) {
+          if (currentMessages[j] && currentMessages[j].direction === 'in') return currentMessages[j].text || '';
+        }
+        return '';
+      }
+      function closeTeachPanel(idx) {
+        var slot = $('ibxMsgs') && $('ibxMsgs').querySelector('.ibx-teach-slot[data-slot="' + idx + '"]');
+        if (slot) slot.innerHTML = '';
+      }
+      function openTeachPanel(idx) {
+        var slot = $('ibxMsgs') && $('ibxMsgs').querySelector('.ibx-teach-slot[data-slot="' + idx + '"]');
+        if (!slot) return;
+        if (slot.innerHTML) { closeTeachPanel(idx); return; } // toggle: second click on the same message closes it
+        var q = precedingQuestion(idx);
+        slot.innerHTML =
+          '<div class="ibx-teach-panel" data-teach-panel="' + idx + '">' +
+          (q ? '<div class="ibx-teach-q">গ্রাহকের প্রশ্ন: “' + esc(q.slice(0, 160)) + '”</div>' : '') +
+          '<textarea data-teach-answer placeholder="সঠিক উত্তর লিখুন — এখন থেকে এই ধরনের প্রশ্নে এটাই পাঠানো হবে">' + esc(currentMessages[idx] ? currentMessages[idx].text : '') + '</textarea>' +
+          '<input type="text" data-teach-keywords placeholder="কোন শব্দে এই উত্তর দেখাবে (ফাঁকা রাখলে গ্রাহকের প্রশ্নই ব্যবহার হবে)">' +
+          '<div class="ibx-teach-actions">' +
+          '<button type="button" class="adm-btn adm-btn-secondary" data-teach-cancel="' + idx + '">বাতিল</button>' +
+          '<button type="button" class="adm-btn adm-btn-primary" data-teach-save="' + idx + '">শিখিয়ে দিন</button>' +
+          '</div><div class="ibx-teach-note" data-teach-note></div></div>';
+        var ta = slot.querySelector('[data-teach-answer]');
+        if (ta) { ta.focus(); ta.select(); }
+      }
+      function saveTeachPanel(idx) {
+        var panel = $('ibxMsgs') && $('ibxMsgs').querySelector('[data-teach-panel="' + idx + '"]');
+        if (!panel || !active) return;
+        var answer = (panel.querySelector('[data-teach-answer]').value || '').trim();
+        var keywords = (panel.querySelector('[data-teach-keywords]').value || '').trim();
+        var note = panel.querySelector('[data-teach-note]');
+        if (!answer) { note.textContent = 'সঠিক উত্তর লিখুন।'; note.className = 'ibx-teach-note err'; return; }
+        var saveBtn = panel.querySelector('[data-teach-save]');
+        if (saveBtn) saveBtn.disabled = true;
+        note.textContent = 'সেভ হচ্ছে…'; note.className = 'ibx-teach-note';
+        MaAdmin.inboxCall('InboxTeach', {
+          PageId: active.pageId, Question: precedingQuestion(idx), Answer: answer, Keywords: keywords
+        }).then(function () {
+          note.textContent = '✅ শেখানো হয়েছে — এখন থেকে এই ধরনের প্রশ্নে এই উত্তরই যাবে।';
+          note.className = 'ibx-teach-note ok';
+          setTimeout(function () { closeTeachPanel(idx); }, 2200);
+        }).catch(function (err) {
+          note.textContent = err.message || String(err);
+          note.className = 'ibx-teach-note err';
+          if (saveBtn) saveBtn.disabled = false;
+        });
       }
 
       function openThread(pageId, psid) {
@@ -935,6 +1001,12 @@
           ta.value = quickReplies()[parseInt(q.getAttribute('data-q'), 10)] || '';
           ta.focus();
         }
+        var teachBtn = e.target.closest('[data-teach]');
+        if (teachBtn) { openTeachPanel(parseInt(teachBtn.getAttribute('data-teach'), 10)); return; }
+        var teachCancel = e.target.closest('[data-teach-cancel]');
+        if (teachCancel) { closeTeachPanel(parseInt(teachCancel.getAttribute('data-teach-cancel'), 10)); return; }
+        var teachSave = e.target.closest('[data-teach-save]');
+        if (teachSave) { saveTeachPanel(parseInt(teachSave.getAttribute('data-teach-save'), 10)); return; }
       });
       $('ibxThread').addEventListener('submit', function (e) {
         if (e.target.id === 'ibxCompose') { e.preventDefault(); sendReply(); }

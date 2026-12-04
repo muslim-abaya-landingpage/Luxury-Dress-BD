@@ -5673,6 +5673,25 @@ function messengerWebhook_(e) {
             if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message &amp;&amp; ev.message.text) {
             var replyText = buildMessengerAutoReply_(ev.message.text);
+            var corrected = '';
+            try { corrected = botFindCorrection_(ev.message.text); } catch (correctErr) {}
+            if (corrected) {
+              replyText = corrected;
+            } else if (!isNew) {
+              // Returning customer, nothing specific matched: greet with their order status on
+              // file (if any) instead of a cold generic reply — the Messenger-side "মনে রাখে".
+              try {
+                var rowNum2 = msgrFindContactRow_(contactsSh.getDataRange().getValues(), pageId, String(psid));
+                if (rowNum2 !== -1) {
+                  var contactRow = contactsSh.getRange(rowNum2, 1, 1, MC_HEADERS.length).getValues()[0];
+                  var onFileOrderId = String(contactRow[MC.ORDER_ID - 1] || '');
+                  var onFileStatus = String(contactRow[MC.STATUS - 1] || '');
+                  if (onFileOrderId) {
+                    replyText = 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার অর্ডার (' + onFileOrderId + ') বর্তমানে "' + onFileStatus + '" অবস্থায় আছে।\n\n' + replyText;
+                  }
+                }
+              } catch (noteErr) {}
+            }
             if (isNew) replyText = messengerGreetingText_() + '\n\n' + replyText;
             if (sendMessengerText_(pageId, psid, replyText).ok) replySent = replyText;
           }
@@ -5760,7 +5779,7 @@ function handleWhatsAppWebhookRelay_(e) {
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text &amp;&amp; message.text.body;
           var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
-          try { smart = waBuildSmartReply_(recipient, rawBody); } catch (smartErr) {
+          try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
             try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
           }
           var reply = smart.text;
@@ -6087,7 +6106,37 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxReply') return inboxReply_(e, v);
   if (type === 'InboxProductCard') return inboxProductCard_(e, v);
   if (type === 'InboxUpdate') return inboxUpdate_(e, v);
+  if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
   return { ok: false, error: 'UNKNOWN_TYPE' };
+}
+
+/**
+ * Admin inbox → "✏️ ভুল? ঠিক করুন": a staff member marks a past bot reply wrong and supplies the
+ * right answer. Stored in BotCorrections (WhatsAppCatalogBot.gs); every future question whose
+ * words overlap enough with the taught keywords gets this answer automatically from then on —
+ * no redeploy needed. Keywords default to the customer's own question when the admin doesn't
+ * narrow them.
+ */
+function inboxTeachCorrection_(e, session) {
+  var question = String(param_(e, 'Question') || '').trim();
+  var answer = String(param_(e, 'Answer') || '').trim();
+  var keywords = String(param_(e, 'Keywords') || '').trim() || question;
+  var channel = String(param_(e, 'PageId') || '').trim();
+  if (!answer) return { ok: false, error: 'MISSING_FIELDS', message: 'সঠিক উত্তরটি লিখুন।' };
+  if (answer.length > 1500) return { ok: false, error: 'TOO_LONG', message: 'উত্তর ১৫০০ অক্ষরের বেশি হতে পারবে না।' };
+  if (!keywords) return { ok: false, error: 'MISSING_FIELDS', message: 'কোন প্রশ্নে এই উত্তর দেখাবে তা লিখুন।' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    appendRow_(botCorrectionsSheet_(), [
+      keywords.slice(0, 300), answer, question.slice(0, 300), channel,
+      session.name || session.email || 'Admin', new Date(), 'yes'
+    ]);
+  } finally {
+    lock.releaseLock();
+  }
+  try { CacheService.getScriptCache().remove(BOT_CORRECTIONS_CACHE_KEY_); } catch (cacheErr) {}
+  return { ok: true };
 }
 
 function msgrTeamNames_() {
@@ -13758,6 +13807,89 @@ function waRecallInterest_(recipient) {
   try { return CacheService.getScriptCache().get(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient) || ''; } catch (e) { return ''; }
 }
 
+// ===== Taught corrections ("remember, learn yourself") =====
+// When a staff member marks a bot reply wrong in the admin inbox and types the right answer
+// (inboxTeachCorrection_ in Code.gs writes the row below), every future question whose words
+// overlap enough with the taught keywords gets that answer instead of the usual catalog/FAQ
+// reply — taught once, applied automatically after, with no redeploy needed.
+var BOT_CORRECTIONS_SHEET_ = 'BotCorrections';
+var BOT_CORRECTIONS_CACHE_KEY_ = 'bot_corrections_v1';
+var BOT_CORRECTIONS_CACHE_SECONDS_ = 300;
+
+function botCorrectionsSheet_() {
+  return ensureSheet_(BOT_CORRECTIONS_SHEET_, ['Keywords', 'CorrectAnswer', 'SourceQuestion', 'Channel', 'AddedBy', 'AddedAt', 'Active']);
+}
+
+function botLoadCorrections_() {
+  var cache = CacheService.getScriptCache();
+  var cached = cache.get(BOT_CORRECTIONS_CACHE_KEY_);
+  if (cached) { try { return JSON.parse(cached); } catch (parseErr) {} }
+  var rows = botCorrectionsSheet_().getDataRange().getValues();
+  var out = [];
+  for (var i = 1; i &lt; rows.length; i++) {
+    var r = rows[i];
+    if (String(r[6] || '').toLowerCase() === 'no') continue; // Active column (G) — blank/"yes" = active
+    var kw = String(r[0] || '').trim();
+    var answer = String(r[1] || '').trim();
+    if (!kw || !answer) continue;
+    var tokens = waQueryTokens_(kw);
+    if (!tokens.length) continue;
+    out.push({ tokens: tokens, answer: answer });
+  }
+  try { cache.put(BOT_CORRECTIONS_CACHE_KEY_, JSON.stringify(out), BOT_CORRECTIONS_CACHE_SECONDS_); } catch (cacheErr) {}
+  return out;
+}
+
+/**
+ * Returns the taught answer for this message, or '' when nothing was taught for it (or close
+ * enough to it). Requires at least half of a correction's taught keywords to appear in the
+ * message (and at least one), so one shared word never fires an unrelated correction; the
+ * best-scoring correction wins when more than one qualifies.
+ */
+function botFindCorrection_(text) {
+  var tokens = waQueryTokens_(text);
+  if (!tokens.length) return '';
+  var corrections = [];
+  try { corrections = botLoadCorrections_(); } catch (e) { return ''; }
+  var best = '', bestScore = 0;
+  corrections.forEach(function (c) {
+    var score = 0;
+    c.tokens.forEach(function (t) { if (tokens.indexOf(t) !== -1) score++; });
+    if (score > 0 &amp;&amp; score >= Math.ceil(c.tokens.length / 2) &amp;&amp; score > bestScore) { bestScore = score; best = c.answer; }
+  });
+  return best;
+}
+
+/** Looks up the most recent order placed from this phone number, or null if none is on file. */
+function waFindLatestOrderByPhone_(phone) {
+  var norm = normalizePhone_(phone);
+  if (!norm) return null;
+  var sheet = SpreadsheetApp.getActive().getSheetByName('Online Order');
+  if (!sheet) return null;
+  var data;
+  try { data = readOnlineOrderRows_(sheet); } catch (e) { return null; }
+  for (var i = data.length - 1; i >= 1; i--) {
+    var row = data[i];
+    if (normalizePhone_(row[2]) === norm) {
+      return { orderId: String(row[8] || ''), status: String(row[9] || 'Pending') };
+    }
+  }
+  return null;
+}
+
+/**
+ * For a returning WhatsApp customer whose message didn't match a catalog product, correction or
+ * any FAQ keyword (i.e. the generic reply is all the bot has), recalls their most recent order so
+ * the reply greets them with real context ("মনে রাখে") instead of sounding like a first-time one.
+ * Returns '' when there's nothing on file, or the lookup itself fails.
+ */
+function waReturningCustomerNote_(phone) {
+  var order = null;
+  try { order = waFindLatestOrderByPhone_(phone); } catch (e) {}
+  if (!order || !order.orderId) return '';
+  return 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার সর্বশেষ অর্ডার (' + order.orderId + ') বর্তমানে "' + order.status + '" অবস্থায় আছে।\n\n';
+}
+
 /**
  * Tries to auto-create an order from this message. Only acts when the parser
  * (parseWhatsappOrderText_, Code.gs) already found a phone + address + some product/design line
@@ -13816,15 +13948,21 @@ function waTryAutoCreateOrder_(recipient, rawText) {
 }
 
 /**
- * The WhatsApp-channel reply builder: order auto-create, then catalog product match
- * (with photos), then the existing generic FAQ reply as a last resort.
+ * The WhatsApp-channel reply builder: order auto-create, then a staff-taught correction (if one
+ * was taught for this question — see botFindCorrection_), then catalog product match (with
+ * photos), then the existing generic FAQ reply — personalized with the customer's last order
+ * status when they're a returning customer (waReturningCustomerNote_) — as a last resort.
  * Returns { text, imagesSent } — imagesSent is informational only (images are sent inline here
  * since they need the recipient, not just reply text).
  */
-function waBuildSmartReply_(recipient, rawText) {
+function waBuildSmartReply_(recipient, rawText, isReturning) {
   var orderReply = '';
   try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
   if (orderReply) return { text: orderReply, imagesSent: 0 };
+
+  var corrected = '';
+  try { corrected = botFindCorrection_(rawText); } catch (e) {}
+  if (corrected) return { text: corrected, imagesSent: 0 };
 
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
@@ -13841,7 +13979,13 @@ function waBuildSmartReply_(recipient, rawText) {
     return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
   }
 
-  return { text: buildMessengerAutoReply_(rawText), imagesSent: 0 };
+  var fallback = buildMessengerAutoReply_(rawText);
+  if (isReturning) {
+    var note = '';
+    try { note = waReturningCustomerNote_(recipient); } catch (e) {}
+    if (note) fallback = note + fallback;
+  }
+  return { text: fallback, imagesSent: 0 };
 }
 </textarea><br>
 <button type="button" id="copyFile26">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
