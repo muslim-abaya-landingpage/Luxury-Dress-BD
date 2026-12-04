@@ -66,6 +66,9 @@ function getAdminSetupStatus_(e) {
       partial: has('WHATSAPP_ACCESS_TOKEN') && has('WHATSAPP_PHONE_NUMBER_ID'), optional: true,
       detail: has('WHATSAPP_WABA_SUBSCRIBED_AT') ? 'API credential যাচাই হয়েছে · WABA subscribe হয়েছে' : '',
       help: 'Admin → Setup-এ WhatsApp credentials সংরক্ষণ করুন। Meta Developer Dashboard-এ callback ও messages field একবার সেট করুন।' },
+    { id: 'smartpos', label: 'SmartPOS Fraud Checker', ok: has('SMARTPOS_FRAUD_API_KEY'), optional: true,
+      detail: has('SMARTPOS_FRAUD_VERIFIED_AT') ? 'API key যাচাই করে নিরাপদে সংরক্ষিত · ' + props.getProperty('SMARTPOS_FRAUD_VERIFIED_AT') : '',
+      help: 'Setup পেজের SmartPOS অংশে Free plan-এর Merchant API key যাচাই করে Save করুন।' },
     { id: 'pathao', label: 'Pathao Courier API', ok: has('PATHAO_CLIENT_ID') && has('PATHAO_CLIENT_SECRET') && has('PATHAO_USERNAME') && has('PATHAO_PASSWORD') && has('PATHAO_STORE_ID'), optional: true,
       help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
   ];

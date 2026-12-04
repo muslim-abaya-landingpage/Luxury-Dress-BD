@@ -197,6 +197,26 @@
     }).finally(function () { button.disabled = false; button.textContent = "Key যাচাই করে Save করুন"; });
   }
 
+  function saveSmartPosKey(event) {
+    event.preventDefault();
+    var input = byId("stSmartPosApiKey"), button = byId("stSmartPosKeySave"), out = byId("stSmartPosKeyResult");
+    var key = input.value.trim();
+    if (!key) return;
+    button.disabled = true; button.textContent = "Quota endpoint দিয়ে যাচাই হচ্ছে…";
+    out.className = "st-result"; out.textContent = "";
+    MaAdmin.saveSmartPosFraudApiKey(key).then(function (res) {
+      input.value = "";
+      out.className = "st-result is-ok";
+      var q = res.quota || {};
+      var quotaText = q.remaining != null ? " · অবশিষ্ট search: " + q.remaining + (q.limit != null ? "/" + q.limit : "") : "";
+      out.textContent = "✓ " + (res.message || "SmartPOS key নিরাপদে সংরক্ষিত হয়েছে।") + quotaText;
+      load();
+    }).catch(function (err) {
+      out.className = "st-result is-bad";
+      out.textContent = "× " + String(err && err.message || err);
+    }).finally(function () { button.disabled = false; button.textContent = "Key যাচাই করে নিরাপদে Save করুন"; });
+  }
+
   var CR_FIELDS = ["steadfastInside", "steadfastOutside", "pathaoInside", "pathaoOutside", "redxInside", "redxOutside"];
   var CR_INPUT_ID = { steadfastInside: "crSteadfastInside", steadfastOutside: "crSteadfastOutside", pathaoInside: "crPathaoInside", pathaoOutside: "crPathaoOutside", redxInside: "crRedxInside", redxOutside: "crRedxOutside" };
   function loadCourierRates() {
@@ -313,6 +333,8 @@
   if (whatsAppForm) whatsAppForm.addEventListener("submit", saveWhatsAppConfig);
   var ghKeyForm = byId("stGhKeyForm");
   if (ghKeyForm) ghKeyForm.addEventListener("submit", saveGithubKey);
+  var smartPosKeyForm = byId("stSmartPosKeyForm");
+  if (smartPosKeyForm) smartPosKeyForm.addEventListener("submit", saveSmartPosKey);
   var courierRatesForm = byId("stCourierRatesForm");
   if (courierRatesForm) courierRatesForm.addEventListener("submit", saveCourierRates);
 

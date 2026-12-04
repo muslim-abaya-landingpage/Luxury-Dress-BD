@@ -1,0 +1,5 @@
+#stSmartPosFraud .st-smartpos-steps{margin:0 0 18px;padding-left:22px;display:grid;gap:10px;color:#475569;font-size:13px;line-height:1.65}
+#stSmartPosFraud .st-smartpos-steps a{color:#1d4ed8;font-weight:700}
+#stSmartPosFraud .st-smartpos-steps code{background:#f1f5f9;border-radius:4px;padding:2px 5px}
+#stSmartPosFraud .st-smartpos-key-field{grid-column:1/-1}
+@media(max-width:640px){#stSmartPosFraud .st-msgr-form-wrap{padding:14px}#stSmartPosFraud .st-smartpos-steps{font-size:12px}}

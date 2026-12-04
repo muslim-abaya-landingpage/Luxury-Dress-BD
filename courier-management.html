@@ -20,11 +20,11 @@
   <link rel="manifest" href="/admin-manifest.webmanifest">
   <meta name="theme-color" content="#173b2f">
   <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
-  <link rel="stylesheet" href="courier-management.css?v=20261127-viewportfix1">
+  <link rel="stylesheet" href="courier-management.css?v=20261205-smartpos1">
   <script src="config.js?v=00107b4d68a09227"></script>
   <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
-  <script src="admin-api.js?v=2823eb7bcff4e142"></script>
+  <script src="admin-api.js?v=20261205-smartpos1"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
 </head>
@@ -279,6 +279,11 @@
     <div id="cmTrackingBody" class="cm-tracking-body">তথ্য আনা হচ্ছে…</div>
     <div class="cm-dialog-actions"><button type="button" class="adm-btn adm-btn-secondary" id="cmTrackingRefresh">আবার যাচাই</button><button type="button" class="adm-btn adm-btn-primary" id="cmTrackingDone">বন্ধ</button></div>
   </dialog>
+  <dialog id="cmSmartPosDialog" class="cm-dialog" aria-labelledby="cmSmartPosTitle">
+    <div class="cm-dialog-head"><div><h2 id="cmSmartPosTitle">SmartPOS pre-shipment risk check</h2><p id="cmSmartPosOrder"></p></div><button type="button" id="cmSmartPosClose" aria-label="বন্ধ করুন">×</button></div>
+    <div id="cmSmartPosBody" class="cm-tracking-body cm-smartpos-body" aria-live="polite"></div>
+    <div class="cm-dialog-actions"><button type="button" class="adm-btn adm-btn-primary" id="cmSmartPosDone">বন্ধ</button></div>
+  </dialog>
   <dialog id="cmSettlementDialog" class="cm-dialog">
     <form id="cmSettlementForm">
       <div class="cm-dialog-head"><div><h2>COD জমা রেকর্ড</h2><p id="cmSettlementOrder"></p></div><button type="button" id="cmSettlementClose" aria-label="বন্ধ করুন">×</button></div>
@@ -304,7 +309,7 @@
   </dialog>
   <script src="admin-page-shell.js?v=1"></script>
   <script src="admin-courier-invoice.js?v=20261127-zones"></script>
-  <script src="courier-management.js?v=20261127-zones"></script>
+  <script src="courier-management.js?v=20261205-smartpos1"></script>
   <script>MaAdminShell.start(function () {});</script>
   <script src="admin-wp.js?v=20261124-cache-nav" defer></script>
 </body>
