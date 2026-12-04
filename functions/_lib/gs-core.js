@@ -5802,6 +5802,16 @@ function handleWhatsAppWebhookRelay_(e) {
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text && message.text.body;
+          // Owner-only "APPROVE <orderId>" / "REJECT <orderId>" — gates a risky order's courier
+          // dispatch (courierApprovalGate_, CourierApproval.gs). Checked before the normal
+          // customer auto-reply pipeline so it never falls through to the catalog/FAQ bot.
+          var ownerReply = '';
+          try { ownerReply = courierApprovalHandleInboundIfOwner_(recipient, rawBody); } catch (ownerErr) {}
+          if (ownerReply) {
+            var sentOwner = sendWhatsAppText_(recipient, ownerReply);
+            if (sentOwner && sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'Bot', '');
+            return;
+          }
           var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
           try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
             try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
@@ -9125,11 +9135,21 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  return adminSendCourierCore_(param_(e, 'OrderId'));
+}
+
+/** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
+ * (courierApprovalDecide_, CourierApproval.gs) after the owner approves a held, risky order. */
+function adminSendCourierByOrderId_(orderId) {
+  return adminSendCourierCore_(orderId);
+}
+
+function adminSendCourierCore_(orderId) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sheet = admGetSheet_();
-    var row = admFindRow_(sheet, param_(e, 'OrderId'));
+    var row = admFindRow_(sheet, orderId);
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
     var o = admRowToOrder_(vals, row);
@@ -9142,6 +9162,9 @@ function adminSendCourier_(e) {
     if (!o.name || !o.phone || !o.address) {
       return { ok: false, error: 'MISSING_FIELDS', message: 'নাম, ফোন বা ঠিকানা খালি।' };
     }
+    var gate = courierApprovalGate_(o);
+    if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
+    if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };
     var isCod = /cash\s*on\s*delivery/i.test(o.payment || 'Cash On Delivery');
     var payload = {
       invoice: String(o.orderId || ('MA-ROW-' + row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),

@@ -5796,6 +5796,16 @@ function handleWhatsAppWebhookRelay_(e) {
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text &amp;&amp; message.text.body;
+          // Owner-only "APPROVE &lt;orderId>" / "REJECT &lt;orderId>" — gates a risky order's courier
+          // dispatch (courierApprovalGate_, CourierApproval.gs). Checked before the normal
+          // customer auto-reply pipeline so it never falls through to the catalog/FAQ bot.
+          var ownerReply = '';
+          try { ownerReply = courierApprovalHandleInboundIfOwner_(recipient, rawBody); } catch (ownerErr) {}
+          if (ownerReply) {
+            var sentOwner = sendWhatsAppText_(recipient, ownerReply);
+            if (sentOwner &amp;&amp; sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'Bot', '');
+            return;
+          }
           var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
           try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
             try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
@@ -9120,11 +9130,21 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  return adminSendCourierCore_(param_(e, 'OrderId'));
+}
+
+/** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
+ * (courierApprovalDecide_, CourierApproval.gs) after the owner approves a held, risky order. */
+function adminSendCourierByOrderId_(orderId) {
+  return adminSendCourierCore_(orderId);
+}
+
+function adminSendCourierCore_(orderId) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sheet = admGetSheet_();
-    var row = admFindRow_(sheet, param_(e, 'OrderId'));
+    var row = admFindRow_(sheet, orderId);
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
     var o = admRowToOrder_(vals, row);
@@ -9137,6 +9157,9 @@ function adminSendCourier_(e) {
     if (!o.name || !o.phone || !o.address) {
       return { ok: false, error: 'MISSING_FIELDS', message: 'নাম, ফোন বা ঠিকানা খালি।' };
     }
+    var gate = courierApprovalGate_(o);
+    if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
+    if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };
     var isCod = /cash\s*on\s*delivery/i.test(o.payment || 'Cash On Delivery');
     var payload = {
       invoice: String(o.orderId || ('MA-ROW-' + row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
@@ -14012,7 +14035,133 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
   return { text: fallback, imagesSent: 0 };
 }
 </textarea><br>
-<button type="button" id="copyFile26">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile26">WhatsAppCatalogBot.gs কপি</button>
+<h2>27. CourierApproval.gs</h2>
+<textarea id="fileBox27" readonly>/**
+ * WhatsApp approval gate for risky orders before they're sent to courier.
+ *
+ * adminSendCourierCore_ (AdminOrders.gs) checks the same phone-history fraud risk the admin
+ * panel already warns about (admHistoryForPhone_ — medium/high risk). When risk is medium/high
+ * and this order hasn't already been decided, the order is held and a WhatsApp message goes to
+ * the owner's own number describing the order; courier dispatch waits until the owner replies
+ * "APPROVE &lt;orderId>" or "REJECT &lt;orderId>" from that same number. Those replies are recognized
+ * in handleWhatsAppWebhookRelay_ (Code.gs), before the normal customer auto-reply pipeline, via
+ * courierApprovalHandleInboundIfOwner_.
+ *
+ * Sheet: "CourierApprovals" — one row per request (append-only; the latest row for an order wins).
+ */
+
+var COURIER_APPROVAL_SHEET_ = 'CourierApprovals';
+var COURIER_APPROVAL_OWNER_PHONE_ = '01971642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
+var COURIER_APPROVAL_OWNER_TO_ = '8801971642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
+
+function courierApprovalSheet_() {
+  return ensureSheet_(COURIER_APPROVAL_SHEET_, ['OrderId', 'RequestedAt', 'Risk', 'SuccessRate', 'Status', 'DecidedAt', 'Note']);
+}
+
+/** Latest approval row for an order (by append order), or null if none exists yet. */
+function courierApprovalLatest_(orderId) {
+  var sheet = courierApprovalSheet_();
+  var last = sheet.getLastRow();
+  if (last &lt; 2) return null;
+  var data = sheet.getRange(2, 1, last - 1, 7).getValues();
+  for (var i = data.length - 1; i >= 0; i--) {
+    if (String(data[i][0] || '').trim() === orderId) {
+      return {
+        row: i + 2, orderId: orderId, requestedAt: data[i][1], risk: String(data[i][2] || ''),
+        successRate: data[i][3], status: String(data[i][4] || ''), decidedAt: data[i][5], note: String(data[i][6] || '')
+      };
+    }
+  }
+  return null;
+}
+
+/** This order's phone-history risk ('new'/'unknown'/'low'/'medium'/'high'), same check the admin panel warns with. */
+function courierApprovalRiskForOrder_(order) {
+  var rows = admReadHistory_(admGetSheet_());
+  return admHistoryForPhone_(rows, normalizePhone_(order.phone), order.orderId);
+}
+
+/** Sends the owner the approve/reject request and records a pending row. Returns the WhatsApp send result. */
+function courierApprovalRequest_(order, hist) {
+  var sheet = courierApprovalSheet_();
+  appendRow_(sheet, [order.orderId, new Date(), hist.risk, hist.successRate == null ? '' : hist.successRate, 'pending', '', '']);
+  var riskLabelBn = hist.risk === 'high' ? 'উচ্চ' : 'মাঝারি';
+  var lines = [
+    '⚠️ ঝুঁকিপূর্ণ অর্ডার — কুরিয়ারে পাঠানোর আগে অনুমোদন দরকার',
+    '',
+    'অর্ডার: ' + order.orderId,
+    'গ্রাহক: ' + order.name + ' (' + order.phone + ')',
+    'ঠিকানা: ' + order.address,
+    'পণ্য: ' + order.design + (order.qty ? ' × ' + order.qty : ''),
+    'মোট: ৳' + order.due + ' (' + (order.payment || 'Cash On Delivery') + ')',
+    'ঝুঁকি: ' + riskLabelBn + ' (সফল ডেলিভারি ' + (hist.successRate == null ? '—' : hist.successRate + '%') + ', আগের অর্ডার ' + hist.stats.total + 'টি)',
+    '',
+    'পাঠাতে রিপ্লাই দিন: APPROVE ' + order.orderId,
+    'বাতিল করতে রিপ্লাই দিন: REJECT ' + order.orderId
+  ];
+  return sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, lines.join('\n'));
+}
+
+/**
+ * Called from adminSendCourierCore_ right before placing the courier order.
+ * Returns { gate: 'proceed' } (low/new/unknown risk, or already approved), { gate: 'hold', message }
+ * (a request is pending — just sent, or sent earlier), or { gate: 'rejected', message } (owner
+ * already rejected this order over WhatsApp).
+ */
+function courierApprovalGate_(order) {
+  var hist;
+  try { hist = courierApprovalRiskForOrder_(order); } catch (e) { return { gate: 'proceed' }; } // never block courier on a lookup failure
+  if (hist.risk !== 'high' &amp;&amp; hist.risk !== 'medium') return { gate: 'proceed' };
+
+  var existing = courierApprovalLatest_(order.orderId);
+  if (existing &amp;&amp; existing.status === 'approved') return { gate: 'proceed' };
+  if (existing &amp;&amp; existing.status === 'rejected') {
+    return { gate: 'rejected', message: 'এই অর্ডারটি আগে WhatsApp-এ রিজেক্ট করা হয়েছে, তাই কুরিয়ারে পাঠানো হয়নি।' };
+  }
+  if (existing &amp;&amp; existing.status === 'pending') {
+    return { gate: 'hold', message: 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ আগেই পাঠানো হয়েছে, উত্তরের অপেক্ষায়।' };
+  }
+  var sent = courierApprovalRequest_(order, hist);
+  var message = (sent &amp;&amp; sent.ok)
+    ? 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ পাঠানো হয়েছে। অনুমোদন পেলে স্বয়ংক্রিয়ভাবে কুরিয়ারে পাঠানো হবে।'
+    : 'ঝুঁকিপূর্ণ অর্ডার — WhatsApp অনুমোদনের অনুরোধ পাঠাতে সমস্যা হয়েছে (' + ((sent &amp;&amp; sent.message) || 'অজানা ত্রুটি') + ')। একটু পর আবার চেষ্টা করুন।';
+  return { gate: 'hold', message: message };
+}
+
+/** Marks the approval decision and, on approve, actually sends the order to courier. Returns a reply line for the owner. */
+function courierApprovalDecide_(orderId, approve) {
+  var existing = courierApprovalLatest_(orderId);
+  if (!existing) return '⚠️ অর্ডার ' + orderId + '-এর জন্য কোনো অপেক্ষমাণ অনুমোদনের অনুরোধ পাওয়া যায়নি।';
+  if (existing.status === 'approved') return 'ℹ️ অর্ডার ' + orderId + ' ইতিমধ্যে অনুমোদিত হয়ে কুরিয়ারে পাঠানো হয়ে গেছে।';
+
+  var sheet = courierApprovalSheet_();
+  sheet.getRange(existing.row, 5, 1, 2).setValues([[approve ? 'approved' : 'rejected', new Date()]]);
+  if (!approve) return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
+
+  var res;
+  try { res = adminSendCourierByOrderId_(orderId); } catch (e) {
+    return '⚠️ অনুমোদন সংরক্ষণ হয়েছে, কিন্তু কুরিয়ারে পাঠাতে গিয়ে সমস্যা হয়েছে: ' + String(e &amp;&amp; e.message || e).slice(0, 150);
+  }
+  if (res &amp;&amp; res.ok) {
+    return '✅ অর্ডার ' + orderId + ' অনুমোদিত হলো এবং কুরিয়ারে পাঠানো হয়েছে। Tracking: ' + (res.tracking || res.consignmentId || '—');
+  }
+  return '⚠️ অনুমোদিত হলো, কিন্তু কুরিয়ারে পাঠানো যায়নি: ' + ((res &amp;&amp; res.message) || 'অজানা ত্রুটি');
+}
+
+/**
+ * Recognizes an owner-only WhatsApp command ("APPROVE &lt;orderId>" / "REJECT &lt;orderId>", from the
+ * owner's own number only) and handles it. Returns the reply text to send back, or '' if this
+ * message isn't such a command (caller should fall through to the normal smart-reply pipeline).
+ */
+function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
+  if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
+  var m = /^(APPROVE|REJECT)\s+(\S+)/i.exec(String(rawText || '').trim());
+  if (!m) return '';
+  return courierApprovalDecide_(m[2].trim(), m[1].toUpperCase() === 'APPROVE');
+}
+</textarea><br>
+<button type="button" id="copyFile27">CourierApproval.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -14037,4 +14186,5 @@ bind('copyFile22', 'fileBox22');
 bind('copyFile23', 'fileBox23');
 bind('copyFile24', 'fileBox24');
 bind('copyFile25', 'fileBox25');
-bind('copyFile26', 'fileBox26');</script></body></html>
+bind('copyFile26', 'fileBox26');
+bind('copyFile27', 'fileBox27');</script></body></html>

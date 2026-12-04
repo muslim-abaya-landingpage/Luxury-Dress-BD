@@ -5795,6 +5795,16 @@ function handleWhatsAppWebhookRelay_(e) {
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text && message.text.body;
+          // Owner-only "APPROVE <orderId>" / "REJECT <orderId>" — gates a risky order's courier
+          // dispatch (courierApprovalGate_, CourierApproval.gs). Checked before the normal
+          // customer auto-reply pipeline so it never falls through to the catalog/FAQ bot.
+          var ownerReply = '';
+          try { ownerReply = courierApprovalHandleInboundIfOwner_(recipient, rawBody); } catch (ownerErr) {}
+          if (ownerReply) {
+            var sentOwner = sendWhatsAppText_(recipient, ownerReply);
+            if (sentOwner && sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'Bot', '');
+            return;
+          }
           var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
           try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
             try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
