@@ -5679,6 +5679,25 @@ function messengerWebhook_(e) {
             if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message && ev.message.text) {
             var replyText = buildMessengerAutoReply_(ev.message.text);
+            var corrected = '';
+            try { corrected = botFindCorrection_(ev.message.text); } catch (correctErr) {}
+            if (corrected) {
+              replyText = corrected;
+            } else if (!isNew) {
+              // Returning customer, nothing specific matched: greet with their order status on
+              // file (if any) instead of a cold generic reply — the Messenger-side "মনে রাখে".
+              try {
+                var rowNum2 = msgrFindContactRow_(contactsSh.getDataRange().getValues(), pageId, String(psid));
+                if (rowNum2 !== -1) {
+                  var contactRow = contactsSh.getRange(rowNum2, 1, 1, MC_HEADERS.length).getValues()[0];
+                  var onFileOrderId = String(contactRow[MC.ORDER_ID - 1] || '');
+                  var onFileStatus = String(contactRow[MC.STATUS - 1] || '');
+                  if (onFileOrderId) {
+                    replyText = 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার অর্ডার (' + onFileOrderId + ') বর্তমানে "' + onFileStatus + '" অবস্থায় আছে।\n\n' + replyText;
+                  }
+                }
+              } catch (noteErr) {}
+            }
             if (isNew) replyText = messengerGreetingText_() + '\n\n' + replyText;
             if (sendMessengerText_(pageId, psid, replyText).ok) replySent = replyText;
           }
@@ -5766,7 +5785,7 @@ function handleWhatsAppWebhookRelay_(e) {
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text && message.text.body;
           var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
-          try { smart = waBuildSmartReply_(recipient, rawBody); } catch (smartErr) {
+          try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
             try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
           }
           var reply = smart.text;
@@ -6093,7 +6112,37 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxReply') return inboxReply_(e, v);
   if (type === 'InboxProductCard') return inboxProductCard_(e, v);
   if (type === 'InboxUpdate') return inboxUpdate_(e, v);
+  if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
   return { ok: false, error: 'UNKNOWN_TYPE' };
+}
+
+/**
+ * Admin inbox → "✏️ ভুল? ঠিক করুন": a staff member marks a past bot reply wrong and supplies the
+ * right answer. Stored in BotCorrections (WhatsAppCatalogBot.gs); every future question whose
+ * words overlap enough with the taught keywords gets this answer automatically from then on —
+ * no redeploy needed. Keywords default to the customer's own question when the admin doesn't
+ * narrow them.
+ */
+function inboxTeachCorrection_(e, session) {
+  var question = String(param_(e, 'Question') || '').trim();
+  var answer = String(param_(e, 'Answer') || '').trim();
+  var keywords = String(param_(e, 'Keywords') || '').trim() || question;
+  var channel = String(param_(e, 'PageId') || '').trim();
+  if (!answer) return { ok: false, error: 'MISSING_FIELDS', message: 'সঠিক উত্তরটি লিখুন।' };
+  if (answer.length > 1500) return { ok: false, error: 'TOO_LONG', message: 'উত্তর ১৫০০ অক্ষরের বেশি হতে পারবে না।' };
+  if (!keywords) return { ok: false, error: 'MISSING_FIELDS', message: 'কোন প্রশ্নে এই উত্তর দেখাবে তা লিখুন।' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    appendRow_(botCorrectionsSheet_(), [
+      keywords.slice(0, 300), answer, question.slice(0, 300), channel,
+      session.name || session.email || 'Admin', new Date(), 'yes'
+    ]);
+  } finally {
+    lock.releaseLock();
+  }
+  try { CacheService.getScriptCache().remove(BOT_CORRECTIONS_CACHE_KEY_); } catch (cacheErr) {}
+  return { ok: true };
 }
 
 function msgrTeamNames_() {
