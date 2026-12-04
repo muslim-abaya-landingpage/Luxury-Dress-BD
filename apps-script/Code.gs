@@ -5591,48 +5591,65 @@ function lookupOrderStatusForMessenger_(query) {
   return matches;
 }
 
-function buildMessengerAutoReply_(rawText) {
+/**
+ * Builds the generic FAQ reply and also reports whether it matched something specific (an order
+ * ID, a phone number, a greeting, or a known FAQ keyword) versus falling through to the final
+ * catch-all. Callers that want to attach a returning-customer note (waReturningCustomerNote_ /
+ * the Messenger equivalent in messengerWebhook_) must only do so when specific is false — the
+ * note has no business sitting in front of an order-ID lookup or a delivery/payment/size answer.
+ */
+function buildMessengerAutoReplyWithMatch_(rawText) {
   var text = normalizeMsgrText_(rawText);
   var phoneDigits = text.replace(/\D/g, '');
   var looksLikeOrderId = /^[a-z]{1,4}[-_]?[0-9a-z]{4,}$/i.test(String(rawText || '').trim());
 
   if (/^01\d{9}$/.test(phoneDigits)) {
-    return 'গ্রাহকের অর্ডারের তথ্য নিরাপদ রাখতে শুধু ফোন নম্বর দিয়ে স্ট্যাটাস দেখানো হয় না। অর্ডার নিশ্চিতকরণ মেসেজে থাকা অর্ডার আইডি পাঠান; না পেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।';
+    return { text: 'গ্রাহকের অর্ডারের তথ্য নিরাপদ রাখতে শুধু ফোন নম্বর দিয়ে স্ট্যাটাস দেখানো হয় না। অর্ডার নিশ্চিতকরণ মেসেজে থাকা অর্ডার আইডি পাঠান; না পেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।', specific: true };
   }
   if (looksLikeOrderId) {
     var found = lookupOrderStatusForMessenger_(String(rawText || '').trim());
     if (found && found.length) {
-      return found.map(function (row) {
-        return '📦 অর্ডার আইডি: ' + row[8] + '\nস্ট্যাটাস: ' + (row[9] || 'Pending') +
-          '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0];
-      }).join('\n\n');
+      return {
+        text: found.map(function (row) {
+          return '📦 অর্ডার আইডি: ' + row[8] + '\nস্ট্যাটাস: ' + (row[9] || 'Pending') +
+            '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0];
+        }).join('\n\n'),
+        specific: true
+      };
     }
-    return 'এই অর্ডার আইডি খুঁজে পাইনি। অর্ডার আইডি যাচাই করে আবার পাঠান, অথবা WhatsApp করুন: 01971642683';
+    return { text: 'এই অর্ডার আইডি খুঁজে পাইনি। অর্ডার আইডি যাচাই করে আবার পাঠান, অথবা WhatsApp করুন: 01971642683', specific: true };
   }
 
   if (/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(text)) {
-    return messengerGreetingText_();
+    return { text: messengerGreetingText_(), specific: true };
   }
   if (/(দাম|price|rate|কত)/i.test(text)) {
-    return '💰 প্রতিটি প্রোডাক্টের দাম আমাদের ওয়েবসাইটে দেখা যাবে:\nhttps://muslimabaya.com\n\nনির্দিষ্ট কোনো প্রোডাক্টের নাম বা ছবি পাঠালে দাম জানিয়ে দিচ্ছি।';
+    return { text: '💰 প্রতিটি প্রোডাক্টের দাম আমাদের ওয়েবসাইটে দেখা যাবে:\nhttps://muslimabaya.com\n\nনির্দিষ্ট কোনো প্রোডাক্টের নাম বা ছবি পাঠালে দাম জানিয়ে দিচ্ছি।', specific: true };
   }
   if (/(delivery|ডেলিভারি|shipping|কতদিন)/i.test(text)) {
-    return '🚚 ডেলিভারি সময়: ঢাকার ভিতরে ১-২ কার্যদিবস, ঢাকার বাইরে ৩-৫ কার্যদিবস।\nডেলিভারি চার্জ সাধারণত ৳১৫০ (৩+ পিস অর্ডারে ফ্রি ডেলিভারি)।';
+    return { text: '🚚 ডেলিভারি সময়: ঢাকার ভিতরে ১-২ কার্যদিবস, ঢাকার বাইরে ৩-৫ কার্যদিবস।\nডেলিভারি চার্জ সাধারণত ৳১৫০ (৩+ পিস অর্ডারে ফ্রি ডেলিভারি)।', specific: true };
   }
   if (/(payment|পেমেন্ট|bkash|বিকাশ|nagad|নগদ|cod|ক্যাশ)/i.test(text)) {
-    return '💳 পেমেন্ট মাধ্যম: ক্যাশ অন ডেলিভারি (COD), বিকাশ ও নগদ।\nঅর্ডার করার সময় আপনি পছন্দমতো মাধ্যম বেছে নিতে পারবেন।';
+    return { text: '💳 পেমেন্ট মাধ্যম: ক্যাশ অন ডেলিভারি (COD), বিকাশ ও নগদ।\nঅর্ডার করার সময় আপনি পছন্দমতো মাধ্যম বেছে নিতে পারবেন।', specific: true };
   }
   if (/(return|রিটার্ন|exchange|এক্সচেঞ্জ|ফেরত)/i.test(text)) {
-    return '↩️ প্রোডাক্টে সমস্যা থাকলে ডেলিভারির ২৪ ঘণ্টার মধ্যে জানালে রিটার্ন/এক্সচেঞ্জ করা যাবে। বিস্তারিত জানতে WhatsApp করুন: 01971642683';
+    return { text: '↩️ প্রোডাক্টে সমস্যা থাকলে ডেলিভারির ২৪ ঘণ্টার মধ্যে জানালে রিটার্ন/এক্সচেঞ্জ করা যাবে। বিস্তারিত জানতে WhatsApp করুন: 01971642683', specific: true };
   }
   if (/(size|সাইজ|মাপ)/i.test(text)) {
-    return '📏 সাইজ গাইড:\nAbaya/Kaftan — Free Size (Body 46), Length: 50/52/54/56\nPremium Two-Piece — Free Size (Body 42), Length: 37-38 inch\nকাস্টম সাইজ দরকার হলে অর্ডারের সময় জানাতে পারবেন।';
+    return { text: '📏 সাইজ গাইড:\nAbaya/Kaftan — Free Size (Body 46), Length: 50/52/54/56\nPremium Two-Piece — Free Size (Body 42), Length: 37-38 inch\nকাস্টম সাইজ দরকার হলে অর্ডারের সময় জানাতে পারবেন।', specific: true };
   }
 
-  return 'ধন্যবাদ আপনার মেসেজের জন্য! 🙏\n\n' +
-    'অর্ডার স্ট্যাটাস জানতে অর্ডার আইডি পাঠান।\n' +
-    'দাম/ডেলিভারি/পেমেন্ট/রিটার্ন/সাইজ নিয়ে প্রশ্ন থাকলে লিখুন।\n' +
-    'সরাসরি কথা বলতে WhatsApp করুন: 01971642683\nওয়েবসাইট: https://muslimabaya.com';
+  return {
+    text: 'ধন্যবাদ আপনার মেসেজের জন্য! 🙏\n\n' +
+      'অর্ডার স্ট্যাটাস জানতে অর্ডার আইডি পাঠান।\n' +
+      'দাম/ডেলিভারি/পেমেন্ট/রিটার্ন/সাইজ নিয়ে প্রশ্ন থাকলে লিখুন।\n' +
+      'সরাসরি কথা বলতে WhatsApp করুন: 01971642683\nওয়েবসাইট: https://muslimabaya.com',
+    specific: false
+  };
+}
+
+function buildMessengerAutoReply_(rawText) {
+  return buildMessengerAutoReplyWithMatch_(rawText).text;
 }
 
 function messengerWebhook_(e) {
@@ -5671,23 +5688,24 @@ function messengerWebhook_(e) {
             var greeting = messengerGreetingText_();
             if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message && ev.message.text) {
-            var replyText = buildMessengerAutoReply_(ev.message.text);
+            var built = buildMessengerAutoReplyWithMatch_(ev.message.text);
+            var replyText = built.text;
             var corrected = '';
             try { corrected = botFindCorrection_(ev.message.text); } catch (correctErr) {}
             if (corrected) {
               replyText = corrected;
-            } else if (!isNew) {
-              // Returning customer, nothing specific matched: greet with their order status on
-              // file (if any) instead of a cold generic reply — the Messenger-side "মনে রাখে".
+            } else if (!isNew && !built.specific) {
+              // Returning customer, nothing specific matched (no order-ID lookup, no FAQ keyword):
+              // greet with their actual order status on file (if any) instead of a cold generic
+              // reply — the Messenger-side "মনে রাখে". Looked up from the order record itself
+              // (same lookup an order-ID message uses), not the inbox pipeline status, which
+              // tracks the conversation and can drift from the order's real courier status.
               try {
                 var rowNum2 = msgrFindContactRow_(contactsSh.getDataRange().getValues(), pageId, String(psid));
-                if (rowNum2 !== -1) {
-                  var contactRow = contactsSh.getRange(rowNum2, 1, 1, MC_HEADERS.length).getValues()[0];
-                  var onFileOrderId = String(contactRow[MC.ORDER_ID - 1] || '');
-                  var onFileStatus = String(contactRow[MC.STATUS - 1] || '');
-                  if (onFileOrderId) {
-                    replyText = 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার অর্ডার (' + onFileOrderId + ') বর্তমানে "' + onFileStatus + '" অবস্থায় আছে।\n\n' + replyText;
-                  }
+                var onFileOrderId = rowNum2 !== -1 ? String(contactsSh.getRange(rowNum2, MC.ORDER_ID, 1, 1).getValue() || '') : '';
+                var orderRows = onFileOrderId ? lookupOrderStatusForMessenger_(onFileOrderId) : [];
+                if (orderRows && orderRows.length) {
+                  replyText = 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার অর্ডার (' + onFileOrderId + ') বর্তমানে "' + (orderRows[0][9] || 'Pending') + '" অবস্থায় আছে।\n\n' + replyText;
                 }
               } catch (noteErr) {}
             }
