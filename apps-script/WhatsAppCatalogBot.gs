@@ -285,9 +285,13 @@ function botLoadCorrections_() {
 
 /**
  * Returns the taught answer for this message, or '' when nothing was taught for it (or close
- * enough to it). Requires at least half of a correction's taught keywords to appear in the
- * message (and at least one), so one shared word never fires an unrelated correction; the
- * best-scoring correction wins when more than one qualifies.
+ * enough to it). Requires a strict majority of a correction's taught keywords to appear in the
+ * message (e.g. both words of a 2-word correction, 2 of 3 for a 3-word one) — half is not enough,
+ * or a 2-word correction like "delivery charge" would also fire on an unrelated "delivery time"
+ * question that shares only one of its two words. Corrections are loaded oldest-first
+ * (botLoadCorrections_), and ties are broken in favor of the later (more recently taught) one, so
+ * retaught corrections for the same question actually take over rather than losing silently to
+ * the original.
  */
 function botFindCorrection_(text) {
   var tokens = waQueryTokens_(text);
@@ -298,7 +302,8 @@ function botFindCorrection_(text) {
   corrections.forEach(function (c) {
     var score = 0;
     c.tokens.forEach(function (t) { if (tokens.indexOf(t) !== -1) score++; });
-    if (score > 0 && score >= Math.ceil(c.tokens.length / 2) && score > bestScore) { bestScore = score; best = c.answer; }
+    var required = Math.floor(c.tokens.length / 2) + 1; // strict majority: 1/1, 2/2, 2/3, 3/4, …
+    if (score > 0 && score >= required && score >= bestScore) { bestScore = score; best = c.answer; }
   });
   return best;
 }
@@ -422,8 +427,9 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
   }
 
-  var fallback = buildMessengerAutoReply_(rawText);
-  if (isReturning) {
+  var built = buildMessengerAutoReplyWithMatch_(rawText);
+  var fallback = built.text;
+  if (isReturning && !built.specific) {
     var note = '';
     try { note = waReturningCustomerNote_(recipient); } catch (e) {}
     if (note) fallback = note + fallback;

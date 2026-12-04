@@ -175,7 +175,7 @@ test('WhatsApp webhook message IDs are durably deduplicated and phone-only order
   assert.equal(messages.rows.length, 2);
   const privacyCtx = { normalizeMsgrText_: (text) => String(text).toLowerCase().trim(), lookupOrderStatusForMessenger_: () => { throw new Error('phone lookup must not happen'); } };
   vm.createContext(privacyCtx);
-  vm.runInContext(gasFns(['buildMessengerAutoReply_']), privacyCtx);
+  vm.runInContext(gasFns(['buildMessengerAutoReplyWithMatch_', 'buildMessengerAutoReply_']), privacyCtx);
   const reply = privacyCtx.buildMessengerAutoReply_('01712345678');
   assert.match(reply, /নিরাপদ রাখতে/);
   assert.doesNotMatch(reply, /অর্ডার আইডি:|স্ট্যাটাস:/);
