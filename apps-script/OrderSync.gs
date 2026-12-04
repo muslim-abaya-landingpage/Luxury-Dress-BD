@@ -189,6 +189,15 @@ function sendNewOrderAlertOnce_(orderId, message) {
     }
   }
 
+  // WhatsApp সহকারী (WhatsAppAssistant.gs) — an additional copy to the owner's own WhatsApp,
+  // independent of the email/Telegram delivery above (counted separately; a WhatsApp-only
+  // success still marks this order alerted so it's never sent twice).
+  try {
+    if (typeof waAssistantSendNewOrderAlert_ === 'function' && waAssistantSendNewOrderAlert_(message)) delivered = true;
+  } catch (waOrderErr) {
+    console.error('ORDERSYNC_WHATSAPP_ALERT_FAILED ' + String(waOrderErr));
+  }
+
   if (delivered) {
     sent[id] = new Date().toISOString();
     try {
@@ -631,6 +640,7 @@ function orderSyncTriggerHandler() {
     new Date().toISOString()
   );
   try { if (typeof flushLowStockAlerts_ === 'function') flushLowStockAlerts_(); } catch (lowErr) {}
+  try { if (typeof waAssistantReminderCheck_ === 'function') waAssistantReminderCheck_(); } catch (waRemindErr) { console.error('WA_ASSISTANT_REMINDER_CHECK_FAILED ' + String(waRemindErr)); }
   try {
     if (typeof serverConversionsRefundSweep_ === 'function') {
       PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(serverConversionsRefundSweep_()));
