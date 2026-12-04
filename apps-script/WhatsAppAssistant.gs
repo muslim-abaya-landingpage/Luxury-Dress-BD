@@ -81,15 +81,46 @@ function waAssistantSendNewOrderAlert_(message) {
 
 // ── অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার ──
 
-/** Called from abandonedCartAlertCheck_ (Code.gs) alongside its existing Telegram send. */
+// sendWhatsAppText_ silently truncates anything past 2000 characters — if a batch of carts
+// built one long message, the tail (and whichever carts fell in it) would simply never reach
+// WhatsApp even though abandonedCartAlertCheck_ already marked every cart in the batch
+// 'alerted'. Keep each WhatsApp message safely under that limit by splitting on cart-entry
+// boundaries (blank lines) instead of sending one oversized message.
+var WA_ASSISTANT_MAX_MESSAGE_CHARS_ = 1800;
+
+function waAssistantSplitForWhatsApp_(message) {
+  var text = String(message || '');
+  if (text.length <= WA_ASSISTANT_MAX_MESSAGE_CHARS_) return [text];
+  var parts = text.split('\n\n');
+  var chunks = [];
+  var current = '';
+  for (var i = 0; i < parts.length; i++) {
+    var candidate = current ? current + '\n\n' + parts[i] : parts[i];
+    if (candidate.length > WA_ASSISTANT_MAX_MESSAGE_CHARS_ && current) {
+      chunks.push(current);
+      current = parts[i];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+/** Called from abandonedCartAlertCheck_ (Code.gs) alongside its existing Telegram send. Splits
+ * a long batch across several WhatsApp messages so nothing is silently cut off (see above). */
 function waAssistantSendAbandonedAlert_(message) {
   if (!waAssistantAbandonedEnabled_()) return false;
-  try {
-    var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '🛒 ' + String(message || ''));
-    return !!(sent && sent.ok);
-  } catch (e) {
-    return false;
+  var chunks = waAssistantSplitForWhatsApp_(String(message || ''));
+  var anyOk = false;
+  for (var i = 0; i < chunks.length; i++) {
+    var prefix = chunks.length > 1 ? '🛒 (' + (i + 1) + '/' + chunks.length + ') ' : '🛒 ';
+    try {
+      var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, prefix + chunks[i]);
+      if (sent && sent.ok) anyOk = true;
+    } catch (e) {}
   }
+  return anyOk;
 }
 
 // ── অভিযোগ (Complaint) ──
@@ -163,13 +194,19 @@ function waAssistantParseRelativeDue_(value, unit) {
   return new Date(Date.now() + ms);
 }
 
-/** "2026-12-10 14:00" → a Date in the shop's own timezone, or null if it doesn't parse. */
+/** "2026-12-10 14:00" → a Date in the shop's own timezone, or null if it doesn't parse or the
+ * calendar date/time isn't real (the Date constructor silently rolls e.g. Feb 31 into March, so
+ * the constructed value is checked back against what was actually typed before accepting it). */
 function waAssistantParseAbsoluteDue_(dateStr, timeStr) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   var t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
   if (!m || !t) return null;
-  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(t[1]), Number(t[2]), 0, 0);
+  var year = Number(m[1]), month = Number(m[2]), day = Number(m[3]), hour = Number(t[1]), minute = Number(t[2]);
+  if (hour > 23 || minute > 59) return null;
+  var d = new Date(year, month - 1, day, hour, minute, 0, 0);
   if (isNaN(d.getTime())) return null;
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day ||
+      d.getHours() !== hour || d.getMinutes() !== minute) return null;
   return d;
 }
 
@@ -241,6 +278,7 @@ function waAssistantReminderCheck_() {
  */
 function waAssistantHandleInboundIfOwner_(fromPhoneRaw, rawText) {
   if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
+  if (!waAssistantNotesEnabled_()) return '';
   var text = String(rawText || '').trim();
 
   var mNote = /^NOTE\s+([\s\S]+)/i.exec(text);
@@ -295,6 +333,8 @@ function waAssistantHandleInboundIfOwner_(fromPhoneRaw, rawText) {
 function waAssistantAdminHandle_(type, e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  var ownerErr = requireOwnerAdmin_(v);
+  if (ownerErr) return ownerErr;
 
   if (type === 'AdminWaAssistantGet') {
     var complaintsSheet = waAssistantComplaintSheet_();

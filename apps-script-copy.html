@@ -5708,6 +5708,16 @@ function messengerWebhook_(e) {
         } catch (recErr) {}
         if (recorded === false) return;
 
+        // Keyword-based complaint detection for Messenger text too (WhatsAppAssistant.gs) —
+        // same logging/alerting as the WhatsApp side; never changes the reply sent below.
+        try {
+          if (ev.message &amp;&amp; ev.message.text) {
+            var msgrName = '';
+            try { msgrName = getMessengerName_(psid, pageId); } catch (nameErr) {}
+            waAssistantCheckComplaint_('psid:' + String(psid), msgrName, ev.message.text);
+          }
+        } catch (complaintErr) {}
+
         try {
           var replySent = '';
           if (ev.postback &amp;&amp; ev.postback.payload === 'GET_STARTED') {
@@ -11131,52 +11141,67 @@ function sendNewOrderAlertOnce_(orderId, message) {
   var props = PropertiesService.getScriptProperties();
   var sent = {};
   try { sent = JSON.parse(props.getProperty('ORDERSYNC_ALERTED_ORDER_IDS') || '{}') || {}; } catch (err) {}
-  if (sent[id]) return;
+  var alreadyAlerted = !!sent[id];
 
-  var delivered = false;
-  try {
-    var emails = typeof getAdminNotifyEmails_ === 'function' ? getAdminNotifyEmails_() : [];
-    if (emails.length) {
-      MailApp.sendEmail({ to: emails.join(','), subject: 'নতুন অর্ডার — ' + id, body: String(message || '') });
-      delivered = true;
-    }
-  } catch (emailErr) {
-    console.error('ORDERSYNC_EMAIL_ALERT_FAILED ' + String(emailErr));
-  }
-
-  var token = props.getProperty('TELEGRAM_BOT_TOKEN') || '';
-  var chatId = props.getProperty('TELEGRAM_CHAT_ID') || '';
-  if (token &amp;&amp; chatId) {
+  if (!alreadyAlerted) {
+    var delivered = false;
     try {
-      var response = UrlFetchApp.fetch(
-        'https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage',
-        { method: 'post', contentType: 'application/json',
-          payload: JSON.stringify({ chat_id: chatId, text: String(message || '') }),
-          muteHttpExceptions: true }
-      );
-      if (response.getResponseCode() >= 200 &amp;&amp; response.getResponseCode() &lt; 300) delivered = true;
-    } catch (telegramErr) {
-      console.error('ORDERSYNC_TELEGRAM_ALERT_FAILED ' + String(telegramErr));
+      var emails = typeof getAdminNotifyEmails_ === 'function' ? getAdminNotifyEmails_() : [];
+      if (emails.length) {
+        MailApp.sendEmail({ to: emails.join(','), subject: 'নতুন অর্ডার — ' + id, body: String(message || '') });
+        delivered = true;
+      }
+    } catch (emailErr) {
+      console.error('ORDERSYNC_EMAIL_ALERT_FAILED ' + String(emailErr));
+    }
+
+    var token = props.getProperty('TELEGRAM_BOT_TOKEN') || '';
+    var chatId = props.getProperty('TELEGRAM_CHAT_ID') || '';
+    if (token &amp;&amp; chatId) {
+      try {
+        var response = UrlFetchApp.fetch(
+          'https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage',
+          { method: 'post', contentType: 'application/json',
+            payload: JSON.stringify({ chat_id: chatId, text: String(message || '') }),
+            muteHttpExceptions: true }
+        );
+        if (response.getResponseCode() >= 200 &amp;&amp; response.getResponseCode() &lt; 300) delivered = true;
+      } catch (telegramErr) {
+        console.error('ORDERSYNC_TELEGRAM_ALERT_FAILED ' + String(telegramErr));
+      }
+    }
+
+    if (delivered) {
+      sent[id] = new Date().toISOString();
+      try {
+        props.setProperty('ORDERSYNC_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(sent));
+      } catch (propErr) {
+        console.error('ORDERSYNC_ALERT_LOG_SAVE_FAILED ' + String(propErr));
+      }
+      recordAutomationLog_('ALERT', true, 0, 0, 'New order alert sent: ' + id);
     }
   }
 
-  // WhatsApp সহকারী (WhatsAppAssistant.gs) — an additional copy to the owner's own WhatsApp,
-  // independent of the email/Telegram delivery above (counted separately; a WhatsApp-only
-  // success still marks this order alerted so it's never sent twice).
-  try {
-    if (typeof waAssistantSendNewOrderAlert_ === 'function' &amp;&amp; waAssistantSendNewOrderAlert_(message)) delivered = true;
-  } catch (waOrderErr) {
-    console.error('ORDERSYNC_WHATSAPP_ALERT_FAILED ' + String(waOrderErr));
-  }
-
-  if (delivered) {
-    sent[id] = new Date().toISOString();
+  // WhatsApp সহকারী (WhatsAppAssistant.gs) — tracked in its own property set, independent of
+  // the email/Telegram "sent" set above. A transient WhatsApp failure (e.g. an expired 24-hour
+  // service window) must not be silently skipped forever just because email/Telegram already
+  // delivered and marked the order alerted above — so this keeps retrying on later runs until
+  // the WhatsApp copy itself succeeds at least once.
+  var waSent = {};
+  try { waSent = JSON.parse(props.getProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS') || '{}') || {}; } catch (waReadErr) {}
+  if (!waSent[id]) {
     try {
-      props.setProperty('ORDERSYNC_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(sent));
-    } catch (propErr) {
-      console.error('ORDERSYNC_ALERT_LOG_SAVE_FAILED ' + String(propErr));
+      if (typeof waAssistantSendNewOrderAlert_ === 'function' &amp;&amp; waAssistantSendNewOrderAlert_(message)) {
+        waSent[id] = new Date().toISOString();
+        try {
+          props.setProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(waSent));
+        } catch (waPropErr) {
+          console.error('ORDERSYNC_WA_ALERT_LOG_SAVE_FAILED ' + String(waPropErr));
+        }
+      }
+    } catch (waOrderErr) {
+      console.error('ORDERSYNC_WHATSAPP_ALERT_FAILED ' + String(waOrderErr));
     }
-    recordAutomationLog_('ALERT', true, 0, 0, 'New order alert sent: ' + id);
   }
 }
 
@@ -14580,15 +14605,46 @@ function waAssistantSendNewOrderAlert_(message) {
 
 // ── অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার ──
 
-/** Called from abandonedCartAlertCheck_ (Code.gs) alongside its existing Telegram send. */
+// sendWhatsAppText_ silently truncates anything past 2000 characters — if a batch of carts
+// built one long message, the tail (and whichever carts fell in it) would simply never reach
+// WhatsApp even though abandonedCartAlertCheck_ already marked every cart in the batch
+// 'alerted'. Keep each WhatsApp message safely under that limit by splitting on cart-entry
+// boundaries (blank lines) instead of sending one oversized message.
+var WA_ASSISTANT_MAX_MESSAGE_CHARS_ = 1800;
+
+function waAssistantSplitForWhatsApp_(message) {
+  var text = String(message || '');
+  if (text.length &lt;= WA_ASSISTANT_MAX_MESSAGE_CHARS_) return [text];
+  var parts = text.split('\n\n');
+  var chunks = [];
+  var current = '';
+  for (var i = 0; i &lt; parts.length; i++) {
+    var candidate = current ? current + '\n\n' + parts[i] : parts[i];
+    if (candidate.length > WA_ASSISTANT_MAX_MESSAGE_CHARS_ &amp;&amp; current) {
+      chunks.push(current);
+      current = parts[i];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+/** Called from abandonedCartAlertCheck_ (Code.gs) alongside its existing Telegram send. Splits
+ * a long batch across several WhatsApp messages so nothing is silently cut off (see above). */
 function waAssistantSendAbandonedAlert_(message) {
   if (!waAssistantAbandonedEnabled_()) return false;
-  try {
-    var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '🛒 ' + String(message || ''));
-    return !!(sent &amp;&amp; sent.ok);
-  } catch (e) {
-    return false;
+  var chunks = waAssistantSplitForWhatsApp_(String(message || ''));
+  var anyOk = false;
+  for (var i = 0; i &lt; chunks.length; i++) {
+    var prefix = chunks.length > 1 ? '🛒 (' + (i + 1) + '/' + chunks.length + ') ' : '🛒 ';
+    try {
+      var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, prefix + chunks[i]);
+      if (sent &amp;&amp; sent.ok) anyOk = true;
+    } catch (e) {}
   }
+  return anyOk;
 }
 
 // ── অভিযোগ (Complaint) ──
@@ -14662,13 +14718,19 @@ function waAssistantParseRelativeDue_(value, unit) {
   return new Date(Date.now() + ms);
 }
 
-/** "2026-12-10 14:00" → a Date in the shop's own timezone, or null if it doesn't parse. */
+/** "2026-12-10 14:00" → a Date in the shop's own timezone, or null if it doesn't parse or the
+ * calendar date/time isn't real (the Date constructor silently rolls e.g. Feb 31 into March, so
+ * the constructed value is checked back against what was actually typed before accepting it). */
 function waAssistantParseAbsoluteDue_(dateStr, timeStr) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   var t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
   if (!m || !t) return null;
-  var d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), Number(t[1]), Number(t[2]), 0, 0);
+  var year = Number(m[1]), month = Number(m[2]), day = Number(m[3]), hour = Number(t[1]), minute = Number(t[2]);
+  if (hour > 23 || minute > 59) return null;
+  var d = new Date(year, month - 1, day, hour, minute, 0, 0);
   if (isNaN(d.getTime())) return null;
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day ||
+      d.getHours() !== hour || d.getMinutes() !== minute) return null;
   return d;
 }
 
@@ -14740,6 +14802,7 @@ function waAssistantReminderCheck_() {
  */
 function waAssistantHandleInboundIfOwner_(fromPhoneRaw, rawText) {
   if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
+  if (!waAssistantNotesEnabled_()) return '';
   var text = String(rawText || '').trim();
 
   var mNote = /^NOTE\s+([\s\S]+)/i.exec(text);
@@ -14794,6 +14857,8 @@ function waAssistantHandleInboundIfOwner_(fromPhoneRaw, rawText) {
 function waAssistantAdminHandle_(type, e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  var ownerErr = requireOwnerAdmin_(v);
+  if (ownerErr) return ownerErr;
 
   if (type === 'AdminWaAssistantGet') {
     var complaintsSheet = waAssistantComplaintSheet_();

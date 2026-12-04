@@ -97,6 +97,28 @@ test('alerted-order log stays under the 9 KB script-property limit', () => {
   assert.equal(env.alerts.length, 1000, 'recent order must not be alerted twice');
 });
 
+test('a failing WhatsApp copy keeps retrying on later runs even after email/Telegram already delivered and marked the order alerted', () => {
+  const env = setup([], null);
+  let waAttempts = 0;
+  env.sandbox.waAssistantSendNewOrderAlert_ = () => { waAttempts++; return false; };
+  env.sandbox.sendNewOrderAlertOnce_('MA-RETRY-1', 'নতুন অর্ডার');
+  assert.equal(env.alerts.length, 1, 'email/Telegram should have delivered and marked the order alerted');
+  assert.equal(waAttempts, 1);
+
+  // Same order again on a later run: email/Telegram must not re-fire, but the still-failing
+  // WhatsApp copy must be retried rather than silently skipped forever.
+  env.sandbox.sendNewOrderAlertOnce_('MA-RETRY-1', 'নতুন অর্ডার');
+  assert.equal(env.alerts.length, 1, 'email/Telegram must not fire twice for the same order');
+  assert.equal(waAttempts, 2, 'WhatsApp must keep retrying while it keeps failing');
+
+  // Once WhatsApp finally succeeds, it must stop retrying too.
+  env.sandbox.waAssistantSendNewOrderAlert_ = () => { waAttempts++; return true; };
+  env.sandbox.sendNewOrderAlertOnce_('MA-RETRY-1', 'নতুন অর্ডার');
+  assert.equal(waAttempts, 3);
+  env.sandbox.sendNewOrderAlertOnce_('MA-RETRY-1', 'নতুন অর্ডার');
+  assert.equal(waAttempts, 3, 'a once-successful WhatsApp send must not be retried again');
+});
+
 test('in-cell images are mirrored as their URL instead of crashing setValues', () => {
   const img = { toBuilder() {}, getUrl: () => 'https://example.com/a.jpg', getContentUrl: () => 'x' };
   const noUrl = { toBuilder() {}, getUrl: () => null, getContentUrl: () => null };

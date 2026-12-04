@@ -160,52 +160,67 @@ function sendNewOrderAlertOnce_(orderId, message) {
   var props = PropertiesService.getScriptProperties();
   var sent = {};
   try { sent = JSON.parse(props.getProperty('ORDERSYNC_ALERTED_ORDER_IDS') || '{}') || {}; } catch (err) {}
-  if (sent[id]) return;
+  var alreadyAlerted = !!sent[id];
 
-  var delivered = false;
-  try {
-    var emails = typeof getAdminNotifyEmails_ === 'function' ? getAdminNotifyEmails_() : [];
-    if (emails.length) {
-      MailApp.sendEmail({ to: emails.join(','), subject: 'নতুন অর্ডার — ' + id, body: String(message || '') });
-      delivered = true;
-    }
-  } catch (emailErr) {
-    console.error('ORDERSYNC_EMAIL_ALERT_FAILED ' + String(emailErr));
-  }
-
-  var token = props.getProperty('TELEGRAM_BOT_TOKEN') || '';
-  var chatId = props.getProperty('TELEGRAM_CHAT_ID') || '';
-  if (token && chatId) {
+  if (!alreadyAlerted) {
+    var delivered = false;
     try {
-      var response = UrlFetchApp.fetch(
-        'https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage',
-        { method: 'post', contentType: 'application/json',
-          payload: JSON.stringify({ chat_id: chatId, text: String(message || '') }),
-          muteHttpExceptions: true }
-      );
-      if (response.getResponseCode() >= 200 && response.getResponseCode() < 300) delivered = true;
-    } catch (telegramErr) {
-      console.error('ORDERSYNC_TELEGRAM_ALERT_FAILED ' + String(telegramErr));
+      var emails = typeof getAdminNotifyEmails_ === 'function' ? getAdminNotifyEmails_() : [];
+      if (emails.length) {
+        MailApp.sendEmail({ to: emails.join(','), subject: 'নতুন অর্ডার — ' + id, body: String(message || '') });
+        delivered = true;
+      }
+    } catch (emailErr) {
+      console.error('ORDERSYNC_EMAIL_ALERT_FAILED ' + String(emailErr));
+    }
+
+    var token = props.getProperty('TELEGRAM_BOT_TOKEN') || '';
+    var chatId = props.getProperty('TELEGRAM_CHAT_ID') || '';
+    if (token && chatId) {
+      try {
+        var response = UrlFetchApp.fetch(
+          'https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage',
+          { method: 'post', contentType: 'application/json',
+            payload: JSON.stringify({ chat_id: chatId, text: String(message || '') }),
+            muteHttpExceptions: true }
+        );
+        if (response.getResponseCode() >= 200 && response.getResponseCode() < 300) delivered = true;
+      } catch (telegramErr) {
+        console.error('ORDERSYNC_TELEGRAM_ALERT_FAILED ' + String(telegramErr));
+      }
+    }
+
+    if (delivered) {
+      sent[id] = new Date().toISOString();
+      try {
+        props.setProperty('ORDERSYNC_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(sent));
+      } catch (propErr) {
+        console.error('ORDERSYNC_ALERT_LOG_SAVE_FAILED ' + String(propErr));
+      }
+      recordAutomationLog_('ALERT', true, 0, 0, 'New order alert sent: ' + id);
     }
   }
 
-  // WhatsApp সহকারী (WhatsAppAssistant.gs) — an additional copy to the owner's own WhatsApp,
-  // independent of the email/Telegram delivery above (counted separately; a WhatsApp-only
-  // success still marks this order alerted so it's never sent twice).
-  try {
-    if (typeof waAssistantSendNewOrderAlert_ === 'function' && waAssistantSendNewOrderAlert_(message)) delivered = true;
-  } catch (waOrderErr) {
-    console.error('ORDERSYNC_WHATSAPP_ALERT_FAILED ' + String(waOrderErr));
-  }
-
-  if (delivered) {
-    sent[id] = new Date().toISOString();
+  // WhatsApp সহকারী (WhatsAppAssistant.gs) — tracked in its own property set, independent of
+  // the email/Telegram "sent" set above. A transient WhatsApp failure (e.g. an expired 24-hour
+  // service window) must not be silently skipped forever just because email/Telegram already
+  // delivered and marked the order alerted above — so this keeps retrying on later runs until
+  // the WhatsApp copy itself succeeds at least once.
+  var waSent = {};
+  try { waSent = JSON.parse(props.getProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS') || '{}') || {}; } catch (waReadErr) {}
+  if (!waSent[id]) {
     try {
-      props.setProperty('ORDERSYNC_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(sent));
-    } catch (propErr) {
-      console.error('ORDERSYNC_ALERT_LOG_SAVE_FAILED ' + String(propErr));
+      if (typeof waAssistantSendNewOrderAlert_ === 'function' && waAssistantSendNewOrderAlert_(message)) {
+        waSent[id] = new Date().toISOString();
+        try {
+          props.setProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(waSent));
+        } catch (waPropErr) {
+          console.error('ORDERSYNC_WA_ALERT_LOG_SAVE_FAILED ' + String(waPropErr));
+        }
+      }
+    } catch (waOrderErr) {
+      console.error('ORDERSYNC_WHATSAPP_ALERT_FAILED ' + String(waOrderErr));
     }
-    recordAutomationLog_('ALERT', true, 0, 0, 'New order alert sent: ' + id);
   }
 }
 

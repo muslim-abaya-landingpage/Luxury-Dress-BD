@@ -80,7 +80,12 @@ function waContext(options = {}) {
       ? () => ({ ok: false, error: 'SEND_FAILED' })
       : (to, text) => { outgoing.push({ to, text }); return { ok: true, messageId: 'mid-' + outgoing.length }; },
     param_: (e, key) => e[key],
-    verifyAdminSession_: (token) => (token === 'good-token' ? { ok: true, name: 'Owner' } : { ok: false, error: 'INVALID_TOKEN' })
+    verifyAdminSession_: (token) => {
+      if (token === 'good-token') return { ok: true, name: 'Owner', isOwner: true };
+      if (token === 'staff-token') return { ok: true, name: 'Staff', isOwner: false };
+      return { ok: false, error: 'INVALID_TOKEN' };
+    },
+    requireOwnerAdmin_: (v) => (v && v.isOwner ? null : { ok: false, error: 'OWNER_ONLY', message: 'শুধুমাত্র মূল অ্যাডমিন এই কাজটি করতে পারবেন।' })
   };
   vm.createContext(ctx);
   vm.runInContext(extractFn(codeSource, 'normalizePhone_'), ctx);
@@ -164,6 +169,17 @@ test('a malformed REMIND asks the owner to retry rather than silently failing', 
   assert.match(ctx.waAssistantHandleInboundIfOwner_('01971642683', 'REMIND tomorrow কল দিতে হবে'), /বুঝতে পারিনি/);
 });
 
+test('an absolute REMIND date that the Date constructor would silently normalize (Feb 31) is rejected', () => {
+  const { ctx } = waContext();
+  assert.match(ctx.waAssistantHandleInboundIfOwner_('01971642683', 'REMIND 2026-02-31 14:00 স্টক চেক করতে হবে'), /তারিখ\/সময় বুঝতে পারিনি/);
+  assert.match(ctx.waAssistantHandleInboundIfOwner_('01971642683', 'REMIND 2026-12-10 25:00 স্টক চেক করতে হবে'), /তারিখ\/সময় বুঝতে পারিনি/);
+});
+
+test('owner NOTE/REMIND/NOTES/DONE commands are gated on the notes toggle, not just the phone number', () => {
+  const { ctx } = waContext({ props: { WA_ASSISTANT_NOTES_ON: 'false' } });
+  assert.equal(ctx.waAssistantHandleInboundIfOwner_('01971642683', 'NOTE এটা সংরক্ষণ হওয়া উচিত না'), '');
+});
+
 test('NOTES lists open items and DONE closes one by its row id', () => {
   const { ctx } = waContext();
   ctx.waAssistantHandleInboundIfOwner_('01971642683', 'NOTE প্রথম নোট');
@@ -213,6 +229,18 @@ test('waAssistantSendNewOrderAlert_ and waAssistantSendAbandonedAlert_ respect t
   assert.equal(outgoing.length, 1);
 });
 
+test('waAssistantSendAbandonedAlert_ splits an oversized batch into several WhatsApp messages instead of truncating it', () => {
+  const { ctx, outgoing } = waContext();
+  const oneCart = '৳500 — Customer (01711111111)\nhttps://wa.me/8801711111111';
+  const longMessage = 'পরিত্যক্ত কার্ট:\n\n' + Array.from({ length: 40 }, () => oneCart).join('\n\n');
+  const ok = ctx.waAssistantSendAbandonedAlert_(longMessage);
+  assert.equal(ok, true);
+  assert.ok(outgoing.length > 1, 'an oversized batch should be sent as more than one message');
+  outgoing.forEach((msg) => assert.ok(msg.text.length <= 2000, 'each WhatsApp message must stay under the API limit'));
+  const rejoined = outgoing.map((msg) => msg.text.replace(/^🛒 \(\d+\/\d+\) /, '')).join('\n\n');
+  assert.ok(rejoined.includes(oneCart), 'no cart entry should be dropped by the split');
+});
+
 test('admin API: Get requires a valid session, and Save only changes the toggles it is given', () => {
   const { ctx } = waContext();
   const denied = ctx.waAssistantAdminHandle_('AdminWaAssistantGet', { Token: 'bad-token' });
@@ -227,6 +255,13 @@ test('admin API: Get requires a valid session, and Save only changes the toggles
   assert.equal(saved.ok, true);
   assert.equal(saved.toggles.complaint, false);
   assert.equal(saved.toggles.newOrder, true, 'an untouched toggle must keep its previous value');
+});
+
+test('admin API: a valid but non-owner (staff) session is rejected, even though it passes verifyAdminSession_', () => {
+  const { ctx } = waContext();
+  const denied = ctx.waAssistantAdminHandle_('AdminWaAssistantGet', { Token: 'staff-token' });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.error, 'OWNER_ONLY');
 });
 
 test('admin API: Done marks a note closed and returns the refreshed open list', () => {

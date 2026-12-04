@@ -5714,6 +5714,16 @@ function messengerWebhook_(e) {
         } catch (recErr) {}
         if (recorded === false) return;
 
+        // Keyword-based complaint detection for Messenger text too (WhatsAppAssistant.gs) —
+        // same logging/alerting as the WhatsApp side; never changes the reply sent below.
+        try {
+          if (ev.message && ev.message.text) {
+            var msgrName = '';
+            try { msgrName = getMessengerName_(psid, pageId); } catch (nameErr) {}
+            waAssistantCheckComplaint_('psid:' + String(psid), msgrName, ev.message.text);
+          }
+        } catch (complaintErr) {}
+
         try {
           var replySent = '';
           if (ev.postback && ev.postback.payload === 'GET_STARTED') {
