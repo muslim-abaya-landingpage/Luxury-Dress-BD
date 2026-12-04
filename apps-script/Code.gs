@@ -141,8 +141,9 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
+      if (type === 'AdminSmartPosFraudCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
       return jsonOut_(panelResult || { ok: false, error: 'UNKNOWN_TYPE' });
     }
@@ -265,6 +266,12 @@ function doPost(e) {
     }
     if (type === 'AdminMessengerTokenSave') {
       return jsonOut_(saveMessengerPageToken_(e));
+    }
+    if (type === 'AdminSmartPosFraudKeySave') {
+      return jsonOut_(saveSmartPosFraudApiKey_(e));
+    }
+    if (type === 'AdminSmartPosQuotaStatus') {
+      return jsonOut_(getSmartPosQuotaStatus_(e));
     }
     if (type === 'AdminWhatsAppConfigSave') {
       return jsonOut_(saveWhatsAppConfig_(e));

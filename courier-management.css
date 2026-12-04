@@ -216,3 +216,4 @@ html.wp-admin-shell body.cm-page .cm-lower{
 .cm-bulk-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px}
 .cm-bulk-bar span{font-size:12px;color:var(--adm-muted,#64748b)}
 .cm-orders-table td:first-child{text-align:center;width:28px}
+.cm-action-group{display:grid;gap:6px;justify-items:start}.cm-action.cm-smartpos{border-color:#9fb4cc;color:#1f4e79;background:#f4f8fc}.cm-smartpos:disabled{cursor:wait}.cm-smartpos-body{white-space:pre-line;line-height:1.7}

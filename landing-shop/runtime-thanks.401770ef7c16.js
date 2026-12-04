@@ -73,6 +73,9 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   'use strict';
   const c = window.LANDING_CONFIG || {};
   if (new URLSearchParams(location.search).get('builderPreview') === '1') return;
+  // Local tests, file:// copies and *.pages.dev previews never send tracking into a live pixel.
+  // (Deny-list, not allow-list, so client copies of this template on their own domain keep working.)
+  if (location.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)$|\.pages\.dev$|\.localhost$/i.test(location.hostname)) return;
   const m = c.marketing || {};
   const mode = m.trackingMode === 'direct' ? 'direct' : 'gtm';
   const channel = String(c.brand?.name || 'store').replace(/[^a-z0-9]/gi,'').toLowerCase();

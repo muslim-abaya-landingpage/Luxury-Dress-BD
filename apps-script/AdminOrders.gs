@@ -961,6 +961,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminOrderGet': return adminOrderGet_(e);
       case 'AdminOrderUpdate': return adminOrderUpdate_(e);
       case 'AdminFraudCheck': return adminFraudCheck_(e);
+      case 'AdminSmartPosFraudCheck': return checkSmartPosFraudForOrder_(e);
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);

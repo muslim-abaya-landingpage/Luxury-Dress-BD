@@ -97,6 +97,17 @@ test('bulk selection only ever targets ready (not-yet-shipped) orders', () => {
   assert.match(js, /check = ready\s*\n\s*\? '<input type="checkbox" class="cm-bulk-check"/);
 });
 
+test('SmartPOS checks require an explicit click on a ready order and send only its order ID', () => {
+  const html = read('courier-management.html');
+  const js = read('courier-management.js');
+  assert.ok(html.includes('id="cmSmartPosDialog"'));
+  assert.match(js, /data-smartpos="' \+ esc\(o\.orderId\)/);
+  assert.match(js, /if \(s && isReady\(s\)\) checkSmartPos\(s, smartpos\)/);
+  assert.match(js, /MaAdmin\.checkSmartPosFraudForOrder\(order\.orderId\)/);
+  assert.doesNotMatch(js, /checkSmartPosFraudForOrder\(order\.phone/);
+  assert.doesNotMatch(js, /AdminSmartPosFraudCheck[\s\S]{0,120}Phone:/);
+});
+
 test('sending to Steadfast (single or bulk) checks fraud risk via the existing AdminFraudCheck endpoint and surfaces it before sending', () => {
   const js = read('courier-management.js');
   assert.match(js, /'AdminFraudCheck'/);

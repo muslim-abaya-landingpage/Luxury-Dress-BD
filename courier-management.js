@@ -1,7 +1,7 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var state = { orders: [], cursor: 0, filter: 'all', search: '', provider: 'all', trackingOrder: null, settlementOrders: [], settlementOrder: null, loading: false, scanMode: 'ship', scanLog: [], scanBusy: false, bulkSelected: {}, bulkBusy: false };
+  var state = { orders: [], cursor: 0, filter: 'all', search: '', provider: 'all', trackingOrder: null, settlementOrders: [], settlementOrder: null, loading: false, scanMode: 'ship', scanLog: [], scanBusy: false, bulkSelected: {}, bulkBusy: false, smartPosBusy: '' };
   var RATE_KEYS = ['steadfastInside','steadfastOutside','pathaoInside','pathaoOutside','redxInside','redxOutside'];
   var RATE_IDS = ['cmSteadfastInside','cmSteadfastOutside','cmPathaoInside','cmPathaoOutside','cmRedxInside','cmRedxOutside'];
   var BD_DISTRICTS = ["কক্সবাজার","কিশোরগঞ্জ","কুড়িগ্রাম","কুমিল্লা","কুষ্টিয়া","খাগড়াছড়ি","খুলনা","গাইবান্ধা","গাজীপুর","গোপালগঞ্জ","চট্টগ্রাম","চাঁদপুর","চাঁপাইনবাবগঞ্জ","চুয়াডাঙ্গা","জয়পুরহাট","জামালপুর","ঝালকাঠি","ঝিনাইদহ","টাঙ্গাইল","ঠাকুরগাঁও","ঢাকা","দিনাজপুর","নওগাঁ","নড়াইল","নরসিংদী","নাটোর","নারায়ণগঞ্জ","নীলফামারী","নেত্রকোণা","নোয়াখালী","পঞ্চগড়","পটুয়াখালী","পাবনা","পিরোজপুর","ফরিদপুর","ফেনী","বগুড়া","বরগুনা","বরিশাল","বাগেরহাট","বান্দরবান","ব্রাহ্মণবাড়িয়া","ভোলা","ময়মনসিংহ","মাগুরা","মাদারীপুর","মানিকগঞ্জ","মুন্সিগঞ্জ","মেহেরপুর","মৌলভীবাজার","যশোর","রংপুর","রাঙ্গামাটি","রাজবাড়ী","রাজশাহী","লক্ষ্মীপুর","লালমনিরহাট","শরীয়তপুর","শেরপুর","সাতক্ষীরা","সিরাজগঞ্জ","সিলেট","সুনামগঞ্জ","হবিগঞ্জ"];
@@ -12,7 +12,7 @@
   function statusOf(o) { return String(o.courierStatus || o.status || 'Pending').trim(); }
   function isDelivered(o) { return /deliver/i.test(statusOf(o)) || String(o.status).toLowerCase() === 'delivered'; }
   function isReturned(o) { return /return|cancel|fake/i.test(statusOf(o)) || /return|cancel|fake/i.test(String(o.status || '')); }
-  function isShipped(o) { return !!(o.tracking || o.consignmentId) || /shipped|transit|delivered|return/i.test(statusOf(o)); }
+  function isShipped(o) { return !!(o.tracking || o.consignmentId) || /in_review|shipped|transit|delivered|return/i.test(statusOf(o)); }
   function isReady(o) { return !o.blocked && !isShipped(o) && !o.tracking && !o.consignmentId && /^(confirmed|processing)$/i.test(String(o.status || '')); }
   function providerOf(o) { return String(o.courier || (o.tracking || o.consignmentId ? 'Steadfast' : '')).trim(); }
   function visibleOrders() {
@@ -57,7 +57,7 @@
       var badge = isDelivered(o) ? 'delivered' : isReturned(o) ? 'returned' : isShipped(o) ? 'shipped' : ready ? 'ready' : 'pending';
       var label = isDelivered(o) ? 'Delivered' : isReturned(o) ? statusOf(o) : isShipped(o) ? statusOf(o) : ready ? 'পাঠানোর অপেক্ষায়' : String(o.status || 'Pending');
       var action = ready
-        ? '<button class="cm-action cm-send" type="button" data-send="' + esc(o.orderId) + '">Steadfast-এ পাঠান</button>'
+        ? '<div class="cm-action-group"><button class="cm-action cm-send" type="button" data-send="' + esc(o.orderId) + '">Steadfast-এ পাঠান</button><button class="cm-action cm-smartpos" type="button" data-smartpos="' + esc(o.orderId) + '" aria-label="' + esc(o.orderId) + ' অর্ডারের SmartPOS risk check">SmartPOS check</button></div>'
         : tracking ? '<button class="cm-action cm-track" type="button" data-track="' + esc(o.orderId) + '">ট্র্যাক করুন</button>' : '<span class="cm-muted">—</span>';
       var check = ready
         ? '<input type="checkbox" class="cm-bulk-check" data-bulk-id="' + esc(o.orderId) + '"' + (state.bulkSelected[o.orderId] ? ' checked' : '') + '>'
@@ -299,6 +299,53 @@
         ', মোট আগের অর্ডার ' + (fraud.stats ? fraud.stats.total : 0) + 'টি, fake/cancel/return আছে)।';
     }
     return lines;
+  }
+  function renderSmartPosResult(order, result, error) {
+    $('cmSmartPosOrder').textContent = (order.orderId || '') + ' · ' + (order.name || '');
+    var body = $('cmSmartPosBody');
+    if (error) {
+      body.textContent = 'যাচাই করা যায়নি: ' + error + (/SMARTPOS_NOT_CONFIGURED|key সেট করা নেই/i.test(error) ? '\n\nSetup & Status → SmartPOS Fraud Checker-এ আপনার key যাচাই করে Save করুন।' : '');
+    } else {
+      var lines = ['SmartPOS-এর decision-support ফলাফল (চূড়ান্ত fraud সিদ্ধান্ত নয়):'];
+      lines.push('ঝুঁকির স্তর: ' + riskLabel(result.risk || 'unknown'));
+      if (result.score != null) lines.push('কুরিয়ার delivery-success score: ' + Number(result.score) + '%');
+      if (result.totalParcel != null) lines.push('আগের মোট parcel: ' + Number(result.totalParcel));
+      if (result.successParcel != null) lines.push('সফল parcel: ' + Number(result.successParcel));
+      if (result.cancelParcel != null) lines.push('Cancel/return parcel: ' + Number(result.cancelParcel));
+      if (result.successRate != null) lines.push('সফলতার হার: ' + Number(result.successRate) + '%');
+      if (result.communityReports != null && result.communityReports > 0) lines.push('Community report: ' + Number(result.communityReports) + 'টি');
+      if (result.unresolvedReports != null && result.unresolvedReports > 0) lines.push('এখনো unresolved report: ' + Number(result.unresolvedReports) + 'টি');
+      (result.couriers || []).forEach(function (c) {
+        var parts = [];
+        if (c.success != null) parts.push('সফল ' + Number(c.success));
+        if (c.cancelled != null) parts.push('cancel/return ' + Number(c.cancelled));
+        if (c.total != null) parts.push('মোট ' + Number(c.total));
+        if (c.successRate != null) parts.push('সফলতা ' + Number(c.successRate) + '%');
+        if (parts.length) lines.push(c.courier + ': ' + parts.join(' · '));
+      });
+      if (lines.length === 2) lines.push('এই API response-এ অতিরিক্ত parcel metrics পাওয়া যায়নি।');
+      lines.push('', 'এই ফল এই পেজে সাময়িকভাবে দেখানো হচ্ছে; sheet/database-এ সংরক্ষণ বা shipping auto-block করা হয় না। SmartPOS তাদের privacy policy অনুযায়ী score cache রাখতে পারে।');
+      body.textContent = lines.join('\n');
+    }
+    if (!$('cmSmartPosDialog').open) $('cmSmartPosDialog').showModal();
+  }
+  function checkSmartPos(order, button) {
+    if (!isReady(order) || state.smartPosBusy) return;
+    state.smartPosBusy = String(order.orderId);
+    button.disabled = true;
+    button.textContent = 'যাচাই হচ্ছে…';
+    $('cmSmartPosOrder').textContent = (order.orderId || '') + ' · ' + (order.name || '');
+    $('cmSmartPosBody').textContent = 'শুধু এই অর্ডারের ফোন নম্বর SmartPOS-এ পাঠিয়ে যাচাই হচ্ছে…';
+    if (!$('cmSmartPosDialog').open) $('cmSmartPosDialog').showModal();
+    MaAdmin.checkSmartPosFraudForOrder(order.orderId).then(function (result) {
+      renderSmartPosResult(order, result, '');
+    }).catch(function (err) {
+      renderSmartPosResult(order, null, String(err && err.message || err));
+    }).finally(function () {
+      state.smartPosBusy = '';
+      button.disabled = false;
+      button.textContent = 'SmartPOS check';
+    });
   }
   function sendToCourier(order) {
     var due = money(order.due);
@@ -572,9 +619,10 @@
       renderRows();
     });
     $('cmRows').addEventListener('click', function (e) {
-      var send = e.target.closest('[data-send]'), track = e.target.closest('[data-track]');
+      var send = e.target.closest('[data-send]'), track = e.target.closest('[data-track]'), smartpos = e.target.closest('[data-smartpos]');
       if (send) { var o = state.orders.find(function (x) { return String(x.orderId) === send.getAttribute('data-send'); }); if (o && isReady(o)) sendToCourier(o); }
       if (track) { var t = state.orders.find(function (x) { return String(x.orderId) === track.getAttribute('data-track'); }); if (t) showTracking(t, false); }
+      if (smartpos) { var s = state.orders.find(function (x) { return String(x.orderId) === smartpos.getAttribute('data-smartpos'); }); if (s && isReady(s)) checkSmartPos(s, smartpos); }
     });
     $('cmRows').addEventListener('change', function (e) {
       if (!e.target.classList.contains('cm-bulk-check')) return;
@@ -594,6 +642,8 @@
     $('cmTrackingClose').addEventListener('click', function () { $('cmTrackingDialog').close(); });
     $('cmTrackingDone').addEventListener('click', function () { $('cmTrackingDialog').close(); });
     $('cmTrackingRefresh').addEventListener('click', function () { if (state.trackingOrder) showTracking(state.trackingOrder, true); });
+    $('cmSmartPosClose').addEventListener('click', function () { $('cmSmartPosDialog').close(); });
+    $('cmSmartPosDone').addEventListener('click', function () { $('cmSmartPosDialog').close(); });
     $('cmScanTabs').addEventListener('click', function (e) {
       var b = e.target.closest('[data-mode]'); if (!b) return;
       state.scanMode = b.getAttribute('data-mode');
