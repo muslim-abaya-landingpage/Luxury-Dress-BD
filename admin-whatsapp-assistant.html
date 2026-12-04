@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html class="wp-admin-shell" lang="bn" data-admin-guard="1">
+<head>
+  <meta charset="UTF-8">
+  <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
+  <link rel="preload" as="script" href="admin-config.js?v=765c69bebedc46a8">
+  <link rel="preload" as="script" href="admin-api.js?v=2823eb7bcff4e142">
+  <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta name="robots" content="noindex, nofollow">
+  <title>WhatsApp সহকারী | Muslim Abaya Admin</title>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="admin.css?v=d800d917a0c7b197">
+<script src="config.js?v=00107b4d68a09227"></script>
+  <link rel="stylesheet" href="admin-sidebar.css?v=20261128-color-icons">
+
+<link rel="stylesheet" href="admin-dashboard-design.css?v=76d87a7fcd8f0d87">
+<script src="admin-dashboard-design.js?v=389d008aafabe1a6"></script>
+<link rel="stylesheet" href="admin-premium-layout.css?v=385b5e49870868f4">
+<link rel="stylesheet" href="admin-design-system.css?v=1eaf4362bddc4ad0">
+<link rel="stylesheet" href="admin-responsive.css?v=1">
+<link rel="stylesheet" href="admin-theme.css?v=20261128-cu-search-fix">
+<link rel="manifest" href="/admin-manifest.webmanifest">
+<meta name="theme-color" content="#1b2a41">
+<link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
+<link rel="stylesheet" href="admin-wp.css?v=20261129-sidebarless-fix">
+<link rel="stylesheet" href="admin-dashboard-modern.css?v=20261126-dashboard-offset-final-v4">
+<link rel="stylesheet" href="admin-premium-unified.css?v=20261125-sidebar-hover-stable">
+<link rel="stylesheet" href="admin-dashboard-unified.css?v=20261127-forest-green-brand">
+  <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
+  <style>
+    .wa-toggle-grid{display:grid;gap:10px;margin:12px 0 18px}
+    .wa-toggle-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--adm-border,#e2e7ee);border-radius:10px}
+    .wa-toggle-row strong{font-size:0.92rem}
+    .wa-toggle-row span{display:block;font-size:0.8rem;color:var(--adm-muted)}
+    .wa-toggle-row input{width:18px;height:18px;flex:0 0 auto}
+    .wa-cheatsheet{background:var(--adm-panel-muted,#f6f8fb);border-radius:10px;padding:12px 14px;font-size:0.85rem;line-height:1.7}
+    .wa-cheatsheet code{background:rgba(0,0,0,0.06);padding:1px 6px;border-radius:5px}
+  </style>
+</head>
+<body class="adm-body">
+  <div class="adm-shell">
+    <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div>
+    <aside class="adm-sidebar" id="admSidebar">
+      <div class="adm-sidebar-brand">
+        <div class="adm-sidebar-crest"></div>
+        <div class="adm-sidebar-brand-text"><div class="t1">Muslim Abaya</div><div class="t2">Admin Panel</div></div>
+        <button type="button" class="adm-collapse-btn" id="admCollapse" aria-controls="admSidebar" aria-expanded="true" aria-label="সাইডবার ছোট করুন"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <button type="button" class="adm-sidebar-close" id="admSbClose" aria-label="মেনু বন্ধ করুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+      </div>
+
+      <nav class="adm-sidebar-nav" aria-label="Admin menu">
+<a class="adm-sidebar-item" href="admin-dashboard.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-orders.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 7h6M9 11h6M9 15h4"/></svg><span>Orders</span></a><div class="adm-nav-children" role="group" aria-label="Orders">
+<a class="adm-sidebar-item adm-nav-child" href="admin-orders.html"><span>Orders</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-fraud.html"><span>Fraud review</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-order-new.html"><span>Add order</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-operations.html"><span>Finance &amp; Returns</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-profit.html"><span>Product profit</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html"><span>Reports</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-accounting.html"><span>Accounting</span></a>
+</div></div>
+<a class="adm-sidebar-item" href="courier-management.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h12v12H3zM15 10h4l3 3v5h-7z"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="18.5" cy="18" r="1.5"/></svg><span>Courier Management</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="product-manager.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="6" width="16" height="15" rx="2"/><path d="M9 6V5a3 3 0 0 1 6 0v1M9 10a3 3 0 0 0 6 0"/></svg><span>Products</span></a><div class="adm-nav-children" role="group" aria-label="Products">
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html"><span>All Products</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html?action=new"><span>Add new product</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#categories"><span>Categories</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#brands"><span>Brands</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-attributes.html"><span>Attributes</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sizes.html"><span>Sizes</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reviews.html"><span>Reviews</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="stock-analytics.html"><span>Stock &amp; Analytics</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-links.html"><span>Product links</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#store-settings"><span>Store settings</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-customers.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H8l-5 4V4ZM7 9h10M7 13h7"/></svg><span>Customers</span></a><div class="adm-nav-children" role="group" aria-label="Customers">
+<a class="adm-sidebar-item adm-nav-child" href="admin-customers.html"><span>Customers</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-audience.html"><span>Ad audiences</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-inbox.html"><span>Inbox</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-support-inbox.html"><span>Live support</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="support-agent-telegram.html"><span>Telegram support</span></a>
+</div></div>
+<div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="admin-setup.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
+<a class="adm-sidebar-item adm-nav-child" href="admin-setup.html"><span>Setup &amp; Status</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-seo.html"><span>SEO Manager</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-staff.html"><span>Staff</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-growth.html"><span>Growth tools</span></a>
+<a class="adm-sidebar-item adm-nav-child is-current" href="admin-whatsapp-assistant.html" aria-current="page"><span>WhatsApp সহকারী</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-links.html"><span>Links</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-tracking-settings.html"><span>Tracking Pixels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html"><span>SMS গেটওয়ে</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-activity.html"><span>Activity log</span></a>
+</div></div>
+</nav>
+      <div class="adm-sidebar-foot">
+        <button type="button" id="admThemeToggle" class="adm-theme-toggle" role="switch" aria-checked="false" aria-label="ডার্ক মোড"><svg viewBox="0 0 24 24" fill="none"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="adm-theme-label">ডার্ক মোড</span><span class="adm-theme-track" aria-hidden="true"></span></button>
+        <button type="button" class="adm-btn adm-btn-secondary" id="admLogout">লগআউট</button>
+      </div>
+    </aside>
+
+    <div class="adm-content">
+      <header class="adm-topbar">
+        <div>
+          <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="মেনু খুলুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <div>
+            <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / সেটিংস ও অন্যান্য</span><h1>WhatsApp সহকারী</h1></div>
+            <div class="adm-topbar-user" id="admUserLabel">—</div>
+          </div>
+        </div>
+        <div class="adm-topbar-actions">
+          <button type="button" class="adm-btn adm-btn-secondary" id="admRefresh">Refresh</button>
+        </div>
+      </header>
+
+      <main class="adm-main">
+        <section class="adm-panel">
+          <h2>কীভাবে কাজ করে</h2>
+          <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">নতুন অর্ডার, অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার, সম্ভাব্য অভিযোগ ও রিমাইন্ডারের খবর এখন আপনার নিজের WhatsApp নম্বরে (<strong id="waOwnerPhone">—</strong>) <strong>এবং</strong> Telegram-এ — দুই জায়গাতেই একসাথে যায়, যাতে যেখানেই থাকুন খবরটা মিস না হয়। Telegram-এ পেতে হলে Admin → সেটআপ পেজ থেকে Telegram বট টোকেন ও চ্যাট আইডি একবার সেট করে নিন। নিচের NOTE/REMIND কমান্ডগুলো আপনার নিজের WhatsApp নম্বর থেকে লিখে পাঠালে কাজ করবে — গ্রাহকের নম্বর থেকে নয়।</p>
+          <div class="wa-cheatsheet">
+            <div><code>NOTE এজেন্সি পেমেন্ট দিতে হবে</code> — একটা নোট রাখবে</div>
+            <div><code>REMIND 2h কাস্টমারকে কল দিতে হবে</code> — ২ ঘণ্টা পর মনে করাবে (m/h/d — মিনিট/ঘণ্টা/দিন)</div>
+            <div><code>REMIND 2026-12-10 14:00 স্টক চেক করতে হবে</code> — নির্দিষ্ট সময়ে মনে করাবে</div>
+            <div><code>NOTES</code> — খোলা সব নোট/রিমাইন্ডার দেখাবে</div>
+            <div><code>DONE N12</code> — N12 নম্বর নোট/রিমাইন্ডার বন্ধ করবে</div>
+          </div>
+        </section>
+
+        <section class="adm-panel">
+          <h2>চালু/বন্ধ</h2>
+          <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">সবকটা আলাদা করে বন্ধ করা যাবে। মূল সুইচ বন্ধ করলে সব কটাই বন্ধ হয়ে যাবে, সাব-সুইচ আলাদা ঠিক থাকলেও।</p>
+          <div class="wa-toggle-grid" id="waToggleGrid"></div>
+          <div class="benefits-savebar" style="display:flex;align-items:center;gap:12px;justify-content:space-between">
+            <p id="waMessage" role="status">লোড হচ্ছে…</p>
+            <button type="button" id="waSave" class="adm-btn adm-btn-primary" disabled>সেভ করুন</button>
+          </div>
+        </section>
+
+        <section class="adm-panel">
+          <h2>সাম্প্রতিক অভিযোগ</h2>
+          <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">কিওয়ার্ড মিলিয়ে স্বয়ংক্রিয়ভাবে ধরা — ১০০% নির্ভুল নয়, তাই নিজে চেক করে নিন।</p>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="waComplaintsTable">
+              <thead><tr><th>সময়</th><th>নাম</th><th>ফোন</th><th>মেসেজ</th><th>স্ট্যাটাস</th></tr></thead>
+              <tbody id="waComplaintsBody"><tr><td colspan="5" class="adm-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="adm-panel">
+          <h2>খোলা নোট ও রিমাইন্ডার</h2>
+          <div class="adm-table-wrap">
+            <table class="adm-table" id="waNotesTable">
+              <thead><tr><th>ধরন</th><th>কবে</th><th>লেখা</th><th>স্ট্যাটাস</th><th>একশন</th></tr></thead>
+              <tbody id="waNotesBody"><tr><td colspan="5" class="adm-empty">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
+  <script src="admin-config.js?v=765c69bebedc46a8"></script>
+  <script src="admin-api.js?v=2823eb7bcff4e142"></script>
+  <script src="admin-guard.js?v=42341dd9adc288ea"></script>
+  <script>
+    (function () {
+      "use strict";
+
+      var TOGGLE_DEFS = [
+        { key: "master", title: "WhatsApp সহকারী (মূল সুইচ)", desc: "বন্ধ করলে নিচের সব কটাই বন্ধ হয়ে যাবে।" },
+        { key: "newOrder", title: "নতুন অর্ডার", desc: "নতুন অর্ডার এলে WhatsApp + Telegram দুটোতেই জানাবে।" },
+        { key: "abandoned", title: "অসম্পূর্ণ অর্ডার", desc: "Checkout শুরু করে শেষ না করা গ্রাহকের খবর WhatsApp + Telegram দুটোতেই জানাবে।" },
+        { key: "complaint", title: "অভিযোগ শনাক্তকরণ", desc: "গ্রাহকের মেসেজে অভিযোগের ইঙ্গিত পেলে WhatsApp + Telegram দুটোতেই জানাবে।" },
+        { key: "notes", title: "নোট ও রিমাইন্ডার", desc: "NOTE / REMIND / NOTES / DONE কমান্ড চালু রাখবে।" }
+      ];
+
+      function escapeHtml(s) {
+        return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+      function fmtTime(v) {
+        if (!v) return "—";
+        var d = new Date(v);
+        return isNaN(d.getTime()) ? String(v) : d.toLocaleString("bn-BD", { dateStyle: "short", timeStyle: "short" });
+      }
+
+      var state = { toggles: {} };
+
+      function renderToggles() {
+        var grid = document.getElementById("waToggleGrid");
+        grid.innerHTML = TOGGLE_DEFS.map(function (t) {
+          var checked = state.toggles[t.key] ? "checked" : "";
+          return '<label class="wa-toggle-row"><input type="checkbox" data-key="' + t.key + '" ' + checked + '><span style="flex:1"><strong>' + escapeHtml(t.title) + '</strong><span>' + escapeHtml(t.desc) + '</span></span></label>';
+        }).join("");
+        grid.querySelectorAll("input[type=checkbox]").forEach(function (box) {
+          box.addEventListener("change", function () {
+            document.getElementById("waSave").disabled = false;
+            document.getElementById("waMessage").textContent = "পরিবর্তন সেভ হয়নি এখনও।";
+          });
+        });
+      }
+
+      function renderComplaints(list) {
+        var body = document.getElementById("waComplaintsBody");
+        if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="adm-empty">কোনো অভিযোগ ধরা পড়েনি</td></tr>'; return; }
+        body.innerHTML = list.map(function (c) {
+          return "<tr>" +
+            "<td>" + escapeHtml(fmtTime(c.time)) + "</td>" +
+            "<td>" + escapeHtml(c.name || "—") + "</td>" +
+            "<td>" + escapeHtml(c.phone) + "</td>" +
+            "<td>" + escapeHtml((c.message || "").slice(0, 120)) + "</td>" +
+            "<td>" + escapeHtml(c.status || "new") + "</td>" +
+            "</tr>";
+        }).join("");
+      }
+
+      function renderNotes(list) {
+        var body = document.getElementById("waNotesBody");
+        if (!list.length) { body.innerHTML = '<tr><td colspan="5" class="adm-empty">খোলা নোট/রিমাইন্ডার নেই</td></tr>'; return; }
+        body.innerHTML = list.map(function (n) {
+          return "<tr>" +
+            "<td>" + (n.type === "reminder" ? "⏰ রিমাইন্ডার" : "📝 নোট") + "</td>" +
+            "<td>" + escapeHtml(n.type === "reminder" ? fmtTime(n.dueAt) : fmtTime(n.createdAt)) + "</td>" +
+            "<td>" + escapeHtml(n.text) + "</td>" +
+            "<td>" + escapeHtml(n.status === "sent" ? "পাঠানো হয়েছে" : "খোলা") + "</td>" +
+            '<td><button type="button" class="adm-btn adm-btn-secondary" style="padding:4px 10px;font-size:0.8rem" onclick="window.__waDone(' + n.row + ')">সম্পন্ন</button></td>' +
+            "</tr>";
+        }).join("");
+      }
+
+      function load() {
+        MaAdmin.call("AdminWaAssistantGet", {}).then(function (res) {
+          state.toggles = res.toggles || {};
+          document.getElementById("waOwnerPhone").textContent = res.ownerPhone || "—";
+          renderToggles();
+          renderComplaints(res.complaints || []);
+          renderNotes(res.notes || []);
+          document.getElementById("waMessage").textContent = "সব আপ-টু-ডেট।";
+          document.getElementById("waSave").disabled = true;
+        }).catch(function (err) {
+          document.getElementById("waMessage").textContent = "লোড করতে সমস্যা: " + (err.message || err);
+        });
+      }
+
+      window.__waDone = function (row) {
+        MaAdmin.call("AdminWaAssistantDone", { Row: row }).then(function (res) {
+          renderNotes(res.notes || []);
+        }).catch(function (err) {
+          alert("সমস্যা হয়েছে: " + (err.message || err));
+        });
+      };
+
+      document.getElementById("waSave").addEventListener("click", function () {
+        var toggles = {};
+        document.querySelectorAll("#waToggleGrid input[type=checkbox]").forEach(function (box) {
+          toggles[box.getAttribute("data-key")] = box.checked;
+        });
+        document.getElementById("waMessage").textContent = "সেভ হচ্ছে…";
+        MaAdmin.call("AdminWaAssistantSave", { Toggles: JSON.stringify(toggles) }).then(function (res) {
+          state.toggles = res.toggles || toggles;
+          document.getElementById("waMessage").textContent = "সেভ হয়েছে।";
+          document.getElementById("waSave").disabled = true;
+        }).catch(function (err) {
+          document.getElementById("waMessage").textContent = "সেভ করতে সমস্যা: " + (err.message || err);
+        });
+      });
+
+      MaAdminGuard.require().then(function (s) {
+        if (!s) return;
+        document.getElementById("admUserLabel").textContent = (s.name || "Admin") + (s.email ? " · " + s.email : "");
+        load();
+      });
+
+      document.getElementById("admRefresh").addEventListener("click", load);
+      document.getElementById("admLogout").addEventListener("click", function () {
+        MaAdmin.logout();
+        location.href = "admin-login.html";
+      });
+
+      var sidebar = document.getElementById("admSidebar");
+      var backdrop = document.getElementById("admSbBackdrop");
+      var menuBtn = document.getElementById("admMenuBtn");
+      var closeBtn = document.getElementById("admSbClose");
+      function openDrawer() { sidebar.classList.add("is-open"); backdrop.classList.add("is-open"); }
+      function closeDrawer() { sidebar.classList.remove("is-open"); backdrop.classList.remove("is-open"); }
+      if (menuBtn) menuBtn.addEventListener("click", openDrawer);
+      if (closeBtn) closeBtn.addEventListener("click", closeDrawer);
+      if (backdrop) backdrop.addEventListener("click", closeDrawer);
+    })();
+  </script>
+<script src="admin-search.js?v=1" defer></script>
+<script src="admin-app.js?v=1" defer></script>
+<script src="admin-wp.js?v=20261124-cache-nav" defer></script>
+</body>
+</html>

@@ -113,6 +113,10 @@ function doPost(e) {
       return jsonOut_(adminLiveStockHandle_(type, e));
     }
     if (type === 'NotifyBackInStockV2') return jsonOut_(opsSaveWaitlist_(e));
+    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone') {
+      adminRateLimit_(param_(e, 'Token') || 'admin_global');
+      return jsonOut_(waAssistantAdminHandle_(type, e));
+    }
     if (type && type.indexOf('AdminOperations') === 0) {
       adminRateLimit_(param_(e, 'Token') || 'admin_global');
       return jsonOut_(opsHandle_(type, e));
@@ -5703,6 +5707,16 @@ function messengerWebhook_(e) {
         } catch (recErr) {}
         if (recorded === false) return;
 
+        // Keyword-based complaint detection for Messenger text too (WhatsAppAssistant.gs) —
+        // same logging/alerting as the WhatsApp side; never changes the reply sent below.
+        try {
+          if (ev.message && ev.message.text) {
+            var msgrName = '';
+            try { msgrName = getMessengerName_(psid, pageId); } catch (nameErr) {}
+            waAssistantCheckComplaint_('psid:' + String(psid), msgrName, ev.message.text);
+          }
+        } catch (complaintErr) {}
+
         try {
           var replySent = '';
           if (ev.postback && ev.postback.payload === 'GET_STARTED') {
@@ -5821,11 +5835,24 @@ function handleWhatsAppWebhookRelay_(e) {
           // customer auto-reply pipeline so it never falls through to the catalog/FAQ bot.
           var ownerReply = '';
           try { ownerReply = courierApprovalHandleInboundIfOwner_(recipient, rawBody); } catch (ownerErr) {}
+          if (!ownerReply) {
+            // Owner-only NOTE/REMIND/NOTES/DONE commands (WhatsAppAssistant.gs) — same
+            // owner-number guard as the courier-approval commands just above.
+            try { ownerReply = waAssistantHandleInboundIfOwner_(recipient, rawBody); } catch (waOwnerErr) {}
+          }
           if (ownerReply) {
             var sentOwner = sendWhatsAppText_(recipient, ownerReply);
             if (sentOwner && sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'Bot', '');
             return;
           }
+          // Keyword-based complaint detection for customer messages (never the owner's own
+          // number) — logs to the Complaints sheet and alerts the owner, but never changes
+          // what the bot replies to the customer below.
+          try {
+            if (normalizePhone_(recipient) !== COURIER_APPROVAL_OWNER_PHONE_) {
+              waAssistantCheckComplaint_(recipient, names[recipient] || '', rawBody);
+            }
+          } catch (complaintErr) {}
           var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
           try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
             try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
@@ -6576,8 +6603,10 @@ function abandonedCartAlertCheck_() {
       sheet.getRange(i + 1, 8).setValue('alerted:' + new Date());
     }
     if (lines.length) {
-      sendTelegramText_('🛒 পরিত্যক্ত কার্ট (১ ঘণ্টা+, ৳' + CART_ALERT_MIN_VALUE_ + '+):\n\n' + lines.join('\n\n') +
-        '\n\nWhatsApp লিংকে চাপলে ফলো-আপ মেসেজ রেডি থাকবে। বিস্তারিত: Admin → Growth');
+      var cartAlertText = 'পরিত্যক্ত কার্ট (১ ঘণ্টা+, ৳' + CART_ALERT_MIN_VALUE_ + '+):\n\n' + lines.join('\n\n') +
+        '\n\nWhatsApp লিংকে চাপলে ফলো-আপ মেসেজ রেডি থাকবে। বিস্তারিত: Admin → Growth';
+      sendTelegramText_('🛒 ' + cartAlertText);
+      try { if (typeof waAssistantSendAbandonedAlert_ === 'function') waAssistantSendAbandonedAlert_(cartAlertText); } catch (waCartErr) {}
     }
     return { ok: true, alerted: lines.length };
   } catch (err) {

@@ -19,7 +19,11 @@ test('category labels render as text and generated keys remain URL-safe', async 
   await page.click('#pmAddCategory');
   await page.fill('#pmCatMenu', payload);
 
-  await expect(page.locator('#pmCatKey')).toHaveAttribute('readonly', '');
+  // The category-creation workflow was simplified (see "Simplify Product Manager category
+  // creation workflow") to auto-generate the key and hide it from the user entirely, rather
+  // than show it in a visible readonly field — so the real guarantee here is that the field
+  // stays hidden (never user-editable) and still holds an auto-generated, URL-safe value.
+  await expect(page.locator('#pmCatKey')).toHaveAttribute('type', 'hidden');
   await expect(page.locator('#pmCatKey')).toHaveValue(/^[a-z0-9_-]+$/i);
   await page.click('#pmCatSave');
 
