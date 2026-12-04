@@ -753,6 +753,9 @@ function adminSendCourierCore_(orderId) {
     if (isPhoneBlocked_(o.phone)) {
       return { ok: false, error: 'BLOCKED', message: 'এই কাস্টমার ব্লক করা আছে।' };
     }
+    if (o.status === 'Cancelled' || o.status === 'Fake') {
+      return { ok: false, error: 'ORDER_NOT_ELIGIBLE', message: 'অর্ডারটি ' + o.status + ' হিসেবে চিহ্নিত, তাই কুরিয়ারে পাঠানো যাবে না।' };
+    }
     if (!o.name || !o.phone || !o.address) {
       return { ok: false, error: 'MISSING_FIELDS', message: 'নাম, ফোন বা ঠিকানা খালি।' };
     }
