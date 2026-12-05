@@ -152,9 +152,9 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
-      if (type === 'AdminSmartPosFraudCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
+      if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
       return jsonOut_(panelResult || { ok: false, error: 'UNKNOWN_TYPE' });
     }
@@ -9421,6 +9421,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminOrderUpdate': return adminOrderUpdate_(e);
       case 'AdminFraudCheck': return adminFraudCheck_(e);
       case 'AdminSmartPosFraudCheck': return checkSmartPosFraudForOrder_(e);
+      case 'AdminSmartPosPhoneCheck': return checkSmartPosFraudForPhone_(e);
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);

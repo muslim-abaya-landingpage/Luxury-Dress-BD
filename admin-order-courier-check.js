@@ -1,0 +1,177 @@
+/**
+ * Muslim Abaya — courier report card on the Add order page (admin-order-new.html).
+ * 1) As soon as a valid 01XXXXXXXXX number is typed, this store's own order history is checked
+ *    (AdminFraudCheck; free, no outside service).
+ * 2) "সব কুরিয়ারে চেক করুন" asks SmartPOS for the number's history with Steadfast, Pathao, RedX,
+ *    Paperfly, CarryBee… (AdminSmartPosPhoneCheck). Only on a click, so the free daily quota is not
+ *    spent by typing. Results are shown on this page only, never saved, and never block an order.
+ * Pure helpers are exported for tests.
+ */
+(function (root) {
+  "use strict";
+
+  var RISK_TEXT = {
+    low: { label: "ঝুঁকি মুক্ত", note: "এই কাস্টমারকে নিশ্চিন্তে পার্সেল দিতে পারেন।", tone: "ok" },
+    medium: { label: "সতর্ক থাকুন", note: "কিছু পার্সেল ফেরত/বাতিল হয়েছে — ফোনে কনফার্ম করে নিন।", tone: "warn" },
+    high: { label: "ঝুঁকিপূর্ণ", note: "অনেক পার্সেল ফেরত/বাতিল — অগ্রিম ডেলিভারি চার্জ নেওয়ার কথা ভাবুন।", tone: "bad" },
+    "new": { label: "নতুন কাস্টমার", note: "এই নম্বরে আগের কোনো পার্সেলের তথ্য পাওয়া যায়নি।", tone: "info" },
+    unknown: { label: "তথ্য অসম্পূর্ণ", note: "আগের অর্ডার আছে, কিন্তু এখনো ডেলিভারি/বাতিল হয়নি।", tone: "info" }
+  };
+
+  function cleanPhone(v) {
+    var bn = "০১২৩৪৫৬৭৮৯";
+    var d = String(v == null ? "" : v).replace(/[০-৯]/g, function (c) { return String(bn.indexOf(c)); }).replace(/\D/g, "");
+    if (d.indexOf("8801") === 0 && d.length === 13) d = "0" + d.slice(3);
+    return /^01\d{9}$/.test(d) ? d : "";
+  }
+
+  function n(v) { var x = Number(v); return v === "" || v == null || !isFinite(x) ? null : x; }
+  function pct(success, total) { return total > 0 ? Math.round((success / total) * 100) : null; }
+
+  /** One table row from this store's own history (AdminFraudCheck result). */
+  function ownRow(own) {
+    if (!own || !own.stats) return null;
+    var s = own.stats;
+    var failed = (s.cancelled || 0) + (s.fake || 0) + (s.returned || 0);
+    return { courier: "Muslim Abaya (নিজের অর্ডার)", total: s.total || 0, success: s.delivered || 0, cancelled: failed,
+      successRate: own.successRate == null ? null : own.successRate, own: true };
+  }
+
+  /** Courier rows from a SmartPOS result; the success rate is worked out when the provider leaves it out. */
+  function courierRows(sp) {
+    return ((sp && sp.couriers) || []).map(function (c) {
+      var total = n(c.total), success = n(c.success), cancelled = n(c.cancelled), rate = n(c.successRate);
+      if (rate == null && total != null && success != null) rate = pct(success, total);
+      return { courier: c.courier, total: total, success: success, cancelled: cancelled, successRate: rate == null ? null : Math.round(rate) };
+    });
+  }
+
+  /**
+   * Summary for the top cards. SmartPOS totals (all couriers) win when present; otherwise this
+   * store's own history is used. `source` says which, so the page can label it honestly.
+   */
+  function summarize(own, sp) {
+    if (sp && sp.ok !== false) {
+      var rows = courierRows(sp);
+      var total = n(sp.totalParcel), success = n(sp.successParcel), cancelled = n(sp.cancelParcel), rate = n(sp.successRate);
+      if (total == null && rows.length) {
+        total = 0; success = 0; cancelled = 0;
+        rows.forEach(function (r) { total += r.total || 0; success += r.success || 0; cancelled += r.cancelled || 0; });
+      }
+      if (rate == null && total) rate = pct(success || 0, total);
+      // Use the provider's own label only when it is a real verdict; otherwise work it out from the numbers.
+      var risk = /^(low|medium|high)$/.test(sp.risk) ? sp.risk : (total ? (rate >= 80 ? "low" : rate >= 50 ? "medium" : "high") : "new");
+      return { source: "couriers", total: total || 0, success: success || 0, cancelled: cancelled || 0,
+        successRate: rate == null ? null : Math.round(rate), risk: risk };
+    }
+    if (own && own.stats) {
+      var r = ownRow(own);
+      return { source: "own", total: r.total, success: r.success, cancelled: r.cancelled, successRate: r.successRate,
+        risk: own.blocked ? "high" : (RISK_TEXT[own.risk] ? own.risk : "unknown"), blocked: !!own.blocked, blockReason: own.blockReason || "" };
+    }
+    return null;
+  }
+
+  var api = { RISK_TEXT: RISK_TEXT, cleanPhone: cleanPhone, ownRow: ownRow, courierRows: courierRows, summarize: summarize };
+  root.MaCourierCheck = api;
+  if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
+  if (typeof document === "undefined") return;
+
+  /* ---------------------------------- page ---------------------------------- */
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  function cell(v, suffix) { return v == null ? "—" : esc(v) + (suffix || ""); }
+
+  var cur = { phone: "", own: null, sp: null, spError: "", ownLoading: false, spLoading: false }, timer = 0, seq = 0;
+
+  function paint() {
+    var card = $("ccCard");
+    if (!card) return;
+    card.hidden = !cur.phone;
+    if (!cur.phone) return;
+    $("ccPhone").textContent = cur.phone;
+    var sum = summarize(cur.own, cur.sp);
+    var head = $("ccSummary");
+    if (!sum) {
+      head.innerHTML = '<p class="cc-muted">' + (cur.ownLoading ? "আগের অর্ডার দেখা হচ্ছে…" : "এখনো কোনো তথ্য নেই।") + "</p>";
+    } else {
+      var t = RISK_TEXT[sum.risk] || RISK_TEXT.unknown;
+      head.innerHTML =
+        '<div class="cc-stats">' +
+          '<div class="cc-stat"><b>' + sum.total + '</b><span>অর্ডার</span></div>' +
+          '<div class="cc-stat is-ok"><b>' + sum.success + '</b><span>ডেলিভারি</span></div>' +
+          '<div class="cc-stat is-bad"><b>' + sum.cancelled + '</b><span>বাতিল/ফেরত</span></div>' +
+          '<div class="cc-stat is-rate cc-rate-' + t.tone + '"><b>' + (sum.successRate == null ? "—" : sum.successRate + "%") + '</b><span>সফলতার হার</span></div>' +
+        "</div>" +
+        '<div class="cc-verdict cc-' + t.tone + '"><b>' + esc(sum.blocked ? "ব্লকলিস্টে আছে" : t.label) + "</b><span>" +
+          esc(sum.blocked ? ("এই নম্বরটি Blocked তালিকায় আছে" + (sum.blockReason ? ": " + sum.blockReason : "") + "।") : t.note) + "</span></div>" +
+        '<p class="cc-source">' + (sum.source === "couriers" ? "হিসাব: সব কুরিয়ারের তথ্য (SmartPOS)।" : "হিসাব: শুধু muslimabaya.com-এর নিজের অর্ডার। সব কুরিয়ারের তথ্য দেখতে নিচের বাটন চাপুন।") + "</p>";
+    }
+
+    var rows = [];
+    var o = ownRow(cur.own);
+    if (o) rows.push(o);
+    rows = rows.concat(courierRows(cur.sp));
+    $("ccRows").innerHTML = rows.length ? rows.map(function (r) {
+      return '<tr' + (r.own ? ' class="is-own"' : "") + "><td>" + esc(r.courier) + "</td><td>" + cell(r.total) + "</td><td>" + cell(r.success) + "</td><td>" + cell(r.cancelled) + "</td><td>" + cell(r.successRate, "%") + "</td></tr>";
+    }).join("") : '<tr><td colspan="5" class="cc-muted">কোনো তথ্য নেই।</td></tr>';
+
+    var btn = $("ccCheckBtn");
+    btn.disabled = cur.spLoading;
+    btn.textContent = cur.spLoading ? "চেক হচ্ছে…" : (cur.sp ? "আবার চেক করুন" : "সব কুরিয়ারে চেক করুন");
+    var note = $("ccNote");
+    if (cur.spError) { note.className = "cc-note is-error"; note.textContent = cur.spError; }
+    else if (cur.sp && cur.sp.dailyUsage) { note.className = "cc-note"; note.textContent = "আজ এই সাইট থেকে " + cur.sp.dailyUsage.count + "টি চেক হয়েছে (ফ্রি প্ল্যানে দিনে আনুমানিক " + cur.sp.dailyUsage.freePlanLimit + "টি)।" + (cur.sp.communityReports ? " Community report: " + cur.sp.communityReports + "টি।" : ""); }
+    else { note.className = "cc-note"; note.textContent = "Steadfast, Pathao, RedX, Paperfly, CarryBee-এর তথ্য SmartPOS থেকে আসে। প্রতি চেকে ফ্রি কোটা থেকে ১টি কমে।"; }
+  }
+
+  function loadOwn(phone, id) {
+    cur.ownLoading = true; paint();
+    root.MaAdmin.call("AdminFraudCheck", { Phone: phone }).then(function (res) {
+      if (id !== seq) return;
+      cur.own = res && res.ok !== false ? res : null;
+    }).catch(function () { if (id === seq) cur.own = null; }).then(function () {
+      if (id !== seq) return;
+      cur.ownLoading = false; paint();
+    });
+  }
+
+  function checkCouriers() {
+    if (!cur.phone || cur.spLoading || !root.MaAdmin) return;
+    var id = seq, phone = cur.phone;
+    cur.spLoading = true; cur.spError = ""; paint();
+    root.MaAdmin.call("AdminSmartPosPhoneCheck", { Phone: phone }, { maxAgeMs: 0, timeoutMs: 30000 }).then(function (res) {
+      if (id !== seq) return;
+      if (!res || res.ok === false) throw new Error((res && res.message) || "চেক করা যায়নি");
+      cur.sp = res;
+    }).catch(function (err) {
+      if (id !== seq) return;
+      var m = String((err && err.message) || err || "চেক করা যায়নি");
+      cur.spError = "চেক করা যায়নি: " + m + (/SMARTPOS_NOT_CONFIGURED|key সেট করা নেই/i.test(m) ? " Settings → Setup & Status → SmartPOS Fraud Checker-এ key Save করুন।" : "");
+    }).then(function () {
+      if (id !== seq) return;
+      cur.spLoading = false; paint();
+    });
+  }
+
+  /** Called by the Add order page whenever the billing phone may have changed. */
+  function onPhone(value) {
+    var phone = cleanPhone(value);
+    if (phone === cur.phone) return;
+    clearTimeout(timer);
+    seq++;
+    cur = { phone: phone, own: null, sp: null, spError: "", ownLoading: false, spLoading: false };
+    paint();
+    if (!phone || !root.MaAdmin) return;
+    var id = seq;
+    timer = setTimeout(function () { loadOwn(phone, id); }, 500);
+  }
+
+  api.onPhone = onPhone;
+  function boot() {
+    var btn = $("ccCheckBtn");
+    if (!btn) return;
+    btn.addEventListener("click", checkCouriers);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+})(typeof window !== "undefined" ? window : globalThis);

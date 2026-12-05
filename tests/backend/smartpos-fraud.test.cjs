@@ -203,3 +203,31 @@ test('activity log whitelist never includes the SmartPOS API key field', () => {
   assert.ok(fields);
   assert.doesNotMatch(fields[1], /ApiKey|SMARTPOS_FRAUD_API_KEY/);
 });
+
+test('Add order page phone check sends only the normalised phone and needs a signed-in admin or staff', () => {
+  const key = 'stored_smartpos_secret_123456';
+  const h = harness({ props: { SMARTPOS_FRAUD_API_KEY: key }, sessionRole: 'staff' });
+  const res = h.context.checkSmartPosFraudForPhone_(event({ Phone: '+880 1712-345678' }));
+  assert.equal(res.ok, true);
+  assert.equal(h.calls.length, 1);
+  assert.match(h.calls[0].url, /\/fraud-check$/);
+  assert.deepEqual(JSON.parse(h.calls[0].options.payload), { phone: '01712345678' });
+  assert.equal(res.couriers[0].courier, 'Steadfast');
+  assert.equal(res.couriers[0].total, 8);
+  assert.equal(res.orderId, undefined);
+  assert.equal(JSON.stringify(res).includes(key), false);
+
+  const bad = h.context.checkSmartPosFraudForPhone_(event({ Phone: '12345' }));
+  assert.equal(bad.ok, false);
+  assert.equal(bad.error, 'INVALID_PHONE');
+  const noAuth = h.context.checkSmartPosFraudForPhone_({ parameter: { Token: 'nope', Phone: '01712345678' } });
+  assert.equal(noAuth.ok, false);
+  assert.equal(h.calls.length, 1);
+});
+
+test('phone check without a saved key makes no network call', () => {
+  const h = harness();
+  const res = h.context.checkSmartPosFraudForPhone_(event({ Phone: '01712345678' }));
+  assert.equal(res.error, 'SMARTPOS_NOT_CONFIGURED');
+  assert.equal(h.calls.length, 0);
+});

@@ -626,6 +626,7 @@
   function saveMessengerPageToken(pageId, accessToken) { return call("AdminMessengerTokenSave", { PageId: pageId, AccessToken: accessToken }, { timeoutMs: 30000 }); }
   function saveSmartPosFraudApiKey(apiKey) { return call("AdminSmartPosFraudKeySave", { ApiKey: apiKey }, { timeoutMs: 30000 }); }
   function checkSmartPosFraudForOrder(orderId) { return call("AdminSmartPosFraudCheck", { OrderId: orderId }, { maxAgeMs: 0, timeoutMs: 30000 }); }
+  function checkSmartPosFraudForPhone(phone) { return call("AdminSmartPosPhoneCheck", { Phone: phone }, { maxAgeMs: 0, timeoutMs: 30000 }); }
   function saveWhatsAppConfig(config) {
     config = config || {};
     return call("AdminWhatsAppConfigSave", {
@@ -773,6 +774,7 @@
     saveMessengerPageToken: saveMessengerPageToken,
     saveSmartPosFraudApiKey: saveSmartPosFraudApiKey,
     checkSmartPosFraudForOrder: checkSmartPosFraudForOrder,
+    checkSmartPosFraudForPhone: checkSmartPosFraudForPhone,
     saveWhatsAppConfig: saveWhatsAppConfig,
     saveGithubAppKey: saveGithubAppKey,
     getCourierRates: getCourierRates,
