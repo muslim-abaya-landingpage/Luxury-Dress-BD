@@ -397,35 +397,6 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       variationAttributes: ["type","body"]
     },
-    {
-      id: "zzz-test-product-delete-me-claude-qa",
-      name: "ZZZ TEST PRODUCT - DELETE ME (Claude QA)",
-      price: 999,
-      fabric: "Dubai Cherry",
-      sizes: ["50", "52", "54", "56"],
-      priceByType: {
-        "Full Set": 999,
-        "Abaya Only": 799
-      },
-      isImageView: false,
-      imageViewOf: "",
-      category: "abaya",
-      categoryLabel: "আবায়া · বোরকা",
-      status: "draft",
-      dateAdded: "2026-12-05",
-      productUrl: "/"
-    },
-    {
-      id: "zzz-verify-draft-message-claude-qa-2",
-      name: "ZZZ VERIFY DRAFT MESSAGE (Claude QA 2)",
-      price: 0,
-      priceByType: {
-        "Full Set": 999,
-        "Abaya Only": 799
-      },
-      status: "draft",
-      dateAdded: "2026-12-06"
-    }
   ],
   "cover-up": [
     {

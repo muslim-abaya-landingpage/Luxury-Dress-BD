@@ -194,6 +194,28 @@ html.wp-admin-shell body:has(#wpAdminBar){
   margin-top:0!important;
   padding-top:0!important;
 }
+/* The fix above frees the body from the hidden bar's reserved height, but admin-wp.css's
+   sidebar rules (and its mobile off-canvas backdrop) still reserve --wp-bar-h above
+   themselves for a bar that is now display:none — leaving the sidebar's own dark rail
+   short of the very top of the page, with the page background showing through a bare
+   notch at its top-right corner. Free the sidebar (and backdrop) the same way. */
+@media (min-width:981px){
+  html.wp-admin-shell body:has(#wpAdminBar) .adm-sidebar{
+    top:0!important;
+    height:100vh!important;
+    max-height:100vh!important;
+  }
+}
+@media (max-width:980px){
+  html.wp-admin-shell body:has(#wpAdminBar) .adm-sidebar{
+    top:0!important;
+    height:100dvh!important;
+    max-height:100dvh!important;
+  }
+  html.wp-admin-shell body:has(#wpAdminBar) .adm-sidebar-backdrop{
+    inset:0 0 0!important;
+  }
+}
 
 
 /* Sidebar repair — keep drawer breakpoints aligned with admin-dashboard-design.js (980px). */
