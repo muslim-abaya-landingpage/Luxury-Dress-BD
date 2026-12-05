@@ -396,7 +396,7 @@ window.CATEGORY_PRODUCTS = {
       seoDescription: "Shop premium CY fabric burqa set at Muslim Abaya. Stylish modest wear with 42-inch length, comfortable fitting and elegant design. Price ৳1,150.",
       productUrl: "/",
       variationAttributes: ["type","body"]
-    },
+    }
   ],
   "cover-up": [
     {
@@ -1076,6 +1076,7 @@ window.CATEGORY_PRODUCTS = {
       name: "Elegant Grey Leaf Print Kurti",
       image: "/images/Elegant Grey Leaf Print Kurti  MUSLIM ABAYA.WebP",
       price: 250,
+      stock: 6,
       color: "grey",
       colorLabel: "Grey",
       fabric: "TC Cotton",
@@ -1087,7 +1088,11 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Print","Leaf Print","Grey","ধূসর","TC Cotton","Muslim Abaya"],
       dateAdded: "2026-06-21",
-      productUrl: "/"
+      productUrl: "/",
+      manageStock: true,
+      backorders: "notify",
+      lowStockAmount: 1,
+      soldIndividually: true
     },
     {
       id: "KURTI-03",
