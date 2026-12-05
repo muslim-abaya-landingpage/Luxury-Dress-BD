@@ -120,7 +120,14 @@ html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top svg{col
    Centering the icon list inside that space spreads the icons across the
    full rail height instead of leaving one big dead gap underneath them.
    Scoped to .is-collapsed only — the expanded sidebar's own row layout
-   (icon + label) is untouched. Confirmed live before committing. */
+   (icon + label) is untouched.
+   admin-premium-unified.css carries "html.wp-admin-shell .adm-sidebar
+   .adm-sidebar-nav{display:block!important}", which outranks a plain
+   3-class selector on specificity alone regardless of load order or
+   !important (same recurring pattern as the sidebar-background and
+   wp-menu-token fixes above), so that exact prefix is repeated here too —
+   confirmed live (both collapsed and expanded) before committing. */
+html.wp-admin-shell .adm-sidebar.is-collapsed .adm-sidebar-nav,
 .adm-sidebar.is-collapsed .adm-sidebar-nav{
   display:flex!important;
   flex-direction:column!important;
