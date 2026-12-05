@@ -91,7 +91,12 @@ html[data-admin-theme="dark"]{
    rules describe exactly this look, just for markup that no longer
    exists — this rebuilds it for the markup that actually ships).
 --------------------------------------------------------------- */
-.dzc-overview{
+/* admin-dashboard-unified.css targets this element as
+   ".adm-main > #secOverview" (one id + one class = higher
+   specificity than a plain class selector, even though this file
+   loads last) — matched here with the same specificity so the
+   last-loaded rule, this one, wins. */
+.dzc-overview,.adm-main #secOverview{
   background:radial-gradient(640px 320px at 100% -10%,rgba(199,154,63,.16),transparent 60%),
              linear-gradient(155deg,var(--mt-navy) 0%,#0e172a 100%)!important;
   border:1px solid rgba(255,255,255,.06)!important;
