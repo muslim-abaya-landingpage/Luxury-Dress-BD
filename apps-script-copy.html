@@ -3610,6 +3610,11 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   var parsed = {};
   try { parsed = JSON.parse(body); } catch (jsonErr) {}
   if (code &lt; 200 || code >= 300 || parsed.error || !(Number(parsed.events_received) > 0)) {
+    // TEMPORARY DIAGNOSTIC (remove once the Meta Purchase CAPI failure is root-caused): the
+    // Admin Note column truncates to 220 chars total, so Meta's actual error body never survives
+    // there. Log the full response separately so the real reason (bad token, bad permission,
+    // deprecated API version, etc.) can be read instead of just the bare HTTP code.
+    logCapiDiagnostic_(eventID, code, body);
     return {
       ok: false,
       code: 'META_HTTP_' + String(code),
@@ -3621,6 +3626,27 @@ function sendToFacebookCAPI(data, eventID, eventName) {
     code: 'OK',
     eventsReceived: parsed &amp;&amp; parsed.events_received != null ? parsed.events_received : ''
   };
+}
+
+// TEMPORARY DIAGNOSTIC (see sendToFacebookCAPI above) — safe to delete along with that call once
+// the root cause of the Meta CAPI 400s is found and fixed. Never throws; a logging failure must
+// never break the real order-update/CAPI flow.
+function logCapiDiagnostic_(eventID, httpCode, body) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName('CAPI Debug Log');
+    if (!sh) {
+      sh = ss.insertSheet('CAPI Debug Log');
+      sh.getRange(1, 1, 1, 4).setValues([['Time', 'EventID', 'HTTP Code', 'Response Body']]);
+      sh.setFrozenRows(1);
+    }
+    sh.appendRow([
+      Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss'),
+      String(eventID || ''),
+      String(httpCode),
+      String(body || '').slice(0, 1000)
+    ]);
+  } catch (err) {}
 }
 
 function getTikTokCapiConfig_() {
