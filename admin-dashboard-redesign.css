@@ -53,19 +53,35 @@
   --dash-paper:#1a2030;    --dash-canvas:#0f131b;   --dash-gold:#c0677a;     --dash-gold-soft:rgba(138,35,50,.22);
   --adm-primary:#e8edf5;   --adm-accent:#c0677a;    --adm-accent-ink:#e3a3b0; --adm-accent-wash:rgba(138,35,50,.22);
 }
-/* The dashboard-only sidebar re-skin in admin-dashboard-unified.css
-   hardcodes its colours instead of using variables, so it needs a
-   direct override rather than a token fix. This also brings the
-   dashboard sidebar in line with the dark/gold "midnight & gold"
-   theme admin-sidebar.css already uses on every other admin page. */
-.adm-sidebar{background:linear-gradient(180deg,#15181d 0%,#0e172a 100%)!important}
+/* The dashboard-only sidebar re-skin hardcodes its colours instead of
+   using variables, so it needs a direct override rather than a token
+   fix. This also brings the dashboard sidebar in line with the
+   dark/gold "midnight & gold" theme admin-sidebar.css already uses on
+   every other admin page.
+   Checked live: the actual rule in effect is admin-wp.css's
+   "html.wp-admin-shell .adm-sidebar" (an id-free but still higher-
+   specificity selector than a bare class, because of the extra
+   html + .wp-admin-shell qualifiers) for the sidebar base, and its
+   "html.wp-admin-shell .adm-sidebar .adm-sidebar-item.is-current
+   :not(.adm-nav-child)" for the active item — both outrank a plain
+   class selector regardless of load order, so both are repeated here
+   verbatim (confirmed live before committing) so this file's rule,
+   loading last, wins on equal specificity. The markup here never
+   carries [aria-current="page"], only .is-current, but that selector
+   is kept too in case another page's markup does. */
+.adm-sidebar,
+html.wp-admin-shell .adm-sidebar{background:linear-gradient(180deg,#15181d 0%,#0e172a 100%)!important}
 .adm-sidebar .adm-sidebar-item.is-current,
-.adm-sidebar .adm-sidebar-item[aria-current="page"]{
+.adm-sidebar .adm-sidebar-item[aria-current="page"],
+html.wp-admin-shell .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child),
+html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top{
   background:linear-gradient(90deg,rgba(179,57,74,.28),rgba(179,57,74,.08))!important;
   color:#f3d6db!important;box-shadow:inset 3px 0 #c79a3f!important;
 }
 .adm-sidebar .adm-sidebar-item.is-current svg,
-.adm-sidebar .adm-sidebar-item[aria-current="page"] svg{color:#ddbb6c!important}
+.adm-sidebar .adm-sidebar-item[aria-current="page"] svg,
+html.wp-admin-shell .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child) svg,
+html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top svg{color:#ddbb6c!important}
 
 :root{
   --mar:#8a2332;        --mar-light:#b3394a;    --mar-wash:#fbebec;
