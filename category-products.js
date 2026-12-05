@@ -535,7 +535,7 @@ window.CATEGORY_PRODUCTS = {
       name: "Premium Popcorn Dress Set for Women | Muslim Abaya",
       image: "/images/uploads/tp-6-1793221122854.webp",
       imageCard: "/images/uploads/tp-6-1793221122854-card.webp",
-      images: ["/images/uploads/tp-6-1793221132274-g1.webp", "/images/uploads/tp-6-1793221132478-g2.webp", "/images/uploads/tp-6-1793221132684-g3.webp", "/images/uploads/tp-6-1793221132905-g4.webp", "/images/uploads/tp-6-1793227684221-g5.webp", "/images/uploads/tp-6-1793227689173-g6.webp"],
+      images: ["/images/uploads/tp-6-1793221132478-g2.webp", "/images/uploads/tp-6-1793221132684-g3.webp", "/images/uploads/tp-6-1793221132905-g4.webp", "/images/uploads/tp-6-1793227684221-g5.webp", "/images/uploads/tp-6-1793227689173-g6.webp"],
       price: 1485,
       stock: 18,
       color: "black-baby-pink-rust-brown-burgundy-maroon-white-olive",
@@ -1086,13 +1086,13 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "tops-kurti",
       categoryLabel: "টপস/কুর্তি",
+      soldIndividually: true,
+      backorders: "notify",
+      lowStockAmount: 1,
       tags: ["Kurti","কুর্তি","টপস","Print","Leaf Print","Grey","ধূসর","TC Cotton","Muslim Abaya"],
       dateAdded: "2026-06-21",
       productUrl: "/",
-      manageStock: true,
-      backorders: "notify",
-      lowStockAmount: 1,
-      soldIndividually: true
+      manageStock: true
     },
     {
       id: "KURTI-03",
