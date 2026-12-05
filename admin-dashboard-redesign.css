@@ -1,0 +1,155 @@
+/* Muslim Abaya admin — Dashboard redesign (step 1 of the step-by-step admin
+   panel redesign). Loaded LAST on admin-dashboard.html, after every existing
+   stylesheet, so it is the single, final word on how the dashboard looks.
+
+   Why a new file instead of editing/removing the ~15 files already loaded:
+   admin-dashboard.html currently loads admin-theme.css ("one shared premium
+   theme... loaded last on every admin page") followed by ~8 more files that
+   were added after it and never removed — admin-wp.css, admin-dashboard-
+   modern.css, admin-premium-unified.css, admin-dashboard-unified.css,
+   admin-dashboard-system.css, admin-darkmode-patch.css, admin-dashboard-
+   reports-premium.css. Each one redefines the same handful of classes
+   (.dzc-kpi, .dzc-todo-item, .dz-card...) against three different parallel
+   design-token systems (--adm-*, --mt-*, --dash-*), so whichever file happens
+   to load last on a given page wins essentially at random — that's the
+   "generic/cramped" look you saw, not a deliberate design. Rather than
+   deleting files I can't fully test without being able to log into the live
+   panel myself, this file settles every one of those fights explicitly, in
+   one place, reusing admin-theme.css's own --mt-* tokens (the file that
+   already declared itself the intended single theme) so there's one design
+   system again, not a fourth one. A later pass can safely delete the dead
+   files once this is confirmed to look right live.
+*/
+@import url("https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@600;700&display=swap");
+
+:root{
+  --mar:#8a2332;        --mar-light:#b3394a;    --mar-wash:#fbebec;
+  --ok:#16794a;         --ok-wash:#e9f7ef;
+  --warn:#c9831a;       --warn-wash:#fcf2e2;
+  --danger:#c0362c;     --danger-wash:#fbeeec;
+  --shipped:#1c5aa8;    --shipped-wash:#e8f0fb;
+  --serif:"Noto Serif Bengali",serif;
+}
+html[data-admin-theme="dark"]{
+  --mar-wash:rgba(138,35,50,.18);
+  --ok-wash:rgba(22,121,74,.16);
+  --warn-wash:rgba(201,131,26,.16);
+  --danger-wash:rgba(192,54,44,.16);
+  --shipped-wash:rgba(28,90,168,.18);
+}
+
+/* ---------------------------------------------------------------
+   Overview panel: greeting, today's to-dos, range picker, commerce
+   KPIs. Previously a plain light box fighting 6 stylesheets for its
+   padding/colours; now the one dark "hero" surface the admin panel
+   was originally meant to have (admin-dash.css's unused .dz-hero
+   rules describe exactly this look, just for markup that no longer
+   exists — this rebuilds it for the markup that actually ships).
+--------------------------------------------------------------- */
+.dzc-overview{
+  background:radial-gradient(640px 320px at 100% -10%,rgba(199,154,63,.16),transparent 60%),
+             linear-gradient(155deg,var(--mt-navy) 0%,#0e172a 100%)!important;
+  border:1px solid rgba(255,255,255,.06)!important;
+  border-radius:20px!important;
+  padding:26px 28px!important;
+  color:#f3f1ea!important;
+  box-shadow:0 20px 44px -22px rgba(10,15,25,.55)!important;
+  margin-bottom:20px!important;
+}
+.dzc-greet{margin-bottom:18px!important}
+.dzc-hello{color:var(--mt-gold-2)!important;font-size:13px!important;letter-spacing:.08em!important;text-transform:uppercase!important;font-weight:700!important}
+.dzc-greet h2{font-family:var(--serif)!important;font-size:24px!important;font-weight:700!important;color:#fff!important}
+.dzc-date{color:#c7c2b4!important;font-size:12.5px!important}
+.dzc-note{color:#bdb7a8!important}
+
+.dzc-todo{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:16px 0!important}
+.dzc-todo-item{
+  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;
+  border-radius:13px!important;padding:12px 14px!important;min-height:0!important;
+  display:flex!important;flex-direction:column-reverse!important;gap:2px!important;
+  box-shadow:none!important;color:#f3f1ea!important;
+}
+.dzc-todo-item:hover{border-color:var(--mt-gold-2)!important;background:rgba(255,255,255,.1)!important;transform:none!important}
+.dzc-todo-item b{font-family:var(--serif)!important;font-size:22px!important;color:var(--mt-gold-2)!important;background:none!important;min-width:0!important;height:auto!important;padding:0!important}
+.dzc-todo-item span{font-size:11.5px!important;color:#c7c2b4!important;font-weight:500!important}
+
+.dzc-range{display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin-bottom:20px!important}
+.dzc-range button{
+  padding:7px 14px!important;border-radius:20px!important;border:1px solid rgba(255,255,255,.14)!important;
+  background:transparent!important;color:#d8d3c4!important;font:inherit!important;font-size:12.5px!important;
+}
+.dzc-range button[aria-pressed="true"]{background:var(--mt-gold)!important;border-color:var(--mt-gold)!important;color:#241a07!important;font-weight:700!important}
+
+.dzc-kpis{gap:12px!important}
+.adm-main .adm-commerce-kpis .dzc-kpi{
+  background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.1)!important;
+  border-radius:14px!important;padding:15px 16px!important;min-height:0!important;box-shadow:none!important;
+}
+.adm-main .adm-commerce-kpis .dzc-kpi:before{background:var(--c,var(--mt-gold))!important;opacity:1!important;width:3px!important}
+.adm-main .adm-commerce-kpis .dzc-kpi span{color:#c7c2b4!important;font-size:11.5px!important}
+.adm-main .adm-commerce-kpis .dzc-kpi b{font-family:var(--serif)!important;color:#fff!important;font-size:clamp(19px,1.8vw,24px)!important}
+.adm-main .adm-commerce-kpis .dzc-kpi small{color:#9b9686!important}
+.adm-main .adm-commerce-kpis .adm-kpi-revenue b{color:var(--mt-gold-2)!important}
+.adm-main .adm-commerce-kpis .adm-kpi-stock b{color:#e8a449!important}
+
+@media(max-width:980px){.dzc-todo,.dzc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:560px){.dzc-overview{padding:18px 16px!important}}
+
+/* ---------------------------------------------------------------
+   Quick actions, best sellers, alerts, tasks, recent orders, reports
+   — all the .dz-card / .adm-feature-card family. One consistent
+   white-card treatment instead of each file's slightly different
+   padding/radius/shadow.
+--------------------------------------------------------------- */
+.dz-card,.adm-feature-card{
+  background:var(--mt-card)!important;border:1px solid var(--mt-line)!important;
+  border-radius:var(--mt-radius)!important;box-shadow:var(--mt-shadow)!important;
+  padding:0!important;margin-bottom:18px!important;overflow:hidden!important;
+}
+.dz-card>h2,.dz-card>h3,.adm-feature-head,.dz-orders-head,.adm-report-head{
+  padding:16px 20px!important;border-bottom:1px solid var(--mt-line)!important;margin:0!important;
+}
+.dz-card h2,.dz-card h3,.adm-feature-head h3,.dz-orders-head h3,.admDailyHeading,#admDailyHeading,
+#admBestSellerHeading,#admAlertHeading,#admTasksHeading,#admReportHeading{
+  font-family:var(--serif)!important;font-size:15.5px!important;font-weight:700!important;color:var(--mt-ink)!important;
+}
+.adm-daily-grid{padding:16px 20px!important;gap:10px!important}
+.adm-daily-action{
+  border:1px solid var(--mt-line)!important;border-radius:12px!important;padding:14px!important;
+  background:var(--mt-card)!important;box-shadow:none!important;
+}
+.adm-daily-action:hover{border-color:var(--mt-gold)!important;background:var(--mt-gold-wash)!important}
+.adm-daily-icon{background:var(--mt-gold-wash)!important;color:var(--mt-gold-ink)!important;border-radius:10px!important}
+
+.adm-best-sellers .card-body,.adm-best-sellers,.adm-report-list{padding:14px 20px 18px!important}
+.adm-feature-card>.adm-feature-head+*{padding:16px 20px 18px!important}
+.adm-alert-columns,.adm-task-summary+div{padding:16px 20px 18px!important}
+.adm-alert-panel h4{font-weight:700!important;color:var(--mt-muted)!important;font-size:12.5px!important}
+
+/* Status colours used in the recent-orders table and elsewhere */
+.wc-status-pending,.status-pending{background:var(--warn-wash)!important;color:var(--warn)!important}
+.wc-status-delivered,.status-delivered{background:var(--ok-wash)!important;color:var(--ok)!important}
+.wc-status-cancelled,.wc-status-fake,.status-cancelled{background:var(--danger-wash)!important;color:var(--danger)!important}
+.wc-status-shipped,.status-shipped{background:var(--shipped-wash)!important;color:var(--shipped)!important}
+
+.adm-recent-table thead th{background:var(--mt-bg)!important;color:var(--mt-muted)!important;font-weight:700!important;font-size:11px!important}
+.adm-recent-table tbody tr:hover{background:var(--mt-bg)!important}
+.adm-recent-table td:first-child,.adm-recent-table th:first-child{font-family:var(--serif)!important;font-weight:700!important;color:var(--mar)!important}
+
+h1.adm-heading,.adm-heading h1{font-family:var(--serif)!important}
+
+/* Dark mode: keep these cards legible — the overview panel is already
+   dark-themed year-round, so only the white card family needs a
+   counterpart here. */
+html[data-admin-theme="dark"] .dz-card,
+html[data-admin-theme="dark"] .adm-feature-card{
+  background:#1a2030!important;border-color:#2a3146!important;color:#e8edf5!important;
+}
+html[data-admin-theme="dark"] .dz-card>h2,html[data-admin-theme="dark"] .dz-card>h3,
+html[data-admin-theme="dark"] .adm-feature-head,html[data-admin-theme="dark"] .dz-orders-head,
+html[data-admin-theme="dark"] .adm-report-head{border-color:#2a3146!important}
+html[data-admin-theme="dark"] .dz-card h2,html[data-admin-theme="dark"] .dz-card h3,
+html[data-admin-theme="dark"] .adm-feature-head h3{color:#fff!important}
+html[data-admin-theme="dark"] .adm-daily-action{background:#1d2431!important;border-color:#2a3146!important;color:#e8edf5!important}
+html[data-admin-theme="dark"] .adm-recent-table thead th{background:#141924!important;color:#9aa4b5!important}
+html[data-admin-theme="dark"] .adm-recent-table tbody tr:hover{background:#1d2431!important}
