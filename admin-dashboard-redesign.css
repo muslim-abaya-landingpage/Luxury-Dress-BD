@@ -53,6 +53,33 @@
   --dash-paper:#1a2030;    --dash-canvas:#0f131b;   --dash-gold:#c0677a;     --dash-gold-soft:rgba(138,35,50,.22);
   --adm-primary:#e8edf5;   --adm-accent:#c0677a;    --adm-accent-ink:#e3a3b0; --adm-accent-wash:rgba(138,35,50,.22);
 }
+/* Found after fixing the sidebar below: with the sidebar fixed, the
+   collapsed (icon-only) sidebar still showed a stray strip of the old
+   forest-green bleeding past its bottom edge. Traced it live to
+   admin-wp.css's "body:has(.adm-sidebar)::before" — a decorative
+   fixed-position strip (admin-wp.css's own comment calls it mimicking
+   "WordPress paints the menu colour down the whole left edge") that
+   reads var(--wp-menu) directly, plus a handful of other elements
+   (a couple of secondary-button borders, link colours) that read the
+   same "wp-admin-shell" token set admin-wp.css defines. Repeating the
+   selector-by-selector fix for all of these would be endless, so this
+   redeclares the token set itself on the same selector admin-wp.css
+   uses, confirmed live (before and after committing) that this
+   actually changes what var(--wp-menu) etc. resolve to everywhere,
+   including inside ::before pseudo-elements the selector-matching
+   approach below can't target directly (:before/:after cssRules exist
+   but there's no element to attach a competing style to). */
+html.wp-admin-shell{
+  --wp-menu:#15181d;       --wp-menu-dark:#0e172a;  --wp-menu-text:#f3f1ea;
+  --wp-menu-icon:rgba(243,241,234,.65); --wp-sub-text:#c7c2b4; --wp-highlight:#c79a3f;
+  --wp-page:#f5f6f8;       --wp-box-line:#e7e9ee;   --wp-text:#171a1f;  --wp-muted:#6b7280;
+  --wp-link:#8a2332;       --wp-link-hover:#6e1c28; --wp-primary:#8a2332;
+}
+html.wp-admin-shell[data-admin-theme="dark"]{
+  --wp-page:#0f131b;       --wp-box-line:#2a3146;   --wp-text:#e8edf5;  --wp-muted:#9aa4b5;
+  --wp-link:#c0677a;       --wp-link-hover:#e3a3b0; --wp-primary:#c0677a;
+}
+
 /* The dashboard-only sidebar re-skin hardcodes its colours instead of
    using variables, so it needs a direct override rather than a token
    fix. This also brings the dashboard sidebar in line with the
@@ -68,7 +95,10 @@
    verbatim (confirmed live before committing) so this file's rule,
    loading last, wins on equal specificity. The markup here never
    carries [aria-current="page"], only .is-current, but that selector
-   is kept too in case another page's markup does. */
+   is kept too in case another page's markup does. This file's own
+   literal gradients here win over the token change above for the
+   sidebar and active-item backgrounds, which don't read the token at
+   all — the token change above only matters for the places that do. */
 .adm-sidebar,
 html.wp-admin-shell .adm-sidebar{background:linear-gradient(180deg,#15181d 0%,#0e172a 100%)!important}
 .adm-sidebar .adm-sidebar-item.is-current,
