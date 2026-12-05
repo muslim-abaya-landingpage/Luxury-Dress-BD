@@ -113,6 +113,21 @@ html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top{
 html.wp-admin-shell .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child) svg,
 html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top svg{color:#ddbb6c!important}
 
+/* Collapsed sidebar: the icon list only fills the top third of the rail,
+   and the nav block was top-aligned inside its own flex-grow space, so the
+   rest sat empty between the last icon and the dark-mode/collapse controls
+   pinned to the foot — "half empty down below" in the owner's words.
+   Centering the icon list inside that space spreads the icons across the
+   full rail height instead of leaving one big dead gap underneath them.
+   Scoped to .is-collapsed only — the expanded sidebar's own row layout
+   (icon + label) is untouched. Confirmed live before committing. */
+.adm-sidebar.is-collapsed .adm-sidebar-nav{
+  display:flex!important;
+  flex-direction:column!important;
+  justify-content:center!important;
+  height:100%!important;
+}
+
 :root{
   --mar:#8a2332;        --mar-light:#b3394a;    --mar-wash:#fbebec;
   --ok:#16794a;         --ok-wash:#e9f7ef;
