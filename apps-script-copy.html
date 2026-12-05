@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, WhatsAppAssistant.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -146,9 +146,9 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
-      if (type === 'AdminSmartPosFraudCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
+      if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
       return jsonOut_(panelResult || { ok: false, error: 'UNKNOWN_TYPE' });
     }
@@ -9416,6 +9416,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminOrderUpdate': return adminOrderUpdate_(e);
       case 'AdminFraudCheck': return adminFraudCheck_(e);
       case 'AdminSmartPosFraudCheck': return checkSmartPosFraudForOrder_(e);
+      case 'AdminSmartPosPhoneCheck': return checkSmartPosFraudForPhone_(e);
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
@@ -10203,8 +10204,182 @@ function catalogPublishHandle_(type,e) {
 }
 </textarea><br>
 <button type="button" id="copyFile8">CatalogPublish.gs কপি</button>
-<h2>9. CourierIntegrationAudit.gs</h2>
-<textarea id="fileBox9" readonly>/** Editor-only, read-only audit. Never logs keys, tokens or customer data. */
+<h2>9. CourierApproval.gs</h2>
+<textarea id="fileBox9" readonly>/**
+ * WhatsApp approval gate for risky orders before they're sent to courier.
+ *
+ * adminSendCourierCore_ (AdminOrders.gs) checks the same phone-history fraud risk the admin
+ * panel already warns about (admHistoryForPhone_ — medium/high risk). When risk is medium/high
+ * and this order hasn't already been decided, the order is held and a WhatsApp message goes to
+ * the owner's own number describing the order; courier dispatch waits until the owner replies
+ * "APPROVE &lt;orderId>" or "REJECT &lt;orderId>" from that same number. Those replies are recognized
+ * in handleWhatsAppWebhookRelay_ (Code.gs), before the normal customer auto-reply pipeline, via
+ * courierApprovalHandleInboundIfOwner_.
+ *
+ * Sheet: "CourierApprovals" — one row per request (append-only; the latest row for an order wins).
+ */
+
+var COURIER_APPROVAL_SHEET_ = 'CourierApprovals';
+var COURIER_APPROVAL_OWNER_PHONE_ = '01971642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
+var COURIER_APPROVAL_OWNER_TO_ = '8801971642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
+
+function courierApprovalSheet_() {
+  return ensureSheet_(COURIER_APPROVAL_SHEET_, ['OrderId', 'RequestedAt', 'Risk', 'SuccessRate', 'Status', 'DecidedAt', 'Note']);
+}
+
+/** Latest approval row for an order (by append order), or null if none exists yet. */
+function courierApprovalLatest_(orderId) {
+  var sheet = courierApprovalSheet_();
+  var last = sheet.getLastRow();
+  if (last &lt; 2) return null;
+  var data = sheet.getRange(2, 1, last - 1, 7).getValues();
+  for (var i = data.length - 1; i >= 0; i--) {
+    if (String(data[i][0] || '').trim() === orderId) {
+      return {
+        row: i + 2, orderId: orderId, requestedAt: data[i][1], risk: String(data[i][2] || ''),
+        successRate: data[i][3], status: String(data[i][4] || ''), decidedAt: data[i][5], note: String(data[i][6] || '')
+      };
+    }
+  }
+  return null;
+}
+
+/** This order's phone-history risk ('new'/'unknown'/'low'/'medium'/'high'), same check the admin panel warns with. */
+function courierApprovalRiskForOrder_(order) {
+  var rows = admReadHistory_(admGetSheet_());
+  return admHistoryForPhone_(rows, normalizePhone_(order.phone), order.orderId);
+}
+
+/**
+ * Sends the owner the approve/reject request. Records a 'pending' row ONLY when the WhatsApp
+ * send actually succeeds — a failed send leaves no row, so the next attempt (a later courier-send
+ * click, or the next auto-courier run) retries the notification instead of seeing a stale
+ * "pending" row and just waiting forever for a message that was never delivered.
+ */
+function courierApprovalRequest_(order, hist) {
+  var riskLabelBn = hist.risk === 'high' ? 'উচ্চ' : 'মাঝারি';
+  var lines = [
+    '⚠️ ঝুঁকিপূর্ণ অর্ডার — কুরিয়ারে পাঠানোর আগে অনুমোদন দরকার',
+    '',
+    'অর্ডার: ' + order.orderId,
+    'গ্রাহক: ' + order.name + ' (' + order.phone + ')',
+    'ঠিকানা: ' + order.address,
+    'পণ্য: ' + order.design + (order.qty ? ' × ' + order.qty : ''),
+    'মোট: ৳' + order.due + ' (' + (order.payment || 'Cash On Delivery') + ')',
+    'ঝুঁকি: ' + riskLabelBn + ' (সফল ডেলিভারি ' + (hist.successRate == null ? '—' : hist.successRate + '%') + ', আগের অর্ডার ' + hist.stats.total + 'টি)',
+    '',
+    'পাঠাতে রিপ্লাই দিন: APPROVE ' + order.orderId,
+    'বাতিল করতে রিপ্লাই দিন: REJECT ' + order.orderId
+  ];
+  var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, lines.join('\n'));
+  if (sent &amp;&amp; sent.ok) {
+    appendRow_(courierApprovalSheet_(), [order.orderId, new Date(), hist.risk, hist.successRate == null ? '' : hist.successRate, 'pending', '', '']);
+  }
+  return sent;
+}
+
+/**
+ * Called from adminSendCourierCore_ (and tryAutoCourierForOrder_) right before placing the
+ * courier order. Returns { gate: 'proceed' } (low/new/unknown risk and no standing decision, or
+ * already approved), { gate: 'hold', message } (a request is pending — just sent, or sent
+ * earlier, or this send attempt failed), or { gate: 'rejected', message } (owner already
+ * rejected this order over WhatsApp).
+ *
+ * A standing decision (approved/rejected) is checked FIRST, before the current risk level —
+ * risk is recomputed from live order history, so it can drift (e.g. a rejected customer's risk
+ * later reads as 'low' once other orders are recorded); that must never silently un-reject or
+ * re-require approval for an order the owner already decided on.
+ */
+function courierApprovalGate_(order) {
+  var existing = courierApprovalLatest_(order.orderId);
+  if (existing &amp;&amp; existing.status === 'rejected') {
+    return { gate: 'rejected', message: 'এই অর্ডারটি আগে WhatsApp-এ রিজেক্ট করা হয়েছে, তাই কুরিয়ারে পাঠানো হয়নি।' };
+  }
+  if (existing &amp;&amp; existing.status === 'approved') return { gate: 'proceed' };
+  if (existing &amp;&amp; existing.status === 'pending') {
+    return { gate: 'hold', message: 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ আগেই পাঠানো হয়েছে, উত্তরের অপেক্ষায়।' };
+  }
+
+  var hist;
+  try { hist = courierApprovalRiskForOrder_(order); } catch (e) { return { gate: 'proceed' }; } // never block courier on a lookup failure
+  if (hist.risk !== 'high' &amp;&amp; hist.risk !== 'medium') return { gate: 'proceed' };
+
+  var sent = courierApprovalRequest_(order, hist);
+  var message = (sent &amp;&amp; sent.ok)
+    ? 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ পাঠানো হয়েছে। অনুমোদন পেলে স্বয়ংক্রিয়ভাবে কুরিয়ারে পাঠানো হবে।'
+    : 'ঝুঁকিপূর্ণ অর্ডার — WhatsApp অনুমোদনের অনুরোধ পাঠাতে সমস্যা হয়েছে (' + ((sent &amp;&amp; sent.message) || 'অজানা ত্রুটি') + ')। একটু পর আবার চেষ্টা করুন।';
+  return { gate: 'hold', message: message };
+}
+
+function courierApprovalSetStatus_(row, status) {
+  courierApprovalSheet_().getRange(row, 5, 1, 2).setValues([[status, new Date()]]);
+}
+
+/** True only once the order actually has a courier tracking/consignment number — the real
+ * source of truth for "already sent", independent of this sheet's own 'approved' status. */
+function courierApprovalOrderShipped_(orderId) {
+  try {
+    var sheet = admGetSheet_();
+    var row = admFindRow_(sheet, orderId);
+    if (!row) return false;
+    var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
+    var o = admRowToOrder_(vals, row);
+    return !!(o.tracking || o.consignmentId);
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Marks the approval decision and, on approve, actually sends the order to courier. Returns a
+ * reply line for the owner. A prior 'approved' decision whose courier send failed (no tracking
+ * number on the order yet) can be retried with another "APPROVE &lt;orderId>" reply.
+ * Re-checking that the order is still eligible (not Cancelled/Fake since the request went out —
+ * it could have been while this approval was pending) happens inside adminSendCourierCore_
+ * itself (AdminOrders.gs), which both this path and the admin-panel path call through, so that
+ * check never needs duplicating here. */
+function courierApprovalDecide_(orderId, approve) {
+  var existing = courierApprovalLatest_(orderId);
+  if (!existing) return '⚠️ অর্ডার ' + orderId + '-এর জন্য কোনো অপেক্ষমাণ অনুমোদনের অনুরোধ পাওয়া যায়নি।';
+
+  if (existing.status === 'approved') {
+    if (courierApprovalOrderShipped_(orderId)) {
+      return 'ℹ️ অর্ডার ' + orderId + ' ইতিমধ্যে অনুমোদিত হয়ে কুরিয়ারে পাঠানো হয়ে গেছে।';
+    }
+    if (!approve) {
+      courierApprovalSetStatus_(existing.row, 'rejected');
+      return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
+    }
+    // Approved earlier but never actually shipped (the courier attempt failed) — retry below.
+  } else {
+    courierApprovalSetStatus_(existing.row, approve ? 'approved' : 'rejected');
+    if (!approve) return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
+  }
+
+  var res;
+  try { res = adminSendCourierByOrderId_(orderId); } catch (e) {
+    return '⚠️ অনুমোদন সংরক্ষণ হয়েছে, কিন্তু কুরিয়ারে পাঠাতে গিয়ে সমস্যা হয়েছে: ' + String(e &amp;&amp; e.message || e).slice(0, 150) + ' আবার "APPROVE ' + orderId + '" পাঠিয়ে চেষ্টা করতে পারেন।';
+  }
+  if (res &amp;&amp; res.ok) {
+    return '✅ অর্ডার ' + orderId + ' অনুমোদিত হলো এবং কুরিয়ারে পাঠানো হয়েছে। Tracking: ' + (res.tracking || res.consignmentId || '—');
+  }
+  return '⚠️ অনুমোদিত হলো, কিন্তু কুরিয়ারে পাঠানো যায়নি: ' + ((res &amp;&amp; res.message) || 'অজানা ত্রুটি') + ' আবার "APPROVE ' + orderId + '" পাঠিয়ে রিট্রাই করতে পারেন।';
+}
+
+/**
+ * Recognizes an owner-only WhatsApp command ("APPROVE &lt;orderId>" / "REJECT &lt;orderId>", from the
+ * owner's own number only) and handles it. Returns the reply text to send back, or '' if this
+ * message isn't such a command (caller should fall through to the normal smart-reply pipeline).
+ */
+function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
+  if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
+  var m = /^(APPROVE|REJECT)\s+(\S+)/i.exec(String(rawText || '').trim());
+  if (!m) return '';
+  return courierApprovalDecide_(m[2].trim(), m[1].toUpperCase() === 'APPROVE');
+}
+</textarea><br>
+<button type="button" id="copyFile9">CourierApproval.gs কপি</button>
+<h2>10. CourierIntegrationAudit.gs</h2>
+<textarea id="fileBox10" readonly>/** Editor-only, read-only audit. Never logs keys, tokens or customer data. */
 function courierIntegrationAudit() {
   var props = PropertiesService.getScriptProperties();
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
@@ -10232,9 +10407,9 @@ function courierIntegrationAudit() {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile9">CourierIntegrationAudit.gs কপি</button>
-<h2>10. CustomerAccountCodes.gs</h2>
-<textarea id="fileBox10" readonly>/**
+<button type="button" id="copyFile10">CourierIntegrationAudit.gs কপি</button>
+<h2>11. CustomerAccountCodes.gs</h2>
+<textarea id="fileBox11" readonly>/**
  * Customer one-time codes by email (free: sent with MailApp from the owner's Gmail).
  *   CustomerCodeRequest  { Login, Purpose: 'login' | 'reset' }  -> emails a 6-digit code
  *   CustomerCodeLogin    { Login, Code }                        -> signs the customer in
@@ -10436,9 +10611,9 @@ function customerCodeSetupRow_() {
   };
 }
 </textarea><br>
-<button type="button" id="copyFile10">CustomerAccountCodes.gs কপি</button>
-<h2>11. DataFixes.gs</h2>
-<textarea id="fileBox11" readonly>/**
+<button type="button" id="copyFile11">CustomerAccountCodes.gs কপি</button>
+<h2>12. DataFixes.gs</h2>
+<textarea id="fileBox12" readonly>/**
  * One-off data corrections approved by the owner on 2026-10-21. Editor-only.
  * Run dataFix20261021DryRun() first (read-only; logs no names/phones), then dataFix20261021Apply().
  * Apply re-checks every cell before writing and records before/after in AutomationLogs.
@@ -10543,18 +10718,18 @@ function dataFix20261021Apply() {
   return done;
 }
 </textarea><br>
-<button type="button" id="copyFile11">DataFixes.gs কপি</button>
-<h2>12. Fix-doGet.gs</h2>
-<textarea id="fileBox12" readonly>/**
+<button type="button" id="copyFile12">DataFixes.gs কপি</button>
+<h2>13. Fix-doGet.gs</h2>
+<textarea id="fileBox13" readonly>/**
  * Compatibility note: this file intentionally defines no doGet().
  * A former fallback implementation here shadowed Code.gs and returned the
  * generic health text for StockStatus, OrderSchema, auth and other GET APIs.
  * The canonical GET router is the single doGet() in Code.gs.
  */
 </textarea><br>
-<button type="button" id="copyFile12">Fix-doGet.gs কপি</button>
-<h2>13. GithubApp.gs</h2>
-<textarea id="fileBox13" readonly>/**
+<button type="button" id="copyFile13">Fix-doGet.gs কপি</button>
+<h2>14. GithubApp.gs</h2>
+<textarea id="fileBox14" readonly>/**
  * GitHub App sign-in for Apps Script's own GitHub writes (the backup save path, image upload/list).
  *
  * The owner pastes the GitHub App's .pem once in Admin → Setup (stored in Script Properties as
@@ -10652,18 +10827,18 @@ function saveGithubAppKey_(e) {
   return { ok: true, message: 'GitHub App সংযুক্ত হয়েছে। বিকল্প পথের সেভও এখন নিজে থেকে নবায়ন হওয়া টোকেনে চলবে — আর কখনো নবায়ন লাগবে না।' };
 }
 </textarea><br>
-<button type="button" id="copyFile13">GithubApp.gs কপি</button>
-<h2>14. InstallDateTrigger.gs</h2>
-<textarea id="fileBox14" readonly>function installBoostAutoDateTriggerNow() {
+<button type="button" id="copyFile14">GithubApp.gs কপি</button>
+<h2>15. InstallDateTrigger.gs</h2>
+<textarea id="fileBox15" readonly>function installBoostAutoDateTriggerNow() {
   const triggers = ScriptApp.getProjectTriggers();
   const exists = triggers.some(t => t.getHandlerFunction() === 'boostAutoDateOnEdit' &amp;&amp; t.getEventType() === ScriptApp.EventType.ON_EDIT);
   if (!exists) {
     ScriptApp.newTrigger('boostAutoDateOnEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   }
 }</textarea><br>
-<button type="button" id="copyFile14">InstallDateTrigger.gs কপি</button>
-<h2>15. LiveStock.gs</h2>
-<textarea id="fileBox15" readonly>/**
+<button type="button" id="copyFile15">InstallDateTrigger.gs কপি</button>
+<h2>16. LiveStock.gs</h2>
+<textarea id="fileBox16" readonly>/**
  * Live Stock overrides: a fast, authenticated stock switch separate from GitHub catalog publishing.
  * Deploy this file alongside Code.gs in the SAME Apps Script project.
  * Stock quantities/variant reservations remain managed by the existing inventory workflow.
@@ -10720,9 +10895,9 @@ function assertLiveStockAvailable_(cartItems) {
   });
 }
 </textarea><br>
-<button type="button" id="copyFile15">LiveStock.gs কপি</button>
-<h2>16. Monitor.gs</h2>
-<textarea id="fileBox16" readonly>/**
+<button type="button" id="copyFile16">LiveStock.gs কপি</button>
+<h2>17. Monitor.gs</h2>
+<textarea id="fileBox17" readonly>/**
  * Free uptime monitor: checks the storefront every hour and e-mails the admin
  * (and Telegram, if configured) after 2 failed checks in a row, then once more
  * when the site is reachable again. One-time setup: run setupUptimeMonitorTrigger().
@@ -10873,9 +11048,9 @@ function ensureRecentBackup_(nowMs) {
   return 'RETRY_FAILED';
 }
 </textarea><br>
-<button type="button" id="copyFile16">Monitor.gs কপি</button>
-<h2>17. Operations.gs</h2>
-<textarea id="fileBox17" readonly>function opsNotifyVariant_(id,variant,available){
+<button type="button" id="copyFile17">Monitor.gs কপি</button>
+<h2>18. Operations.gs</h2>
+<textarea id="fileBox18" readonly>function opsNotifyVariant_(id,variant,available){
  if(available&lt;=0)return;
  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('StockWaitlist');if(!sh||sh.getLastRow()&lt;2)return;
  var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues(),sent=0;
@@ -10977,9 +11152,9 @@ function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
 function opsDhakaTime_(iso){if(!iso)return null;var d=new Date(iso);return isNaN(d.getTime())?String(iso):Utilities.formatDate(d,'Asia/Dhaka','yyyy-MM-dd HH:mm');}
 </textarea><br>
-<button type="button" id="copyFile17">Operations.gs কপি</button>
-<h2>18. OrderSync.gs</h2>
-<textarea id="fileBox18" readonly>/**
+<button type="button" id="copyFile18">Operations.gs কপি</button>
+<h2>19. OrderSync.gs</h2>
+<textarea id="fileBox19" readonly>/**
  * OrderSync — Online Order sheet mirror
  *
  * Setup:
@@ -11999,9 +12174,9 @@ function setupOperationsTriggersFromMenu() {
   );
 }
 </textarea><br>
-<button type="button" id="copyFile18">OrderSync.gs কপি</button>
-<h2>19. PathaoCourier.gs</h2>
-<textarea id="fileBox19" readonly>/**
+<button type="button" id="copyFile19">OrderSync.gs কপি</button>
+<h2>20. PathaoCourier.gs</h2>
+<textarea id="fileBox20" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -12104,9 +12279,9 @@ function pathaoTrackOrder_(identifier) {
   return result.ok ? { ok: true, response: result.body } : { ok: false, status: result.status, error: 'PATHAO_TRACK_FAILED' };
 }
 </textarea><br>
-<button type="button" id="copyFile19">PathaoCourier.gs কপি</button>
-<h2>20. ProductPicker.html</h2>
-<textarea id="fileBox20" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile20">PathaoCourier.gs কপি</button>
+<h2>21. ProductPicker.html</h2>
+<textarea id="fileBox21" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -12317,9 +12492,9 @@ function pathaoTrackOrder_(identifier) {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile20">ProductPicker.html কপি</button>
-<h2>21. ProductProfit.gs</h2>
-<textarea id="fileBox21" readonly>/**
+<button type="button" id="copyFile21">ProductPicker.html কপি</button>
+<h2>22. ProductProfit.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -12477,9 +12652,9 @@ function adminProductCostsSave_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile21">ProductProfit.gs কপি</button>
-<h2>22. ReviewPhotos.gs</h2>
-<textarea id="fileBox22" readonly>/**
+<button type="button" id="copyFile22">ProductProfit.gs কপি</button>
+<h2>23. ReviewPhotos.gs</h2>
+<textarea id="fileBox23" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -12563,9 +12738,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile22">ReviewPhotos.gs কপি</button>
-<h2>23. ServerConversions.gs</h2>
-<textarea id="fileBox23" readonly>/**
+<button type="button" id="copyFile23">ReviewPhotos.gs কপি</button>
+<h2>24. ServerConversions.gs</h2>
+<textarea id="fileBox24" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -12789,9 +12964,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile23">ServerConversions.gs কপি</button>
-<h2>24. SetupStatus.gs</h2>
-<textarea id="fileBox24" readonly>/**
+<button type="button" id="copyFile24">ServerConversions.gs কপি</button>
+<h2>25. SetupStatus.gs</h2>
+<textarea id="fileBox25" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -13521,9 +13696,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: masked, hasKey: !!settings.apiKey };
 }
 </textarea><br>
-<button type="button" id="copyFile24">SetupStatus.gs কপি</button>
-<h2>25. SizeCore.gs</h2>
-<textarea id="fileBox25" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile25">SetupStatus.gs কপি</button>
+<h2>26. SizeCore.gs</h2>
+<textarea id="fileBox26" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -13676,9 +13851,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile25">SizeCore.gs কপি</button>
-<h2>26. SmartPosFraud.gs</h2>
-<textarea id="fileBox26" readonly>/**
+<button type="button" id="copyFile26">SizeCore.gs কপি</button>
+<h2>27. SmartPosFraud.gs</h2>
+<textarea id="fileBox27" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -13871,7 +14046,27 @@ function checkSmartPosFraudForOrder_(e) {
     return { ok: false, error: 'ORDER_NOT_READY', message: 'শুধু Confirmed/Processing, ব্লকলিস্টে নেই এবং এখনো কুরিয়ারে না-পাঠানো অর্ডার যাচাই করা যাবে।' };
   }
   var phone = smartposPhone_(order.phone);
-  if (!phone) return { ok: false, error: 'INVALID_ORDER_PHONE', message: 'অর্ডারের ফোন নম্বরটি যাচাইয়ের উপযোগী নয়; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
+  if (!phone) return { ok: false, error: 'INVALID_ORDER_PHONE', message: 'অর্ডারের ফোন নম্বরটি যাচাইয়ের উপযোগী নয়; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
+  var result = smartposCheckPhone_(phone);
+  if (result.ok) result.orderId = String(order.orderId || '');
+  return result;
+}
+
+/**
+ * Courier history for one phone typed on the Add order page, before any order exists.
+ * Any signed-in admin/staff may run it; a person must click the button each time (no auto lookups),
+ * so the free daily quota is spent only when someone asks.
+ */
+function checkSmartPosFraudForPhone_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var phone = smartposPhone_(param_(e, 'Phone'));
+  if (!phone) return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
+  return smartposCheckPhone_(phone);
+}
+
+/** Shared SmartPOS lookup for one already-normalised phone. */
+function smartposCheckPhone_(phone) {
   var apiKey = String(PropertiesService.getScriptProperties().getProperty('SMARTPOS_FRAUD_API_KEY') || '').trim();
   if (!apiKey) return { ok: false, error: 'SMARTPOS_NOT_CONFIGURED', message: 'SmartPOS API key সেট করা নেই। Setup &amp; Status-এ key যাচাই করে Save করুন।' };
   try {
@@ -13879,7 +14074,7 @@ function checkSmartPosFraudForOrder_(e) {
     var dailyUsage = smartposRecordDailyAttempt_();
     var response = smartposFetch_('post', '/fraud-check', apiKey, phone);
     if (response.code !== 200 || !response.body || !response.body.status || response.body.error) {
-      return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS এই মুহূর্তে যাচাইয়ের ফল দেয়নি। API key, quota ও সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' };
+      return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS এই মুহূর্তে যাচাইয়ের ফল দেয়নি। API key, quota ও সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' };
     }
     var data = response.body;
     var score = smartposNumber_(data, ['score', 'fraud_score', 'risk_score']);
@@ -13888,7 +14083,6 @@ function checkSmartPosFraudForOrder_(e) {
     return {
       ok: true,
       provider: 'SmartPOS',
-      orderId: String(order.orderId || ''),
       dailyUsage: dailyUsage,
       score: score,
       risk: risk,
@@ -13903,13 +14097,394 @@ function checkSmartPosFraudForOrder_(e) {
     };
   } catch (err) {
     // Do not log or echo the customer phone, API key, request body, or provider response.
-    return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS-এ সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।' };
+    return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS-এ সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।' };
   }
 }
 </textarea><br>
-<button type="button" id="copyFile26">SmartPosFraud.gs কপি</button>
-<h2>27. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox27" readonly>/**
+<button type="button" id="copyFile27">SmartPosFraud.gs কপি</button>
+<h2>28. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox28" readonly>/**
+ * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
+ * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
+ * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
+ * owner's own WhatsApp number (COURIER_APPROVAL_OWNER_PHONE_ / _TO_, from CourierApproval.gs).
+ *
+ * Capabilities, each independently toggleable from admin-whatsapp-assistant.html:
+ * Every owner-facing alert goes out on BOTH channels — WhatsApp and Telegram — never only one,
+ * so the owner sees it wherever they happen to be checking.
+ *
+ *   - নতুন অর্ডার   — sendNewOrderAlertOnce_ (OrderSync.gs) sends Telegram + email already; this
+ *                      file adds the WhatsApp copy.
+ *   - অসম্পূর্ণ অর্ডার — abandonedCartAlertCheck_ (Code.gs) sends Telegram already; this file adds
+ *                      the WhatsApp copy.
+ *   - অভিযোগ        — inbound customer WhatsApp/Messenger text is scanned for complaint
+ *                      keywords (waAssistantCheckComplaint_, called from handleWhatsAppWebhookRelay_
+ *                      and messengerWebhook_); a match is logged to the "Complaints" sheet and
+ *                      alerts the owner on WhatsApp AND Telegram.
+ *   - নোট ও রিমাইন্ডার — the owner sends "NOTE &lt;text>" or "REMIND &lt;2h|2026-12-10 14:00> &lt;text>"
+ *                      from their own WhatsApp number; saved to the "OwnerNotes" sheet. A due
+ *                      reminder is sent back to the owner on WhatsApp AND Telegram by
+ *                      waAssistantReminderCheck_, called every 15 minutes from
+ *                      orderSyncTriggerHandler_ (OrderSync.gs).
+ *
+ * All owner-only inbound commands are recognized in waAssistantHandleInboundIfOwner_, checked
+ * right after courierApprovalHandleInboundIfOwner_ in handleWhatsAppWebhookRelay_ — same place,
+ * same "only this exact phone number, never a customer" guard.
+ */
+
+var WA_ASSISTANT_NOTES_SHEET_ = 'OwnerNotes';
+var WA_ASSISTANT_COMPLAINTS_SHEET_ = 'Complaints';
+
+// ── Toggles (PropertiesService, same convention as AUTO_COURIER_ON — default ON) ──
+
+function waAssistantToggle_(key) {
+  var v = String(PropertiesService.getScriptProperties().getProperty(key) || '').toLowerCase();
+  if (!v) return true; // default ON — the owner asked for this to work out of the box
+  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+}
+
+function waAssistantSetToggle_(key, on) {
+  PropertiesService.getScriptProperties().setProperty(key, on ? 'true' : 'false');
+}
+
+function waAssistantEnabled_() { return waAssistantToggle_('WA_ASSISTANT_ON'); }
+function waAssistantNewOrderEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_NEW_ORDER_ON'); }
+function waAssistantAbandonedEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_ABANDONED_ON'); }
+function waAssistantComplaintEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_COMPLAINT_ON'); }
+function waAssistantNotesEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_NOTES_ON'); }
+
+var WA_ASSISTANT_TOGGLE_KEYS_ = {
+  master: 'WA_ASSISTANT_ON',
+  newOrder: 'WA_ASSISTANT_NEW_ORDER_ON',
+  abandoned: 'WA_ASSISTANT_ABANDONED_ON',
+  complaint: 'WA_ASSISTANT_COMPLAINT_ON',
+  notes: 'WA_ASSISTANT_NOTES_ON'
+};
+
+function waAssistantGetToggles_() {
+  return {
+    master: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.master),
+    newOrder: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.newOrder),
+    abandoned: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.abandoned),
+    complaint: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.complaint),
+    notes: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.notes)
+  };
+}
+
+// ── নতুন অর্ডার ──
+
+/** Called from sendNewOrderAlertOnce_ (OrderSync.gs) alongside its existing email/Telegram sends. */
+function waAssistantSendNewOrderAlert_(message) {
+  if (!waAssistantNewOrderEnabled_()) return false;
+  try {
+    var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '🔔 ' + String(message || ''));
+    return !!(sent &amp;&amp; sent.ok);
+  } catch (e) {
+    return false;
+  }
+}
+
+// ── অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার ──
+
+// sendWhatsAppText_ silently truncates anything past 2000 characters — if a batch of carts
+// built one long message, the tail (and whichever carts fell in it) would simply never reach
+// WhatsApp even though abandonedCartAlertCheck_ already marked every cart in the batch
+// 'alerted'. Keep each WhatsApp message safely under that limit by splitting on cart-entry
+// boundaries (blank lines) instead of sending one oversized message.
+var WA_ASSISTANT_MAX_MESSAGE_CHARS_ = 1800;
+
+function waAssistantSplitForWhatsApp_(message) {
+  var text = String(message || '');
+  if (text.length &lt;= WA_ASSISTANT_MAX_MESSAGE_CHARS_) return [text];
+  var parts = text.split('\n\n');
+  var chunks = [];
+  var current = '';
+  for (var i = 0; i &lt; parts.length; i++) {
+    var candidate = current ? current + '\n\n' + parts[i] : parts[i];
+    if (candidate.length > WA_ASSISTANT_MAX_MESSAGE_CHARS_ &amp;&amp; current) {
+      chunks.push(current);
+      current = parts[i];
+    } else {
+      current = candidate;
+    }
+  }
+  if (current) chunks.push(current);
+  return chunks;
+}
+
+/** Called from abandonedCartAlertCheck_ (Code.gs) alongside its existing Telegram send. Splits
+ * a long batch across several WhatsApp messages so nothing is silently cut off (see above). */
+function waAssistantSendAbandonedAlert_(message) {
+  if (!waAssistantAbandonedEnabled_()) return false;
+  var chunks = waAssistantSplitForWhatsApp_(String(message || ''));
+  var anyOk = false;
+  for (var i = 0; i &lt; chunks.length; i++) {
+    var prefix = chunks.length > 1 ? '🛒 (' + (i + 1) + '/' + chunks.length + ') ' : '🛒 ';
+    try {
+      var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, prefix + chunks[i]);
+      if (sent &amp;&amp; sent.ok) anyOk = true;
+    } catch (e) {}
+  }
+  return anyOk;
+}
+
+// ── অভিযোগ (Complaint) ──
+
+var WA_ASSISTANT_COMPLAINT_KEYWORDS_ = [
+  'অভিযোগ', 'সমস্যা হয়েছে', 'সমস্যা আছে', 'ভুল পণ্য', 'ভুল জিনিস', 'ছিঁড়া', 'ছেঁড়া', 'নষ্ট',
+  'ফেরত দিতে চাই', 'ফেরত চাই', 'রিটার্ন', 'রিফান্ড', 'কাজ করছে না', 'পচা', 'অনেক দেরি',
+  'এখনো পাইনি', 'পাইনাই', 'বাজে মাল', 'প্রতারণা', 'ঠকিয়েছেন', 'নকল পণ্য',
+  'complaint', 'refund', 'defective', 'not working', 'scam', 'cheated', 'broken', 'torn', 'damaged'
+];
+
+function waAssistantDetectComplaint_(text) {
+  var t = String(text || '').toLowerCase();
+  if (!t.trim()) return false;
+  for (var i = 0; i &lt; WA_ASSISTANT_COMPLAINT_KEYWORDS_.length; i++) {
+    if (t.indexOf(WA_ASSISTANT_COMPLAINT_KEYWORDS_[i].toLowerCase()) !== -1) return true;
+  }
+  return false;
+}
+
+function waAssistantComplaintSheet_() {
+  return ensureSheet_(WA_ASSISTANT_COMPLAINTS_SHEET_, ['Time', 'Phone', 'Name', 'Message', 'Status', 'Note']);
+}
+
+/**
+ * Checked on every inbound customer message (never the owner's own) in handleWhatsAppWebhookRelay_
+ * and messengerWebhook_. A keyword match logs a 'new' complaint row and alerts the owner — it never
+ * changes what the bot replies to the customer, so the normal auto-reply still goes out as usual.
+ */
+function waAssistantCheckComplaint_(phone, name, text) {
+  if (!waAssistantComplaintEnabled_()) return false;
+  if (!waAssistantDetectComplaint_(text)) return false;
+  try {
+    appendRow_(waAssistantComplaintSheet_(), [new Date(), String(phone || ''), String(name || ''), String(text || '').slice(0, 500), 'new', '']);
+  } catch (sheetErr) {
+    return false;
+  }
+  var complaintMsg =
+    '⚠️ সম্ভাব্য অভিযোগ এসেছে\n\n' +
+    'গ্রাহক: ' + (name || '(নাম নেই)') + ' (' + phone + ')\n' +
+    'মেসেজ: ' + String(text || '').slice(0, 300) + '\n\n' +
+    'Admin → WhatsApp সহকারী পেজে বিস্তারিত দেখুন।';
+  try { sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, complaintMsg); } catch (sendErr) {}
+  try { if (typeof sendTelegramText_ === 'function') sendTelegramText_(complaintMsg); } catch (tgErr) {}
+  return true;
+}
+
+// ── নোট ও রিমাইন্ডার ──
+
+function waAssistantNotesSheet_() {
+  return ensureSheet_(WA_ASSISTANT_NOTES_SHEET_, ['CreatedAt', 'Type', 'DueAt', 'Text', 'Status', 'DoneAt']);
+}
+
+function waAssistantAddNote_(text) {
+  var sheet = waAssistantNotesSheet_();
+  appendRow_(sheet, [new Date(), 'note', '', String(text || '').trim(), 'open', '']);
+  return sheet.getLastRow();
+}
+
+function waAssistantAddReminder_(dueAt, text) {
+  var sheet = waAssistantNotesSheet_();
+  appendRow_(sheet, [new Date(), 'reminder', dueAt, String(text || '').trim(), 'open', '']);
+  return sheet.getLastRow();
+}
+
+/** "2h" / "30m" / "3d" → a Date that many units from now, or null if it doesn't parse. */
+function waAssistantParseRelativeDue_(value, unit) {
+  var n = parseInt(value, 10);
+  if (!isFinite(n) || n &lt;= 0) return null;
+  var ms = unit === 'm' ? n * 60 * 1000 : unit === 'h' ? n * 60 * 60 * 1000 : n * 24 * 60 * 60 * 1000;
+  return new Date(Date.now() + ms);
+}
+
+/** "2026-12-10 14:00" → a Date in the shop's own timezone, or null if it doesn't parse or the
+ * calendar date/time isn't real (the Date constructor silently rolls e.g. Feb 31 into March, so
+ * the constructed value is checked back against what was actually typed before accepting it). */
+function waAssistantParseAbsoluteDue_(dateStr, timeStr) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+  var t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
+  if (!m || !t) return null;
+  var year = Number(m[1]), month = Number(m[2]), day = Number(m[3]), hour = Number(t[1]), minute = Number(t[2]);
+  if (hour > 23 || minute > 59) return null;
+  var d = new Date(year, month - 1, day, hour, minute, 0, 0);
+  if (isNaN(d.getTime())) return null;
+  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day ||
+      d.getHours() !== hour || d.getMinutes() !== minute) return null;
+  return d;
+}
+
+/** Every row still open, newest first — used by both the NOTES WhatsApp command and the admin panel. */
+function waAssistantListOpen_() {
+  var sheet = waAssistantNotesSheet_();
+  var last = sheet.getLastRow();
+  if (last &lt; 2) return [];
+  var data = sheet.getRange(2, 1, last - 1, 6).getValues();
+  var out = [];
+  for (var i = 0; i &lt; data.length; i++) {
+    var status = String(data[i][4] || '');
+    if (status === 'open' || status === 'sent') {
+      out.push({ row: i + 2, createdAt: data[i][0], type: String(data[i][1] || ''), dueAt: data[i][2], text: String(data[i][3] || ''), status: status });
+    }
+  }
+  out.sort(function (a, b) { return b.row - a.row; });
+  return out;
+}
+
+function waAssistantMarkDone_(row) {
+  var sheet = waAssistantNotesSheet_();
+  if (row &lt; 2 || row > sheet.getLastRow()) return false;
+  sheet.getRange(row, 5, 1, 2).setValues([['done', new Date()]]);
+  return true;
+}
+
+/** Called every 15 minutes from orderSyncTriggerHandler_ (OrderSync.gs). Sends any reminder whose
+ * due time has passed and hasn't been sent yet, then marks it 'sent' so it never repeats. */
+function waAssistantReminderCheck_() {
+  if (!waAssistantNotesEnabled_()) return { ok: true, sent: 0 };
+  var sheet = waAssistantNotesSheet_();
+  var last = sheet.getLastRow();
+  if (last &lt; 2) return { ok: true, sent: 0 };
+  var data = sheet.getRange(2, 1, last - 1, 6).getValues();
+  var now = Date.now();
+  var sentCount = 0;
+  for (var i = 0; i &lt; data.length; i++) {
+    if (String(data[i][1] || '') !== 'reminder') continue;
+    if (String(data[i][4] || '') !== 'open') continue;
+    var due = data[i][2] instanceof Date ? data[i][2].getTime() : Date.parse(data[i][2]);
+    if (!isFinite(due) || due > now) continue;
+    var row = i + 2;
+    var reminderMsg = '⏰ রিমাইন্ডার: ' + String(data[i][3] || '');
+    var waOk = false;
+    try {
+      var res = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, reminderMsg);
+      waOk = !!(res &amp;&amp; res.ok);
+    } catch (e) {}
+    var tgOk = false;
+    try {
+      if (typeof sendTelegramText_ === 'function') {
+        var tgRes = sendTelegramText_(reminderMsg);
+        tgOk = !!(tgRes &amp;&amp; tgRes.ok);
+      }
+    } catch (tgErr) {}
+    if (waOk || tgOk) {
+      sheet.getRange(row, 5).setValue('sent');
+      sentCount++;
+    }
+  }
+  return { ok: true, sent: sentCount };
+}
+
+/**
+ * Recognizes the owner's own NOTE / REMIND / NOTES / DONE commands. Returns the reply text to
+ * send back, or '' if this message isn't one of these (caller falls through to the normal
+ * customer pipeline — checked right after courierApprovalHandleInboundIfOwner_, same guard).
+ */
+function waAssistantHandleInboundIfOwner_(fromPhoneRaw, rawText) {
+  if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
+  if (!waAssistantNotesEnabled_()) return '';
+  var text = String(rawText || '').trim();
+
+  var mNote = /^NOTE\s+([\s\S]+)/i.exec(text);
+  if (mNote) {
+    var row = waAssistantAddNote_(mNote[1]);
+    return '📝 নোট সংরক্ষণ হলো (N' + row + ')।';
+  }
+
+  var mRemindAbs = /^REMIND\s+(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s+([\s\S]+)/i.exec(text);
+  if (mRemindAbs) {
+    var dueAbs = waAssistantParseAbsoluteDue_(mRemindAbs[1], mRemindAbs[2]);
+    if (!dueAbs) return '⚠️ তারিখ/সময় বুঝতে পারিনি। উদাহরণ: REMIND 2026-12-10 14:00 কাস্টমারকে কল দিতে হবে';
+    var rowAbs = waAssistantAddReminder_(dueAbs, mRemindAbs[3]);
+    return '⏰ রিমাইন্ডার সেট হলো (N' + rowAbs + ') — ' + Utilities.formatDate(dueAbs, Session.getScriptTimeZone() || 'Asia/Dhaka', 'yyyy-MM-dd HH:mm') + ' এ জানানো হবে।';
+  }
+
+  var mRemindRel = /^REMIND\s+(\d+)\s*(m|min|h|hour|d|day)\S*\s+([\s\S]+)/i.exec(text);
+  if (mRemindRel) {
+    var unit = mRemindRel[2].toLowerCase().charAt(0);
+    var dueRel = waAssistantParseRelativeDue_(mRemindRel[1], unit);
+    if (!dueRel) return '⚠️ সময় বুঝতে পারিনি। উদাহরণ: REMIND 2h কাস্টমারকে কল দিতে হবে';
+    var rowRel = waAssistantAddReminder_(dueRel, mRemindRel[3]);
+    return '⏰ রিমাইন্ডার সেট হলো (N' + rowRel + ') — ' + Utilities.formatDate(dueRel, Session.getScriptTimeZone() || 'Asia/Dhaka', 'yyyy-MM-dd HH:mm') + ' এ জানানো হবে।';
+  }
+
+  // Started with REMIND but matched neither format above — tell the owner instead of silently
+  // dropping it (falling through to NOTE/NOTES/DONE below would never match either).
+  if (/^REMIND\b/i.test(text)) {
+    return '⚠️ ফরম্যাট বুঝতে পারিনি। উদাহরণ: "REMIND 2h কাস্টমারকে কল দিতে হবে" অথবা "REMIND 2026-12-10 14:00 স্টক চেক করতে হবে"';
+  }
+
+  if (/^NOTES?$/i.test(text)) {
+    var open = waAssistantListOpen_();
+    if (!open.length) return '📋 খোলা কোনো নোট/রিমাইন্ডার নেই।';
+    var lines = open.slice(0, 15).map(function (n) {
+      return 'N' + n.row + ' [' + (n.type === 'reminder' ? '⏰' : '📝') + (n.status === 'sent' ? '· পাঠানো হয়েছে' : '') + '] ' + n.text;
+    });
+    return '📋 খোলা নোট/রিমাইন্ডার:\n\n' + lines.join('\n') + '\n\n"DONE N&lt;নম্বর>" লিখে বন্ধ করা যাবে।';
+  }
+
+  var mDone = /^DONE\s+N?(\d+)/i.exec(text);
+  if (mDone) {
+    var ok = waAssistantMarkDone_(parseInt(mDone[1], 10));
+    return ok ? '✅ N' + mDone[1] + ' বন্ধ করা হলো।' : '⚠️ N' + mDone[1] + ' খুঁজে পাইনি।';
+  }
+
+  return '';
+}
+
+// ── Admin panel API (RecordType = AdminWaAssistantGet / AdminWaAssistantSave) ──
+
+function waAssistantAdminHandle_(type, e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var ownerErr = requireOwnerAdmin_(v);
+  if (ownerErr) return ownerErr;
+
+  if (type === 'AdminWaAssistantGet') {
+    var complaintsSheet = waAssistantComplaintSheet_();
+    var cLast = complaintsSheet.getLastRow();
+    var complaints = [];
+    if (cLast >= 2) {
+      var cData = complaintsSheet.getRange(Math.max(2, cLast - 29), 1, Math.min(30, cLast - 1), 6).getValues();
+      complaints = cData.map(function (r) {
+        return { time: r[0], phone: String(r[1] || ''), name: String(r[2] || ''), message: String(r[3] || ''), status: String(r[4] || ''), note: String(r[5] || '') };
+      }).reverse();
+    }
+    return {
+      ok: true,
+      toggles: waAssistantGetToggles_(),
+      ownerPhone: COURIER_APPROVAL_OWNER_PHONE_,
+      complaints: complaints,
+      notes: waAssistantListOpen_()
+    };
+  }
+
+  if (type === 'AdminWaAssistantSave') {
+    var raw = param_(e, 'Toggles');
+    var toggles = {};
+    try { toggles = JSON.parse(raw || '{}') || {}; } catch (parseErr) { return { ok: false, error: 'BAD_TOGGLES' }; }
+    Object.keys(WA_ASSISTANT_TOGGLE_KEYS_).forEach(function (k) {
+      if (Object.prototype.hasOwnProperty.call(toggles, k)) {
+        waAssistantSetToggle_(WA_ASSISTANT_TOGGLE_KEYS_[k], !!toggles[k]);
+      }
+    });
+    return { ok: true, toggles: waAssistantGetToggles_() };
+  }
+
+  if (type === 'AdminWaAssistantDone') {
+    var doneRow = parseInt(param_(e, 'Row'), 10);
+    if (!doneRow) return { ok: false, error: 'BAD_ROW' };
+    var didDone = waAssistantMarkDone_(doneRow);
+    return didDone ? { ok: true, notes: waAssistantListOpen_() } : { ok: false, error: 'NOT_FOUND' };
+  }
+
+  return { ok: false, error: 'UNKNOWN_TYPE' };
+}
+</textarea><br>
+<button type="button" id="copyFile28">WhatsAppAssistant.gs কপি</button>
+<h2>29. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox29" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -14348,559 +14923,7 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
   return { text: fallback, imagesSent: 0 };
 }
 </textarea><br>
-<button type="button" id="copyFile27">WhatsAppCatalogBot.gs কপি</button>
-<h2>28. CourierApproval.gs</h2>
-<textarea id="fileBox28" readonly>/**
- * WhatsApp approval gate for risky orders before they're sent to courier.
- *
- * adminSendCourierCore_ (AdminOrders.gs) checks the same phone-history fraud risk the admin
- * panel already warns about (admHistoryForPhone_ — medium/high risk). When risk is medium/high
- * and this order hasn't already been decided, the order is held and a WhatsApp message goes to
- * the owner's own number describing the order; courier dispatch waits until the owner replies
- * "APPROVE &lt;orderId>" or "REJECT &lt;orderId>" from that same number. Those replies are recognized
- * in handleWhatsAppWebhookRelay_ (Code.gs), before the normal customer auto-reply pipeline, via
- * courierApprovalHandleInboundIfOwner_.
- *
- * Sheet: "CourierApprovals" — one row per request (append-only; the latest row for an order wins).
- */
-
-var COURIER_APPROVAL_SHEET_ = 'CourierApprovals';
-var COURIER_APPROVAL_OWNER_PHONE_ = '01971642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
-var COURIER_APPROVAL_OWNER_TO_ = '8801971642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
-
-function courierApprovalSheet_() {
-  return ensureSheet_(COURIER_APPROVAL_SHEET_, ['OrderId', 'RequestedAt', 'Risk', 'SuccessRate', 'Status', 'DecidedAt', 'Note']);
-}
-
-/** Latest approval row for an order (by append order), or null if none exists yet. */
-function courierApprovalLatest_(orderId) {
-  var sheet = courierApprovalSheet_();
-  var last = sheet.getLastRow();
-  if (last &lt; 2) return null;
-  var data = sheet.getRange(2, 1, last - 1, 7).getValues();
-  for (var i = data.length - 1; i >= 0; i--) {
-    if (String(data[i][0] || '').trim() === orderId) {
-      return {
-        row: i + 2, orderId: orderId, requestedAt: data[i][1], risk: String(data[i][2] || ''),
-        successRate: data[i][3], status: String(data[i][4] || ''), decidedAt: data[i][5], note: String(data[i][6] || '')
-      };
-    }
-  }
-  return null;
-}
-
-/** This order's phone-history risk ('new'/'unknown'/'low'/'medium'/'high'), same check the admin panel warns with. */
-function courierApprovalRiskForOrder_(order) {
-  var rows = admReadHistory_(admGetSheet_());
-  return admHistoryForPhone_(rows, normalizePhone_(order.phone), order.orderId);
-}
-
-/**
- * Sends the owner the approve/reject request. Records a 'pending' row ONLY when the WhatsApp
- * send actually succeeds — a failed send leaves no row, so the next attempt (a later courier-send
- * click, or the next auto-courier run) retries the notification instead of seeing a stale
- * "pending" row and just waiting forever for a message that was never delivered.
- */
-function courierApprovalRequest_(order, hist) {
-  var riskLabelBn = hist.risk === 'high' ? 'উচ্চ' : 'মাঝারি';
-  var lines = [
-    '⚠️ ঝুঁকিপূর্ণ অর্ডার — কুরিয়ারে পাঠানোর আগে অনুমোদন দরকার',
-    '',
-    'অর্ডার: ' + order.orderId,
-    'গ্রাহক: ' + order.name + ' (' + order.phone + ')',
-    'ঠিকানা: ' + order.address,
-    'পণ্য: ' + order.design + (order.qty ? ' × ' + order.qty : ''),
-    'মোট: ৳' + order.due + ' (' + (order.payment || 'Cash On Delivery') + ')',
-    'ঝুঁকি: ' + riskLabelBn + ' (সফল ডেলিভারি ' + (hist.successRate == null ? '—' : hist.successRate + '%') + ', আগের অর্ডার ' + hist.stats.total + 'টি)',
-    '',
-    'পাঠাতে রিপ্লাই দিন: APPROVE ' + order.orderId,
-    'বাতিল করতে রিপ্লাই দিন: REJECT ' + order.orderId
-  ];
-  var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, lines.join('\n'));
-  if (sent &amp;&amp; sent.ok) {
-    appendRow_(courierApprovalSheet_(), [order.orderId, new Date(), hist.risk, hist.successRate == null ? '' : hist.successRate, 'pending', '', '']);
-  }
-  return sent;
-}
-
-/**
- * Called from adminSendCourierCore_ (and tryAutoCourierForOrder_) right before placing the
- * courier order. Returns { gate: 'proceed' } (low/new/unknown risk and no standing decision, or
- * already approved), { gate: 'hold', message } (a request is pending — just sent, or sent
- * earlier, or this send attempt failed), or { gate: 'rejected', message } (owner already
- * rejected this order over WhatsApp).
- *
- * A standing decision (approved/rejected) is checked FIRST, before the current risk level —
- * risk is recomputed from live order history, so it can drift (e.g. a rejected customer's risk
- * later reads as 'low' once other orders are recorded); that must never silently un-reject or
- * re-require approval for an order the owner already decided on.
- */
-function courierApprovalGate_(order) {
-  var existing = courierApprovalLatest_(order.orderId);
-  if (existing &amp;&amp; existing.status === 'rejected') {
-    return { gate: 'rejected', message: 'এই অর্ডারটি আগে WhatsApp-এ রিজেক্ট করা হয়েছে, তাই কুরিয়ারে পাঠানো হয়নি।' };
-  }
-  if (existing &amp;&amp; existing.status === 'approved') return { gate: 'proceed' };
-  if (existing &amp;&amp; existing.status === 'pending') {
-    return { gate: 'hold', message: 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ আগেই পাঠানো হয়েছে, উত্তরের অপেক্ষায়।' };
-  }
-
-  var hist;
-  try { hist = courierApprovalRiskForOrder_(order); } catch (e) { return { gate: 'proceed' }; } // never block courier on a lookup failure
-  if (hist.risk !== 'high' &amp;&amp; hist.risk !== 'medium') return { gate: 'proceed' };
-
-  var sent = courierApprovalRequest_(order, hist);
-  var message = (sent &amp;&amp; sent.ok)
-    ? 'ঝুঁকিপূর্ণ অর্ডার — আপনার WhatsApp-এ (' + COURIER_APPROVAL_OWNER_PHONE_ + ') অনুমোদনের অনুরোধ পাঠানো হয়েছে। অনুমোদন পেলে স্বয়ংক্রিয়ভাবে কুরিয়ারে পাঠানো হবে।'
-    : 'ঝুঁকিপূর্ণ অর্ডার — WhatsApp অনুমোদনের অনুরোধ পাঠাতে সমস্যা হয়েছে (' + ((sent &amp;&amp; sent.message) || 'অজানা ত্রুটি') + ')। একটু পর আবার চেষ্টা করুন।';
-  return { gate: 'hold', message: message };
-}
-
-function courierApprovalSetStatus_(row, status) {
-  courierApprovalSheet_().getRange(row, 5, 1, 2).setValues([[status, new Date()]]);
-}
-
-/** True only once the order actually has a courier tracking/consignment number — the real
- * source of truth for "already sent", independent of this sheet's own 'approved' status. */
-function courierApprovalOrderShipped_(orderId) {
-  try {
-    var sheet = admGetSheet_();
-    var row = admFindRow_(sheet, orderId);
-    if (!row) return false;
-    var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
-    var o = admRowToOrder_(vals, row);
-    return !!(o.tracking || o.consignmentId);
-  } catch (e) {
-    return false;
-  }
-}
-
-/** Marks the approval decision and, on approve, actually sends the order to courier. Returns a
- * reply line for the owner. A prior 'approved' decision whose courier send failed (no tracking
- * number on the order yet) can be retried with another "APPROVE &lt;orderId>" reply.
- * Re-checking that the order is still eligible (not Cancelled/Fake since the request went out —
- * it could have been while this approval was pending) happens inside adminSendCourierCore_
- * itself (AdminOrders.gs), which both this path and the admin-panel path call through, so that
- * check never needs duplicating here. */
-function courierApprovalDecide_(orderId, approve) {
-  var existing = courierApprovalLatest_(orderId);
-  if (!existing) return '⚠️ অর্ডার ' + orderId + '-এর জন্য কোনো অপেক্ষমাণ অনুমোদনের অনুরোধ পাওয়া যায়নি।';
-
-  if (existing.status === 'approved') {
-    if (courierApprovalOrderShipped_(orderId)) {
-      return 'ℹ️ অর্ডার ' + orderId + ' ইতিমধ্যে অনুমোদিত হয়ে কুরিয়ারে পাঠানো হয়ে গেছে।';
-    }
-    if (!approve) {
-      courierApprovalSetStatus_(existing.row, 'rejected');
-      return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
-    }
-    // Approved earlier but never actually shipped (the courier attempt failed) — retry below.
-  } else {
-    courierApprovalSetStatus_(existing.row, approve ? 'approved' : 'rejected');
-    if (!approve) return '❌ অর্ডার ' + orderId + ' রিজেক্ট করা হলো — কুরিয়ারে পাঠানো হয়নি।';
-  }
-
-  var res;
-  try { res = adminSendCourierByOrderId_(orderId); } catch (e) {
-    return '⚠️ অনুমোদন সংরক্ষণ হয়েছে, কিন্তু কুরিয়ারে পাঠাতে গিয়ে সমস্যা হয়েছে: ' + String(e &amp;&amp; e.message || e).slice(0, 150) + ' আবার "APPROVE ' + orderId + '" পাঠিয়ে চেষ্টা করতে পারেন।';
-  }
-  if (res &amp;&amp; res.ok) {
-    return '✅ অর্ডার ' + orderId + ' অনুমোদিত হলো এবং কুরিয়ারে পাঠানো হয়েছে। Tracking: ' + (res.tracking || res.consignmentId || '—');
-  }
-  return '⚠️ অনুমোদিত হলো, কিন্তু কুরিয়ারে পাঠানো যায়নি: ' + ((res &amp;&amp; res.message) || 'অজানা ত্রুটি') + ' আবার "APPROVE ' + orderId + '" পাঠিয়ে রিট্রাই করতে পারেন।';
-}
-
-/**
- * Recognizes an owner-only WhatsApp command ("APPROVE &lt;orderId>" / "REJECT &lt;orderId>", from the
- * owner's own number only) and handles it. Returns the reply text to send back, or '' if this
- * message isn't such a command (caller should fall through to the normal smart-reply pipeline).
- */
-function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
-  if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
-  var m = /^(APPROVE|REJECT)\s+(\S+)/i.exec(String(rawText || '').trim());
-  if (!m) return '';
-  return courierApprovalDecide_(m[2].trim(), m[1].toUpperCase() === 'APPROVE');
-}
-</textarea><br>
-<button type="button" id="copyFile28">CourierApproval.gs কপি</button><h2>29. WhatsAppAssistant.gs</h2><textarea id="fileBox29" readonly>/**
- * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
- * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
- * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
- * owner's own WhatsApp number (COURIER_APPROVAL_OWNER_PHONE_ / _TO_, from CourierApproval.gs).
- *
- * Capabilities, each independently toggleable from admin-whatsapp-assistant.html:
- * Every owner-facing alert goes out on BOTH channels — WhatsApp and Telegram — never only one,
- * so the owner sees it wherever they happen to be checking.
- *
- *   - নতুন অর্ডার   — sendNewOrderAlertOnce_ (OrderSync.gs) sends Telegram + email already; this
- *                      file adds the WhatsApp copy.
- *   - অসম্পূর্ণ অর্ডার — abandonedCartAlertCheck_ (Code.gs) sends Telegram already; this file adds
- *                      the WhatsApp copy.
- *   - অভিযোগ        — inbound customer WhatsApp/Messenger text is scanned for complaint
- *                      keywords (waAssistantCheckComplaint_, called from handleWhatsAppWebhookRelay_
- *                      and messengerWebhook_); a match is logged to the "Complaints" sheet and
- *                      alerts the owner on WhatsApp AND Telegram.
- *   - নোট ও রিমাইন্ডার — the owner sends "NOTE &lt;text>" or "REMIND &lt;2h|2026-12-10 14:00> &lt;text>"
- *                      from their own WhatsApp number; saved to the "OwnerNotes" sheet. A due
- *                      reminder is sent back to the owner on WhatsApp AND Telegram by
- *                      waAssistantReminderCheck_, called every 15 minutes from
- *                      orderSyncTriggerHandler_ (OrderSync.gs).
- *
- * All owner-only inbound commands are recognized in waAssistantHandleInboundIfOwner_, checked
- * right after courierApprovalHandleInboundIfOwner_ in handleWhatsAppWebhookRelay_ — same place,
- * same "only this exact phone number, never a customer" guard.
- */
-
-var WA_ASSISTANT_NOTES_SHEET_ = 'OwnerNotes';
-var WA_ASSISTANT_COMPLAINTS_SHEET_ = 'Complaints';
-
-// ── Toggles (PropertiesService, same convention as AUTO_COURIER_ON — default ON) ──
-
-function waAssistantToggle_(key) {
-  var v = String(PropertiesService.getScriptProperties().getProperty(key) || '').toLowerCase();
-  if (!v) return true; // default ON — the owner asked for this to work out of the box
-  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
-}
-
-function waAssistantSetToggle_(key, on) {
-  PropertiesService.getScriptProperties().setProperty(key, on ? 'true' : 'false');
-}
-
-function waAssistantEnabled_() { return waAssistantToggle_('WA_ASSISTANT_ON'); }
-function waAssistantNewOrderEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_NEW_ORDER_ON'); }
-function waAssistantAbandonedEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_ABANDONED_ON'); }
-function waAssistantComplaintEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_COMPLAINT_ON'); }
-function waAssistantNotesEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_NOTES_ON'); }
-
-var WA_ASSISTANT_TOGGLE_KEYS_ = {
-  master: 'WA_ASSISTANT_ON',
-  newOrder: 'WA_ASSISTANT_NEW_ORDER_ON',
-  abandoned: 'WA_ASSISTANT_ABANDONED_ON',
-  complaint: 'WA_ASSISTANT_COMPLAINT_ON',
-  notes: 'WA_ASSISTANT_NOTES_ON'
-};
-
-function waAssistantGetToggles_() {
-  return {
-    master: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.master),
-    newOrder: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.newOrder),
-    abandoned: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.abandoned),
-    complaint: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.complaint),
-    notes: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.notes)
-  };
-}
-
-// ── নতুন অর্ডার ──
-
-/** Called from sendNewOrderAlertOnce_ (OrderSync.gs) alongside its existing email/Telegram sends. */
-function waAssistantSendNewOrderAlert_(message) {
-  if (!waAssistantNewOrderEnabled_()) return false;
-  try {
-    var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '🔔 ' + String(message || ''));
-    return !!(sent &amp;&amp; sent.ok);
-  } catch (e) {
-    return false;
-  }
-}
-
-// ── অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার ──
-
-// sendWhatsAppText_ silently truncates anything past 2000 characters — if a batch of carts
-// built one long message, the tail (and whichever carts fell in it) would simply never reach
-// WhatsApp even though abandonedCartAlertCheck_ already marked every cart in the batch
-// 'alerted'. Keep each WhatsApp message safely under that limit by splitting on cart-entry
-// boundaries (blank lines) instead of sending one oversized message.
-var WA_ASSISTANT_MAX_MESSAGE_CHARS_ = 1800;
-
-function waAssistantSplitForWhatsApp_(message) {
-  var text = String(message || '');
-  if (text.length &lt;= WA_ASSISTANT_MAX_MESSAGE_CHARS_) return [text];
-  var parts = text.split('\n\n');
-  var chunks = [];
-  var current = '';
-  for (var i = 0; i &lt; parts.length; i++) {
-    var candidate = current ? current + '\n\n' + parts[i] : parts[i];
-    if (candidate.length > WA_ASSISTANT_MAX_MESSAGE_CHARS_ &amp;&amp; current) {
-      chunks.push(current);
-      current = parts[i];
-    } else {
-      current = candidate;
-    }
-  }
-  if (current) chunks.push(current);
-  return chunks;
-}
-
-/** Called from abandonedCartAlertCheck_ (Code.gs) alongside its existing Telegram send. Splits
- * a long batch across several WhatsApp messages so nothing is silently cut off (see above). */
-function waAssistantSendAbandonedAlert_(message) {
-  if (!waAssistantAbandonedEnabled_()) return false;
-  var chunks = waAssistantSplitForWhatsApp_(String(message || ''));
-  var anyOk = false;
-  for (var i = 0; i &lt; chunks.length; i++) {
-    var prefix = chunks.length > 1 ? '🛒 (' + (i + 1) + '/' + chunks.length + ') ' : '🛒 ';
-    try {
-      var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, prefix + chunks[i]);
-      if (sent &amp;&amp; sent.ok) anyOk = true;
-    } catch (e) {}
-  }
-  return anyOk;
-}
-
-// ── অভিযোগ (Complaint) ──
-
-var WA_ASSISTANT_COMPLAINT_KEYWORDS_ = [
-  'অভিযোগ', 'সমস্যা হয়েছে', 'সমস্যা আছে', 'ভুল পণ্য', 'ভুল জিনিস', 'ছিঁড়া', 'ছেঁড়া', 'নষ্ট',
-  'ফেরত দিতে চাই', 'ফেরত চাই', 'রিটার্ন', 'রিফান্ড', 'কাজ করছে না', 'পচা', 'অনেক দেরি',
-  'এখনো পাইনি', 'পাইনাই', 'বাজে মাল', 'প্রতারণা', 'ঠকিয়েছেন', 'নকল পণ্য',
-  'complaint', 'refund', 'defective', 'not working', 'scam', 'cheated', 'broken', 'torn', 'damaged'
-];
-
-function waAssistantDetectComplaint_(text) {
-  var t = String(text || '').toLowerCase();
-  if (!t.trim()) return false;
-  for (var i = 0; i &lt; WA_ASSISTANT_COMPLAINT_KEYWORDS_.length; i++) {
-    if (t.indexOf(WA_ASSISTANT_COMPLAINT_KEYWORDS_[i].toLowerCase()) !== -1) return true;
-  }
-  return false;
-}
-
-function waAssistantComplaintSheet_() {
-  return ensureSheet_(WA_ASSISTANT_COMPLAINTS_SHEET_, ['Time', 'Phone', 'Name', 'Message', 'Status', 'Note']);
-}
-
-/**
- * Checked on every inbound customer message (never the owner's own) in handleWhatsAppWebhookRelay_
- * and messengerWebhook_. A keyword match logs a 'new' complaint row and alerts the owner — it never
- * changes what the bot replies to the customer, so the normal auto-reply still goes out as usual.
- */
-function waAssistantCheckComplaint_(phone, name, text) {
-  if (!waAssistantComplaintEnabled_()) return false;
-  if (!waAssistantDetectComplaint_(text)) return false;
-  try {
-    appendRow_(waAssistantComplaintSheet_(), [new Date(), String(phone || ''), String(name || ''), String(text || '').slice(0, 500), 'new', '']);
-  } catch (sheetErr) {
-    return false;
-  }
-  var complaintMsg =
-    '⚠️ সম্ভাব্য অভিযোগ এসেছে\n\n' +
-    'গ্রাহক: ' + (name || '(নাম নেই)') + ' (' + phone + ')\n' +
-    'মেসেজ: ' + String(text || '').slice(0, 300) + '\n\n' +
-    'Admin → WhatsApp সহকারী পেজে বিস্তারিত দেখুন।';
-  try { sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, complaintMsg); } catch (sendErr) {}
-  try { if (typeof sendTelegramText_ === 'function') sendTelegramText_(complaintMsg); } catch (tgErr) {}
-  return true;
-}
-
-// ── নোট ও রিমাইন্ডার ──
-
-function waAssistantNotesSheet_() {
-  return ensureSheet_(WA_ASSISTANT_NOTES_SHEET_, ['CreatedAt', 'Type', 'DueAt', 'Text', 'Status', 'DoneAt']);
-}
-
-function waAssistantAddNote_(text) {
-  var sheet = waAssistantNotesSheet_();
-  appendRow_(sheet, [new Date(), 'note', '', String(text || '').trim(), 'open', '']);
-  return sheet.getLastRow();
-}
-
-function waAssistantAddReminder_(dueAt, text) {
-  var sheet = waAssistantNotesSheet_();
-  appendRow_(sheet, [new Date(), 'reminder', dueAt, String(text || '').trim(), 'open', '']);
-  return sheet.getLastRow();
-}
-
-/** "2h" / "30m" / "3d" → a Date that many units from now, or null if it doesn't parse. */
-function waAssistantParseRelativeDue_(value, unit) {
-  var n = parseInt(value, 10);
-  if (!isFinite(n) || n &lt;= 0) return null;
-  var ms = unit === 'm' ? n * 60 * 1000 : unit === 'h' ? n * 60 * 60 * 1000 : n * 24 * 60 * 60 * 1000;
-  return new Date(Date.now() + ms);
-}
-
-/** "2026-12-10 14:00" → a Date in the shop's own timezone, or null if it doesn't parse or the
- * calendar date/time isn't real (the Date constructor silently rolls e.g. Feb 31 into March, so
- * the constructed value is checked back against what was actually typed before accepting it). */
-function waAssistantParseAbsoluteDue_(dateStr, timeStr) {
-  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
-  var t = /^(\d{1,2}):(\d{2})$/.exec(timeStr);
-  if (!m || !t) return null;
-  var year = Number(m[1]), month = Number(m[2]), day = Number(m[3]), hour = Number(t[1]), minute = Number(t[2]);
-  if (hour > 23 || minute > 59) return null;
-  var d = new Date(year, month - 1, day, hour, minute, 0, 0);
-  if (isNaN(d.getTime())) return null;
-  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day ||
-      d.getHours() !== hour || d.getMinutes() !== minute) return null;
-  return d;
-}
-
-/** Every row still open, newest first — used by both the NOTES WhatsApp command and the admin panel. */
-function waAssistantListOpen_() {
-  var sheet = waAssistantNotesSheet_();
-  var last = sheet.getLastRow();
-  if (last &lt; 2) return [];
-  var data = sheet.getRange(2, 1, last - 1, 6).getValues();
-  var out = [];
-  for (var i = 0; i &lt; data.length; i++) {
-    var status = String(data[i][4] || '');
-    if (status === 'open' || status === 'sent') {
-      out.push({ row: i + 2, createdAt: data[i][0], type: String(data[i][1] || ''), dueAt: data[i][2], text: String(data[i][3] || ''), status: status });
-    }
-  }
-  out.sort(function (a, b) { return b.row - a.row; });
-  return out;
-}
-
-function waAssistantMarkDone_(row) {
-  var sheet = waAssistantNotesSheet_();
-  if (row &lt; 2 || row > sheet.getLastRow()) return false;
-  sheet.getRange(row, 5, 1, 2).setValues([['done', new Date()]]);
-  return true;
-}
-
-/** Called every 15 minutes from orderSyncTriggerHandler_ (OrderSync.gs). Sends any reminder whose
- * due time has passed and hasn't been sent yet, then marks it 'sent' so it never repeats. */
-function waAssistantReminderCheck_() {
-  if (!waAssistantNotesEnabled_()) return { ok: true, sent: 0 };
-  var sheet = waAssistantNotesSheet_();
-  var last = sheet.getLastRow();
-  if (last &lt; 2) return { ok: true, sent: 0 };
-  var data = sheet.getRange(2, 1, last - 1, 6).getValues();
-  var now = Date.now();
-  var sentCount = 0;
-  for (var i = 0; i &lt; data.length; i++) {
-    if (String(data[i][1] || '') !== 'reminder') continue;
-    if (String(data[i][4] || '') !== 'open') continue;
-    var due = data[i][2] instanceof Date ? data[i][2].getTime() : Date.parse(data[i][2]);
-    if (!isFinite(due) || due > now) continue;
-    var row = i + 2;
-    var reminderMsg = '⏰ রিমাইন্ডার: ' + String(data[i][3] || '');
-    var waOk = false;
-    try {
-      var res = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, reminderMsg);
-      waOk = !!(res &amp;&amp; res.ok);
-    } catch (e) {}
-    var tgOk = false;
-    try {
-      if (typeof sendTelegramText_ === 'function') {
-        var tgRes = sendTelegramText_(reminderMsg);
-        tgOk = !!(tgRes &amp;&amp; tgRes.ok);
-      }
-    } catch (tgErr) {}
-    if (waOk || tgOk) {
-      sheet.getRange(row, 5).setValue('sent');
-      sentCount++;
-    }
-  }
-  return { ok: true, sent: sentCount };
-}
-
-/**
- * Recognizes the owner's own NOTE / REMIND / NOTES / DONE commands. Returns the reply text to
- * send back, or '' if this message isn't one of these (caller falls through to the normal
- * customer pipeline — checked right after courierApprovalHandleInboundIfOwner_, same guard).
- */
-function waAssistantHandleInboundIfOwner_(fromPhoneRaw, rawText) {
-  if (normalizePhone_(fromPhoneRaw) !== COURIER_APPROVAL_OWNER_PHONE_) return '';
-  if (!waAssistantNotesEnabled_()) return '';
-  var text = String(rawText || '').trim();
-
-  var mNote = /^NOTE\s+([\s\S]+)/i.exec(text);
-  if (mNote) {
-    var row = waAssistantAddNote_(mNote[1]);
-    return '📝 নোট সংরক্ষণ হলো (N' + row + ')।';
-  }
-
-  var mRemindAbs = /^REMIND\s+(\d{4}-\d{2}-\d{2})\s+(\d{1,2}:\d{2})\s+([\s\S]+)/i.exec(text);
-  if (mRemindAbs) {
-    var dueAbs = waAssistantParseAbsoluteDue_(mRemindAbs[1], mRemindAbs[2]);
-    if (!dueAbs) return '⚠️ তারিখ/সময় বুঝতে পারিনি। উদাহরণ: REMIND 2026-12-10 14:00 কাস্টমারকে কল দিতে হবে';
-    var rowAbs = waAssistantAddReminder_(dueAbs, mRemindAbs[3]);
-    return '⏰ রিমাইন্ডার সেট হলো (N' + rowAbs + ') — ' + Utilities.formatDate(dueAbs, Session.getScriptTimeZone() || 'Asia/Dhaka', 'yyyy-MM-dd HH:mm') + ' এ জানানো হবে।';
-  }
-
-  var mRemindRel = /^REMIND\s+(\d+)\s*(m|min|h|hour|d|day)\S*\s+([\s\S]+)/i.exec(text);
-  if (mRemindRel) {
-    var unit = mRemindRel[2].toLowerCase().charAt(0);
-    var dueRel = waAssistantParseRelativeDue_(mRemindRel[1], unit);
-    if (!dueRel) return '⚠️ সময় বুঝতে পারিনি। উদাহরণ: REMIND 2h কাস্টমারকে কল দিতে হবে';
-    var rowRel = waAssistantAddReminder_(dueRel, mRemindRel[3]);
-    return '⏰ রিমাইন্ডার সেট হলো (N' + rowRel + ') — ' + Utilities.formatDate(dueRel, Session.getScriptTimeZone() || 'Asia/Dhaka', 'yyyy-MM-dd HH:mm') + ' এ জানানো হবে।';
-  }
-
-  // Started with REMIND but matched neither format above — tell the owner instead of silently
-  // dropping it (falling through to NOTE/NOTES/DONE below would never match either).
-  if (/^REMIND\b/i.test(text)) {
-    return '⚠️ ফরম্যাট বুঝতে পারিনি। উদাহরণ: "REMIND 2h কাস্টমারকে কল দিতে হবে" অথবা "REMIND 2026-12-10 14:00 স্টক চেক করতে হবে"';
-  }
-
-  if (/^NOTES?$/i.test(text)) {
-    var open = waAssistantListOpen_();
-    if (!open.length) return '📋 খোলা কোনো নোট/রিমাইন্ডার নেই।';
-    var lines = open.slice(0, 15).map(function (n) {
-      return 'N' + n.row + ' [' + (n.type === 'reminder' ? '⏰' : '📝') + (n.status === 'sent' ? '· পাঠানো হয়েছে' : '') + '] ' + n.text;
-    });
-    return '📋 খোলা নোট/রিমাইন্ডার:\n\n' + lines.join('\n') + '\n\n"DONE N&lt;নম্বর>" লিখে বন্ধ করা যাবে।';
-  }
-
-  var mDone = /^DONE\s+N?(\d+)/i.exec(text);
-  if (mDone) {
-    var ok = waAssistantMarkDone_(parseInt(mDone[1], 10));
-    return ok ? '✅ N' + mDone[1] + ' বন্ধ করা হলো।' : '⚠️ N' + mDone[1] + ' খুঁজে পাইনি।';
-  }
-
-  return '';
-}
-
-// ── Admin panel API (RecordType = AdminWaAssistantGet / AdminWaAssistantSave) ──
-
-function waAssistantAdminHandle_(type, e) {
-  var v = verifyAdminSession_(param_(e, 'Token'));
-  if (!v.ok) return v;
-  var ownerErr = requireOwnerAdmin_(v);
-  if (ownerErr) return ownerErr;
-
-  if (type === 'AdminWaAssistantGet') {
-    var complaintsSheet = waAssistantComplaintSheet_();
-    var cLast = complaintsSheet.getLastRow();
-    var complaints = [];
-    if (cLast >= 2) {
-      var cData = complaintsSheet.getRange(Math.max(2, cLast - 29), 1, Math.min(30, cLast - 1), 6).getValues();
-      complaints = cData.map(function (r) {
-        return { time: r[0], phone: String(r[1] || ''), name: String(r[2] || ''), message: String(r[3] || ''), status: String(r[4] || ''), note: String(r[5] || '') };
-      }).reverse();
-    }
-    return {
-      ok: true,
-      toggles: waAssistantGetToggles_(),
-      ownerPhone: COURIER_APPROVAL_OWNER_PHONE_,
-      complaints: complaints,
-      notes: waAssistantListOpen_()
-    };
-  }
-
-  if (type === 'AdminWaAssistantSave') {
-    var raw = param_(e, 'Toggles');
-    var toggles = {};
-    try { toggles = JSON.parse(raw || '{}') || {}; } catch (parseErr) { return { ok: false, error: 'BAD_TOGGLES' }; }
-    Object.keys(WA_ASSISTANT_TOGGLE_KEYS_).forEach(function (k) {
-      if (Object.prototype.hasOwnProperty.call(toggles, k)) {
-        waAssistantSetToggle_(WA_ASSISTANT_TOGGLE_KEYS_[k], !!toggles[k]);
-      }
-    });
-    return { ok: true, toggles: waAssistantGetToggles_() };
-  }
-
-  if (type === 'AdminWaAssistantDone') {
-    var doneRow = parseInt(param_(e, 'Row'), 10);
-    if (!doneRow) return { ok: false, error: 'BAD_ROW' };
-    var didDone = waAssistantMarkDone_(doneRow);
-    return didDone ? { ok: true, notes: waAssistantListOpen_() } : { ok: false, error: 'NOT_FOUND' };
-  }
-
-  return { ok: false, error: 'UNKNOWN_TYPE' };
-}
-</textarea><br><button type="button" id="copyFile29">WhatsAppAssistant.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile29">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');

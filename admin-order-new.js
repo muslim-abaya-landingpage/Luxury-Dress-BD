@@ -233,11 +233,12 @@
     var v = $("noCustomer").value;
     var c = customerList.filter(function (x) { return (x.name + " · " + x.phone) === v || x.phone === v.replace(/\D/g, ""); })[0];
     if (!c) return;
-    $("noName").value = c.name; $("noPhone").value = c.phone;
+    $("noName").value = c.name; $("noPhone").value = c.phone; courierCheck();
     $("noAddress").value = c.address; if (c.district) setDistrict(c.district);
     $("noCustHint").textContent = "আগের অর্ডার: " + c.orders + "টি। ঠিকানা আগের অর্ডার থেকে বসানো হয়েছে, মিলিয়ে নিন।";
     paintAddresses(); paintTotals();
   }
+  function courierCheck() { if (root.MaCourierCheck && root.MaCourierCheck.onPhone) root.MaCourierCheck.onPhone($("noPhone").value); }
   function setDistrict(d) {
     var sel = $("noDistrict");
     if (!Array.prototype.some.call(sel.options, function (o) { return o.value === d; })) { var o = document.createElement("option"); o.value = d; o.textContent = d; sel.appendChild(o); }
@@ -311,6 +312,7 @@
         $("noCustomer").value = askPhone;
         fillCustomer();
         if (!$("noPhone").value) $("noPhone").value = askPhone;
+        courierCheck();
       }
     }).catch(function () {});
   }
@@ -324,6 +326,9 @@
     toggle("noBillView", "noBillEdit", $("noBillToggle"));
     toggle("noShipView", "noShipEdit", $("noShipToggle"));
     $("noForm").addEventListener("input", function (e) {
+      // An old "please fill X" message must not stay on screen after the person has fixed the field.
+      if ($("noStatusMsg").classList.contains("is-error") && !busy) { $("noStatusMsg").textContent = ""; $("noStatusMsg").className = "no-msg"; }
+      if (e.target.id === "noPhone") courierCheck();
       if (e.target.matches("[data-i]")) { var it = state.items[+e.target.getAttribute("data-i")]; it[e.target.getAttribute("data-k")] = e.target.value; var row = e.target.closest("tr"); row.cells[3].textContent = money(num(it.price) * Math.max(1, num(it.qty))); }
       paintTotals();
     });

@@ -85,3 +85,32 @@ textarea.no-in{min-height:64px;resize:vertical}
   .no-table th:nth-child(n+2),.no-table td:nth-child(n+2){width:auto}
   .no-totals>div{grid-template-columns:1fr auto;width:100%}
 }
+
+/* Courier report card (admin-order-courier-check.js) */
+.cc-card[hidden]{display:none}
+.cc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.cc-head h3{margin:0;font-size:16px;font-weight:600}
+.cc-head h3 small{font-weight:400;font-size:13px;color:var(--adm-muted,#646970);margin-left:8px}
+.cc-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cc-stat{border:1px solid var(--adm-border,#dcdcde);border-radius:8px;padding:12px;text-align:center}
+.cc-stat b{display:block;font-size:22px;line-height:1.2;color:#2271b1}
+.cc-stat span{font-size:12.5px;color:var(--adm-muted,#646970)}
+.cc-stat.is-ok b{color:#1a7f37}.cc-stat.is-bad b{color:#b32d2e}.cc-stat.is-rate b{color:#1a7f37}
+.cc-verdict{margin-top:12px;padding:10px 14px;border-radius:8px;border:1px solid;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.cc-verdict b{font-size:14.5px}
+.cc-ok{background:#edf9f0;border-color:#9fd8ae;color:#14632b}
+.cc-warn{background:#fff8e5;border-color:#f0c65a;color:#7a5600}
+.cc-bad{background:#fdeeee;border-color:#eaa2a3;color:#8a1f20}
+.cc-info{background:#eef5fb;border-color:#a9c8e6;color:#1d4f7a}
+.cc-source{margin:8px 0 0;font-size:12.5px;color:var(--adm-muted,#646970)}
+.cc-muted{color:var(--adm-muted,#646970);font-size:13.5px}
+.cc-table-wrap{overflow-x:auto;margin-top:14px}
+.cc-table{width:100%;border-collapse:collapse;font-size:14px}
+.cc-table th{background:var(--adm-bg-alt,#f6f7f7);font-weight:600;font-size:13px;padding:10px 12px;border-bottom:1px solid var(--adm-border,#dcdcde);text-align:center}
+.cc-table td{padding:10px 12px;border-bottom:1px solid var(--adm-border,#f0f0f1);text-align:center}
+.cc-table th:first-child,.cc-table td:first-child{text-align:left}
+.cc-table tr.is-own td{font-weight:600}
+.cc-note{margin:10px 0 0;font-size:12.5px;color:var(--adm-muted,#646970)}
+.cc-note.is-error{color:#b32d2e}
+@media (max-width:640px){.cc-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.cc-stat.cc-rate-warn b{color:#9a6b00}.cc-stat.cc-rate-bad b{color:#b32d2e}.cc-stat.cc-rate-info b{color:#2271b1}

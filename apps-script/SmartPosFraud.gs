@@ -191,7 +191,27 @@ function checkSmartPosFraudForOrder_(e) {
     return { ok: false, error: 'ORDER_NOT_READY', message: 'শুধু Confirmed/Processing, ব্লকলিস্টে নেই এবং এখনো কুরিয়ারে না-পাঠানো অর্ডার যাচাই করা যাবে।' };
   }
   var phone = smartposPhone_(order.phone);
-  if (!phone) return { ok: false, error: 'INVALID_ORDER_PHONE', message: 'অর্ডারের ফোন নম্বরটি যাচাইয়ের উপযোগী নয়; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
+  if (!phone) return { ok: false, error: 'INVALID_ORDER_PHONE', message: 'অর্ডারের ফোন নম্বরটি যাচাইয়ের উপযোগী নয়; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
+  var result = smartposCheckPhone_(phone);
+  if (result.ok) result.orderId = String(order.orderId || '');
+  return result;
+}
+
+/**
+ * Courier history for one phone typed on the Add order page, before any order exists.
+ * Any signed-in admin/staff may run it; a person must click the button each time (no auto lookups),
+ * so the free daily quota is spent only when someone asks.
+ */
+function checkSmartPosFraudForPhone_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var phone = smartposPhone_(param_(e, 'Phone'));
+  if (!phone) return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
+  return smartposCheckPhone_(phone);
+}
+
+/** Shared SmartPOS lookup for one already-normalised phone. */
+function smartposCheckPhone_(phone) {
   var apiKey = String(PropertiesService.getScriptProperties().getProperty('SMARTPOS_FRAUD_API_KEY') || '').trim();
   if (!apiKey) return { ok: false, error: 'SMARTPOS_NOT_CONFIGURED', message: 'SmartPOS API key সেট করা নেই। Setup & Status-এ key যাচাই করে Save করুন।' };
   try {
@@ -199,7 +219,7 @@ function checkSmartPosFraudForOrder_(e) {
     var dailyUsage = smartposRecordDailyAttempt_();
     var response = smartposFetch_('post', '/fraud-check', apiKey, phone);
     if (response.code !== 200 || !response.body || !response.body.status || response.body.error) {
-      return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS এই মুহূর্তে যাচাইয়ের ফল দেয়নি। API key, quota ও সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' };
+      return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS এই মুহূর্তে যাচাইয়ের ফল দেয়নি। API key, quota ও সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।' };
     }
     var data = response.body;
     var score = smartposNumber_(data, ['score', 'fraud_score', 'risk_score']);
@@ -208,7 +228,6 @@ function checkSmartPosFraudForOrder_(e) {
     return {
       ok: true,
       provider: 'SmartPOS',
-      orderId: String(order.orderId || ''),
       dailyUsage: dailyUsage,
       score: score,
       risk: risk,
@@ -223,6 +242,6 @@ function checkSmartPosFraudForOrder_(e) {
     };
   } catch (err) {
     // Do not log or echo the customer phone, API key, request body, or provider response.
-    return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS-এ সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।' };
+    return { ok: false, error: 'SMARTPOS_CHECK_FAILED', message: 'SmartPOS-এ সংযোগ করা যায়নি। পরে আবার চেষ্টা করুন।' };
   }
 }
