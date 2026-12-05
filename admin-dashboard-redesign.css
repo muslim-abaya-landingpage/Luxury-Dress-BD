@@ -2,6 +2,16 @@
    panel redesign). Loaded LAST on admin-dashboard.html, after every existing
    stylesheet, so it is the single, final word on how the dashboard looks.
 
+   Also linked, loaded LAST too, on every other admin-*.html page that
+   renders the same .adm-sidebar markup (orders, customers, courier
+   management, products, etc.) — not because those pages need the
+   dashboard-specific rules below (the .dzc- and #secOverview selectors
+   simply match nothing there and are harmless no-ops), but because the shared-
+   sidebar fixes in this file (background/active-item colors, the --wp-*
+   token overrides, and the nav vertical-centering fix) apply to the exact
+   same sidebar component on every one of those pages, and the bugs they
+   fix were visible there too, not just on the dashboard.
+
    Why a new file instead of editing/removing the ~15 files already loaded:
    admin-dashboard.html currently loads admin-theme.css ("one shared premium
    theme... loaded last on every admin page") followed by ~8 more files that
@@ -113,22 +123,26 @@ html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top{
 html.wp-admin-shell .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child) svg,
 html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top svg{color:#ddbb6c!important}
 
-/* Collapsed sidebar: the icon list only fills the top third of the rail,
-   and the nav block was top-aligned inside its own flex-grow space, so the
-   rest sat empty between the last icon and the dark-mode/collapse controls
-   pinned to the foot — "half empty down below" in the owner's words.
-   Centering the icon list inside that space spreads the icons across the
-   full rail height instead of leaving one big dead gap underneath them.
-   Scoped to .is-collapsed only — the expanded sidebar's own row layout
-   (icon + label) is untouched.
+/* Sidebar nav (both collapsed AND expanded): the nav block is a flex-grow
+   child that stretches to fill the space between the brand logo and the
+   dark-mode/collapse controls pinned to the foot, but the icon/label list
+   inside it is block-laid-out and top-aligned — with only six items
+   (~270-290px of content) in a 550-600px-tall slot, all the leftover space
+   sat empty directly below the last item. The owner first flagged this on
+   the collapsed rail ("half empty down below"); the SAME gap exists in the
+   expanded sidebar too (a later screenshot caught that it was never fixed
+   there, because this rule was originally scoped to .is-collapsed only).
+   Centering the icon list inside the available height removes the dead gap
+   in both states.
    admin-premium-unified.css carries "html.wp-admin-shell .adm-sidebar
    .adm-sidebar-nav{display:block!important}", which outranks a plain
-   3-class selector on specificity alone regardless of load order or
+   2-class selector on specificity alone regardless of load order or
    !important (same recurring pattern as the sidebar-background and
    wp-menu-token fixes above), so that exact prefix is repeated here too —
-   confirmed live (both collapsed and expanded) before committing. */
-html.wp-admin-shell .adm-sidebar.is-collapsed .adm-sidebar-nav,
-.adm-sidebar.is-collapsed .adm-sidebar-nav{
+   confirmed live (collapsed and expanded, on several different admin
+   pages) before committing. */
+html.wp-admin-shell .adm-sidebar .adm-sidebar-nav,
+.adm-sidebar .adm-sidebar-nav{
   display:flex!important;
   flex-direction:column!important;
   justify-content:center!important;
