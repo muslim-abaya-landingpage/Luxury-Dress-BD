@@ -128,12 +128,20 @@ html.wp-admin-shell .adm-sidebar .adm-nav-group.has-current>.adm-nav-top svg{col
    dark-mode/collapse controls pinned to the foot, but the icon/label list
    inside it is block-laid-out and top-aligned — with only six items
    (~270-290px of content) in a 550-600px-tall slot, all the leftover space
-   sat empty directly below the last item. The owner first flagged this on
-   the collapsed rail ("half empty down below"); the SAME gap exists in the
-   expanded sidebar too (a later screenshot caught that it was never fixed
-   there, because this rule was originally scoped to .is-collapsed only).
-   Centering the icon list inside the available height removes the dead gap
-   in both states.
+   sat empty directly below the last item.
+   A prior pass here tried centering the icon list inside that stretched
+   box (justify-content:center + height:100%). That only redistributed the
+   same total empty space into two smaller gaps, split above and below the
+   menu, instead of shrinking it — the owner flagged (with a screenshot of
+   the expanded sidebar) that there was still a large gap, now sitting
+   between the menu and the foot controls specifically. The actual fix is
+   to stop the nav from stretching to fill the available height at all —
+   flex-grow:0 and height:auto, so its box is exactly as tall as its six
+   items — and to stop the foot's own margin-top:auto (admin-premium-
+   unified.css) from then pulling it down to the bottom in the nav's place,
+   so it instead sits right under the menu with a small fixed gap. What's
+   left of the empty space moves to below the foot, where it's just dark
+   background with nothing else nearby to look empty next to.
    admin-premium-unified.css carries "html.wp-admin-shell .adm-sidebar
    .adm-sidebar-nav{display:block!important}", which outranks a plain
    2-class selector on specificity alone regardless of load order or
@@ -145,9 +153,11 @@ html.wp-admin-shell .adm-sidebar .adm-sidebar-nav,
 .adm-sidebar .adm-sidebar-nav{
   display:flex!important;
   flex-direction:column!important;
-  justify-content:center!important;
-  height:100%!important;
+  justify-content:flex-start!important;
+  flex:0 1 auto!important;
+  height:auto!important;
 }
+.adm-sidebar-foot{margin-top:18px!important}
 
 :root{
   --mar:#8a2332;        --mar-light:#b3394a;    --mar-wash:#fbebec;
