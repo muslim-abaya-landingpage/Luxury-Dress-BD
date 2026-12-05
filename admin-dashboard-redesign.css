@@ -131,62 +131,47 @@ html[data-admin-theme="dark"]{
 
 /* ---------------------------------------------------------------
    Overview panel: greeting, today's to-dos, range picker, commerce
-   KPIs. Previously a plain light box fighting 6 stylesheets for its
-   padding/colours; now the one dark "hero" surface the admin panel
-   was originally meant to have (admin-dash.css's unused .dz-hero
-   rules describe exactly this look, just for markup that no longer
-   exists — this rebuilds it for the markup that actually ships).
---------------------------------------------------------------- */
-/* admin-dashboard-unified.css targets this element as
-   ".adm-main > #secOverview" (one id + one class = higher
-   specificity than a plain class selector, even though this file
-   loads last) — matched here with the same specificity so the
-   last-loaded rule, this one, wins. */
+   KPIs. This was originally built as a dark "hero" surface (see the
+   git history on this file for that version), but checked live with
+   the owner afterwards: the inner to-do and KPI boxes render as
+   plain white cards regardless (their own ".is-clear"/revenue/stock
+   modifier classes carry more specificity than this file's rules, so
+   the dark "glass" versions of those rules never actually applied) —
+   the dark panel ended up as a dark frame around a mismatched row of
+   white boxes, not the single dark surface it was meant to be, and
+   the owner asked for it toned down. Rebuilt as one plain light card
+   instead, matching the white-card family below (.dz-card) — so
+   there's nothing left to mismatch, and nothing here fights those
+   boxes' own styling any more. */
 .dzc-overview,.adm-main #secOverview{
-  background:radial-gradient(640px 320px at 100% -10%,rgba(199,154,63,.16),transparent 60%),
-             linear-gradient(155deg,var(--mt-navy) 0%,#0e172a 100%)!important;
-  border:1px solid rgba(255,255,255,.06)!important;
-  border-radius:20px!important;
-  padding:26px 28px!important;
-  color:#f3f1ea!important;
-  box-shadow:0 20px 44px -22px rgba(10,15,25,.55)!important;
+  background:var(--mt-card)!important;
+  border:1px solid var(--mt-line)!important;
+  border-radius:var(--mt-radius,16px)!important;
+  padding:24px 26px!important;
+  color:var(--mt-ink)!important;
+  box-shadow:var(--mt-shadow,0 1px 2px rgba(23,26,31,.04))!important;
   margin-bottom:20px!important;
 }
 .dzc-greet{margin-bottom:18px!important}
-.dzc-hello{color:var(--mt-gold-2)!important;font-size:13px!important;letter-spacing:.08em!important;text-transform:uppercase!important;font-weight:700!important}
-.dzc-greet h2{font-family:var(--serif)!important;font-size:24px!important;font-weight:700!important;color:#fff!important}
-.dzc-date{color:#c7c2b4!important;font-size:12.5px!important}
-.dzc-note{color:#bdb7a8!important}
+.dzc-hello{color:var(--mar)!important;font-size:13px!important;letter-spacing:.08em!important;text-transform:uppercase!important;font-weight:700!important}
+.dzc-greet h2{font-family:var(--serif)!important;font-size:24px!important;font-weight:700!important;color:var(--mt-ink)!important}
+.dzc-date{color:var(--mt-muted)!important;font-size:12.5px!important}
+.dzc-note{color:var(--mt-muted)!important}
 
 .dzc-todo{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:10px!important;margin:16px 0!important}
-.dzc-todo-item{
-  background:rgba(255,255,255,.06)!important;border:1px solid rgba(255,255,255,.1)!important;
-  border-radius:13px!important;padding:12px 14px!important;min-height:0!important;
-  display:flex!important;flex-direction:column-reverse!important;gap:2px!important;
-  box-shadow:none!important;color:#f3f1ea!important;
-}
-.dzc-todo-item:hover{border-color:var(--mt-gold-2)!important;background:rgba(255,255,255,.1)!important;transform:none!important}
-.dzc-todo-item b{font-family:var(--serif)!important;font-size:22px!important;color:var(--mt-gold-2)!important;background:none!important;min-width:0!important;height:auto!important;padding:0!important}
-.dzc-todo-item span{font-size:11.5px!important;color:#c7c2b4!important;font-weight:500!important}
+.dzc-todo-item b{font-family:var(--serif)!important;color:var(--mt-ink)!important}
 
 .dzc-range{display:flex!important;gap:6px!important;flex-wrap:wrap!important;margin-bottom:20px!important}
 .dzc-range button{
-  padding:7px 14px!important;border-radius:20px!important;border:1px solid rgba(255,255,255,.14)!important;
-  background:transparent!important;color:#d8d3c4!important;font:inherit!important;font-size:12.5px!important;
+  padding:7px 14px!important;border-radius:20px!important;border:1px solid var(--mt-line)!important;
+  background:var(--mt-card)!important;color:var(--mt-muted)!important;font:inherit!important;font-size:12.5px!important;
 }
-.dzc-range button[aria-pressed="true"]{background:var(--mt-gold)!important;border-color:var(--mt-gold)!important;color:#241a07!important;font-weight:700!important}
+.dzc-range button[aria-pressed="true"]{background:var(--mar)!important;border-color:var(--mar)!important;color:#fff!important;font-weight:700!important}
 
 .dzc-kpis{gap:12px!important}
-.adm-main .adm-commerce-kpis .dzc-kpi{
-  background:rgba(255,255,255,.055)!important;border:1px solid rgba(255,255,255,.1)!important;
-  border-radius:14px!important;padding:15px 16px!important;min-height:0!important;box-shadow:none!important;
-}
-.adm-main .adm-commerce-kpis .dzc-kpi:before{background:var(--c,var(--mt-gold))!important;opacity:1!important;width:3px!important}
-.adm-main .adm-commerce-kpis .dzc-kpi span{color:#c7c2b4!important;font-size:11.5px!important}
-.adm-main .adm-commerce-kpis .dzc-kpi b{font-family:var(--serif)!important;color:#fff!important;font-size:clamp(19px,1.8vw,24px)!important}
-.adm-main .adm-commerce-kpis .dzc-kpi small{color:#9b9686!important}
-.adm-main .adm-commerce-kpis .adm-kpi-revenue b{color:var(--mt-gold-2)!important}
-.adm-main .adm-commerce-kpis .adm-kpi-stock b{color:#e8a449!important}
+.adm-main .adm-commerce-kpis .dzc-kpi b,.dzc-kpi b{font-family:var(--serif)!important}
+.adm-main .adm-commerce-kpis .adm-kpi-revenue b{color:var(--mar)!important}
+.adm-main .adm-commerce-kpis .adm-kpi-stock b{color:var(--mt-gold-ink)!important}
 
 @media(max-width:980px){.dzc-todo,.dzc-kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
 @media(max-width:560px){.dzc-overview{padding:18px 16px!important}}
