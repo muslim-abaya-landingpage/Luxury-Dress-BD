@@ -22,6 +22,50 @@
 */
 @import url("https://fonts.googleapis.com/css2?family=Noto+Serif+Bengali:wght@600;700&display=swap");
 
+/* -----------------------------------------------------------------
+   Root cause found after checking the live page: admin-dashboard-
+   unified.css carries its own ":root{ /* retain the forest-green
+   Muslim Abaya brand palette */ }" block that redefines --mt-navy,
+   --mt-gold, --mt-gold-2, --dash-*, --adm-accent, etc. to green, and
+   it loads after admin-theme.css — so every rule above (including
+   this file's own, since it only read the tokens, not the names)
+   ends up green no matter what colour literals this file writes.
+   Re-declaring those exact token names here (this file loads last)
+   is what actually fixes it, everywhere those tokens are read —
+   including the sidebar rules, which don't use var() at all and
+   are overridden below by selector instead.
+--------------------------------------------------------------- */
+:root,:root[data-admin-theme="dark"]{
+  --mt-ink:#171a1f;        --mt-muted:#6b7280;
+  --mt-navy:#15181d;       --mt-navy-2:#0e172a;
+  --mt-gold:#c79a3f;       --mt-gold-2:#ddbb6c;    --mt-gold-ink:#8a6a1e;   --mt-gold-wash:#faf3e3;
+  --mt-bg:#f5f6f8;         --mt-card:#ffffff;       --mt-line:#e7e9ee;       --mt-line-2:#d8dce3;
+  --mt-ring:0 0 0 3px rgba(199,154,63,.25);
+  --dash-ink:#171a1f;      --dash-muted:#6b7280;    --dash-line:#e7e9ee;
+  --dash-paper:#fff;       --dash-canvas:#f5f6f8;   --dash-gold:#8a2332;     --dash-gold-soft:#fbebec;
+  --adm-primary:#171a1f;   --adm-accent:#8a2332;    --adm-accent-ink:#5e1824; --adm-accent-wash:#fbebec;
+}
+:root[data-admin-theme="dark"]{
+  --mt-ink:#e8edf5;        --mt-muted:#9aa4b5;
+  --mt-bg:#0f131b;         --mt-card:#1a2030;       --mt-line:#2a3146;       --mt-line-2:#333c54;
+  --dash-ink:#e8edf5;      --dash-muted:#9aa4b5;    --dash-line:#2a3146;
+  --dash-paper:#1a2030;    --dash-canvas:#0f131b;   --dash-gold:#c0677a;     --dash-gold-soft:rgba(138,35,50,.22);
+  --adm-primary:#e8edf5;   --adm-accent:#c0677a;    --adm-accent-ink:#e3a3b0; --adm-accent-wash:rgba(138,35,50,.22);
+}
+/* The dashboard-only sidebar re-skin in admin-dashboard-unified.css
+   hardcodes its colours instead of using variables, so it needs a
+   direct override rather than a token fix. This also brings the
+   dashboard sidebar in line with the dark/gold "midnight & gold"
+   theme admin-sidebar.css already uses on every other admin page. */
+.adm-sidebar{background:linear-gradient(180deg,#15181d 0%,#0e172a 100%)!important}
+.adm-sidebar .adm-sidebar-item.is-current,
+.adm-sidebar .adm-sidebar-item[aria-current="page"]{
+  background:linear-gradient(90deg,rgba(179,57,74,.28),rgba(179,57,74,.08))!important;
+  color:#f3d6db!important;box-shadow:inset 3px 0 #c79a3f!important;
+}
+.adm-sidebar .adm-sidebar-item.is-current svg,
+.adm-sidebar .adm-sidebar-item[aria-current="page"] svg{color:#ddbb6c!important}
+
 :root{
   --mar:#8a2332;        --mar-light:#b3394a;    --mar-wash:#fbebec;
   --ok:#16794a;         --ok-wash:#e9f7ef;
