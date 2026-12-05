@@ -1145,7 +1145,14 @@
         efield("salePrice", "Sale price (৳)", wooSale(p, null), "number", "Optional. Lower than the regular price; the regular price is shown crossed out.") +
         '<p class="pm-wp-form-row"><label for="pmEf_discountPercent">Discount (%)</label><span><input id="pmEf_discountPercent" type="number" min="1" max="99" step="1" data-ef="discountPercent" value="' + salePercent(p.price, p.regularPrice) + '" placeholder="e.g. 10"><small>Enter 1–99. Sale price is calculated from the regular price; clear to remove the discount.</small></span></p>';
     } else {
-      rows = '<p class="pm-wp-form-row"><label>Price on product cards</label><span><b id="pmCardPrice">৳' + (parseInt(p.price, 10) || 0) + '</b><small>Always the same as the first option (' + escapeHtml(types[0]) + ').</small></span></p>' +
+      // p.price is only kept in sync by syncCardPrice(), which runs on later edits (price input, add/remove
+      // option, etc.) — never on this first render. A brand-new product (or any product whose priceByType
+      // was set without ever running that sync) showed "৳0" here on open, even with the first option's price
+      // already filled in, until the owner touched a price field and triggered the first sync. Read the first
+      // option's own price directly for the initial render so it's correct from the start.
+      var cardPriceNow = parseInt(p.priceByType && p.priceByType[types[0]], 10);
+      if (!(cardPriceNow > 0)) cardPriceNow = parseInt(p.price, 10) || 0;
+      rows = '<p class="pm-wp-form-row"><label>Price on product cards</label><span><b id="pmCardPrice">৳' + cardPriceNow + '</b><small>Always the same as the first option (' + escapeHtml(types[0]) + ').</small></span></p>' +
         '<div class="pm-wp-form-row pm-opt-head" aria-hidden="true"><label></label><span><span class="pm-opt-h-name">Option name</span><span class="pm-opt-h">Regular (৳)</span><span class="pm-opt-h">Sale (৳)</span><span class="pm-opt-h pm-opt-h-off">% off</span></span></div>' +
         types.map(function (t) {
           var v = p.priceByType && p.priceByType[t] != null ? p.priceByType[t] : "";
@@ -1616,7 +1623,15 @@
           // (Status: Published, "Update" instead of "Publish", no "Hidden from the website" note).
           var shownStatus = document.getElementById("pmStatusLabel");
           if (shownStatus && shownStatus.textContent !== statusLabel(productStatus(p)) && editTarget) renderProductEditor();
-          if (result && result.live) {
+          // result.live only confirms the SAVE itself deployed (the catalog data, including this product's
+          // draft/trash status, reached the edge) — it says nothing about whether this particular product is
+          // visible to customers. Saying "live on the website" for a Draft/Trash save told the owner the
+          // opposite of the truth (confirmed live: saving a draft 404s on its own product page, while this
+          // message claimed it was live) — check the product's own status first.
+          var st = productStatus(p);
+          if (st === "draft" || st === "pending" || st === "trash") {
+            editMsg("Saved ✓ — still " + statusLabel(st) + ", hidden from the website until you publish it." + stockNote, /NOT saved/.test(stockNote) ? "err" : "pub");
+          } else if (result && result.live) {
             editMsg("✅ Saved and live on the website. Open product pages may need a refresh." + stockNote, /NOT saved/.test(stockNote) ? "err" : "ok");
           } else {
             editMsg("Saved ✓ — instant publish is not confirmed. Cloudflare deployment is in progress; use Check publish status." + stockNote, /NOT saved/.test(stockNote) ? "err" : "pub");
