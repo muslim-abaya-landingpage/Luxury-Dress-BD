@@ -583,7 +583,6 @@ window.CATEGORY_PRODUCTS = {
       name: "Elegant Charcoal Black CY Fabric Dress",
       image: "/images/uploads/dr-8-1793388836531.webp",
       imageCard: "/images/uploads/dr-8-1793388836531-card.webp",
-      images: ["/images/premium-black-floral-womens-co-ord-set-bangladesh.webp"],
       price: 1305,
       stock: 6,
       color: "charcoal-black",
