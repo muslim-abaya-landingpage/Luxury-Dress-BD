@@ -142,6 +142,8 @@ function adminMetaAdsReport_(e) {
       out.permission.message = 'অনুমতি আছে, কিন্তু কোনো অ্যাড অ্যাকাউন্ট এই System User-কে দেওয়া হয়নি। Business Settings → System Users → Assign assets → Ad accounts থেকে দিন।';
       return out;
     }
+    var exclude = adsExcludeWords_();
+    out.exclude = exclude;
     var fields = 'spend,impressions,clicks,ctr,cpc,actions,action_values,purchase_roas';
     accounts.slice(0, 10).forEach(function (a) {
       var id = 'act_' + String(a.account_id);
@@ -150,11 +152,14 @@ function adminMetaAdsReport_(e) {
       if (tot.status !== 200) { acc.error = adsErr_(tot); out.accounts.push(acc); return; }
       acc.total = adsRow_(((tot.body.data || [])[0]) || {});
       if (acc.total.spend > 0) {
-        var camp = adsGet_(id + '/insights?level=campaign&fields=campaign_name,' + fields + '&date_preset=' + preset + '&limit=50', t.token);
+        var camp = adsGet_(id + '/insights?level=campaign&fields=campaign_name,' + fields + '&date_preset=' + preset + '&limit=100', t.token);
         if (camp.status === 200) {
-          acc.campaigns = (camp.body.data || []).map(function (r) { var x = adsRow_(r); x.name = String(r.campaign_name || ''); return x; })
-            .sort(function (x, y) { return y.spend - x.spend; });
-        }
+          acc.campaigns = (camp.body.data || []).map(function (r) {
+            var x = adsRow_(r); x.name = String(r.campaign_name || ''); x.excluded = adsIsExcluded_(x.name, exclude); return x;
+          }).sort(function (x, y) { return y.spend - x.spend; });
+          // With a filter, the account's numbers are the sum of the campaigns that are kept.
+          if (exclude.length) { acc.allTotal = acc.total; acc.total = adsSumRows_(acc.campaigns.filter(function (c) { return !c.excluded; })); }
+        } else acc.campaignError = adsErr_(camp);
       }
       out.accounts.push(acc);
     });
@@ -192,4 +197,39 @@ function adminMetaAdsTokenSave_(e) {
   } catch (err) {
     return { ok: false, error: 'TOKEN_VERIFY_FAILED', message: 'Facebook-এর সঙ্গে যাচাই করা যায়নি: ' + String(err && err.message || err).slice(0, 160) };
   }
+}
+
+/** Words (lower case) from Script Property ADS_CAMPAIGN_EXCLUDE; a campaign whose name has any is left out. */
+function adsExcludeWords_() {
+  return String(PropertiesService.getScriptProperties().getProperty('ADS_CAMPAIGN_EXCLUDE') || '')
+    .split(',').map(function (w) { return w.trim().toLowerCase(); }).filter(Boolean).slice(0, 20);
+}
+
+function adsIsExcluded_(name, words) {
+  var n = String(name || '').toLowerCase();
+  for (var i = 0; i < (words || []).length; i++) if (n.indexOf(words[i]) !== -1) return true;
+  return false;
+}
+
+/** Sum of campaign rows, with ratios worked out from the sums. */
+function adsSumRows_(rows) {
+  var t = { spend: 0, impressions: 0, clicks: 0, purchases: 0, purchaseValue: 0 };
+  rows.forEach(function (r) { Object.keys(t).forEach(function (k) { t[k] += Number(r[k]) || 0; }); });
+  t.ctr = t.impressions ? Math.round((t.clicks / t.impressions) * 10000) / 100 : 0;
+  t.cpc = t.clicks ? Math.round((t.spend / t.clicks) * 100) / 100 : 0;
+  t.roas = t.spend && t.purchaseValue ? Math.round((t.purchaseValue / t.spend) * 100) / 100 : 0;
+  t.spend = Math.round(t.spend * 100) / 100;
+  return t;
+}
+
+/** Owner saves the campaign-name words to leave out (comma separated). Empty clears it. */
+function adminMetaAdsFilterSave_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var words = String(param_(e, 'Exclude') || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 20);
+  var props = PropertiesService.getScriptProperties();
+  if (!words.length) props.deleteProperty('ADS_CAMPAIGN_EXCLUDE'); else props.setProperty('ADS_CAMPAIGN_EXCLUDE', words.join(', ').slice(0, 400));
+  return { ok: true, exclude: words, message: words.length ? 'ফিল্টার সেভ হয়েছে।' : 'ফিল্টার সরানো হয়েছে।' };
 }

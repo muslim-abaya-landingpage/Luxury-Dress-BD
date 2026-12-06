@@ -314,6 +314,12 @@ function doPost(e) {
     if (type === 'AdminAccountingSummary') {
       return jsonOut_(getAdminAccountingSummary_(e));
     }
+    if (type === 'AdminOrderDateRepair') {
+      return jsonOut_(adminOrderDateRepair_(e));
+    }
+    if (type === 'AdminMetaAdsFilterSave') {
+      return jsonOut_(adminMetaAdsFilterSave_(e));
+    }
     if (type === 'AdminMetaAdsReport') {
       return jsonOut_(adminMetaAdsReport_(e));
     }

@@ -398,6 +398,16 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
           <div class="st-msgr-security"><span aria-hidden="true">🔒</span><span><strong>Privacy ও ফলাফল</strong> · শুধু আপনার স্পষ্ট click-এর পর নির্বাচিত অর্ডারের ফোন SmartPOS-এ পাঠানো হবে। SmartPOS-এর privacy policy অনুযায়ী score cache সর্বোচ্চ ১৫ দিন থাকতে পারে। ফলাফল সহায়ক সংকেত—চূড়ান্ত fraud সিদ্ধান্ত নয়; কোনো অর্ডার স্বয়ংক্রিয়ভাবে আটকে/বাতিল হবে না।</span></div>
           <p class="st-result" id="stSmartPosKeyResult" role="status" aria-live="polite"></p>
         </section>
+        <section class="adm-panel" id="stDateRepair">
+          <h2>অর্ডারের উল্টে যাওয়া তারিখ ঠিক করা</h2>
+          <p style="font-size:13.5px;line-height:1.6">আগে মাসের ১–১২ তারিখের কিছু অর্ডারে দিন আর মাস উল্টে গিয়েছিল (যেমন ৬ ডিসেম্বর → ১২ জুন)। অর্ডার ID-তে আসল তারিখ লেখা থাকে (MA-yyyyMMdd-…); শুধু যেসব অর্ডারের তারিখ উল্টালে ID-র তারিখের সাথে হুবহু মেলে, সেগুলোই ঠিক হবে। আগে তালিকা দেখুন, মিলিয়ে নিন, তারপর ঠিক করুন।</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="adm-btn adm-btn-secondary" id="stDrPreview">আগে তালিকা দেখুন</button>
+            <button type="button" class="adm-btn adm-btn-primary" id="stDrApply" disabled>এই তারিখগুলো ঠিক করুন</button>
+          </div>
+          <p class="st-result" id="stDrResult" role="status" aria-live="polite"></p>
+          <div class="adm-table-wrap" id="stDrTableWrap" hidden><table class="adm-table"><thead><tr><th>অর্ডার ID</th><th>এখন শিটে</th><th>ঠিক করার পর</th></tr></thead><tbody id="stDrRows"></tbody></table></div>
+        </section>
         <section class="adm-panel">
           <h2>টেস্ট</h2>
           <div class="st-tests">
@@ -421,6 +431,7 @@ html[data-admin-theme="dark"] .st-msgr-source{color:#7f9488!important}
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-page-shell.js?v=1"></script>
   <script src="admin-setup.js?v=20261205-smartpos-quota1"></script>
+  <script src="admin-date-repair.js"></script>
 <script src="admin-search.js?v=1" defer></script>
 <script src="admin-app.js?v=1" defer></script>
 <script src="admin-wp.js?v=20261124-cache-nav" defer></script>
