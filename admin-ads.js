@@ -108,9 +108,12 @@
     }).then(function () { btn.disabled = false; btn.textContent = "দেখুন"; });
   }
 
-  try { $("adsRate").value = localStorage.getItem(RATE_KEY) || ""; } catch (e) {}
+  // Only a number is a rate; the browser once autofilled the login email here.
+  function cleanRate(v) { v = String(v || "").trim(); return /^\d+(\.\d+)?$/.test(v) ? v : ""; }
+  try { $("adsRate").value = cleanRate(localStorage.getItem(RATE_KEY)); } catch (e) {}
+  setTimeout(function () { if (!cleanRate($("adsRate").value)) $("adsRate").value = ""; }, 800);
   $("adsRate").addEventListener("input", function () {
-    try { localStorage.setItem(RATE_KEY, $("adsRate").value.trim()); } catch (e) {}
+    try { localStorage.setItem(RATE_KEY, cleanRate($("adsRate").value)); } catch (e) {}
     paint();
   });
   $("adsTokenSave").addEventListener("click", function () {
