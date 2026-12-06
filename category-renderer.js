@@ -4515,7 +4515,8 @@ function bindShopCategoryControls(root, products) {
       if (filterState.priceMin !== null && price < filterState.priceMin) show = false;
       if (filterState.priceMax !== null && price > filterState.priceMax) show = false;
       card.classList.toggle("is-hidden", !show);
-      if (show) visible++;
+      // Store setting "Hide out-of-stock products": sold-out cards are hidden by CSS, not counted here.
+      if (show && !(document.documentElement.classList.contains("ma-hide-oos") && card.classList.contains("is-oos"))) visible++;
     });
   if (countEl) countEl.textContent = visible + " items";
   var empty = grid.querySelector(".filter-empty-dynamic");
