@@ -5612,6 +5612,43 @@ function sendMessengerText_(pageId, psid, text) {
   }
 }
 
+/**
+ * Messenger "generic template" product card — photo, name, price and an "অর্ডার করুন" button
+ * linking to the product page. Used by msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) for automatic
+ * catalog-match replies — the Messenger equivalent of WhatsApp's waSendImage_ (Messenger's Send
+ * API has no inline image+caption message type, so a card is the closest match). Kept separate
+ * from inboxProductCard_ (the admin's manual "🛍 পণ্য" send button): that one also validates
+ * admin-typed Title/Url/ImageUrl coming from an HTTP request, while here the catalog data (built
+ * from the site's own product list) is already trusted.
+ */
+function msgrSendProductCard_(pageId, psid, title, subtitle, url, imageUrl) {
+  var token = msgrPageToken_(pageId);
+  if (!token || !psid || !title || !url) return { ok: false, error: 'MISSING_FIELDS' };
+  var element = {
+    title: String(title).slice(0, 80),
+    subtitle: String(subtitle || '').slice(0, 80),
+    default_action: { type: 'web_url', url: url },
+    buttons: [{ type: 'web_url', url: url, title: 'অর্ডার করুন' }]
+  };
+  if (imageUrl) element.image_url = imageUrl;
+  try {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({ recipient: { id: String(psid) }, messaging_type: 'RESPONSE', message: { attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
+      muteHttpExceptions: true
+    });
+    var body = {};
+    try { body = JSON.parse(res.getContentText() || '{}'); } catch (parseErr) {}
+    if (res.getResponseCode() !== 200 || !body.message_id) {
+      return { ok: false, error: 'SEND_FAILED', message: String((body.error || {}).message || ('HTTP ' + res.getResponseCode())).slice(0, 200) };
+    }
+    return { ok: true, messageId: body.message_id };
+  } catch (err) {
+    return { ok: false, error: 'NETWORK_ERROR', message: String(err && err.message || err).slice(0, 200) };
+  }
+}
+
 function normalizeMsgrText_(s) {
   return String(s || '').toLowerCase().trim();
 }
@@ -5749,13 +5786,19 @@ function messengerWebhook_(e) {
             var greeting = messengerGreetingText_();
             if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message && ev.message.text) {
-            var built = buildMessengerAutoReplyWithMatch_(ev.message.text);
+            var fallbackBuilt = buildMessengerAutoReplyWithMatch_(ev.message.text);
+            var built = { text: fallbackBuilt.text, imagesSent: 0, specific: fallbackBuilt.specific };
+            // msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) adds, ahead of the plain FAQ reply
+            // above: automatic order creation from a name+phone+address+product message, a
+            // staff-taught correction, and sending each matched catalog product as a photo card —
+            // the same abilities the WhatsApp channel already has (waBuildSmartReply_). Falls back
+            // to the plain FAQ reply already built above if it throws, same safety net the
+            // WhatsApp webhook uses around waBuildSmartReply_.
+            try { built = msgrBuildSmartReply_(pageId, psid, ev.message.text); } catch (smartErr) {
+              try { recordAutomationLog_('MESSENGER_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
+            }
             var replyText = built.text;
-            var corrected = '';
-            try { corrected = botFindCorrection_(ev.message.text); } catch (correctErr) {}
-            if (corrected) {
-              replyText = corrected;
-            } else if (!isNew && !built.specific) {
+            if (!isNew && !built.specific) {
               // Returning customer, nothing specific matched (no order-ID lookup, no FAQ keyword):
               // greet with their actual order status on file (if any) instead of a cold generic
               // reply — the Messenger-side "মনে রাখে". Looked up from the order record itself

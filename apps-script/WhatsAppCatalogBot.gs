@@ -17,6 +17,13 @@
  * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
  * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
  * existing generic FAQ reply when neither a catalog match nor an order is found.
+ *
+ * The same three abilities are also available on native Facebook Messenger (not just WhatsApp)
+ * through msgrBuildSmartReply_ below — called from messengerWebhook_ in Code.gs. It reuses this
+ * same catalog search, order-auto-create and taught-correction logic; the only channel-specific
+ * difference is how a matched product is shown (a WhatsApp image+caption via waSendImage_ here,
+ * versus a Messenger photo "product card" via msgrSendProductCard_ in Code.gs, since Messenger's
+ * Send API has no inline image+caption message type).
  */
 
 var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v2';
@@ -435,4 +442,51 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     if (note) fallback = note + fallback;
   }
   return { text: fallback, imagesSent: 0 };
+}
+
+/**
+ * The Facebook-Messenger-channel reply builder — the msgrBuildSmartReply_/sendMessengerText_
+ * counterpart of waBuildSmartReply_ above. Same priority order (order auto-create, a taught
+ * correction, then catalog product match), but matched products are sent as a Messenger photo
+ * "product card" (msgrSendProductCard_ in Code.gs — photo, name, price, an "অর্ডার করুন" button
+ * linking to the product page) instead of a bare WhatsApp image+caption, since Messenger's Send
+ * API has no inline image+caption message type.
+ *
+ * Returns { text, imagesSent, specific } — specific carries the same meaning
+ * buildMessengerAutoReplyWithMatch_ already gives messengerWebhook_ (false only on that function's
+ * final generic catch-all), so the webhook's existing isNew-greeting and returning-customer-note
+ * logic (which both key off "specific") needs no change for this richer reply to slot into it.
+ *
+ * recipientKey namespaces the PSID (msgr:<pageId>:<psid>) before it's handed to
+ * waTryAutoCreateOrder_/waRememberInterest_/waRecallInterest_, so a Messenger conversation's
+ * "last product I asked about" cache can never collide with a WhatsApp phone number using the
+ * same cache keys.
+ */
+function msgrBuildSmartReply_(pageId, psid, rawText) {
+  var recipientKey = 'msgr:' + pageId + ':' + psid;
+
+  var orderReply = '';
+  try { orderReply = waTryAutoCreateOrder_(recipientKey, rawText); } catch (e) {}
+  if (orderReply) return { text: orderReply, imagesSent: 0, specific: true };
+
+  var corrected = '';
+  try { corrected = botFindCorrection_(rawText); } catch (e) {}
+  if (corrected) return { text: corrected, imagesSent: 0, specific: true };
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (matches.length) {
+    var cardsSent = 0;
+    matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
+      var imageUrl = p.image ? (/^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image) : '';
+      var sent = msgrSendProductCard_(pageId, psid, p.name, waFormatPrice_(p), waProductUrl_(p), imageUrl);
+      if (sent && sent.ok) cardsSent++;
+    });
+    try { waRememberInterest_(recipientKey, matches[0].name); } catch (e) {}
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: cardsSent, specific: true };
+  }
+
+  var built = buildMessengerAutoReplyWithMatch_(rawText);
+  return { text: built.text, imagesSent: 0, specific: built.specific };
 }
