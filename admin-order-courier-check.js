@@ -72,7 +72,17 @@
     return null;
   }
 
-  var api = { RISK_TEXT: RISK_TEXT, cleanPhone: cleanPhone, ownRow: ownRow, courierRows: courierRows, summarize: summarize };
+  /** Last BD mobile number written in a list of chat texts (newest last), or "". */
+  function findPhone(texts) {
+    for (var i = (texts || []).length - 1; i >= 0; i--) {
+      var t = String(texts[i] == null ? "" : texts[i]).replace(/[০-৯]/g, function (c) { return String("০১২৩৪৫৬৭৮৯".indexOf(c)); });
+      var m = t.replace(/(\d)[\s-](?=\d)/g, "$1").match(/(?:\+?88)?01[3-9]\d{8}/g);
+      if (m) { var p = cleanPhone(m[m.length - 1]); if (p) return p; }
+    }
+    return "";
+  }
+
+  var api = { RISK_TEXT: RISK_TEXT, cleanPhone: cleanPhone, findPhone: findPhone, ownRow: ownRow, courierRows: courierRows, summarize: summarize };
   root.MaCourierCheck = api;
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -87,9 +97,16 @@
   function paint() {
     var card = $("ccCard");
     if (!card) return;
-    card.hidden = !cur.phone;
+    // The inbox shows the card (with its own number box) even before a number is known.
+    var always = card.hasAttribute("data-always");
+    card.hidden = !cur.phone && !always;
+    var box = $("ccPhoneInput");
+    if (box && document.activeElement !== box && box.value !== cur.phone) box.value = cur.phone;
+    var body = $("ccBody");
+    if (body) body.hidden = !cur.phone;
+    if ($("ccEmptyNote")) $("ccEmptyNote").hidden = !!cur.phone;
+    if ($("ccPhone")) $("ccPhone").textContent = cur.phone;
     if (!cur.phone) return;
-    $("ccPhone").textContent = cur.phone;
     var sum = summarize(cur.own, cur.sp);
     var head = $("ccSummary");
     if (!sum) {
@@ -168,10 +185,13 @@
   }
 
   api.onPhone = onPhone;
-  function boot() {
-    var btn = $("ccCheckBtn");
-    if (!btn) return;
-    btn.addEventListener("click", checkCouriers);
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot); else boot();
+  /** Redraw after a page re-creates the card's HTML (the inbox does this for every chat it opens). */
+  api.refresh = paint;
+  // Delegated, so it keeps working when the card's HTML is replaced.
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#ccCheckBtn")) checkCouriers();
+  });
+  document.addEventListener("input", function (e) {
+    if (e.target && e.target.id === "ccPhoneInput") onPhone(e.target.value);
+  });
 })(typeof window !== "undefined" ? window : globalThis);

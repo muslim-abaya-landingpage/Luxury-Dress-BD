@@ -258,6 +258,7 @@
 <link rel="stylesheet" href="admin-design-system.css?v=1eaf4362bddc4ad0">
 <link rel="stylesheet" href="admin-responsive.css?v=1">
 <link rel="stylesheet" href="admin-theme.css?v=20261128-cu-search-fix">
+<link rel="stylesheet" href="admin-courier-check.css">
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
@@ -382,6 +383,7 @@
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
   <script src="admin-api.js?v=2823eb7bcff4e142"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
+  <script src="admin-order-courier-check.js"></script>
   <script>
     (function () {
       var DEFAULT_QUICK = [
@@ -721,7 +723,7 @@
           '<label>অর্ডার মূল্য (৳)<input id="mOrderValue" inputmode="numeric" value="' + esc(c.orderValue || '') + '"></label>' +
           '<label style="grid-column:1/-1">নোট<input id="mNotes" value="' + esc(c.notes || '') + '" placeholder="সাইজ, রং, ফলো-আপ…"></label>' +
           '<button type="button" class="adm-btn adm-btn-secondary" id="mSave">সেভ করুন</button>' +
-          '</div></div>' +
+          '</div>' + courierCardHtml() + '</div>' +
           '<div class="ibx-note' + (note && note.err ? ' err' : ' ok') + '" id="ibxNote">' + esc(note ? note.text : (c.purchaseSent ? 'এই অর্ডার Meta-তে Purchase হিসেবে পাঠানো হয়েছে।' : '')) + '</div>' +
           '<div class="ibx-quick" id="ibxQuick">' + quickReplies().map(function (q, i) {
             return '<button type="button" data-q="' + i + '" title="' + esc(q) + '">' + esc(q.slice(0, 28)) + (q.length > 28 ? '…' : '') + '</button>';
@@ -734,7 +736,35 @@
         if (messages.some(function (m) { return m.direction === 'out' && /^🛍 /.test(m.text || ''); })) loadProducts().then(function () { if ($('ibxMsgs')) { var keep = $('ibxMsgs').scrollTop; $('ibxMsgs').querySelectorAll('.ibx-card[data-url]').forEach(function (el) { var p = productByUrl(el.getAttribute('data-url')); if (p && p.image) { var ph = el.querySelector('.ibx-card-noimg'); if (ph) ph.outerHTML = '<img src="' + esc(p.image) + '" alt="" loading="lazy">'; } }); $('ibxMsgs').scrollTop = keep; } }).catch(function () {});
         afterThreadRender();
       }
+      // Courier report (admin-order-courier-check.js): the customer's delivery/return rate across couriers.
+      // Number: WhatsApp chats use the chat number; Messenger uses the last number the customer typed.
+      function courierCardHtml() {
+        return '<section class="cc-card ibx-cc" id="ccCard" data-always aria-live="polite">' +
+          '<div class="cc-head"><h3>কুরিয়ার রিপোর্ট</h3>' +
+          '<input id="ccPhoneInput" class="ibx-cc-phone" inputmode="tel" placeholder="01XXXXXXXXX" aria-label="কাস্টমারের মোবাইল নম্বর"></div>' +
+          '<div id="ccBody" hidden><div id="ccSummary"></div>' +
+          '<div class="cc-table-wrap"><table class="cc-table"><thead><tr><th>কুরিয়ার</th><th>অর্ডার</th><th>ডেলিভারি</th><th>বাতিল/ফেরত</th><th>সফলতার হার</th></tr></thead><tbody id="ccRows"></tbody></table></div>' +
+          '<div class="ibx-cc-actions"><button type="button" class="adm-btn adm-btn-secondary" id="ccCheckBtn">সব কুরিয়ারে চেক করুন</button></div>' +
+          '<p class="cc-note" id="ccNote"></p></div>' +
+          '<p class="cc-note" id="ccEmptyNote">চ্যাটে কোনো মোবাইল নম্বর পাওয়া যায়নি — নম্বর লিখলে রিপোর্ট দেখাবে।</p></section>';
+      }
+      var courierChatKey = '';
+      function courierPhoneFor(c, messages) {
+        var CC = window.MaCourierCheck;
+        if (!CC) return '';
+        if (c && c.pageId === 'whatsapp') { var w = CC.cleanPhone(c.psid); if (w) return w; }
+        return CC.findPhone((messages || []).filter(function (m) { return m.direction !== 'out'; }).map(function (m) { return m.text; }));
+      }
       function afterThreadRender() {
+        try {
+          if (window.MaCourierCheck && $('ccCard')) {
+            // A redraw of the same chat (new message, refresh) must not wipe a number staff typed by hand.
+            var ccKey = active ? active.pageId + ':' + active.psid : '', ccFound = courierPhoneFor(active || {}, currentMessages);
+            if (ccFound || ccKey !== courierChatKey) window.MaCourierCheck.onPhone(ccFound);
+            courierChatKey = ccKey;
+            window.MaCourierCheck.refresh();
+          }
+        } catch (ccErr) {}
         mediaFallbacks($('ibxThread'));
         var box = $('ibxMsgs');
         box.scrollTop = box.scrollHeight;
