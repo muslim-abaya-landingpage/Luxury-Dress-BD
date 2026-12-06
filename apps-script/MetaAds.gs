@@ -1,0 +1,165 @@
+/**
+ * Meta Ads ROAS report for the admin "Meta Ads ROAS" page (admin-ads.html). Owner only, read only.
+ *
+ * Token: Script Property ADS_ACCESS_TOKEN if set, otherwise the Messenger System User token
+ * (MSGR_SYSTEM_TOKEN). The token is never returned or logged; only its permission names are.
+ * The report first checks the token's permissions (debug_token scopes) so the page can say plainly
+ * whether "ads_read" is there and what to do if not.
+ *
+ * Optional Script Property ADS_ACCOUNT_IDS = comma-separated ad account ids to show (default: every
+ * ad account the token can see).
+ *
+ * Also returns this store's own orders for the same days, so the page can show a "real" ROAS
+ * (site sales ÷ ad spend) next to Meta's pixel-reported ROAS. Ad spend is in the ad account's
+ * currency; the page converts USD to taka with a rate the owner types.
+ */
+
+var ADS_GRAPH_ = 'https://graph.facebook.com/v25.0/';
+var ADS_PRESETS_ = { today: 0, yesterday: 1, last_7d: 7, last_30d: 30 };
+var ADS_PURCHASE_TYPES_ = ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase', 'onsite_web_purchase'];
+
+function adsToken_() {
+  var p = PropertiesService.getScriptProperties();
+  var own = String(p.getProperty('ADS_ACCESS_TOKEN') || '').trim();
+  if (own) return { token: own, source: 'ADS_ACCESS_TOKEN' };
+  var sys = String(p.getProperty('MSGR_SYSTEM_TOKEN') || '').trim();
+  return sys ? { token: sys, source: 'MSGR_SYSTEM_TOKEN' } : { token: '', source: '' };
+}
+
+function adsGet_(path, token) {
+  var res = UrlFetchApp.fetch(ADS_GRAPH_ + path, { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  var body = {};
+  try { body = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  return { status: res.getResponseCode(), body: body };
+}
+
+function adsErr_(r) {
+  var e = (r && r.body && r.body.error) || {};
+  return ('#' + (e.code || (r && r.status) || '') + ' ' + String(e.message || 'Facebook API error')).slice(0, 220);
+}
+
+/** First purchase-type entry of a Meta actions / action_values / purchase_roas list. */
+function adsPick_(list) {
+  list = Array.isArray(list) ? list : [];
+  for (var i = 0; i < ADS_PURCHASE_TYPES_.length; i++) {
+    for (var j = 0; j < list.length; j++) {
+      if (list[j] && list[j].action_type === ADS_PURCHASE_TYPES_[i]) return Number(list[j].value) || 0;
+    }
+  }
+  return 0;
+}
+
+/** One insights row → plain numbers. */
+function adsRow_(r) {
+  r = r || {};
+  var spend = Number(r.spend) || 0;
+  var value = adsPick_(r.action_values);
+  var roas = adsPick_(r.purchase_roas);
+  if (!roas && spend > 0 && value > 0) roas = value / spend;
+  return {
+    spend: spend,
+    impressions: Number(r.impressions) || 0,
+    clicks: Number(r.clicks) || 0,
+    ctr: Number(r.ctr) || 0,
+    cpc: Number(r.cpc) || 0,
+    purchases: adsPick_(r.actions),
+    purchaseValue: value,
+    roas: Math.round(roas * 100) / 100
+  };
+}
+
+/** Day keys (yyyy-MM-dd, Asia/Dhaka) for a preset: from inclusive, to exclusive. */
+function adsRange_(preset, now) {
+  now = now || new Date();
+  var day = 24 * 3600 * 1000;
+  var dhaka = new Date(now.getTime() + 6 * 3600 * 1000); // UTC+6, no DST
+  var today = Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), dhaka.getUTCDate());
+  function key(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  if (preset === 'today') return { from: key(today), to: key(today + day) };
+  if (preset === 'yesterday') return { from: key(today - day), to: key(today) };
+  // Meta's last_7d / last_30d end yesterday; match that.
+  return { from: key(today - (ADS_PRESETS_[preset] || 7) * day), to: key(today) };
+}
+
+/** This store's orders inside the range: all (minus cancelled/fake) and delivered. */
+function adsSiteSales_(range) {
+  var out = { orders: 0, revenue: 0, delivered: 0, deliveredRevenue: 0, cancelled: 0, from: range.from, to: range.to };
+  var rows = admReadHistory_(admGetSheet_());
+  for (var i = 0; i < rows.length; i++) {
+    var r = rows[i];
+    var dk = dayKeyFromCell_(r[0]);
+    if (!dk || dk < range.from || dk >= range.to) continue;
+    var status = String(r[9] || 'Pending');
+    if (status === 'Cancelled' || status === 'Fake') { out.cancelled++; continue; }
+    var total = admNum_(r[7]);
+    out.orders++; out.revenue += total;
+    if (status === 'Delivered' || String(r[12] || '').toLowerCase() === 'delivered') { out.delivered++; out.deliveredRevenue += total; }
+  }
+  return out;
+}
+
+function adminMetaAdsReport_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var preset = String(param_(e, 'Preset') || 'last_7d');
+  if (!Object.prototype.hasOwnProperty.call(ADS_PRESETS_, preset)) preset = 'last_7d';
+
+  var out = { ok: true, preset: preset, permission: { ok: false, scopes: [], source: '' }, accounts: [], site: null };
+  try { out.site = adsSiteSales_(adsRange_(preset)); } catch (siteErr) { out.siteError = 'অর্ডার শীট পড়া যায়নি।'; }
+
+  var t = adsToken_();
+  out.permission.source = t.source;
+  if (!t.token) {
+    out.permission.message = 'কোনো Meta টোকেন সেভ করা নেই। Setup & Status-এ System User Token দিন।';
+    return out;
+  }
+  try {
+    var dbg = adsGet_('debug_token?input_token=' + encodeURIComponent(t.token), t.token);
+    var data = (dbg.body && dbg.body.data) || {};
+    out.permission.scopes = (data.scopes || []).map(String);
+    out.permission.valid = !!data.is_valid;
+    if (dbg.status !== 200 || !data.is_valid) {
+      out.permission.message = 'টোকেন যাচাই করা যায়নি: ' + adsErr_(dbg);
+      return out;
+    }
+    var has = out.permission.scopes.indexOf('ads_read') !== -1 || out.permission.scopes.indexOf('ads_management') !== -1;
+    out.permission.ok = has;
+    if (!has) {
+      out.permission.message = 'টোকেনে "ads_read" অনুমতি নেই। Business Settings → System Users → Generate new token-এ ads_read টিক দিয়ে নতুন টোকেন বানান এবং অ্যাড অ্যাকাউন্টটি ওই System User-কে Assign করুন।';
+      return out;
+    }
+
+    var list = adsGet_('me/adaccounts?fields=account_id,name,currency,account_status&limit=50', t.token);
+    if (list.status !== 200) { out.permission.message = 'অ্যাড অ্যাকাউন্টের তালিকা পাওয়া যায়নি: ' + adsErr_(list); return out; }
+    var wanted = String(PropertiesService.getScriptProperties().getProperty('ADS_ACCOUNT_IDS') || '')
+      .split(/[,\s]+/).map(function (s) { return s.replace(/^act_/, ''); }).filter(Boolean);
+    var accounts = (list.body.data || []).filter(function (a) {
+      return wanted.length ? wanted.indexOf(String(a.account_id)) !== -1 : Number(a.account_status) === 1;
+    });
+    if (!accounts.length) {
+      out.permission.message = 'অনুমতি আছে, কিন্তু কোনো অ্যাড অ্যাকাউন্ট এই System User-কে দেওয়া হয়নি। Business Settings → System Users → Assign assets → Ad accounts থেকে দিন।';
+      return out;
+    }
+    var fields = 'spend,impressions,clicks,ctr,cpc,actions,action_values,purchase_roas';
+    accounts.slice(0, 10).forEach(function (a) {
+      var id = 'act_' + String(a.account_id);
+      var acc = { id: String(a.account_id), name: String(a.name || a.account_id), currency: String(a.currency || ''), total: adsRow_({}), campaigns: [] };
+      var tot = adsGet_(id + '/insights?fields=' + fields + '&date_preset=' + preset, t.token);
+      if (tot.status !== 200) { acc.error = adsErr_(tot); out.accounts.push(acc); return; }
+      acc.total = adsRow_(((tot.body.data || [])[0]) || {});
+      if (acc.total.spend > 0) {
+        var camp = adsGet_(id + '/insights?level=campaign&fields=campaign_name,' + fields + '&date_preset=' + preset + '&limit=50', t.token);
+        if (camp.status === 200) {
+          acc.campaigns = (camp.body.data || []).map(function (r) { var x = adsRow_(r); x.name = String(r.campaign_name || ''); return x; })
+            .sort(function (x, y) { return y.spend - x.spend; });
+        }
+      }
+      out.accounts.push(acc);
+    });
+  } catch (err) {
+    out.permission.message = 'Meta-র সঙ্গে সংযোগ করা যায়নি: ' + String(err && err.message || err).slice(0, 160);
+  }
+  return out;
+}

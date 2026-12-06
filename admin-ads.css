@@ -1,0 +1,13 @@
+/* Meta Ads ROAS page (admin-ads.html) */
+.ads-controls{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
+.ads-controls label{display:flex;flex-direction:column;gap:4px;font-size:13.5px;font-weight:600}
+.ads-controls label small{font-weight:400;color:var(--adm-muted,#646970)}
+.ads-controls select,.ads-controls input{padding:7px 10px;border:1px solid var(--adm-border,#dcdcde);border-radius:6px;font:inherit;min-width:170px}
+.ads-perm{font-size:14px;line-height:1.6}
+.ads-perm.is-ok{border-left:4px solid #1a7f37;background:#edf9f0}
+.ads-perm.is-bad{border-left:4px solid #b32d2e;background:#fdeeee}
+.ads-scopes{margin-top:6px;font-size:12.5px}.ads-scopes code{background:#fff;padding:1px 5px;border-radius:4px;margin-right:4px}
+.ads-note{font-size:12.5px;color:var(--adm-muted,#646970);margin:4px 2px 14px;line-height:1.6}
+.ads-acc-id{font-weight:400;font-size:12.5px;color:var(--adm-muted,#646970);margin-left:6px}
+.ads-acc-sum{font-size:13.5px;margin:-4px 0 10px}
+.ads-err{color:#b32d2e;font-size:13.5px}

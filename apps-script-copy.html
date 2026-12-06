@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, Monitor.gs, Operations.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -307,6 +307,9 @@ function doPost(e) {
     }
     if (type === 'AdminAccountingSummary') {
       return jsonOut_(getAdminAccountingSummary_(e));
+    }
+    if (type === 'AdminMetaAdsReport') {
+      return jsonOut_(adminMetaAdsReport_(e));
     }
     if (type === 'AdminAnalyticsV2') {
       return jsonOut_(getAdminAnalyticsV2_(e));
@@ -11114,8 +11117,176 @@ function msgrLabelForStatus_(pageId, psid, status) {
 }
 </textarea><br>
 <button type="button" id="copyFile17">MessengerLabels.gs কপি</button>
-<h2>18. Monitor.gs</h2>
+<h2>18. MetaAds.gs</h2>
 <textarea id="fileBox18" readonly>/**
+ * Meta Ads ROAS report for the admin "Meta Ads ROAS" page (admin-ads.html). Owner only, read only.
+ *
+ * Token: Script Property ADS_ACCESS_TOKEN if set, otherwise the Messenger System User token
+ * (MSGR_SYSTEM_TOKEN). The token is never returned or logged; only its permission names are.
+ * The report first checks the token's permissions (debug_token scopes) so the page can say plainly
+ * whether "ads_read" is there and what to do if not.
+ *
+ * Optional Script Property ADS_ACCOUNT_IDS = comma-separated ad account ids to show (default: every
+ * ad account the token can see).
+ *
+ * Also returns this store's own orders for the same days, so the page can show a "real" ROAS
+ * (site sales ÷ ad spend) next to Meta's pixel-reported ROAS. Ad spend is in the ad account's
+ * currency; the page converts USD to taka with a rate the owner types.
+ */
+
+var ADS_GRAPH_ = 'https://graph.facebook.com/v25.0/';
+var ADS_PRESETS_ = { today: 0, yesterday: 1, last_7d: 7, last_30d: 30 };
+var ADS_PURCHASE_TYPES_ = ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase', 'onsite_web_purchase'];
+
+function adsToken_() {
+  var p = PropertiesService.getScriptProperties();
+  var own = String(p.getProperty('ADS_ACCESS_TOKEN') || '').trim();
+  if (own) return { token: own, source: 'ADS_ACCESS_TOKEN' };
+  var sys = String(p.getProperty('MSGR_SYSTEM_TOKEN') || '').trim();
+  return sys ? { token: sys, source: 'MSGR_SYSTEM_TOKEN' } : { token: '', source: '' };
+}
+
+function adsGet_(path, token) {
+  var res = UrlFetchApp.fetch(ADS_GRAPH_ + path, { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+  var body = {};
+  try { body = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  return { status: res.getResponseCode(), body: body };
+}
+
+function adsErr_(r) {
+  var e = (r &amp;&amp; r.body &amp;&amp; r.body.error) || {};
+  return ('#' + (e.code || (r &amp;&amp; r.status) || '') + ' ' + String(e.message || 'Facebook API error')).slice(0, 220);
+}
+
+/** First purchase-type entry of a Meta actions / action_values / purchase_roas list. */
+function adsPick_(list) {
+  list = Array.isArray(list) ? list : [];
+  for (var i = 0; i &lt; ADS_PURCHASE_TYPES_.length; i++) {
+    for (var j = 0; j &lt; list.length; j++) {
+      if (list[j] &amp;&amp; list[j].action_type === ADS_PURCHASE_TYPES_[i]) return Number(list[j].value) || 0;
+    }
+  }
+  return 0;
+}
+
+/** One insights row → plain numbers. */
+function adsRow_(r) {
+  r = r || {};
+  var spend = Number(r.spend) || 0;
+  var value = adsPick_(r.action_values);
+  var roas = adsPick_(r.purchase_roas);
+  if (!roas &amp;&amp; spend > 0 &amp;&amp; value > 0) roas = value / spend;
+  return {
+    spend: spend,
+    impressions: Number(r.impressions) || 0,
+    clicks: Number(r.clicks) || 0,
+    ctr: Number(r.ctr) || 0,
+    cpc: Number(r.cpc) || 0,
+    purchases: adsPick_(r.actions),
+    purchaseValue: value,
+    roas: Math.round(roas * 100) / 100
+  };
+}
+
+/** Day keys (yyyy-MM-dd, Asia/Dhaka) for a preset: from inclusive, to exclusive. */
+function adsRange_(preset, now) {
+  now = now || new Date();
+  var day = 24 * 3600 * 1000;
+  var dhaka = new Date(now.getTime() + 6 * 3600 * 1000); // UTC+6, no DST
+  var today = Date.UTC(dhaka.getUTCFullYear(), dhaka.getUTCMonth(), dhaka.getUTCDate());
+  function key(ms) { return new Date(ms).toISOString().slice(0, 10); }
+  if (preset === 'today') return { from: key(today), to: key(today + day) };
+  if (preset === 'yesterday') return { from: key(today - day), to: key(today) };
+  // Meta's last_7d / last_30d end yesterday; match that.
+  return { from: key(today - (ADS_PRESETS_[preset] || 7) * day), to: key(today) };
+}
+
+/** This store's orders inside the range: all (minus cancelled/fake) and delivered. */
+function adsSiteSales_(range) {
+  var out = { orders: 0, revenue: 0, delivered: 0, deliveredRevenue: 0, cancelled: 0, from: range.from, to: range.to };
+  var rows = admReadHistory_(admGetSheet_());
+  for (var i = 0; i &lt; rows.length; i++) {
+    var r = rows[i];
+    var dk = dayKeyFromCell_(r[0]);
+    if (!dk || dk &lt; range.from || dk >= range.to) continue;
+    var status = String(r[9] || 'Pending');
+    if (status === 'Cancelled' || status === 'Fake') { out.cancelled++; continue; }
+    var total = admNum_(r[7]);
+    out.orders++; out.revenue += total;
+    if (status === 'Delivered' || String(r[12] || '').toLowerCase() === 'delivered') { out.delivered++; out.deliveredRevenue += total; }
+  }
+  return out;
+}
+
+function adminMetaAdsReport_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var preset = String(param_(e, 'Preset') || 'last_7d');
+  if (!Object.prototype.hasOwnProperty.call(ADS_PRESETS_, preset)) preset = 'last_7d';
+
+  var out = { ok: true, preset: preset, permission: { ok: false, scopes: [], source: '' }, accounts: [], site: null };
+  try { out.site = adsSiteSales_(adsRange_(preset)); } catch (siteErr) { out.siteError = 'অর্ডার শীট পড়া যায়নি।'; }
+
+  var t = adsToken_();
+  out.permission.source = t.source;
+  if (!t.token) {
+    out.permission.message = 'কোনো Meta টোকেন সেভ করা নেই। Setup &amp; Status-এ System User Token দিন।';
+    return out;
+  }
+  try {
+    var dbg = adsGet_('debug_token?input_token=' + encodeURIComponent(t.token), t.token);
+    var data = (dbg.body &amp;&amp; dbg.body.data) || {};
+    out.permission.scopes = (data.scopes || []).map(String);
+    out.permission.valid = !!data.is_valid;
+    if (dbg.status !== 200 || !data.is_valid) {
+      out.permission.message = 'টোকেন যাচাই করা যায়নি: ' + adsErr_(dbg);
+      return out;
+    }
+    var has = out.permission.scopes.indexOf('ads_read') !== -1 || out.permission.scopes.indexOf('ads_management') !== -1;
+    out.permission.ok = has;
+    if (!has) {
+      out.permission.message = 'টোকেনে "ads_read" অনুমতি নেই। Business Settings → System Users → Generate new token-এ ads_read টিক দিয়ে নতুন টোকেন বানান এবং অ্যাড অ্যাকাউন্টটি ওই System User-কে Assign করুন।';
+      return out;
+    }
+
+    var list = adsGet_('me/adaccounts?fields=account_id,name,currency,account_status&amp;limit=50', t.token);
+    if (list.status !== 200) { out.permission.message = 'অ্যাড অ্যাকাউন্টের তালিকা পাওয়া যায়নি: ' + adsErr_(list); return out; }
+    var wanted = String(PropertiesService.getScriptProperties().getProperty('ADS_ACCOUNT_IDS') || '')
+      .split(/[,\s]+/).map(function (s) { return s.replace(/^act_/, ''); }).filter(Boolean);
+    var accounts = (list.body.data || []).filter(function (a) {
+      return wanted.length ? wanted.indexOf(String(a.account_id)) !== -1 : Number(a.account_status) === 1;
+    });
+    if (!accounts.length) {
+      out.permission.message = 'অনুমতি আছে, কিন্তু কোনো অ্যাড অ্যাকাউন্ট এই System User-কে দেওয়া হয়নি। Business Settings → System Users → Assign assets → Ad accounts থেকে দিন।';
+      return out;
+    }
+    var fields = 'spend,impressions,clicks,ctr,cpc,actions,action_values,purchase_roas';
+    accounts.slice(0, 10).forEach(function (a) {
+      var id = 'act_' + String(a.account_id);
+      var acc = { id: String(a.account_id), name: String(a.name || a.account_id), currency: String(a.currency || ''), total: adsRow_({}), campaigns: [] };
+      var tot = adsGet_(id + '/insights?fields=' + fields + '&amp;date_preset=' + preset, t.token);
+      if (tot.status !== 200) { acc.error = adsErr_(tot); out.accounts.push(acc); return; }
+      acc.total = adsRow_(((tot.body.data || [])[0]) || {});
+      if (acc.total.spend > 0) {
+        var camp = adsGet_(id + '/insights?level=campaign&amp;fields=campaign_name,' + fields + '&amp;date_preset=' + preset + '&amp;limit=50', t.token);
+        if (camp.status === 200) {
+          acc.campaigns = (camp.body.data || []).map(function (r) { var x = adsRow_(r); x.name = String(r.campaign_name || ''); return x; })
+            .sort(function (x, y) { return y.spend - x.spend; });
+        }
+      }
+      out.accounts.push(acc);
+    });
+  } catch (err) {
+    out.permission.message = 'Meta-র সঙ্গে সংযোগ করা যায়নি: ' + String(err &amp;&amp; err.message || err).slice(0, 160);
+  }
+  return out;
+}
+</textarea><br>
+<button type="button" id="copyFile18">MetaAds.gs কপি</button>
+<h2>19. Monitor.gs</h2>
+<textarea id="fileBox19" readonly>/**
  * Free uptime monitor: checks the storefront every hour and e-mails the admin
  * (and Telegram, if configured) after 2 failed checks in a row, then once more
  * when the site is reachable again. One-time setup: run setupUptimeMonitorTrigger().
@@ -11266,9 +11437,9 @@ function ensureRecentBackup_(nowMs) {
   return 'RETRY_FAILED';
 }
 </textarea><br>
-<button type="button" id="copyFile18">Monitor.gs কপি</button>
-<h2>19. Operations.gs</h2>
-<textarea id="fileBox19" readonly>function opsNotifyVariant_(id,variant,available){
+<button type="button" id="copyFile19">Monitor.gs কপি</button>
+<h2>20. Operations.gs</h2>
+<textarea id="fileBox20" readonly>function opsNotifyVariant_(id,variant,available){
  if(available&lt;=0)return;
  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('StockWaitlist');if(!sh||sh.getLastRow()&lt;2)return;
  var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues(),sent=0;
@@ -11370,9 +11541,9 @@ function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
 function opsDhakaTime_(iso){if(!iso)return null;var d=new Date(iso);return isNaN(d.getTime())?String(iso):Utilities.formatDate(d,'Asia/Dhaka','yyyy-MM-dd HH:mm');}
 </textarea><br>
-<button type="button" id="copyFile19">Operations.gs কপি</button>
-<h2>20. OrderSync.gs</h2>
-<textarea id="fileBox20" readonly>/**
+<button type="button" id="copyFile20">Operations.gs কপি</button>
+<h2>21. OrderSync.gs</h2>
+<textarea id="fileBox21" readonly>/**
  * OrderSync — Online Order sheet mirror
  *
  * Setup:
@@ -12392,9 +12563,9 @@ function setupOperationsTriggersFromMenu() {
   );
 }
 </textarea><br>
-<button type="button" id="copyFile20">OrderSync.gs কপি</button>
-<h2>21. PathaoCourier.gs</h2>
-<textarea id="fileBox21" readonly>/**
+<button type="button" id="copyFile21">OrderSync.gs কপি</button>
+<h2>22. PathaoCourier.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -12497,9 +12668,9 @@ function pathaoTrackOrder_(identifier) {
   return result.ok ? { ok: true, response: result.body } : { ok: false, status: result.status, error: 'PATHAO_TRACK_FAILED' };
 }
 </textarea><br>
-<button type="button" id="copyFile21">PathaoCourier.gs কপি</button>
-<h2>22. ProductPicker.html</h2>
-<textarea id="fileBox22" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile22">PathaoCourier.gs কপি</button>
+<h2>23. ProductPicker.html</h2>
+<textarea id="fileBox23" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -12710,9 +12881,9 @@ function pathaoTrackOrder_(identifier) {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile22">ProductPicker.html কপি</button>
-<h2>23. ProductProfit.gs</h2>
-<textarea id="fileBox23" readonly>/**
+<button type="button" id="copyFile23">ProductPicker.html কপি</button>
+<h2>24. ProductProfit.gs</h2>
+<textarea id="fileBox24" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -12870,9 +13041,9 @@ function adminProductCostsSave_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile23">ProductProfit.gs কপি</button>
-<h2>24. ReviewPhotos.gs</h2>
-<textarea id="fileBox24" readonly>/**
+<button type="button" id="copyFile24">ProductProfit.gs কপি</button>
+<h2>25. ReviewPhotos.gs</h2>
+<textarea id="fileBox25" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -12956,9 +13127,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile24">ReviewPhotos.gs কপি</button>
-<h2>25. ServerConversions.gs</h2>
-<textarea id="fileBox25" readonly>/**
+<button type="button" id="copyFile25">ReviewPhotos.gs কপি</button>
+<h2>26. ServerConversions.gs</h2>
+<textarea id="fileBox26" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -13182,9 +13353,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile25">ServerConversions.gs কপি</button>
-<h2>26. SetupStatus.gs</h2>
-<textarea id="fileBox26" readonly>/**
+<button type="button" id="copyFile26">ServerConversions.gs কপি</button>
+<h2>27. SetupStatus.gs</h2>
+<textarea id="fileBox27" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -13914,9 +14085,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: masked, hasKey: !!settings.apiKey };
 }
 </textarea><br>
-<button type="button" id="copyFile26">SetupStatus.gs কপি</button>
-<h2>27. SizeCore.gs</h2>
-<textarea id="fileBox27" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile27">SetupStatus.gs কপি</button>
+<h2>28. SizeCore.gs</h2>
+<textarea id="fileBox28" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -14069,9 +14240,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile27">SizeCore.gs কপি</button>
-<h2>28. SmartPosFraud.gs</h2>
-<textarea id="fileBox28" readonly>/**
+<button type="button" id="copyFile28">SizeCore.gs কপি</button>
+<h2>29. SmartPosFraud.gs</h2>
+<textarea id="fileBox29" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -14319,9 +14490,9 @@ function smartposCheckPhone_(phone) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile28">SmartPosFraud.gs কপি</button>
-<h2>29. WhatsAppAssistant.gs</h2>
-<textarea id="fileBox29" readonly>/**
+<button type="button" id="copyFile29">SmartPosFraud.gs কপি</button>
+<h2>30. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox30" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -14700,9 +14871,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile29">WhatsAppAssistant.gs কপি</button>
-<h2>30. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox30" readonly>/**
+<button type="button" id="copyFile30">WhatsAppAssistant.gs কপি</button>
+<h2>31. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox31" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -15195,7 +15366,7 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile30">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile31">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -15224,4 +15395,5 @@ bind('copyFile26', 'fileBox26');
 bind('copyFile27', 'fileBox27');
 bind('copyFile28', 'fileBox28');
 bind('copyFile29', 'fileBox29');
-bind('copyFile30', 'fileBox30');</script></body></html>
+bind('copyFile30', 'fileBox30');
+bind('copyFile31', 'fileBox31');</script></body></html>
