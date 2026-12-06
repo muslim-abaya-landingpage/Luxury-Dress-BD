@@ -1,4 +1,5 @@
-// Smart Product Upload, stage 2: colour suggestions per photo; confirmed colours are linked to their photos.
+// Smart Product Upload, stage 2: each photo's colour is set automatically from the picture (owner's request,
+// Dec 2026: no tapping per photo); colours are linked to their photos and stay editable.
 const { test, expect } = require('@playwright/test');
 const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
@@ -37,27 +38,37 @@ async function addPhotos(page, colours) {
   }, colours);
 }
 const suggestions = (page) => page.locator('.pm-quick-thumb .pm-quick-suggest').evaluateAll((l) => l.map((b) => (b.hidden ? '' : b.textContent)));
+const photoColours = (page) => page.locator('.pm-quick-color').evaluateAll((l) => l.map((i) => i.value));
+/** Waits until every photo has its automatic colour. */
+async function autoColours(page, n) {
+  await expect.poll(async () => (await photoColours(page)).filter(Boolean).length).toBe(n);
+}
 
-test('each photo gets a colour suggestion; nothing is applied until it is tapped', async ({ page }) => {
+test('each photo gets its colour automatically, no tapping needed', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50', '#6e1223', '#0c0c0c']);
-  await expect(page.locator('.pm-quick-thumb .pm-quick-suggest:not([hidden])')).toHaveCount(3);
-  expect(await suggestions(page)).toEqual(['Navy ✓', 'Maroon ✓', 'Black ✓']);
-  await expect(page.locator('.pm-quick-color').first()).toHaveValue('');
-  await expect(page.locator('#pq_color')).toHaveValue('');
-  // accept the first one by tapping, the rest with "use all"
-  await page.locator('.pm-quick-thumb').first().locator('.pm-quick-suggest').click();
-  await expect(page.locator('.pm-quick-color').first()).toHaveValue('Navy');
-  await expect(page.locator('#pq_color')).toHaveValue('Navy');
-  await page.click('#pqUseAll');
+  await autoColours(page, 3);
+  expect(await photoColours(page)).toEqual(['Navy', 'Maroon', 'Black']);
   await expect(page.locator('#pq_color')).toHaveValue('Navy, Maroon, Black');
   await expect(page.locator('#pqUseAll')).toBeHidden();
+});
+
+test('colour names typed by hand first are not overwritten; suggestions stay available', async ({ page }) => {
+  await setup(page);
+  await page.fill('#pq_color', 'Wine Red');
+  await addPhotos(page, ['#161e50', '#6e1223']);
+  await expect(page.locator('.pm-quick-thumb .pm-quick-suggest:not([hidden])')).toHaveCount(2);
+  expect(await suggestions(page)).toEqual(['Navy ✓', 'Maroon ✓']);
+  expect(await photoColours(page)).toEqual(['', '']);
+  await expect(page.locator('#pq_color')).toHaveValue('Wine Red');
+  await page.click('#pqUseAll');
+  await expect(page.locator('#pq_color')).toHaveValue('Navy, Maroon');
 });
 
 test('publish: different colours are linked to their own photos, in the chosen photo order', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50', '#6e1223']);
-  await page.click('#pqUseAll');
+  await autoColours(page, 2);
   await page.locator('.pm-quick-thumb').nth(1).locator('.pm-quick-color').fill('Wine Red'); // own wording wins
   await page.locator('.pm-quick-thumb').nth(1).locator('[data-act="main"]').click(); // Wine Red photo becomes the main one
   await page.fill('#pq_sku', 'HJ-COL-1');
@@ -74,7 +85,7 @@ test('publish: different colours are linked to their own photos, in the chosen p
 test('publish: one colour on every photo is a plain single-colour product (no colour variants)', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50', '#1a2258']);
-  await page.click('#pqUseAll');
+  await autoColours(page, 2);
   await page.fill('#pq_sku', 'HJ-COL-2');
   await page.evaluate(() => (() => { const f = document.getElementById('pqForm'); f.requestSubmit(); const r = document.getElementById('pqReview'); if (r && !r.hidden) f.requestSubmit(); })());
   await expect.poll(() => page.evaluate(() => window.__staged.length)).toBe(1);
@@ -86,7 +97,7 @@ test('publish: one colour on every photo is a plain single-colour product (no co
 test('publish: a hand-edited Color box that disagrees with the photo colours stops variants from being guessed', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50', '#6e1223']);
-  await page.click('#pqUseAll');
+  await autoColours(page, 2);
   await page.fill('#pq_color', 'Navy, Burgundy'); // user's own list differs from the photo tags
   await page.fill('#pq_sku', 'HJ-COL-3');
   await page.evaluate(() => (() => { const f = document.getElementById('pqForm'); f.requestSubmit(); const r = document.getElementById('pqReview'); if (r && !r.hidden) f.requestSubmit(); })());
@@ -99,7 +110,7 @@ test('publish: a hand-edited Color box that disagrees with the photo colours sto
 test('reordering keeps each colour with its photo; removing a photo drops its colour from the list', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50', '#6e1223']);
-  await page.click('#pqUseAll');
+  await autoColours(page, 2);
   await page.locator('.pm-quick-thumb').nth(1).locator('[data-act="main"]').click();
   await expect(page.locator('.pm-quick-color').first()).toHaveValue('Maroon');
   await expect(page.locator('#pq_color')).toHaveValue('Maroon, Navy');

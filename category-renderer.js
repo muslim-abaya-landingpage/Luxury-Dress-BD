@@ -1821,10 +1821,12 @@ function setPqvGallerySlide(modal, slideIndex) {
   var stage = modal.querySelector(".pqv-zoom-stage");
   if (stage) stage.classList.remove("is-zooming");
   var colorPills = modal.querySelectorAll(".pqv-color-opt");
-  var colorMatched = false;
-  colorPills.forEach(function (pill) {
+  // A photo that belongs to no colour (detail / back view) keeps the chosen colour as it is.
+  var colorMatched = Array.prototype.some.call(colorPills, function (pill) {
+    return (pill.getAttribute("data-color-image") || "") === src;
+  });
+  if (colorMatched) colorPills.forEach(function (pill) {
     var match = (pill.getAttribute("data-color-image") || "") === src;
-    if (match) colorMatched = true;
     pill.classList.toggle("is-active", match);
     pill.setAttribute("aria-pressed", match ? "true" : "false");
   });
@@ -1837,6 +1839,7 @@ function setPqvGallerySlide(modal, slideIndex) {
     syncPqvColorStock(modal);
   }
   updatePqvGalleryNav(modal);
+  pqvSyncMoreTile(modal);
 }
 function updatePqvGalleryNav(modal) {
   if (!modal) return;
@@ -1858,9 +1861,160 @@ function bindPqvGalleryArrows(modal) {
     ev.preventDefault();
     ev.stopPropagation();
     var i = parseInt(modal.getAttribute("data-pqv-slide") || "0", 10);
-    if (nav.getAttribute("data-pqv-nav") === "prev") setPqvGallerySlide(modal, i - 1);
-    else setPqvGallerySlide(modal, i + 1);
+    setPqvGallerySlide(modal, pqvNextShownSlide(modal, i, nav.getAttribute("data-pqv-nav") === "prev" ? -1 : 1));
   });
+}
+/* ----------------------------------------------------------------------
+   Gallery organiser (same on every product page and quick view):
+   1. Colours: only the chosen colour's photo is in the thumbnail strip, plus the photos
+      that belong to no colour. Applies only to colours set in Product Manager.
+   2. Desktop: the strip is never taller than the big photo (CSS: .pqv-thumbs.is-organised).
+   3. More than PQV_THUMB_LIMIT photos: the last tile shows "+N" and opens every photo.
+   ---------------------------------------------------------------------- */
+var PQV_THUMB_LIMIT = 5;
+function pqvThumbShown(t) {
+  return !!t && !t.classList.contains("is-color-hidden") && t.style.display !== "none";
+}
+/** Index of the next photo in the current colour (photos of other colours are skipped). */
+function pqvNextShownSlide(modal, from, dir) {
+  var thumbs = modal.querySelectorAll(".pqv-thumb");
+  var n = thumbs.length;
+  if (!n) return 0;
+  for (var step = 1; step <= n; step++) {
+    var j = (((from + dir * step) % n) + n) % n;
+    if (pqvThumbShown(thumbs[j])) return j;
+  }
+  return from;
+}
+function pqvColorPhotoMap(p) {
+  // Only colours saved in Product Manager, each with its own photo; never guessed from file names.
+  if (!p || !Array.isArray(p.colorVariants) || p.colorVariants.length < 2) return null;
+  var map = {}, count = 0;
+  getProductColorVariants(p).forEach(function (row) {
+    if (row && row.image && !map[row.image]) { map[row.image] = row.color || row.colorLabel || "1"; count++; }
+  });
+  return count > 1 ? map : null;
+}
+function pqvApplyColorFilter(modal) {
+  var box = modal && modal.querySelector(".pqv-thumbs.is-organised");
+  if (!box || box.getAttribute("data-color-filter") !== "1") return;
+  var on = modal.querySelector(".pqv-color-opt.is-active");
+  var img = on ? on.getAttribute("data-color-image") || "" : "";
+  if (!img) return; // a colour without its own photo: keep every photo visible
+  box.querySelectorAll(".pqv-thumb[data-pqv-color-photo]").forEach(function (t) {
+    t.classList.toggle("is-color-hidden", t.getAttribute("data-src") !== img);
+  });
+}
+function pqvLayoutThumbs(modal) {
+  var box = modal && modal.querySelector(".pqv-thumbs.is-organised");
+  if (!box) return;
+  var old = box.querySelector(".pqv-thumb-more");
+  if (old) old.remove();
+  var shown = Array.prototype.filter.call(box.querySelectorAll(".pqv-thumb"), function (t) {
+    t.classList.remove("is-collapsed");
+    return pqvThumbShown(t);
+  });
+  box.classList.toggle("is-single", shown.length < 2);
+  if (shown.length <= PQV_THUMB_LIMIT) return;
+  var keep = PQV_THUMB_LIMIT - 1;
+  shown.slice(keep).forEach(function (t) { t.classList.add("is-collapsed"); });
+  var first = shown[keep];
+  var src = first.getAttribute("data-src") || "";
+  var more = document.createElement("button");
+  more.type = "button";
+  more.className = "pqv-thumb-more";
+  more.setAttribute("aria-label", "সব ছবি দেখুন (" + shown.length + "টি)");
+  more.innerHTML = '<img src="' + escapeHtml(pqvSmallPhoto(src) || src) + '" alt="" loading="lazy" decoding="async">' +
+    '<span class="pqv-thumb-more-count">+' + (shown.length - keep) + "</span>";
+  more.addEventListener("click", function () { openPqvAllPhotos(modal); });
+  box.insertBefore(more, first);
+  pqvSyncMoreTile(modal);
+}
+/** The "+N" tile is highlighted while one of the photos it holds is in the big frame. */
+function pqvSyncMoreTile(modal) {
+  var more = modal && modal.querySelector(".pqv-thumb-more");
+  if (!more) return;
+  more.classList.toggle("is-active", !!modal.querySelector(".pqv-thumb.is-collapsed.is-active"));
+}
+function openPqvAllPhotos(modal) {
+  var thumbs = modal.querySelectorAll(".pqv-thumb");
+  var items = [];
+  thumbs.forEach(function (t, i) {
+    if (!pqvThumbShown(t)) return;
+    var im = t.querySelector("img");
+    items.push({ i: i, src: t.getAttribute("data-src") || "", alt: im ? im.alt : "", active: t.classList.contains("is-active") });
+  });
+  if (!items.length) return;
+  var prevFocus = document.activeElement;
+  var box = document.createElement("div");
+  box.className = "pqv-all-photos";
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-modal", "true");
+  box.setAttribute("aria-label", "সব ছবি");
+  box.innerHTML = '<div class="pqv-all-photos-panel">' +
+    '<div class="pqv-all-photos-head"><span>সব ছবি (' + items.length + ')</span>' +
+    '<button type="button" class="pqv-all-photos-close" aria-label="বন্ধ করুন">&times;</button></div>' +
+    '<div class="pqv-all-photos-grid">' + items.map(function (it) {
+      return '<button type="button" class="pqv-all-photo' + (it.active ? " is-active" : "") + '" data-slide="' + it.i + '">' +
+        '<img src="' + escapeHtml(pqvSmallPhoto(it.src) || it.src) + '" data-full="' + escapeHtml(it.src) + '" alt="' + escapeHtml(it.alt) + '" loading="lazy" decoding="async" ' +
+        'onerror="var f=this.getAttribute(\'data-full\');if(f&&this.src.indexOf(\'images/card/\')!==-1){this.src=f}else{this.onerror=null}"></button>';
+    }).join("") + "</div></div>";
+  function close() {
+    document.removeEventListener("keydown", onKey, true);
+    box.remove();
+    document.body.classList.remove("pqv-all-photos-open");
+    if (prevFocus && prevFocus.focus) try { prevFocus.focus(); } catch (e) {}
+  }
+  function onKey(ev) { if (ev.key === "Escape") { ev.preventDefault(); close(); } }
+  box.addEventListener("click", function (ev) {
+    var pick = ev.target.closest(".pqv-all-photo");
+    if (pick) {
+      setPqvGallerySlide(modal, parseInt(pick.getAttribute("data-slide"), 10) || 0);
+      close();
+      return;
+    }
+    if (ev.target === box || ev.target.closest(".pqv-all-photos-close")) close();
+  });
+  document.addEventListener("keydown", onKey, true);
+  document.body.appendChild(box);
+  document.body.classList.add("pqv-all-photos-open");
+  var closeBtn = box.querySelector(".pqv-all-photos-close");
+  if (closeBtn) closeBtn.focus();
+}
+function initPqvThumbOrganiser(modal, p) {
+  var box = modal && modal.querySelector(".pqv-thumbs");
+  if (!box || box.classList.contains("is-organised")) return;
+  box.classList.add("is-organised");
+  var map = pqvColorPhotoMap(p);
+  if (map) {
+    box.setAttribute("data-color-filter", "1");
+    box.querySelectorAll(".pqv-thumb").forEach(function (t) {
+      var src = t.getAttribute("data-src") || "";
+      if (map[src]) t.setAttribute("data-pqv-color-photo", map[src]);
+    });
+    // Start on the colour that matches the photo shown first, so photo and colour agree.
+    var thumbs = modal.querySelectorAll(".pqv-thumb");
+    var start = 0;
+    thumbs.forEach(function (t, i) { if (t.classList.contains("is-active")) start = i; });
+    if (thumbs[start] && thumbs[start].hasAttribute("data-pqv-color-photo")) setPqvGallerySlide(modal, start);
+    modal.querySelectorAll(".pqv-color-opt").forEach(function (pill) {
+      pill.addEventListener("click", function () {
+        pqvApplyColorFilter(modal);
+        pqvLayoutThumbs(modal);
+      });
+    });
+    pqvApplyColorFilter(modal);
+  }
+  pqvLayoutThumbs(modal);
+  // A broken photo hides its own thumbnail later: lay the strip out again.
+  if (window.MutationObserver) {
+    var pending = false;
+    new MutationObserver(function () {
+      if (pending) return;
+      pending = true;
+      setTimeout(function () { pending = false; pqvLayoutThumbs(modal); }, 50);
+    }).observe(box, { subtree: true, attributes: true, attributeFilter: ["style"] });
+  }
 }
 /* ----------------------------------------------------------------------
    SECTION 5: কুইক-ভিউ মডাল — ইভেন্ট বাইন্ডিং
@@ -2067,6 +2221,7 @@ function bindPqvInteractions(p, idx, categoryKey, scopeRoot) {
     setPqvMainPhoto(mainImg, imgSrc);
   }
   bindPqvImageZoom(modal);
+  initPqvThumbOrganiser(modal, p);
   bindPqvMuslimAbayaExtras(modal);
   bindPqvQtyInput(modal);
   bindPqvWholesale(modal);
@@ -2647,7 +2802,7 @@ function bindPqvMuslimAbayaExtras(modal) {
   function paintCounter() {
     if (!counter) return;
     // Broken photos get their thumbnail hidden; count only the ones people can see.
-    var thumbs = Array.prototype.filter.call(modal.querySelectorAll(".pqv-thumb"), function (t) { return t.style.display !== "none"; });
+    var thumbs = Array.prototype.filter.call(modal.querySelectorAll(".pqv-thumb"), function (t) { return pqvThumbShown(t); });
     var i = 0;
     thumbs.forEach(function (t, j) { if (t.classList.contains("is-active")) i = j; });
     counter.textContent = pqvCounterText(i, thumbs.length);

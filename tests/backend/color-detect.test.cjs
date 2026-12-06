@@ -50,3 +50,18 @@ test('palette names are unique and the nearest-colour lookup returns only palett
   assert.equal(new Set(C.palette).size, C.palette.length);
   for (let i = 0; i < 200; i++) assert.ok(C.palette.includes(C.nameFromRgb((i * 53) % 256, (i * 97) % 256, (i * 193) % 256)));
 });
+
+test('automatic colour rows: a new colour becomes a row, the same colour stays an extra view', () => {
+  const P = (rows, photos, found) => { const r = C.planRows(rows, photos, found); return r && JSON.parse(JSON.stringify(r.map((x) => [x.colorLabel, x.image]))); };
+  // One-colour product with detail shots: nothing changes.
+  assert.equal(P([], ['m', 'a', 'b'], { m: { name: 'Navy' }, a: { name: 'Navy' }, b: { name: 'Navy' } }), null);
+  // No rows yet, two colours in the photos: main + the new colour, detail of main stays a plain photo.
+  assert.deepEqual(P([], ['m', 'a', 'b'], { m: { name: 'Navy' }, a: { name: 'Navy' }, b: { name: 'Pink' } }), [['Navy', 'm'], ['Pink', 'b']]);
+  // Existing rows kept as they are; only unlinked photos of new colours are added.
+  assert.deepEqual(P([{ colorLabel: 'Dark Teal', image: 'm' }, { colorLabel: 'Multicolor', image: 'x' }], ['m', 'x', 'n1', 'n2', 'n3'],
+    { n1: { name: 'Red' }, n2: { name: 'Blue' }, n3: { name: 'Red' } }), [['Dark Teal', 'm'], ['Multicolor', 'x'], ['Red', 'n1'], ['Blue', 'n2']]);
+  // A colour row without a photo gets the matching photo instead of a duplicate row.
+  assert.deepEqual(P([{ colorLabel: 'Black', image: 'm' }, { colorLabel: 'maroon', image: '' }], ['m', 'p'], { p: { name: 'Maroon' } }), [['Black', 'm'], ['maroon', 'p']]);
+  // Unreadable photos (no colour found) change nothing.
+  assert.equal(P([{ colorLabel: 'Black', image: 'm' }], ['m', 'p'], {}), null);
+});

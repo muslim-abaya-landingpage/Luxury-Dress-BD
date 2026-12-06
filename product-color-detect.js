@@ -93,5 +93,67 @@
     });
   }
 
-  g.MaColorDetect = { palette: PALETTE.map(function (p) { return p[0]; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect };
+  /** Same as detect(), for a photo already on the site (or a blob: preview). Needs the image host to allow
+   *  this page's origin (CORS); otherwise resolves null and nothing is changed. */
+  function detectUrl(url) {
+    return new Promise(function (resolve) {
+      url = String(url || '').trim();
+      if (!url) { resolve(null); return; }
+      var image = new Image();
+      if (!/^(blob|data):/i.test(url)) {
+        image.crossOrigin = 'anonymous';
+        // A copy cached earlier without CORS would block reading the pixels; ask for a fresh one.
+        if (/^https?:\/\//i.test(url)) url += (url.indexOf('?') === -1 ? '?' : '&') + 'colorcheck=1';
+      }
+      image.onload = function () {
+        try {
+          var w = 64, h = Math.max(1, Math.round(64 * image.naturalHeight / Math.max(1, image.naturalWidth)));
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.drawImage(image, 0, 0, w, h);
+          resolve(dominant(ctx.getImageData(0, 0, w, h).data, w, h));
+        } catch (e) { resolve(null); }
+      };
+      image.onerror = function () { resolve(null); };
+      image.src = url;
+    });
+  }
+
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+
+  /**
+   * Automatic colour rows (same rule on every category):
+   * rows   = the product's colour rows now [{colorLabel, image}]
+   * photos = the product's photos in order (main first)
+   * found  = {photoUrl: {name}} colours read from the photos
+   * A photo whose colour is new for this product becomes a new colour row. A photo whose colour the product
+   * already has is another view of that colour (front/back/detail) and stays a plain gallery photo; if that
+   * colour row has no photo yet, it gets this one. Nothing is added when the product would still have
+   * fewer than two colours (a one-colour product stays as it is). Returns the new rows, or null for no change.
+   */
+  function planRows(rows, photos, found) {
+    rows = (Array.isArray(rows) ? rows : []).filter(Boolean).map(function (r) {
+      return { color: r.color || '', colorLabel: String(r.colorLabel || r.label || r.color || '').trim(), image: String(r.image || r.src || '').trim() };
+    }).filter(function (r) { return r.colorLabel; });
+    var linked = {}, byName = {}, changed = false, added = [];
+    rows.forEach(function (r) { if (r.image) linked[r.image] = true; byName[norm(r.colorLabel)] = r; });
+    (Array.isArray(photos) ? photos : []).forEach(function (url) {
+      url = String(url || '').trim();
+      if (!url || linked[url]) return;
+      var d = found && found[url];
+      if (!d || !d.name) return;
+      var key = norm(d.name), have = byName[key];
+      if (have) {
+        if (!have.image) { have.image = url; linked[url] = true; changed = true; }
+        return;
+      }
+      var row = { color: '', colorLabel: d.name, image: url };
+      byName[key] = row; linked[url] = true; added.push(row);
+    });
+    if (added.length && rows.length + added.length >= 2) { rows = rows.concat(added); changed = true; }
+    return changed ? rows : null;
+  }
+
+  g.MaColorDetect = { palette: PALETTE.map(function (p) { return p[0]; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
 })(typeof window !== 'undefined' ? window : this);
