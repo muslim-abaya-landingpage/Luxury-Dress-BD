@@ -43,6 +43,16 @@
   .trk-msg.ok{color:#18794e}
   .trk-msg.err{color:#b42318}
   .trk-note{background:#f8faff;border:1px solid #e1e8f5;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.7;color:#334155;margin-bottom:18px}
+  .trk-own{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;max-width:640px;padding:16px;border:1px solid #e1e8f5;border-radius:12px;background:#fff;margin-bottom:22px}
+  .trk-own-text{display:grid;gap:4px;font-size:13px;line-height:1.6;color:#334155}
+  .trk-own-state{font-weight:700;font-size:14px}
+  .trk-own-state.is-off{color:#18794e}
+  .trk-own-state.is-on{color:#b42318}
+  .trk-switch{position:relative;width:52px;height:30px;border:0;border-radius:999px;background:#cbd5e1;cursor:pointer;flex:0 0 auto;transition:background .15s}
+  .trk-switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+  .trk-switch[aria-checked="true"]{background:#b42318}
+  .trk-switch[aria-checked="true"]::after{left:25px}
+  .trk-switch:focus-visible{outline:2px solid #2868d5;outline-offset:2px}
 </style>
 <link rel="stylesheet" href="admin-premium-unified.css?v=20261125-sidebar-hover-stable">
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
@@ -121,6 +131,16 @@
 
       <main class="adm-main">
         <section class="adm-panel">
+          <h2>এই ডিভাইসে টেস্ট ট্র্যাকিং</h2>
+          <div class="trk-own">
+            <div class="trk-own-text">
+              <span class="trk-own-state" id="trkOwnState">…</span>
+              <span>যে ব্রাউজারে অ্যাডমিন লগইন করেছেন, সেখানে সাইট দেখা বা টেস্ট অর্ডারে Meta/TikTok-এ কোনো ইভেন্ট যায় না।
+                পিক্সেল টেস্ট করতে চাইলে সুইচ চালু করুন — <strong>৬০ মিনিট পর নিজে থেকেই বন্ধ হয়ে যাবে</strong>।
+                শুধু এই ব্রাউজারে কাজ করে; কাস্টমারদের ট্র্যাকিং সবসময় চালু থাকে।</span>
+            </div>
+            <button type="button" class="trk-switch" id="trkOwnSwitch" role="switch" aria-checked="false" aria-label="এই ডিভাইসে টেস্ট ট্র্যাকিং"></button>
+          </div>
           <div class="trk-note">
             এখানে যে Pixel ID বসাবেন সেটা <strong>সাইটের সব পেজে</strong> (হোম, প্রোডাক্ট, চেকআউট) এবং
             <strong>সার্ভার-সাইড ইভেন্ট পাঠানোর (Conversions API)</strong> দুই জায়গাতেই — কোনো কোড এডিট বা
@@ -154,6 +174,31 @@
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
   <script src="admin-api.js?v=2823eb7bcff4e142"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
+  <script>
+    (function () {
+      var TEST_KEY = "ma_track_test_until";
+      var sw = document.getElementById("trkOwnSwitch");
+      var state = document.getElementById("trkOwnState");
+      function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function put(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {} }
+      function until() { var t = parseInt(get(TEST_KEY) || "0", 10); return t > Date.now() ? t : 0; }
+      function render() {
+        var u = until();
+        sw.setAttribute("aria-checked", u ? "true" : "false");
+        state.className = "trk-own-state " + (u ? "is-on" : "is-off");
+        state.textContent = u
+          ? "টেস্ট ট্র্যাকিং চালু — আর " + Math.max(1, Math.ceil((u - Date.now()) / 60000)) + " মিনিট"
+          : "ট্র্যাকিং বন্ধ (এই ডিভাইসে আপনার কাজ রেকর্ড হবে না)";
+      }
+      put("ma_internal_device", "1");
+      sw.addEventListener("click", function () {
+        if (until()) put(TEST_KEY, null); else put(TEST_KEY, Date.now() + 60 * 60 * 1000);
+        render();
+      });
+      render();
+      setInterval(render, 30000);
+    })();
+  </script>
   <script>
     (function () {
       var SETTINGS_URL = "https://muslimabaya.com/_ma/admin/settings";

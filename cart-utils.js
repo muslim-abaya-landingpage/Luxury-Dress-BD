@@ -3,6 +3,54 @@
  * Array: [{ id, name, price, quantity, image? }]
  */
 (function (global) {
+  // Own-device tracking guard (same code in site-header.js and cart-utils.js; whichever loads
+  // first defines it). A browser where the admin panel is used is marked as the owner's own
+  // device, and on that device Meta/TikTok/GTM tracking stays off, so the owner's own visits and
+  // test checkouts are not recorded while ads run. A test switch turns tracking back on for that
+  // device for 60 minutes; it then switches itself off. Nothing changes for real visitors.
+  if (typeof window !== "undefined" && !window.MaTrackGuard) {
+    window.MaTrackGuard = (function () {
+      var DEVICE_KEY = "ma_internal_device";
+      var TEST_KEY = "ma_track_test_until";
+      var TEST_MS = 60 * 60 * 1000;
+      function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function put(k, v) {
+        try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {}
+      }
+      function adminSession() {
+        try {
+          var s = JSON.parse(get("ma_admin_session") || "null");
+          return !!(s && s.token && (s.role === "admin" || s.role === "staff") && (!s.expires || Date.now() < s.expires));
+        } catch (e) { return false; }
+      }
+      function isOwnDevice() { return get(DEVICE_KEY) === "1" || adminSession(); }
+      function testUntil() {
+        var t = parseInt(get(TEST_KEY) || "0", 10);
+        return t > Date.now() ? t : 0;
+      }
+      function blocked() { return isOwnDevice() && !testUntil(); }
+      function markOwnDevice() { put(DEVICE_KEY, "1"); }
+      function unmarkOwnDevice() { put(DEVICE_KEY, null); put(TEST_KEY, null); }
+      function startTest() { markOwnDevice(); put(TEST_KEY, Date.now() + TEST_MS); }
+      function stopTest() { put(TEST_KEY, null); }
+      // URL switches for a phone/browser without admin login:
+      // ?notrack=1 marks it as own device, ?notrack=0 unmarks it, ?track=1 / ?track=0 = test on/off.
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get("notrack") === "1") markOwnDevice();
+        else if (q.get("notrack") === "0") unmarkOwnDevice();
+        if (q.get("track") === "1") startTest();
+        else if (q.get("track") === "0") stopTest();
+      } catch (e) {}
+      if (adminSession()) markOwnDevice();
+      return {
+        blocked: blocked, isOwnDevice: isOwnDevice, testUntil: testUntil,
+        markOwnDevice: markOwnDevice, unmarkOwnDevice: unmarkOwnDevice,
+        startTest: startTest, stopTest: stopTest
+      };
+    })();
+  }
+
   var BDT = "\u09F3";
 
   global.MA_BDT = BDT;
@@ -1201,6 +1249,7 @@
     if (txKey && getPurchaseFiredId() === txKey) {
       return merged;
     }
+    if (trackingOff()) return merged;
     merged.event = "purchase_complete";
     merged.content_type = merged.content_type || "product";
     merged.currency = merged.currency || "BDT";
@@ -1223,8 +1272,15 @@
     purchase_complete: "CompletePayment", generate_lead: "Contact"
   };
 
+  function trackingOff() {
+    if (typeof window === "undefined") return true;
+    if (!/^(www\.)?muslimabaya\.com$|^shop\.muslimabaya\.com$/i.test(location.hostname)) return true;
+    return !!(window.MaTrackGuard && window.MaTrackGuard.blocked());
+  }
+
   function ensureTikTokPixelLoaded() {
     if (typeof window === "undefined" || window.__tiktokPixelInit) return;
+    if (trackingOff()) return;
     window.__tiktokPixelInit = true;
     !function (w, d, t) {
       w.TiktokAnalyticsObject = t;
@@ -1377,6 +1433,7 @@
       if (nameEl && nameEl.value && !base.first_name && !base.user_first_name) base.first_name = nameEl.value;
     }
     var payload = applyMetaTrackingFields(base);
+    if (trackingOff()) return payload;
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
     pushToTikTok(eventName, payload);
