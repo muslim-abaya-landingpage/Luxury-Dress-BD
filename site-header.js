@@ -1,4 +1,52 @@
 (function () {
+  // Own-device tracking guard (same code in site-header.js and cart-utils.js; whichever loads
+  // first defines it). A browser where the admin panel is used is marked as the owner's own
+  // device, and on that device Meta/TikTok/GTM tracking stays off, so the owner's own visits and
+  // test checkouts are not recorded while ads run. A test switch turns tracking back on for that
+  // device for 60 minutes; it then switches itself off. Nothing changes for real visitors.
+  if (typeof window !== "undefined" && !window.MaTrackGuard) {
+    window.MaTrackGuard = (function () {
+      var DEVICE_KEY = "ma_internal_device";
+      var TEST_KEY = "ma_track_test_until";
+      var TEST_MS = 60 * 60 * 1000;
+      function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function put(k, v) {
+        try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, String(v)); } catch (e) {}
+      }
+      function adminSession() {
+        try {
+          var s = JSON.parse(get("ma_admin_session") || "null");
+          return !!(s && s.token && (s.role === "admin" || s.role === "staff") && (!s.expires || Date.now() < s.expires));
+        } catch (e) { return false; }
+      }
+      function isOwnDevice() { return get(DEVICE_KEY) === "1" || adminSession(); }
+      function testUntil() {
+        var t = parseInt(get(TEST_KEY) || "0", 10);
+        return t > Date.now() ? t : 0;
+      }
+      function blocked() { return isOwnDevice() && !testUntil(); }
+      function markOwnDevice() { put(DEVICE_KEY, "1"); }
+      function unmarkOwnDevice() { put(DEVICE_KEY, null); put(TEST_KEY, null); }
+      function startTest() { markOwnDevice(); put(TEST_KEY, Date.now() + TEST_MS); }
+      function stopTest() { put(TEST_KEY, null); }
+      // URL switches for a phone/browser without admin login:
+      // ?notrack=1 marks it as own device, ?notrack=0 unmarks it, ?track=1 / ?track=0 = test on/off.
+      try {
+        var q = new URLSearchParams(location.search);
+        if (q.get("notrack") === "1") markOwnDevice();
+        else if (q.get("notrack") === "0") unmarkOwnDevice();
+        if (q.get("track") === "1") startTest();
+        else if (q.get("track") === "0") stopTest();
+      } catch (e) {}
+      if (adminSession()) markOwnDevice();
+      return {
+        blocked: blocked, isOwnDevice: isOwnDevice, testUntil: testUntil,
+        markOwnDevice: markOwnDevice, unmarkOwnDevice: unmarkOwnDevice,
+        startTest: startTest, stopTest: stopTest
+      };
+    })();
+  }
+
   var GTM_ID = 'GTM-ML7RL6BR';
   var SEO_VER = '20261022-seo6';
   var HEADER_CFG = window.SITE_HEADER_CONFIG || {};
@@ -1092,6 +1140,7 @@ function buildNavMenuItems() {
   function ensureGtmLoaded() {
     if (window.__maGtmLoaded) return;
     if (!isLiveTrackingHost()) { window.__maGtmLoaded = true; return; }
+    if (window.MaTrackGuard && window.MaTrackGuard.blocked()) { window.__maGtmLoaded = true; return; }
         var hasInlineGtm = !!document.querySelector('script[src*="muslimabaya.com/gtm.js?id=' + GTM_ID + '"]');
     if (hasInlineGtm) {
       window.__maGtmLoaded = true;
@@ -1105,6 +1154,41 @@ function buildNavMenuItems() {
     gtmScript.src = 'https://muslimabaya.com/gtm.js?id=' + GTM_ID;
     document.head.appendChild(gtmScript);
   }
+
+  // Small switch shown only on the owner's own device (never to customers): shows whether
+  // tracking is off here and turns 60-minute test tracking on/off. The page reloads so the
+  // pixels load (or stop) cleanly.
+  function mountOwnDeviceTrackingSwitch() {
+    var guard = window.MaTrackGuard;
+    if (!guard || !guard.isOwnDevice() || !isLiveTrackingHost()) return;
+    if (document.getElementById('maTrackSwitch')) return;
+    var until = guard.testUntil();
+    var box = document.createElement('div');
+    box.id = 'maTrackSwitch';
+    box.setAttribute('role', 'status');
+    box.style.cssText = 'position:fixed;left:10px;bottom:136px;z-index:2147483000;display:flex;align-items:center;gap:8px;' +
+      'padding:6px 6px 6px 10px;border-radius:999px;font:600 12px/1.2 system-ui,-apple-system,"Noto Sans Bengali",sans-serif;' +
+      'box-shadow:0 4px 14px rgba(0,0,0,.18);color:#fff;background:' + (until ? '#b42318' : '#1f2937');
+    var label = document.createElement('span');
+    var mins = until ? Math.max(1, Math.ceil((until - Date.now()) / 60000)) : 0;
+    label.textContent = until ? ('টেস্ট ট্র্যাকিং চালু (' + mins + ' মিনিট)') : 'ট্র্যাকিং বন্ধ (আপনার ডিভাইস)';
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = until ? 'বন্ধ করুন' : 'টেস্ট চালু';
+    btn.style.cssText = 'border:0;border-radius:999px;padding:5px 10px;font:inherit;cursor:pointer;background:#fff;color:#111';
+    btn.addEventListener('click', function () {
+      if (guard.testUntil()) guard.stopTest(); else guard.startTest();
+      location.reload();
+    });
+    box.appendChild(label);
+    box.appendChild(btn);
+    document.body.appendChild(box);
+    // When the 60 minutes end, events on this page stop at once (each event re-checks);
+    // only the label is refreshed, so a half-filled test form is not lost.
+    if (until) setTimeout(function () { box.remove(); mountOwnDeviceTrackingSwitch(); }, Math.max(1000, until - Date.now() + 500));
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mountOwnDeviceTrackingSwitch);
+  else mountOwnDeviceTrackingSwitch();
 
   /* Run non-urgent work (tracking, chat widget) only when the visitor is not in the middle of a
      swipe: waits until the page has been still for 0.7 s (at most ~6 s more), then an idle slot.

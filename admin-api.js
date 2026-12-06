@@ -165,6 +165,9 @@
     };
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      // Mark this browser as the owner's own device: the storefront then keeps Meta/TikTok
+      // tracking off here (even after logout), unless test tracking is switched on.
+      localStorage.setItem("ma_internal_device", "1");
     } catch (err) {}
     return session;
   }
