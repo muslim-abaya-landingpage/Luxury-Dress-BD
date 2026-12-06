@@ -11,6 +11,7 @@ async function openManager(page) {
   await page.waitForTimeout(500);
   await page.evaluate(() => {
     window.__published = null;
+    window.__pmCatalogLoaded = true; // current data loaded (the real publisher sets this after loading product-config.js)
     window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, { isReady: () => true,
       publish: (files) => { window.__published = files; return Promise.resolve({ ok: true }); } });
   });
@@ -131,4 +132,24 @@ test('storefront renders an uploaded first-party CDN logo URL without rewriting 
   });
   await page.goto('/');
   await expect(page.locator('.brand-logo-img')).toHaveAttribute('src', logo);
+});
+
+test('hide out-of-stock switch is saved even when current data reloads while the window is open', async ({ page }) => {
+  await openManager(page);
+  await page.evaluate(() => window.pmOpenStoreSettings());
+  const m = page.locator('#pmStoreModal');
+  await expect(m.locator('#ssHideOos')).not.toBeChecked();
+  // Loading current data (product-config.js) replaces window.SITE_LINKS with a new object.
+  await page.evaluate(() => { window.SITE_LINKS = JSON.parse(JSON.stringify(window.SITE_LINKS || {})); });
+  await m.locator('#ssHideOos').check();
+  await m.locator('#ssSave').click();
+  await expect(m).toBeHidden();
+  expect(await configFile(page)).toContain('"hideOutOfStock": true');
+  // Turning it off again removes it.
+  await page.evaluate(() => { window.__published = null; window.pmOpenStoreSettings(); });
+  await expect(m.locator('#ssHideOos')).toBeChecked();
+  await m.locator('#ssHideOos').uncheck();
+  await m.locator('#ssSave').click();
+  await expect(m).toBeHidden();
+  expect(await configFile(page)).not.toContain('hideOutOfStock');
 });

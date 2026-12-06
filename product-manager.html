@@ -4603,6 +4603,7 @@
       if (!file && !pendingLogoUrl) { logoMsg.textContent = "Choose your company logo first."; return; }
       logoButton.disabled = true;
       logoMsg.style.color = "#646970";
+      cfg = window.SITE_LINKS || (window.SITE_LINKS = {}); // current data may have been reloaded since the window opened
       var previousBrand = cfg.brand;
       try {
         if (!pendingLogoUrl) {
@@ -4654,6 +4655,10 @@
       var bad = groups.filter(function (g) { return g.length < 2; })[0];
       if (bad) { msg.textContent = "Each line needs at least two words (\u201c" + bad[0] + "\u201d is alone)."; return; }
       if (groups.length > 100 || groups.some(function (g) { return g.length > 20 || g.some(function (w) { return w.length > 40; }); })) { msg.textContent = "Too many search words (at most 100 lines, 20 words each)."; return; }
+      // Loading current data replaces window.SITE_LINKS with a new object. Saving into the object this window
+      // started with would publish nothing (seen Dec 2026: the window opened from the sidebar link before the
+      // data had loaded), so always write into the current one.
+      cfg = window.SITE_LINKS || (window.SITE_LINKS = {});
       var before = { delivery: cfg.delivery, searchWords: cfg.searchWords, hideOutOfStock: cfg.hideOutOfStock };
       cfg.delivery = { dhaka: dhaka, outside: outside, freeQty: freeQty };
       if (m.querySelector("#ssHideOos").checked) cfg.hideOutOfStock = true; else delete cfg.hideOutOfStock;
@@ -4671,8 +4676,14 @@
   }
   window.pmOpenStoreSettings = openStoreSettings;
   bindById("pmStoreSettings", "click", openStoreSettings);
-  if (/store-settings/.test(location.hash)) setTimeout(openStoreSettings, 800);
-  window.addEventListener("hashchange", function () { if (/store-settings/.test(location.hash)) openStoreSettings(); });
+  // Opened from the sidebar link: wait until the current data has loaded, so the window shows the saved values.
+  function openStoreSettingsWhenReady(tries) {
+    var ready = window.__pmCatalogLoaded === true; // set once product-config.js etc. are loaded (reloadPublishingData)
+    if (ready || tries > 20) openStoreSettings(); // at most ~10 s; saving always uses the current data anyway
+    else setTimeout(function () { openStoreSettingsWhenReady((tries || 0) + 1); }, 500);
+  }
+  if (/store-settings/.test(location.hash)) setTimeout(function () { openStoreSettingsWhenReady(0); }, 300);
+  window.addEventListener("hashchange", function () { if (/store-settings/.test(location.hash)) openStoreSettingsWhenReady(0); });
   // Sidebar menu: "Categories" jumps to the category list, "Brands" opens a read-only brand overview.
   function openBrandsOverview() {
     var old = document.getElementById("pmBrandsModal"); if (old) old.remove();
@@ -4713,7 +4724,7 @@
 
   function reloadPublishingData() {
     mainEl.inert=true;catListEl.inert=true;
-    return window.MaCatalogPublisher.init(function(text,error){setSaveStatus(text);document.getElementById("pmSaveStatus").classList.toggle("pm-quick-error",!!error);},function(){window.MA_RAW_CATEGORY_PRODUCTS=JSON.parse(JSON.stringify(window.CATEGORY_PRODUCTS||{}));loadState();overviewSelected={};renderCatList();if(new URLSearchParams(location.search).get("action")==="new")startNewProduct();else renderMain();savedSnapshot=catalogSnapshot();rememberPhotoViews();}).then(function(){mainEl.inert=false;catListEl.inert=false;}).catch(function(err){mainEl.inert=false;catListEl.inert=false;setSaveStatus("Could not reach the publisher: "+err.message);});
+    return window.MaCatalogPublisher.init(function(text,error){setSaveStatus(text);document.getElementById("pmSaveStatus").classList.toggle("pm-quick-error",!!error);},function(){window.__pmCatalogLoaded=true;window.MA_RAW_CATEGORY_PRODUCTS=JSON.parse(JSON.stringify(window.CATEGORY_PRODUCTS||{}));loadState();overviewSelected={};renderCatList();if(new URLSearchParams(location.search).get("action")==="new")startNewProduct();else renderMain();savedSnapshot=catalogSnapshot();rememberPhotoViews();}).then(function(){mainEl.inert=false;catListEl.inert=false;}).catch(function(err){mainEl.inert=false;catListEl.inert=false;setSaveStatus("Could not reach the publisher: "+err.message);});
   }
   bindById("pmReload", "click",function(){if(savedSnapshot!==catalogSnapshot()&&!confirm("Discard unsaved changes and reload current data?"))return;reloadPublishingData();});
 
