@@ -143,7 +143,9 @@ function adminMetaAdsReport_(e) {
       return out;
     }
     var exclude = adsExcludeWords_();
+    var mode = adsFilterMode_();
     out.exclude = exclude;
+    out.filterMode = mode;
     var fields = 'spend,impressions,clicks,ctr,cpc,actions,action_values,purchase_roas';
     accounts.slice(0, 10).forEach(function (a) {
       var id = 'act_' + String(a.account_id);
@@ -155,7 +157,7 @@ function adminMetaAdsReport_(e) {
         var camp = adsGet_(id + '/insights?level=campaign&fields=campaign_name,' + fields + '&date_preset=' + preset + '&limit=100', t.token);
         if (camp.status === 200) {
           acc.campaigns = (camp.body.data || []).map(function (r) {
-            var x = adsRow_(r); x.name = String(r.campaign_name || ''); x.excluded = adsIsExcluded_(x.name, exclude); return x;
+            var x = adsRow_(r); x.name = String(r.campaign_name || ''); x.excluded = exclude.length ? (mode === 'include' ? !adsIsExcluded_(x.name, exclude) : adsIsExcluded_(x.name, exclude)) : false; return x;
           }).sort(function (x, y) { return y.spend - x.spend; });
           // With a filter, the account's numbers are the sum of the campaigns that are kept.
           if (exclude.length) { acc.allTotal = acc.total; acc.total = adsSumRows_(acc.campaigns.filter(function (c) { return !c.excluded; })); }
@@ -230,6 +232,12 @@ function adminMetaAdsFilterSave_(e) {
   if (owner) return owner;
   var words = String(param_(e, 'Exclude') || '').split(',').map(function (w) { return w.trim(); }).filter(Boolean).slice(0, 20);
   var props = PropertiesService.getScriptProperties();
+  props.setProperty('ADS_CAMPAIGN_MODE', String(param_(e, 'Mode') || '') === 'include' ? 'include' : 'exclude');
   if (!words.length) props.deleteProperty('ADS_CAMPAIGN_EXCLUDE'); else props.setProperty('ADS_CAMPAIGN_EXCLUDE', words.join(', ').slice(0, 400));
-  return { ok: true, exclude: words, message: words.length ? 'ফিল্টার সেভ হয়েছে।' : 'ফিল্টার সরানো হয়েছে।' };
+  return { ok: true, exclude: words, filterMode: adsFilterMode_(), message: words.length ? 'ফিল্টার সেভ হয়েছে।' : 'ফিল্টার সরানো হয়েছে — সব ক্যাম্পেইন হিসাবে ধরা হবে।' };
+}
+
+/** "include": only campaigns whose name has one of the words count. "exclude" (default): those are left out. */
+function adsFilterMode_() {
+  return String(PropertiesService.getScriptProperties().getProperty('ADS_CAMPAIGN_MODE') || '') === 'include' ? 'include' : 'exclude';
 }

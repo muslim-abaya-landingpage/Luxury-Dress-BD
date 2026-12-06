@@ -14,3 +14,4 @@
 .ads-token p{font-size:13.5px;line-height:1.6}.ads-token-row{display:flex;gap:10px;flex-wrap:wrap}.ads-token-row input{flex:1;min-width:240px;padding:8px 10px;border:1px solid var(--adm-border,#dcdcde);border-radius:6px;font:inherit}
 .ads-filter label{display:block;font-size:13.5px;font-weight:600;margin-bottom:6px}.ads-filter label small{font-weight:400;color:var(--adm-muted,#646970)}
 .ads-excluded td{color:#a7aaad;text-decoration:line-through}.ads-tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;background:#f0f0f1;color:#50575e;text-decoration:none;margin-left:6px}
+.ads-filter select{padding:7px 10px;border:1px solid var(--adm-border,#dcdcde);border-radius:6px;font:inherit}
