@@ -66,6 +66,8 @@
       : "<b>বিজ্ঞাপনের ডেটা আনা যায়নি।</b> " + esc(p.message || "") +
         (p.scopes && p.scopes.length ? '<div class="ads-scopes">টোকেনে এখন যে অনুমতিগুলো আছে: ' + p.scopes.map(function (s) { return "<code>" + esc(s) + "</code>"; }).join(" ") + "</div>" : "");
 
+    // The token box shows when ads can't be read, or when a separate ads token is already in use.
+    $("adsTokenBox").hidden = (p.ok && r.accounts.length) && p.source !== "ADS_ACCESS_TOKEN";
     var rate = num($("adsRate").value);
     var t = totals(r, rate);
     $("adsStats").hidden = false;
@@ -110,6 +112,17 @@
   $("adsRate").addEventListener("input", function () {
     try { localStorage.setItem(RATE_KEY, $("adsRate").value.trim()); } catch (e) {}
     paint();
+  });
+  $("adsTokenSave").addEventListener("click", function () {
+    var btn = $("adsTokenSave"), msg = $("adsTokenMsg");
+    btn.disabled = true; msg.textContent = "যাচাই হচ্ছে…";
+    root.MaAdmin.call("AdminMetaAdsTokenSave", { AdsToken: $("adsTokenInput").value.trim() }, { maxAgeMs: 0, timeoutMs: 30000 }).then(function (res) {
+      $("adsTokenInput").value = "";
+      msg.textContent = res.message || "সেভ হয়েছে।";
+      load();
+    }).catch(function (err) {
+      msg.textContent = "সেভ হয়নি: " + String((err && err.message) || err);
+    }).then(function () { btn.disabled = false; });
   });
   $("adsLoad").addEventListener("click", load);
   $("adsPreset").addEventListener("change", load);

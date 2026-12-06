@@ -317,6 +317,9 @@ function doPost(e) {
     if (type === 'AdminMetaAdsReport') {
       return jsonOut_(adminMetaAdsReport_(e));
     }
+    if (type === 'AdminMetaAdsTokenSave') {
+      return jsonOut_(adminMetaAdsTokenSave_(e));
+    }
     if (type === 'AdminAnalyticsV2') {
       return jsonOut_(getAdminAnalyticsV2_(e));
     }

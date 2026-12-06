@@ -163,3 +163,33 @@ function adminMetaAdsReport_(e) {
   }
   return out;
 }
+
+/**
+ * Saves a separate token just for ads (Script Property ADS_ACCESS_TOKEN), so the Messenger System
+ * User token does not have to change. Owner only. Saved only if Facebook says it is valid and has
+ * ads_read (or ads_management). The token is never echoed back. An empty token removes it.
+ */
+function adminMetaAdsTokenSave_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var props = PropertiesService.getScriptProperties();
+  var token = String(param_(e, 'AdsToken') || '').trim();
+  if (!token) { props.deleteProperty('ADS_ACCESS_TOKEN'); return { ok: true, removed: true, message: 'আলাদা বিজ্ঞাপন টোকেন সরানো হয়েছে; এখন Messenger-এর টোকেন ব্যবহার হবে।' }; }
+  if (token.length < 20 || token.length > 5000 || /\s/.test(token)) return { ok: false, error: 'INVALID_TOKEN_FORMAT', message: 'পুরো টোকেনটা পেস্ট করুন; আগে-পরে ফাঁকা জায়গা রাখবেন না।' };
+  try {
+    var dbg = adsGet_('debug_token?input_token=' + encodeURIComponent(token), token);
+    var data = (dbg.body && dbg.body.data) || {};
+    if (dbg.status !== 200 || !data.is_valid) return { ok: false, error: 'TOKEN_INVALID', message: 'Facebook টোকেনটা গ্রহণ করেনি: ' + adsErr_(dbg) };
+    var scopes = (data.scopes || []).map(String);
+    if (scopes.indexOf('ads_read') === -1 && scopes.indexOf('ads_management') === -1) {
+      return { ok: false, error: 'NO_ADS_READ', scopes: scopes, message: 'এই টোকেনে ads_read নেই। টোকেন বানানোর সময় ads_read টিক দিন।' };
+    }
+    props.setProperty('ADS_ACCESS_TOKEN', token);
+    var at = Number(data.expires_at || 0);
+    return { ok: true, scopes: scopes, message: 'বিজ্ঞাপন টোকেন সেভ হয়েছে।' + (at > 0 ? ' মেয়াদ শেষ: ' + Utilities.formatDate(new Date(at * 1000), 'Asia/Dhaka', 'yyyy-MM-dd') + ' — "Never" মেয়াদের টোকেন ভালো।' : ' মেয়াদ: কখনো শেষ হবে না।') };
+  } catch (err) {
+    return { ok: false, error: 'TOKEN_VERIFY_FAILED', message: 'Facebook-এর সঙ্গে যাচাই করা যায়নি: ' + String(err && err.message || err).slice(0, 160) };
+  }
+}
