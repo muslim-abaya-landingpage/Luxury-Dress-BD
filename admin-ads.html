@@ -125,11 +125,16 @@
         </section>
 
         <section class="adm-panel ads-filter">
-          <label for="adsExclude">যে ক্যাম্পেইনের নামে এই শব্দ থাকবে সেগুলো হিসাব থেকে বাদ যাবে <small>(কমা দিয়ে আলাদা করুন, যেমন: Furniture, Koroi)</small></label>
+          <label for="adsMode">কোন ক্যাম্পেইন হিসাবে ধরা হবে?</label>
           <div class="ads-token-row">
-            <input id="adsExclude" name="ads-exclude" autocomplete="off" data-lpignore="true" placeholder="Furniture">
+            <select id="adsMode" aria-label="ফিল্টারের ধরন">
+              <option value="include">শুধু যেগুলোর নামে এই শব্দ আছে সেগুলো ধরো</option>
+              <option value="exclude">যেগুলোর নামে এই শব্দ আছে সেগুলো বাদ দাও</option>
+            </select>
+            <input id="adsExclude" name="ads-exclude" autocomplete="off" data-lpignore="true" placeholder="যেমন: Premium, Abaya, Two-Piece">
             <button type="button" class="adm-btn adm-btn-secondary" id="adsExcludeSave">ফিল্টার সেভ করুন</button>
           </div>
+          <p class="ads-note">নামের পুরোটা লিখতে হবে না — একটা অংশই যথেষ্ট (বড়-ছোট হাতের অক্ষর সমান)। কয়েকটা শব্দ দিলে কমা দিয়ে আলাদা করুন। ঘর খালি রেখে সেভ করলে সব ক্যাম্পেইন ধরা হবে।</p>
           <p class="ads-note" id="adsExcludeMsg"></p>
         </section>
 

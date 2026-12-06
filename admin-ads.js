@@ -69,6 +69,7 @@
     // The token box shows when ads can't be read, or when a separate ads token is already in use.
     $("adsTokenBox").hidden = (p.ok && r.accounts.length) && p.source !== "ADS_ACCESS_TOKEN";
     if (r.exclude && document.activeElement !== $("adsExclude")) $("adsExclude").value = r.exclude.join(", ");
+    if (r.filterMode && document.activeElement !== $("adsMode")) $("adsMode").value = r.filterMode;
     var rate = num($("adsRate").value);
     var t = totals(r, rate);
     $("adsStats").hidden = false;
@@ -85,7 +86,7 @@
     $("adsAccounts").innerHTML = (r.accounts || []).map(function (a) {
       var tt = a.total || {};
       var rows = (a.campaigns || []).map(function (c) {
-        return "<tr" + (c.excluded ? ' class="ads-excluded" title="ফিল্টারে বাদ"' : "") + "><td>" + esc(c.name) + (c.excluded ? ' <span class="ads-tag">বাদ</span>' : "") + "</td><td>" + money(c.spend, a.currency) + "</td><td>" + num(c.purchases) + "</td><td>" + money(c.purchaseValue, a.currency) +
+        return "<tr" + (c.excluded ? ' class="ads-excluded" title="হিসাবে ধরা হয়নি"' : "") + "><td>" + esc(c.name) + (c.excluded ? ' <span class="ads-tag">হিসাবে নেই</span>' : "") + "</td><td>" + money(c.spend, a.currency) + "</td><td>" + num(c.purchases) + "</td><td>" + money(c.purchaseValue, a.currency) +
           "</td><td>" + (c.roas ? c.roas + "x" : "—") + "</td><td>" + num(c.ctr).toFixed(2) + "%</td><td>" + money(c.cpc, a.currency) + "</td></tr>";
       }).join("");
       return '<section class="adm-panel"><h2>' + esc(a.name) + ' <small class="ads-acc-id">act_' + esc(a.id) + " · " + esc(a.currency) + "</small></h2>" +
@@ -132,7 +133,7 @@
   $("adsExcludeSave").addEventListener("click", function () {
     var btn = $("adsExcludeSave"), msg = $("adsExcludeMsg");
     btn.disabled = true; msg.textContent = "সেভ হচ্ছে…";
-    root.MaAdmin.call("AdminMetaAdsFilterSave", { Exclude: $("adsExclude").value }, { maxAgeMs: 0 }).then(function (res) {
+    root.MaAdmin.call("AdminMetaAdsFilterSave", { Exclude: $("adsExclude").value, Mode: $("adsMode").value }, { maxAgeMs: 0 }).then(function (res) {
       msg.textContent = res.message || "সেভ হয়েছে।"; load();
     }).catch(function (err) { msg.textContent = "সেভ হয়নি: " + String((err && err.message) || err); })
       .then(function () { btn.disabled = false; });

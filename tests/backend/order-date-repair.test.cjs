@@ -58,3 +58,16 @@ test('campaign filter: words match case-insensitively and totals are summed from
   const t = A.adsSumRows_([{ spend: 1.2, impressions: 1000, clicks: 50, purchases: 2, purchaseValue: 6 }, { spend: 0.8, impressions: 1000, clicks: 30, purchases: 1, purchaseValue: 0 }]);
   assert.equal(JSON.stringify([t.spend, t.clicks, t.purchases, t.purchaseValue, t.ctr, t.cpc, t.roas]), '[2,80,3,6,4,0.03,3]');
 });
+
+test('include mode keeps only matching campaigns; saving stores the mode', () => {
+  const props = {};
+  const A = load('MetaAds.gs', {
+    verifyAdminSession_: () => ({ ok: true }), requireOwnerAdmin_: () => null, param_: (e, k) => e.parameter[k],
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: (k) => { delete props[k]; } }) },
+  });
+  const r = A.adminMetaAdsFilterSave_({ parameter: { Exclude: 'premium two-piece', Mode: 'include' } });
+  assert.equal(r.filterMode, 'include');
+  assert.equal(A.adsFilterMode_(), 'include');
+  A.adminMetaAdsFilterSave_({ parameter: { Exclude: 'x', Mode: 'anything' } });
+  assert.equal(A.adsFilterMode_(), 'exclude');
+});
