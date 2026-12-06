@@ -307,6 +307,9 @@ function doPost(e) {
     if (type === 'AdminAccountingSummary') {
       return jsonOut_(getAdminAccountingSummary_(e));
     }
+    if (type === 'AdminMetaAdsReport') {
+      return jsonOut_(adminMetaAdsReport_(e));
+    }
     if (type === 'AdminAnalyticsV2') {
       return jsonOut_(getAdminAnalyticsV2_(e));
     }
