@@ -43,7 +43,8 @@ test('no SKU typed: the link comes from the name and is made unique; the listing
   const p = await staged(page);
   expect(p.id).toBe('black-jersey-hijab-2');
   expect(p.seoTitle).toBe('Black Jersey Hijab | Muslim Abaya');
-  expect(p.seoDescription).toBe('Black Jersey Hijab. Fabric: Jersey. ৳650. Cash on delivery across Bangladesh.');
+  // The photo's colour (black) is filled in automatically, so the listing names it too.
+  expect(p.seoDescription).toBe('Black Jersey Hijab. Color: Black. Fabric: Jersey. ৳650. Cash on delivery across Bangladesh.');
 });
 
 test('typed SKU and typed listing win over the automatic ones', async ({ page }) => {

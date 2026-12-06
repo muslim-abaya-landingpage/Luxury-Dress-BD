@@ -33,7 +33,10 @@ test('desktop: product page layout pieces are there, flat, in order; removed pie
   await expect(page.locator('.pqv-color-name')).toHaveText('Maroon');
   await page.locator('.pqv-color-opt[data-color-label="Navy"]').click();
   await expect(page.locator('.pqv-color-name')).toHaveText('Navy');
-  await expect(page.locator('.pqv-counter')).toHaveText('02 / 02'); // Navy's photo is the 2nd one
+  // Only the chosen colour's photos are in the gallery (Dec 2026): Navy has one photo, Maroon's is hidden.
+  await expect(page.locator('.pqv-counter')).toHaveText('01 / 01');
+  await expect(page.locator('#pqvMainImg')).toHaveAttribute('src', /./);
+  expect(await page.locator('.pqv-thumb:visible').count()).toBeLessThanOrEqual(1);
   await page.locator('.pqv-color-opt[data-color-label="Maroon"]').click();
   await expect(page.locator('.pqv-color-name')).toHaveText('Maroon');
 
@@ -60,9 +63,8 @@ test('desktop: product page layout pieces are there, flat, in order; removed pie
   const heart = page.locator('.pqv-main .ma-wish');
   await expect(heart).toBeVisible();
   await expect(page.locator('.ma-wish-inline')).toHaveCount(0);
-  await expect(page.locator('.pqv-counter')).toHaveText('01 / 02');
-  await page.locator('.pqv-thumb').nth(1).click();
-  await expect(page.locator('.pqv-counter')).toHaveText('02 / 02');
+  // Maroon is chosen: only Maroon's photo is counted (Navy's photo shows when Navy is chosen).
+  await expect(page.locator('.pqv-counter')).toHaveText('01 / 01');
 
   // four info boxes; one open at a time; texts from our own policy + delivery settings
   const items = page.locator('.pqv-acc-item');

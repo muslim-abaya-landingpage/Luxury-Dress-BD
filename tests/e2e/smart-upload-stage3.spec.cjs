@@ -49,7 +49,7 @@ const submit = (page) => page.evaluate(() => (() => { const f = document.getElem
 test('one colour: a box per size; only filled boxes become stock rows, saved after publishing', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50']);
-  await page.click('#pqUseAll');
+  await expect(page.locator('#pq_color')).toHaveValue('Navy'); // set automatically from the photo
   await expect(page.locator('#pqStock input[data-variant]')).toHaveCount(2);
   await box(page, '52').fill('3');
   await expect(box(page, '52')).toBeFocused(); // typing does not redraw the grid
@@ -67,7 +67,7 @@ test('one colour: a box per size; only filled boxes become stock rows, saved aft
 test('two photo colours: a row per colour, saved as "colour · size" rows', async ({ page }) => {
   await setup(page);
   await addPhotos(page, ['#161e50', '#6e1223']);
-  await page.click('#pqUseAll');
+  await expect(page.locator('#pq_color')).toHaveValue('Navy, Maroon'); // set automatically from the photos
   await expect(page.locator('#pqStock input[data-variant]')).toHaveCount(4);
   await box(page, 'navy · 52').fill('2');
   await box(page, 'maroon · 54').fill('0');
