@@ -467,7 +467,7 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
 
   var orderReply = '';
   try { orderReply = waTryAutoCreateOrder_(recipientKey, rawText); } catch (e) {}
-  if (orderReply) return { text: orderReply, imagesSent: 0, specific: true };
+  if (orderReply) return { text: orderReply, imagesSent: 0, specific: true, orderCreated: true };
 
   var corrected = '';
   try { corrected = botFindCorrection_(rawText); } catch (e) {}
@@ -484,7 +484,7 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
       if (sent && sent.ok) cardsSent++;
     });
     try { waRememberInterest_(recipientKey, matches[0].name); } catch (e) {}
-    return { text: waBuildCatalogReplyText_(matches), imagesSent: cardsSent, specific: true };
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: cardsSent, specific: true, productInterest: true };
   }
 
   var built = buildMessengerAutoReplyWithMatch_(rawText);

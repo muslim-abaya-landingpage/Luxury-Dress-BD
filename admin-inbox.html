@@ -966,7 +966,8 @@
           else if (isWon(res.contact.status) && !res.contact.purchaseSent && !res.contact.orderValue) {
             msg += ' Meta-তে কনভার্শন পাঠাতে অর্ডার মূল্য দিন।';
           }
-          setNote(msg, res.purchase && !res.purchase.ok);
+          if (res.label) msg += ' ' + res.label.message;
+          setNote(msg, (res.purchase && !res.purchase.ok) || (res.label && !res.label.ok));
           loadList();
         }).catch(function (err) {
           setNote(err.message || String(err), true);
