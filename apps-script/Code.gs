@@ -5776,7 +5776,9 @@ function messengerWebhook_(e) {
           if (ev.message && ev.message.text) {
             var msgrName = '';
             try { msgrName = getMessengerName_(psid, pageId); } catch (nameErr) {}
-            waAssistantCheckComplaint_('psid:' + String(psid), msgrName, ev.message.text);
+            var isComplaint = waAssistantCheckComplaint_('psid:' + String(psid), msgrName, ev.message.text);
+            // Meta inbox label (MessengerLabels.gs); never blocks the reply.
+            if (isComplaint && typeof msgrLabelComplaint_ === 'function') msgrLabelComplaint_(pageId, String(psid));
           }
         } catch (complaintErr) {}
 
@@ -5797,6 +5799,11 @@ function messengerWebhook_(e) {
             try { built = msgrBuildSmartReply_(pageId, psid, ev.message.text); } catch (smartErr) {
               try { recordAutomationLog_('MESSENGER_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
             }
+            // Meta inbox labels (MessengerLabels.gs): order made → "অর্ডার", product asked → "অসম্পূর্ণ".
+            try {
+              if (built.orderCreated && typeof msgrLabelOrder_ === 'function') msgrLabelOrder_(pageId, String(psid));
+              else if (built.productInterest && typeof msgrLabelIncomplete_ === 'function') msgrLabelIncomplete_(pageId, String(psid));
+            } catch (labelErr) {}
             var replyText = built.text;
             if (!isNew && !built.specific) {
               // Returning customer, nothing specific matched (no order-ID lookup, no FAQ keyword):
@@ -6601,8 +6608,14 @@ function inboxUpdate_(e, session) {
       if (purchase.ok) row[MC.PURCHASE_SENT - 1] = new Date();
     }
     sh.getRange(rowNum, 1, 1, MC_HEADERS.length).setValues([row.slice(0, MC_HEADERS.length)]);
+    // Same label in Meta's own inbox as the status staff just picked (MessengerLabels.gs).
+    var label = null;
+    if ('Status' in params && pageId !== WA_CHANNEL_ID_ && typeof msgrLabelForStatus_ === 'function') {
+      try { label = msgrLabelForStatus_(pageId, psid, params.Status); } catch (lblErr) {}
+    }
     return {
       ok: true,
+      label: label && !label.skipped ? { ok: !!label.ok, message: label.ok ? 'Meta ইনবক্সে লেবেল বসানো হয়েছে।' : 'Meta ইনবক্সে লেবেল বসানো যায়নি: ' + String(label.error || '') } : null,
       contact: msgrContactFromRow_(row),
       purchase: purchase ? { ok: purchase.ok, message: purchase.ok ? 'Meta-তে Purchase পাঠানো হয়েছে।' : 'Meta-তে Purchase পাঠানো যায়নি: ' + String(purchase.body || purchase.code || '').slice(0, 200) } : null
     };

@@ -1,0 +1,92 @@
+'use strict';
+// Meta inbox auto-labels (apps-script/MessengerLabels.gs).
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const src = fs.readFileSync(path.join(__dirname, '../../apps-script/MessengerLabels.gs'), 'utf8');
+
+function setup(opts = {}) {
+  const props = Object.assign({}, opts.props || {});
+  const calls = [];
+  const existing = opts.existing || [];
+  const cache = {};
+  const ctx = {
+    JSON, String, Number, Object, Date, encodeURIComponent,
+    WA_CHANNEL_ID_: 'WA', MSGR_CONFIRMED_STATUS: 'অর্ডার কনফার্ম', MSGR_DELIVERED_STATUS: 'ডেলিভারি হয়েছে',
+    msgrPageToken_: (p) => (p === 'P1' ? 'tok' : ''),
+    recordAutomationLog_: () => {},
+    PropertiesService: { getScriptProperties: () => ({
+      getProperty: (k) => (k in props ? props[k] : null),
+      setProperty: (k, v) => { props[k] = String(v); },
+      deleteProperty: (k) => { delete props[k]; },
+    }) },
+    CacheService: { getScriptCache: () => ({ get: (k) => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = v; } }) },
+    UrlFetchApp: { fetch: (url, o = {}) => {
+      const method = o.method || 'get';
+      calls.push({ url, method, payload: o.payload ? JSON.parse(o.payload) : null });
+      if (opts.fail && opts.fail(url, method)) return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { code: 10, message: 'Page Contact Terms not accepted' } }) };
+      if (/custom_labels\?/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: existing }) };
+      if (/custom_labels$/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ id: 'L-' + calls.length }) };
+      return { getResponseCode: () => 200, getContentText: () => '{"success":true}' };
+    } },
+  };
+  vm.createContext(ctx);
+  vm.runInContext(src, ctx);
+  return { ctx, props, calls, cache };
+}
+
+test('creates the label once, then puts it on the chat', () => {
+  const h = setup();
+  const r = h.ctx.msgrLabelComplaint_('P1', 'U1');
+  assert.equal(r.ok, true);
+  const create = h.calls.find((c) => c.method === 'post' && /custom_labels$/.test(c.url));
+  assert.equal(create.payload.page_label_name, 'কমপ্লেইন');
+  const put = h.calls[h.calls.length - 1];
+  assert.match(put.url, /\/L-\d+\/label$/);
+  assert.deepEqual(put.payload, { user: 'U1' });
+  assert.ok(h.props.MSGR_LABEL_P1_complaint);
+  const n = h.calls.length;
+  h.ctx.msgrLabelComplaint_('P1', 'U2');
+  assert.equal(h.calls.filter((c) => /custom_labels/.test(c.url)).length, 2, 'no second list/create for the same Page');
+  assert.equal(h.calls.length, n + 1);
+});
+
+test('reuses a label the Page already has with the same name', () => {
+  const h = setup({ existing: [{ id: '777', page_label_name: 'অসম্পূর্ণ' }] });
+  h.ctx.msgrLabelIncomplete_('P1', 'U1');
+  assert.equal(h.calls.some((c) => c.method === 'post' && /custom_labels$/.test(c.url)), false);
+  assert.match(h.calls[h.calls.length - 1].url, /\/777\/label$/);
+});
+
+test('an order label also removes the incomplete label, and blocks it afterwards', () => {
+  const h = setup({ props: { MSGR_LABEL_P1_order: 'O', MSGR_LABEL_P1_incomplete: 'I' } });
+  h.ctx.msgrLabelOrder_('P1', 'U1');
+  assert.deepEqual(h.calls.map((c) => [c.method, c.url.replace(/^.*v25\.0\//, '')]), [['post', 'O/label'], ['delete', 'I/label?user=U1']]);
+  h.calls.length = 0;
+  h.ctx.msgrLabelIncomplete_('P1', 'U1');
+  assert.equal(h.calls.length, 0);
+});
+
+test('inbox status maps to labels; other statuses do nothing', () => {
+  const h = setup({ props: { MSGR_LABEL_P1_order: 'O', MSGR_LABEL_P1_incomplete: 'I' } });
+  assert.equal(h.ctx.msgrLabelForStatus_('P1', 'U1', 'দাম জিজ্ঞেস').ok, true);
+  assert.equal(h.ctx.msgrLabelForStatus_('P1', 'U1', 'নতুন').skipped, true);
+  assert.equal(h.ctx.msgrLabelForStatus_('P1', 'U9', 'ডেলিভারি হয়েছে').ok, true);
+});
+
+test('skips WhatsApp, missing token and the off switch; failures are recorded, never thrown', () => {
+  let h = setup();
+  assert.equal(h.ctx.msgrLabelComplaint_('WA', 'x').skipped, true);
+  assert.equal(h.ctx.msgrLabelComplaint_('P2', 'x').error, 'NO_PAGE_TOKEN');
+  h = setup({ props: { MSGR_AUTO_LABELS: 'off' } });
+  assert.equal(h.ctx.msgrLabelComplaint_('P1', 'x').skipped, true);
+  assert.equal(h.calls.length, 0);
+  h = setup({ fail: (url, m) => m === 'post' && /custom_labels$/.test(url) });
+  const r = h.ctx.msgrLabelComplaint_('P1', 'x');
+  assert.equal(r.ok, false);
+  assert.match(h.props.MSGR_LABEL_LAST_ERROR, /Page Contact Terms/);
+  assert.equal(JSON.stringify(h.props).includes('tok'), false);
+});
