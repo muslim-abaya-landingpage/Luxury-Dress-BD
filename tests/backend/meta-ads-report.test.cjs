@@ -102,3 +102,28 @@ test('page totals: real ROAS needs a USD rate; BDT accounts need none', () => {
   assert.equal(t.purchases, 4);
   assert.equal(A.spendBdt(5, 'EUR', 120), null);
 });
+
+test('ads token box saves only a valid token with ads_read, never echoes it, and empty removes it', () => {
+  const props = {};
+  const mk = (scopes, valid = true) => {
+    const ctx = {
+      JSON, String, Number, Object, Array, Math, Date, encodeURIComponent,
+      verifyAdminSession_: () => ({ ok: true }), requireOwnerAdmin_: () => null,
+      param_: (e, k) => (e.parameter || {})[k],
+      Utilities: { formatDate: () => '2027-01-01' },
+      PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: (k) => { delete props[k]; } }) },
+      UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: { is_valid: valid, scopes, expires_at: 0 } }) }) },
+    };
+    vm.createContext(ctx); vm.runInContext(src, ctx); return ctx;
+  };
+  const tok = 'EAA_new_ads_token_1234567890';
+  let r = mk(['pages_messaging']).adminMetaAdsTokenSave_({ parameter: { AdsToken: tok } });
+  assert.equal(r.error, 'NO_ADS_READ'); assert.equal(props.ADS_ACCESS_TOKEN, undefined);
+  r = mk(['ads_read'], false).adminMetaAdsTokenSave_({ parameter: { AdsToken: tok } });
+  assert.equal(r.error, 'TOKEN_INVALID');
+  r = mk(['ads_read']).adminMetaAdsTokenSave_({ parameter: { AdsToken: tok } });
+  assert.equal(r.ok, true); assert.equal(props.ADS_ACCESS_TOKEN, tok);
+  assert.equal(JSON.stringify(r).includes(tok), false);
+  r = mk(['ads_read']).adminMetaAdsTokenSave_({ parameter: { AdsToken: '' } });
+  assert.equal(r.removed, true); assert.equal(props.ADS_ACCESS_TOKEN, undefined);
+});

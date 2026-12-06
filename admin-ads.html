@@ -126,6 +126,16 @@
 
         <section class="adm-panel ads-perm" id="adsPerm" hidden></section>
 
+        <section class="adm-panel ads-token" id="adsTokenBox" hidden>
+          <h2>বিজ্ঞাপনের জন্য আলাদা টোকেন</h2>
+          <p>Business Settings → System Users → যে System User-কে অ্যাড অ্যাকাউন্ট দেওয়া আছে → Generate token → <b>ads_read</b> টিক দিয়ে বানানো টোকেনটা এখানে দিন। Messenger-এর টোকেন বদলাবে না।</p>
+          <div class="ads-token-row">
+            <input id="adsTokenInput" type="password" autocomplete="off" placeholder="EAA… টোকেন পেস্ট করুন" aria-label="বিজ্ঞাপন টোকেন">
+            <button type="button" class="adm-btn adm-btn-primary" id="adsTokenSave">যাচাই করে সেভ করুন</button>
+          </div>
+          <p class="ads-note" id="adsTokenMsg"></p>
+        </section>
+
         <div class="adm-stats" id="adsStats" hidden>
           <div class="adm-stat-card"><div class="adm-stat-value" id="adsSpend">—</div><div class="adm-stat-label">বিজ্ঞাপনে খরচ</div></div>
           <div class="adm-stat-card"><div class="adm-stat-value" id="adsMetaRoas">—</div><div class="adm-stat-label">Meta-র হিসাবে ROAS</div></div>
