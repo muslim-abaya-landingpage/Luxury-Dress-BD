@@ -1866,12 +1866,14 @@ function bindPqvGalleryArrows(modal) {
 }
 /* ----------------------------------------------------------------------
    Gallery organiser (same on every product page and quick view):
-   1. Colours: only the chosen colour's photo is in the thumbnail strip, plus the photos
-      that belong to no colour. Applies only to colours set in Product Manager.
+   1. Colours: every photo stays in the thumbnail strip on every product (owner's rule, Dec 2026: the
+      strip must look the same on all pages); choosing a colour shows and highlights its photo.
+      PQV_FILTER_BY_COLOR = true would instead show only the chosen colour's photos.
    2. Desktop: the strip is never taller than the big photo (CSS: .pqv-thumbs.is-organised).
    3. More than PQV_THUMB_LIMIT photos: the last tile shows "+N" and opens every photo.
    ---------------------------------------------------------------------- */
 var PQV_THUMB_LIMIT = 5;
+var PQV_FILTER_BY_COLOR = false;
 function pqvThumbShown(t) {
   return !!t && !t.classList.contains("is-color-hidden") && t.style.display !== "none";
 }
@@ -1987,7 +1989,7 @@ function initPqvThumbOrganiser(modal, p) {
   box.classList.add("is-organised");
   var map = pqvColorPhotoMap(p);
   if (map) {
-    box.setAttribute("data-color-filter", "1");
+    if (PQV_FILTER_BY_COLOR) box.setAttribute("data-color-filter", "1");
     box.querySelectorAll(".pqv-thumb").forEach(function (t) {
       var src = t.getAttribute("data-src") || "";
       if (map[src]) t.setAttribute("data-pqv-color-photo", map[src]);

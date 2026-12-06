@@ -3405,7 +3405,7 @@ body.pqv-sc-open {
 .pqv-thumb-more:focus-visible, .pqv-all-photo:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 /* Desktop: the strip is never taller than the big photo; scrolls inside if needed. */
 @media (min-width: 901px) {
-  .pqv-thumbs.is-organised { align-self: stretch; height: 0; min-height: 100%; max-height: none; overflow-y: auto; scrollbar-width: thin; }
+  .pqv-thumbs.is-organised { align-self: stretch; height: 0; min-height: 100%; max-height: none; overflow-y: auto; overflow-x: hidden; scrollbar-width: thin; }
 }
 @media (max-width: 900px) {
   .pqv-thumb-more { flex: 0 0 52px; width: 52px; height: 64px; }
