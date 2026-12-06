@@ -528,6 +528,10 @@ function appendOnlineOrderRowLocked_(sheet, values, sizeText) {
   // getLastRow(): formulas or formatting further down (e.g. a QA/helper
   // column) would otherwise push new orders hundreds of rows below the rest.
   var row = lastOnlineOrderDataRow_(sheet) + 1;
+  // The order time is written as "dd-MM-yyyy HH:mm:ss" text. Without a text format, Google Sheets
+  // reads it with the spreadsheet's locale and, on a month-first locale, turns 06-12-2026 (6 Dec)
+  // into 12 June — so every order placed on day 1–12 of a month got a wrong date.
+  sheet.getRange(row, 1).setNumberFormat('@');
   writeRowAt_(sheet, row, physical);
   if (onlineOrderHasSizeColumn_(sheet)) {
     sheet.getRange(row, 8).clearDataValidations().setWrap(true).setVerticalAlignment('top');
