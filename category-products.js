@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-05
+ * আপডেট: 2026-12-06
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -639,7 +639,7 @@ window.CATEGORY_PRODUCTS = {
       name: "Premium Linen Floral Women's Two-Piece Set",
       image: "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-card-c51499b71c013208b902.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/dr-10-1794682838198-0-cc836176d9bb68e6c9e3.webp", "https://images.muslimabaya.com/images/uploads/dr-10-1794682079414-0-bceac8de83b8e8599d82.webp"],
+      images: ["https://images.muslimabaya.com/images/uploads/dr-10-1794682838198-0-cc836176d9bb68e6c9e3.webp", "https://images.muslimabaya.com/images/uploads/dr-10-1794682079414-0-bceac8de83b8e8599d82.webp", "https://images.muslimabaya.com/images/uploads/premium-linen-floral-two-piece-1796588920883-0-3eb1cdf5ede25d157561.webp", "https://images.muslimabaya.com/images/uploads/premium-linen-floral-two-piece-1796588923840-1-dc0effc0556e58e5e84e.webp", "https://images.muslimabaya.com/images/uploads/premium-linen-floral-two-piece-1796588925391-2-5c744ccfaaecff0167e1.webp", "https://images.muslimabaya.com/images/uploads/premium-linen-floral-two-piece-1796588926913-3-3dc276340cb9d97fb353.webp"],
       price: 760,
       stock: 36,
       color: "dark-teal-multicolor-navy-blue-white",
