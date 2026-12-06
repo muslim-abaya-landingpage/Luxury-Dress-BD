@@ -33,3 +33,9 @@ test('courier result wins over own history and fills a missing success rate', ()
   const s = cc.summarize({ ok: true, stats: { total: 1, delivered: 1, cancelled: 0, fake: 0, returned: 0 } }, sp);
   assert.deepEqual([s.source, s.total, s.success, s.cancelled, s.successRate, s.risk], ['couriers', 3, 2, 1, 67, 'medium']);
 });
+
+test('finds the last mobile number the customer typed in chat', () => {
+  assert.equal(cc.findPhone(['দাম কত?', 'আমার নাম রিমা, ০১৭১২-৩৪৫৬৭৮', 'ঠিকানা মিরপুর']), '01712345678');
+  assert.equal(cc.findPhone(['call 01812 345 678', '+8801912345678 এটা নতুন']), '01912345678');
+  assert.equal(cc.findPhone(['order MA-123', 'price 1250']), '');
+});
