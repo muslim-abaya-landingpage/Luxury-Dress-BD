@@ -119,7 +119,7 @@
             </select>
           </label>
           <label>১ ডলার = কত টাকা <small>(ডলারে খরচ হলে আসল ROAS-এর জন্য)</small>
-            <input id="adsRate" inputmode="decimal" placeholder="যেমন আপনার কার্ডের রেট">
+            <input id="adsRate" name="ads-usd-rate" type="text" inputmode="decimal" autocomplete="off" data-lpignore="true" placeholder="যেমন আপনার কার্ডের রেট">
           </label>
           <button type="button" class="adm-btn adm-btn-primary" id="adsLoad">দেখুন</button>
         </section>
@@ -130,7 +130,7 @@
           <h2>বিজ্ঞাপনের জন্য আলাদা টোকেন</h2>
           <p>Business Settings → System Users → যে System User-কে অ্যাড অ্যাকাউন্ট দেওয়া আছে → Generate token → <b>ads_read</b> টিক দিয়ে বানানো টোকেনটা এখানে দিন। Messenger-এর টোকেন বদলাবে না।</p>
           <div class="ads-token-row">
-            <input id="adsTokenInput" type="password" autocomplete="off" placeholder="EAA… টোকেন পেস্ট করুন" aria-label="বিজ্ঞাপন টোকেন">
+            <input id="adsTokenInput" name="ads-token" type="password" autocomplete="new-password" data-lpignore="true" placeholder="EAA… টোকেন পেস্ট করুন" aria-label="বিজ্ঞাপন টোকেন">
             <button type="button" class="adm-btn adm-btn-primary" id="adsTokenSave">যাচাই করে সেভ করুন</button>
           </div>
           <p class="ads-note" id="adsTokenMsg"></p>
