@@ -5613,6 +5613,43 @@ function sendMessengerText_(pageId, psid, text) {
   }
 }
 
+/**
+ * Messenger "generic template" product card — photo, name, price and an "অর্ডার করুন" button
+ * linking to the product page. Used by msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) for automatic
+ * catalog-match replies — the Messenger equivalent of WhatsApp's waSendImage_ (Messenger's Send
+ * API has no inline image+caption message type, so a card is the closest match). Kept separate
+ * from inboxProductCard_ (the admin's manual "🛍 পণ্য" send button): that one also validates
+ * admin-typed Title/Url/ImageUrl coming from an HTTP request, while here the catalog data (built
+ * from the site's own product list) is already trusted.
+ */
+function msgrSendProductCard_(pageId, psid, title, subtitle, url, imageUrl) {
+  var token = msgrPageToken_(pageId);
+  if (!token || !psid || !title || !url) return { ok: false, error: 'MISSING_FIELDS' };
+  var element = {
+    title: String(title).slice(0, 80),
+    subtitle: String(subtitle || '').slice(0, 80),
+    default_action: { type: 'web_url', url: url },
+    buttons: [{ type: 'web_url', url: url, title: 'অর্ডার করুন' }]
+  };
+  if (imageUrl) element.image_url = imageUrl;
+  try {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify({ recipient: { id: String(psid) }, messaging_type: 'RESPONSE', message: { attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
+      muteHttpExceptions: true
+    });
+    var body = {};
+    try { body = JSON.parse(res.getContentText() || '{}'); } catch (parseErr) {}
+    if (res.getResponseCode() !== 200 || !body.message_id) {
+      return { ok: false, error: 'SEND_FAILED', message: String((body.error || {}).message || ('HTTP ' + res.getResponseCode())).slice(0, 200) };
+    }
+    return { ok: true, messageId: body.message_id };
+  } catch (err) {
+    return { ok: false, error: 'NETWORK_ERROR', message: String(err &amp;&amp; err.message || err).slice(0, 200) };
+  }
+}
+
 function normalizeMsgrText_(s) {
   return String(s || '').toLowerCase().trim();
 }
@@ -5750,13 +5787,19 @@ function messengerWebhook_(e) {
             var greeting = messengerGreetingText_();
             if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
           } else if (ev.message &amp;&amp; ev.message.text) {
-            var built = buildMessengerAutoReplyWithMatch_(ev.message.text);
+            var fallbackBuilt = buildMessengerAutoReplyWithMatch_(ev.message.text);
+            var built = { text: fallbackBuilt.text, imagesSent: 0, specific: fallbackBuilt.specific };
+            // msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) adds, ahead of the plain FAQ reply
+            // above: automatic order creation from a name+phone+address+product message, a
+            // staff-taught correction, and sending each matched catalog product as a photo card —
+            // the same abilities the WhatsApp channel already has (waBuildSmartReply_). Falls back
+            // to the plain FAQ reply already built above if it throws, same safety net the
+            // WhatsApp webhook uses around waBuildSmartReply_.
+            try { built = msgrBuildSmartReply_(pageId, psid, ev.message.text); } catch (smartErr) {
+              try { recordAutomationLog_('MESSENGER_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
+            }
             var replyText = built.text;
-            var corrected = '';
-            try { corrected = botFindCorrection_(ev.message.text); } catch (correctErr) {}
-            if (corrected) {
-              replyText = corrected;
-            } else if (!isNew &amp;&amp; !built.specific) {
+            if (!isNew &amp;&amp; !built.specific) {
               // Returning customer, nothing specific matched (no order-ID lookup, no FAQ keyword):
               // greet with their actual order status on file (if any) instead of a cold generic
               // reply — the Messenger-side "মনে রাখে". Looked up from the order record itself
@@ -14529,6 +14572,13 @@ function waAssistantAdminHandle_(type, e) {
  * Entry point: waBuildSmartReply_(recipient, rawText). Called from handleWhatsAppWebhookRelay_
  * in place of buildMessengerAutoReply_ for the WhatsApp channel only; falls back to that
  * existing generic FAQ reply when neither a catalog match nor an order is found.
+ *
+ * The same three abilities are also available on native Facebook Messenger (not just WhatsApp)
+ * through msgrBuildSmartReply_ below — called from messengerWebhook_ in Code.gs. It reuses this
+ * same catalog search, order-auto-create and taught-correction logic; the only channel-specific
+ * difference is how a matched product is shown (a WhatsApp image+caption via waSendImage_ here,
+ * versus a Messenger photo "product card" via msgrSendProductCard_ in Code.gs, since Messenger's
+ * Send API has no inline image+caption message type).
  */
 
 var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v2';
@@ -14947,6 +14997,53 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     if (note) fallback = note + fallback;
   }
   return { text: fallback, imagesSent: 0 };
+}
+
+/**
+ * The Facebook-Messenger-channel reply builder — the msgrBuildSmartReply_/sendMessengerText_
+ * counterpart of waBuildSmartReply_ above. Same priority order (order auto-create, a taught
+ * correction, then catalog product match), but matched products are sent as a Messenger photo
+ * "product card" (msgrSendProductCard_ in Code.gs — photo, name, price, an "অর্ডার করুন" button
+ * linking to the product page) instead of a bare WhatsApp image+caption, since Messenger's Send
+ * API has no inline image+caption message type.
+ *
+ * Returns { text, imagesSent, specific } — specific carries the same meaning
+ * buildMessengerAutoReplyWithMatch_ already gives messengerWebhook_ (false only on that function's
+ * final generic catch-all), so the webhook's existing isNew-greeting and returning-customer-note
+ * logic (which both key off "specific") needs no change for this richer reply to slot into it.
+ *
+ * recipientKey namespaces the PSID (msgr:&lt;pageId>:&lt;psid>) before it's handed to
+ * waTryAutoCreateOrder_/waRememberInterest_/waRecallInterest_, so a Messenger conversation's
+ * "last product I asked about" cache can never collide with a WhatsApp phone number using the
+ * same cache keys.
+ */
+function msgrBuildSmartReply_(pageId, psid, rawText) {
+  var recipientKey = 'msgr:' + pageId + ':' + psid;
+
+  var orderReply = '';
+  try { orderReply = waTryAutoCreateOrder_(recipientKey, rawText); } catch (e) {}
+  if (orderReply) return { text: orderReply, imagesSent: 0, specific: true };
+
+  var corrected = '';
+  try { corrected = botFindCorrection_(rawText); } catch (e) {}
+  if (corrected) return { text: corrected, imagesSent: 0, specific: true };
+
+  var products = [];
+  try { products = waFetchCatalogProducts_(); } catch (e) {}
+  var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (matches.length) {
+    var cardsSent = 0;
+    matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
+      var imageUrl = p.image ? (/^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image) : '';
+      var sent = msgrSendProductCard_(pageId, psid, p.name, waFormatPrice_(p), waProductUrl_(p), imageUrl);
+      if (sent &amp;&amp; sent.ok) cardsSent++;
+    });
+    try { waRememberInterest_(recipientKey, matches[0].name); } catch (e) {}
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: cardsSent, specific: true };
+  }
+
+  var built = buildMessengerAutoReplyWithMatch_(rawText);
+  return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
 <button type="button" id="copyFile29">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
