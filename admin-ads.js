@@ -68,6 +68,7 @@
 
     // The token box shows when ads can't be read, or when a separate ads token is already in use.
     $("adsTokenBox").hidden = (p.ok && r.accounts.length) && p.source !== "ADS_ACCESS_TOKEN";
+    if (r.exclude && document.activeElement !== $("adsExclude")) $("adsExclude").value = r.exclude.join(", ");
     var rate = num($("adsRate").value);
     var t = totals(r, rate);
     $("adsStats").hidden = false;
@@ -84,13 +85,14 @@
     $("adsAccounts").innerHTML = (r.accounts || []).map(function (a) {
       var tt = a.total || {};
       var rows = (a.campaigns || []).map(function (c) {
-        return "<tr><td>" + esc(c.name) + "</td><td>" + money(c.spend, a.currency) + "</td><td>" + num(c.purchases) + "</td><td>" + money(c.purchaseValue, a.currency) +
+        return "<tr" + (c.excluded ? ' class="ads-excluded" title="ফিল্টারে বাদ"' : "") + "><td>" + esc(c.name) + (c.excluded ? ' <span class="ads-tag">বাদ</span>' : "") + "</td><td>" + money(c.spend, a.currency) + "</td><td>" + num(c.purchases) + "</td><td>" + money(c.purchaseValue, a.currency) +
           "</td><td>" + (c.roas ? c.roas + "x" : "—") + "</td><td>" + num(c.ctr).toFixed(2) + "%</td><td>" + money(c.cpc, a.currency) + "</td></tr>";
       }).join("");
       return '<section class="adm-panel"><h2>' + esc(a.name) + ' <small class="ads-acc-id">act_' + esc(a.id) + " · " + esc(a.currency) + "</small></h2>" +
         (a.error ? '<p class="ads-err">' + esc(a.error) + "</p>" :
         '<p class="ads-acc-sum">খরচ ' + money(tt.spend, a.currency) + " · Purchase " + num(tt.purchases) + " · Purchase value " + money(tt.purchaseValue, a.currency) +
-          " · ROAS " + (tt.roas ? tt.roas + "x" : "—") + " · Click " + num(tt.clicks) + " · CTR " + num(tt.ctr).toFixed(2) + "%</p>" +
+          " · ROAS " + (tt.roas ? tt.roas + "x" : "—") + " · Click " + num(tt.clicks) + " · CTR " + num(tt.ctr).toFixed(2) + "%" +
+          (a.allTotal ? ' <span class="ads-tag">ফিল্টারের পরে · ফিল্টার ছাড়া খরচ ' + money(a.allTotal.spend, a.currency) + "</span>" : "") + "</p>" +
         (rows ? '<div class="adm-table-wrap"><table class="adm-table"><thead><tr><th>ক্যাম্পেইন</th><th>খরচ</th><th>Purchase</th><th>Purchase value</th><th>ROAS</th><th>CTR</th><th>CPC</th></tr></thead><tbody>' + rows + "</tbody></table></div>"
           : '<p class="adm-empty">এই সময়ে কোনো খরচ নেই।</p>')) + "</section>";
     }).join("");
@@ -126,6 +128,14 @@
     }).catch(function (err) {
       msg.textContent = "সেভ হয়নি: " + String((err && err.message) || err);
     }).then(function () { btn.disabled = false; });
+  });
+  $("adsExcludeSave").addEventListener("click", function () {
+    var btn = $("adsExcludeSave"), msg = $("adsExcludeMsg");
+    btn.disabled = true; msg.textContent = "সেভ হচ্ছে…";
+    root.MaAdmin.call("AdminMetaAdsFilterSave", { Exclude: $("adsExclude").value }, { maxAgeMs: 0 }).then(function (res) {
+      msg.textContent = res.message || "সেভ হয়েছে।"; load();
+    }).catch(function (err) { msg.textContent = "সেভ হয়নি: " + String((err && err.message) || err); })
+      .then(function () { btn.disabled = false; });
   });
   $("adsLoad").addEventListener("click", load);
   $("adsPreset").addEventListener("change", load);

@@ -124,6 +124,15 @@
           <button type="button" class="adm-btn adm-btn-primary" id="adsLoad">দেখুন</button>
         </section>
 
+        <section class="adm-panel ads-filter">
+          <label for="adsExclude">যে ক্যাম্পেইনের নামে এই শব্দ থাকবে সেগুলো হিসাব থেকে বাদ যাবে <small>(কমা দিয়ে আলাদা করুন, যেমন: Furniture, Koroi)</small></label>
+          <div class="ads-token-row">
+            <input id="adsExclude" name="ads-exclude" autocomplete="off" data-lpignore="true" placeholder="Furniture">
+            <button type="button" class="adm-btn adm-btn-secondary" id="adsExcludeSave">ফিল্টার সেভ করুন</button>
+          </div>
+          <p class="ads-note" id="adsExcludeMsg"></p>
+        </section>
+
         <section class="adm-panel ads-perm" id="adsPerm" hidden></section>
 
         <section class="adm-panel ads-token" id="adsTokenBox" hidden>
