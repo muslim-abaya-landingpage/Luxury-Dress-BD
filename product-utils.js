@@ -1600,4 +1600,29 @@ g.getCartLineBaseName = getCartLineBaseName;
     isInStock: isInStock,
     getStockStatus: getStockStatus
   };
+
+  // Store setting "Hide out-of-stock products" (Product Manager → Store settings, saved as
+  // SITE_LINKS.hideOutOfStock in product-config.js). Sold-out product cards are hidden with CSS only, so a
+  // product shows again by itself as soon as it is back in stock (cards drop their sold-out class).
+  // The product's own page still opens from an old link or an ad.
+  function applyHideOutOfStock() {
+    var doc = g.document;
+    if (!doc || !doc.documentElement) return;
+    if (!doc.getElementById("ma-hide-oos-css") && doc.head) {
+      var css = doc.createElement("style");
+      css.id = "ma-hide-oos-css";
+      css.textContent =
+        "html.ma-hide-oos .product-grid>.premium-card.is-oos:not(.premium-card-detail)," +
+        "html.ma-hide-oos .ah-card.ah-card-oos," +
+        "html.ma-hide-oos .availability-filter-option:has(input[value='out-of-stock']){display:none!important}";
+      doc.head.appendChild(css);
+    }
+    doc.documentElement.classList.toggle("ma-hide-oos", !!(g.SITE_LINKS && g.SITE_LINKS.hideOutOfStock === true));
+  }
+  g.maApplyHideOutOfStock = applyHideOutOfStock;
+  applyHideOutOfStock();
+  if (g.addEventListener) {
+    g.addEventListener("ma:catalog-ready", applyHideOutOfStock);
+    if (g.document && g.document.readyState === "loading") g.document.addEventListener("DOMContentLoaded", applyHideOutOfStock);
+  }
 })(window);

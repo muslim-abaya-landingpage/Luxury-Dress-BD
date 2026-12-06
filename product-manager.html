@@ -4511,6 +4511,7 @@
       '#pmStoreModal .ss-row{display:grid;grid-template-columns:200px 1fr;gap:6px 12px;align-items:center;margin:8px 0}' +
       '#pmStoreModal input,#pmStoreModal textarea{border:1px solid #8c8f94;border-radius:4px;padding:6px 8px;font:inherit;width:100%;box-sizing:border-box}#pmStoreModal input{max-width:140px}' +
       '#pmStoreModal textarea{min-height:120px}#pmStoreModal .ss-help{color:#646970;font-size:12px;margin:4px 0 0}#pmStoreModal .ss-logo{display:flex;gap:16px;align-items:center;flex-wrap:wrap}#pmStoreModal .ss-logo-preview{width:190px;height:76px;object-fit:contain;background:#fafafa;border:1px solid #dcdcde;border-radius:6px;padding:8px;box-sizing:border-box}#pmStoreModal #ssLogoFile{width:100%;max-width:360px}#pmStoreModal .ss-logo-controls{display:flex;flex-direction:column;gap:8px;min-width:220px;flex:1}' +
+      '#pmStoreModal .ss-toggle{display:flex;align-items:center;gap:8px;font-weight:600;cursor:pointer;margin:6px 0}#pmStoreModal .ss-toggle input{width:18px;height:18px;max-width:none;margin:0}' +
       '#pmStoreModal .ss-foot{display:flex;gap:8px;justify-content:flex-end;align-items:center;padding:12px 18px}#pmStoreModal .ss-msg{flex:1;color:#b32d2e}' +
       '#pmStoreModal .ss-go{background:#2271b1;border:1px solid #2271b1;color:#fff;border-radius:3px;padding:0 14px;min-height:34px;cursor:pointer}#pmStoreModal .ss-go[disabled]{opacity:.6}' +
       '#pmStoreModal .ss-cancel{background:#f6f7f7;border:1px solid #2271b1;color:#2271b1;border-radius:3px;padding:0 14px;min-height:34px;cursor:pointer}' +
@@ -4520,6 +4521,8 @@
       '<div class="ss-logo"><img class="ss-logo-preview" id="ssLogoPreview" alt="Current store logo">' +
       '<div class="ss-logo-controls"><input id="ssLogoFile" type="file" accept="image/png,image/jpeg,image/webp">' +
       '<button type="button" class="ss-go" id="ssLogoUpload">Upload &amp; save logo</button><span class="ss-help" id="ssLogoMsg" role="status" aria-live="polite">Maximum source size 12 MB. The image is optimized to WebP before upload.</span></div></div></section>' +
+      '<section><h2>Out-of-stock products</h2><label class="ss-toggle"><input id="ssHideOos" type="checkbox"> <span>Hide out-of-stock products from the shop</span></label>' +
+      '<p class="ss-help">চালু থাকলে স্টক শেষ হওয়া প্রোডাক্টের কার্ড ক্যাটাগরি, সার্চ আর হোমপেজ থেকে লুকিয়ে যায়; রি-স্টক করলে নিজে থেকেই আবার দেখা যায়। প্রোডাক্টের নিজের পেইজ (পুরোনো লিংক বা অ্যাড থেকে) খোলে।</p></section>' +
       '<details class="ss-extra"><summary>Delivery charge</summary><section><p class="ss-help">Used everywhere at once: product order form, checkout page, cart and the order server.</p>' +
       '<div class="ss-row"><label for="ssDhaka">Dhaka district (৳)</label><input id="ssDhaka" type="number" min="0" max="5000" step="1" inputmode="numeric"></div>' +
       '<div class="ss-row"><label for="ssOutside">Other districts (৳)</label><input id="ssOutside" type="number" min="0" max="5000" step="1" inputmode="numeric"></div>' +
@@ -4535,6 +4538,7 @@
     m.querySelector("#ssOutside").value = String(d.outside);
     m.querySelector("#ssFree").value = String(d.freeQty);
     m.querySelector("#ssWords").value = words;
+    m.querySelector("#ssHideOos").checked = cfg.hideOutOfStock === true;
     var close = function () { m.remove(); };
 
 
@@ -4650,14 +4654,16 @@
       var bad = groups.filter(function (g) { return g.length < 2; })[0];
       if (bad) { msg.textContent = "Each line needs at least two words (\u201c" + bad[0] + "\u201d is alone)."; return; }
       if (groups.length > 100 || groups.some(function (g) { return g.length > 20 || g.some(function (w) { return w.length > 40; }); })) { msg.textContent = "Too many search words (at most 100 lines, 20 words each)."; return; }
-      var before = { delivery: cfg.delivery, searchWords: cfg.searchWords };
+      var before = { delivery: cfg.delivery, searchWords: cfg.searchWords, hideOutOfStock: cfg.hideOutOfStock };
       cfg.delivery = { dhaka: dhaka, outside: outside, freeQty: freeQty };
+      if (m.querySelector("#ssHideOos").checked) cfg.hideOutOfStock = true; else delete cfg.hideOutOfStock;
       if (groups.length) cfg.searchWords = groups.map(function (g) { return g.join(", "); }); else delete cfg.searchWords;
       var btn = m.querySelector("#ssSave"); btn.disabled = true; msg.style.color = "#646970"; msg.textContent = "Publishing…";
       saveAll(null).then(function () { close(); toast("Store settings saved — live on the website"); }, function (err) {
         // Not published: put the old values back so the page matches the website.
         if (before.delivery) cfg.delivery = before.delivery; else delete cfg.delivery;
         if (before.searchWords) cfg.searchWords = before.searchWords; else delete cfg.searchWords;
+        if (before.hideOutOfStock === true) cfg.hideOutOfStock = true; else delete cfg.hideOutOfStock;
         btn.disabled = false; msg.style.color = "#b32d2e"; msg.textContent = "Not saved: " + (err && err.message || err);
       });
     });
