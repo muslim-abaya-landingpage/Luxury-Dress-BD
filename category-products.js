@@ -1096,7 +1096,9 @@ window.CATEGORY_PRODUCTS = {
       dateAdded: "2026-06-21",
       productUrl: "/",
       productType: "variable",
-      variations: [{"size":"38","sku":"KURTI-01-38","price":250,"regularPrice":300},{"size":"40","sku":"KURTI-01-40","price":250,"regularPrice":300}]
+      variations: [{"size":"38","sku":"KURTI-01-38","price":250,"regularPrice":300},{"size":"40","sku":"KURTI-01-40","price":250,"regularPrice":300}],
+      colorVariants: [{"color":"purple","colorLabel":"Purple","image":"/images/Classic Purple Lace-Work Kurti  MUSLIM ABAYA.WebP"}],
+      variationAttributes: ["size"]
     },
     {
       id: "KURTI-02",
