@@ -34,7 +34,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/uploads/tp-6-1793221122854.webp",
     "/images/white-pink-floral-print-womens-co-ord-set-premium.webp",
     "/images/uploads/dr-8-1793388836531.webp",
-    "https://images.muslimabaya.com/images/uploads/dr-9-1793650456408-0eb28448bd4d13901821.webp",
+    "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp",
     "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp",
     "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
     "/images/Gowns/black-cream-floral-womens-two-piece-dress.jpg",
