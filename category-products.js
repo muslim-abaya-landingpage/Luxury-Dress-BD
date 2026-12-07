@@ -1083,6 +1083,7 @@ window.CATEGORY_PRODUCTS = {
       name: "Classic Purple Lace-Work Kurti",
       image: "/images/Classic Purple Lace-Work Kurti  MUSLIM ABAYA.WebP",
       price: 250,
+      stock: 12,
       color: "purple",
       colorLabel: "Purple",
       fabric: "TC Cotton",
@@ -1098,7 +1099,11 @@ window.CATEGORY_PRODUCTS = {
       productType: "variable",
       variations: [{"size":"38","sku":"KURTI-01-38","price":250,"regularPrice":300},{"size":"40","sku":"KURTI-01-40","price":250,"regularPrice":300}],
       colorVariants: [{"color":"purple","colorLabel":"Purple","image":"/images/Classic Purple Lace-Work Kurti  MUSLIM ABAYA.WebP"}],
-      variationAttributes: ["size"]
+      variationAttributes: ["color","size"],
+      brand: "Muslim Abaya",
+      manageStock: true,
+      backorders: "notify",
+      lowStockAmount: 1
     },
     {
       id: "KURTI-02",
