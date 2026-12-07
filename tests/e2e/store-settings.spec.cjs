@@ -136,7 +136,8 @@ test('storefront renders an uploaded first-party CDN logo URL without rewriting 
 
 test('hide out-of-stock switch is saved even when current data reloads while the window is open', async ({ page }) => {
   await openManager(page);
-  await page.evaluate(() => window.pmOpenStoreSettings());
+  // Start from "off" whatever the real site setting is right now.
+  await page.evaluate(() => { if (window.SITE_LINKS) delete window.SITE_LINKS.hideOutOfStock; window.pmOpenStoreSettings(); });
   const m = page.locator('#pmStoreModal');
   await expect(m.locator('#ssHideOos')).not.toBeChecked();
   // Loading current data (product-config.js) replaces window.SITE_LINKS with a new object.

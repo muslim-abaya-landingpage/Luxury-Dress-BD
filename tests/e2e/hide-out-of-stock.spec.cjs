@@ -30,3 +30,10 @@ test('on: sold-out cards are hidden, and come back by themselves when restocked'
   await p.evaluate(() => document.getElementById('b').classList.remove('is-oos')); // live stock update: back in stock
   await expect(p.locator('#b')).toBeVisible();
 });
+
+test('homepage bundle (home-catalog-utils.min.js) has the same switch', async ({ page: p }) => {
+  await p.setContent('<!doctype html><html><head></head><body><div class="home-row"><article class="ah-card ah-card-oos" id="c">sold out</article></div></body></html>');
+  await p.addScriptTag({ content: 'window.SITE_LINKS={hideOutOfStock:true};' });
+  await p.addScriptTag({ path: path.join(root, 'home-catalog-utils.min.js') });
+  await expect(p.locator('#c')).toBeHidden();
+});
