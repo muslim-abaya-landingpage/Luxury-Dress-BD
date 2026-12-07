@@ -618,14 +618,13 @@ window.CATEGORY_PRODUCTS = {
       color: "blue-beige-peach",
       colorLabel: "Blue, Beige, Peach",
       fabric: "Jafran",
-      sizes: ["42 (Free size)"],
       detailNote: "🌸 প্রিমিয়াম জাফরান কাফ হাতা কামিজ\n\nরুচিশীল জাফরান কালার ও আকর্ষণীয় কাফ হাতার ডিজাইনের এই কামিজটি আপনার পোশাকে যোগ করবে মার্জিত ও আভিজাত্যপূর্ণ লুক।\n\n📏 পণ্যের মাপ:\n\n• বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি\n\n• কামিজের লম্বা: ৪৬ ইঞ্চি\n\n• হাতা: ২০ ইঞ্চি\n\n• হাতার ডিজাইন: কাফ\n\n💰 মূল্য: ৯৯০ টাকা\n\n🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।\n\n🛒 অর্ডার করতে ভিজিট করুন:\nhttps://muslimabaya.com\n\n📲 WhatsApp: 01551642683\n\nLuxury Dress BD - লাক্সারি ড্রেস বিডি ❤️",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      bodySizes: ["52"],
-      sleeveSizes: ["18"],
+      bodySizes: ["48","50","52"],
+      sleeveSizes: ["20"],
       dressLengths: ["44"],
       palazzoLengths: ["40"],
       regularPrice: 1050,
@@ -639,7 +638,8 @@ window.CATEGORY_PRODUCTS = {
       seoTitle: "Premium Jafran Kameez | Muslim Abaya",
       seoDescription: "Premium Jafran Cuff Sleeve Kameez মাত্র ৯৯০ টাকায়। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, লম্বা ৪৬ ইঞ্চি। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
       seoKeyword: "Jafran Kameez",
-      seoKeywords: ["Jafran Cuff Sleeve Kameez","Premium Kameez","Women's Kameez","কাফ হাতা কামিজ","জাফরান কালারের কামিজ"]
+      seoKeywords: ["Jafran Cuff Sleeve Kameez","Premium Kameez","Women's Kameez","কাফ হাতা কামিজ","জাফরান কালারের কামিজ"],
+      variationAttributes: ["color","body","length","sleeve","palazzo"]
     },
     {
       id: "premium-linen-floral-two-piece",
