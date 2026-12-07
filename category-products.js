@@ -701,7 +701,9 @@ window.CATEGORY_PRODUCTS = {
       seoTitle: "Premium Cuff Sleeve Long Shirt | Muslim Abaya",
       seoDescription: "Premium Cuff Sleeve Long Shirt মাত্র ৯৯০ টাকায়। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, লম্বা ৪৬ ইঞ্চি। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। অর্ডার করুন আজই!",
       seoKeyword: "Cuff Sleeve Long Shirt",
-      seoKeywords: ["Premium Long Shirt","Women's Long Shirt","Cuff Sleeve Shirt","Ladies Long Shirt","কাফ হাতা লং শার্ট","মেয়েদের লং শার্ট"]
+      seoKeywords: ["Premium Long Shirt","Women's Long Shirt","Cuff Sleeve Shirt","Ladies Long Shirt","কাফ হাতা লং শার্ট","মেয়েদের লং শার্ট"],
+      defaultAttributes: {"body":"Body 52","color":"pink"},
+      variations: [{"color":"pink","size":"Body 48","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-PINK-48","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp","price":990,"regularPrice":1050},{"color":"pink","size":"Body 50","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-PINK-50","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp","price":990,"regularPrice":1050},{"color":"pink","size":"Body 52","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-PINK-52","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp","price":990,"regularPrice":1050},{"color":"silver","size":"Body 48","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-SILVER-48","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp","price":990,"regularPrice":1050},{"color":"silver","size":"Body 50","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-SILVER-50","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp","price":990,"regularPrice":1050},{"color":"silver","size":"Body 52","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-SILVER-52","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp","price":990,"regularPrice":1050}]
     },
     {
       id: "DR-12",
