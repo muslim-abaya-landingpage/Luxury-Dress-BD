@@ -686,7 +686,7 @@ window.CATEGORY_PRODUCTS = {
       price: 990,
       color: "pink-silver",
       colorLabel: "Pink, Silver",
-      fabric: "Alex soft Georgette",
+      fabric: "মাইক্রোস্ট্রিস (Micro Stripes)",
       sizes: ["42 (Free size)"],
       detailNote: "🌸 প্রিমিয়াম কাফ হাতা লং শার্ট 🌸\n\nমার্জিত ও রুচিশীল ডিজাইনের প্রিমিয়াম কাফ হাতা লং শার্ট। সুন্দর ডিজাইন ও মাইক্রোস্ট্রিস কাপড়ের সমন্বয়ে আপনার পোশাকে যোগ করবে পরিপাটি ও আকর্ষণীয় লুক।\n\n✨ কাপড়ের বিবরণ:\n\n• কাপড়: মাইক্রোস্ট্রিস (Micro Stripes)\n\n• হাতার ডিজাইন: কাফ হাতা\n\n📏 পণ্যের মাপ:\n\n• বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি\n\n• লম্বা: ৪৬ ইঞ্চি\n\n• হাতা: ২০ ইঞ্চি\n\n💰 মূল্য: ৯৯০ টাকা\n\n🛒 অর্ডার করতে:\nওয়েবসাইট থেকে সরাসরি অর্ডার করুন অথবা WhatsApp-এ যোগাযোগ করুন।\n\n📲 WhatsApp: 01551642683\n\n🌐 Website: https://muslimabaya.com\n\nLuxury Dress BD - লাক্সারি ড্রেস বিডি ❤️",
       inStock: true,
