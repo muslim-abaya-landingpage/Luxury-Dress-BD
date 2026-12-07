@@ -1,7 +1,7 @@
 /**
  * ═══ সব ক্যাটাগরির প্রোডাক্ট ছবির লিংক — এক জায়গা ═══
  * এডিট: product-manager.html (প্রতি প্রোডাক্টে ছবির URL) → সেভ
- * আপডেট: 2026-12-06
+ * আপডেট: 2026-12-07
  */
 window.PRODUCT_LINKS_DATA = {
   abaya: [
@@ -36,7 +36,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/uploads/dr-8-1793388836531.webp",
     "https://images.muslimabaya.com/images/uploads/dr-9-1793650456408-0eb28448bd4d13901821.webp",
     "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp",
-    "/images/premium-pink-floral-co-ord-set.webp",
+    "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
     "/images/Gowns/black-cream-floral-womens-two-piece-dress.jpg",
     "/images/premium-black-floral-co-ord-set-gold-accent.webp",
     "/images/two-piece-dress/premium-green-yellow-floral-cotton-womens-maxi-dress-bangladesh-1080x1350.webp",

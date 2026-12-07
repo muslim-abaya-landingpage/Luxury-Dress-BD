@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-06
+ * আপডেট: 2026-12-07
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -670,24 +670,38 @@ window.CATEGORY_PRODUCTS = {
       variationAttributes: []
     },
     {
-      id: "DR-11",
-      name: "Premium Pink Floral Women's Co-ord Set",
-      image: "/images/premium-pink-floral-co-ord-set.webp",
-      price: 650,
-      stock: 0,
-      color: "pink",
-      colorLabel: "Pink",
-      fabric: "Alex Soft Georgette",
-      sizes: ["Body 42 (Free Size)"],
-      detailNote: "Gown: 40–44 Inches | Body: 36–44 Inches | Palazzo: 38–40 Inches | 100+ Inch Flare",
-      inStock: false,
+      id: "premium-cuff-sleeve-long-shirt",
+      name: "প্রিমিয়াম কাফ হাতা লং শার্ট",
+      image: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
+      imageCard: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-card-a5f57e4789d193355ebb.webp",
+      images: ["https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp"],
+      price: 990,
+      color: "pink-silver",
+      colorLabel: "Pink, Silver",
+      detailNote: "🌸 প্রিমিয়াম কাফ হাতা লং শার্ট\n\nআপনার দৈনন্দিন পোশাকে আনুন মার্জিত ও রুচিশীল সৌন্দর্য। আকর্ষণীয় কাফ হাতার ডিজাইনের এই লং শার্টটি আপনাকে দেবে সুন্দর ও পরিপাটি লুক।\n\n📏 পণ্যের মাপ:\n\n• বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি\n\n• লম্বা: ৪৬ ইঞ্চি\n\n• হাতা: ২০ ইঞ্চি\n\n• হাতার ডিজাইন: কাফ\n\n💰 মূল্য: ৯৯০ টাকা\n\n🛒 অর্ডার করতে:\nওয়েবসাইট থেকে সরাসরি অর্ডার করুন অথবা আমাদের WhatsApp-এ যোগাযোগ করুন।\n\n📲 WhatsApp: 01551642683\n\nLuxury Dress BD - লাক্সারি ড্রেস বিডি\n\n🌐 https://muslimabaya.com",
+      inStock: true,
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya"],
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya","কাফ হাতা শার্ট লং শার্ট মহিলাদের পোশাক প্রিমিয়াম শার্ট Luxury Dress BD"],
       dateAdded: "2026-08-01",
-      productUrl: "/"
+      productUrl: "/",
+      colorVariants: [{"color":"pink","colorLabel":"Pink","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp"},{"color":"silver","colorLabel":"Silver","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp"}],
+      regularPrice: 1050,
+      productType: "variable",
+      sleeveSizes: ["20"],
+      dressLengths: ["46"],
+      palazzoLengths: ["46"],
+      bodySizes: ["48","50","52"],
+      shortDescription: "<p>রুচিশীল ও আকর্ষণীয় ডিজাইনের প্রিমিয়াম কাফ হাতা লং শার্ট। আরামদায়ক ব্যবহার ও মার্জিত লুকের জন্য দারুণ একটি পছন্দ।</p><p>📏 বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি<br>📐 লম্বা: ৪৬ ইঞ্চি<br>👗 হাতা: ২০ ইঞ্চি<br>✨ ডিজাইন: কাফ হাতা</p><p>💰 মূল্য: ৯৯০ টাকা</p>",
+      descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম কাফ হাতা লং শার্ট</strong></p><p>আপনার দৈনন্দিন পোশাকে আনুন মার্জিত ও রুচিশীল সৌন্দর্য। আকর্ষণীয় কাফ হাতার ডিজাইনের এই লং শার্টটি আপনাকে দেবে সুন্দর ও পরিপাটি লুক।</p><p><strong>📏 পণ্যের মাপ:</strong></p><ul><li><p>বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি</p></li><li><p>লম্বা: ৪৬ ইঞ্চি</p></li><li><p>হাতা: ২০ ইঞ্চি</p></li><li><p>হাতার ডিজাইন: কাফ</p></li></ul><p><strong>💰 মূল্য:</strong> ৯৯০ টাকা</p><p><strong>🛒 অর্ডার করতে:</strong><br>ওয়েবসাইট থেকে সরাসরি অর্ডার করুন অথবা আমাদের WhatsApp-এ যোগাযোগ করুন।</p><p>📲 WhatsApp: 01551642683</p><p><strong>Luxury Dress BD - লাক্সারি ড্রেস বিডি</strong></p><p>🌐 <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p>",
+      variationAttributes: ["color","body"],
+      brand: "Muslim Abaya",
+      seoTitle: "Premium Cuff Sleeve Long Shirt | Muslim Abaya",
+      seoDescription: "Premium Cuff Sleeve Long Shirt মাত্র ৯৯০ টাকায়। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, লম্বা ৪৬ ইঞ্চি। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। অর্ডার করুন আজই!",
+      seoKeyword: "Cuff Sleeve Long Shirt",
+      seoKeywords: ["Premium Long Shirt","Women's Long Shirt","Cuff Sleeve Shirt","Ladies Long Shirt","কাফ হাতা লং শার্ট","মেয়েদের লং শার্ট"]
     },
     {
       id: "DR-12",
