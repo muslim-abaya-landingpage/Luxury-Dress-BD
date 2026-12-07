@@ -678,7 +678,7 @@ window.CATEGORY_PRODUCTS = {
       variationAttributes: []
     },
     {
-      id: "premium-cuff-sleeve-long-shirt",
+      id: "micro-stripes-cuff-sleeve-long-shirt",
       name: "প্রিমিয়াম কাফ হাতা লং শার্ট",
       image: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-card-a5f57e4789d193355ebb.webp",
@@ -704,15 +704,15 @@ window.CATEGORY_PRODUCTS = {
       shortDescription: "<p>রুচিশীল ও আকর্ষণীয় ডিজাইনের প্রিমিয়াম কাফ হাতা লং শার্ট। আরামদায়ক ব্যবহার ও মার্জিত লুকের জন্য দারুণ একটি পছন্দ।</p><p>📏 বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি<br>📐 লম্বা: ৪৬ ইঞ্চি<br>👗 হাতা: ২০ ইঞ্চি<br>✨ ডিজাইন: কাফ হাতা</p><p>💰 মূল্য: ৯৯০ টাকা</p>",
       descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম কাফ হাতা লং শার্ট</strong> 🌸</p><p>মার্জিত ও রুচিশীল ডিজাইনের প্রিমিয়াম কাফ হাতা লং শার্ট। সুন্দর ডিজাইন ও মাইক্রোস্ট্রিস কাপড়ের সমন্বয়ে আপনার পোশাকে যোগ করবে পরিপাটি ও আকর্ষণীয় লুক।</p><p>✨ <strong>কাপড়ের বিবরণ:</strong></p><ul><li><p>কাপড়: মাইক্রোস্ট্রিস (Micro Stripes)</p></li><li><p>হাতার ডিজাইন: কাফ হাতা</p></li></ul><p>📏 <strong>পণ্যের মাপ:</strong></p><ul><li><p>বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি</p></li><li><p>লম্বা: ৪৬ ইঞ্চি</p></li><li><p>হাতা: ২০ ইঞ্চি</p></li></ul><p>💰 <strong>মূল্য: ৯৯০ টাকা</strong></p><p>🛒 <strong>অর্ডার করতে:</strong><br>ওয়েবসাইট থেকে সরাসরি অর্ডার করুন অথবা WhatsApp-এ যোগাযোগ করুন।</p><p>📲 WhatsApp: 01551642683</p><p>🌐 Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p><strong>Luxury Dress BD - লাক্সারি ড্রেস বিডি</strong> ❤️</p>",
       productType: "variable",
-      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya","কাফ হাতা শার্ট লং শার্ট মহিলাদের পোশাক প্রিমিয়াম শার্ট Luxury Dress BD"],
+      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya","কাফ হাতা শার্ট লং শার্ট মহিলাদের পোশাক প্রিমিয়াম শার্ট Luxury Dress BD","Micro Stripes","Micro Stripes Shirt","Long Shirt","Cuff Sleeve Shirt","Women's Long Shirt","Premium Shirt","মাইক্রোস্ট্রিস","কাফ হাতা লং শার্ট"],
       brand: "Muslim Abaya",
       dateAdded: "2026-08-01",
-      seoTitle: "Premium Cuff Sleeve Long Shirt | Muslim Abaya",
-      seoDescription: "Premium Cuff Sleeve Long Shirt মাত্র ৯৯০ টাকায়। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, লম্বা ৪৬ ইঞ্চি। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি। অর্ডার করুন আজই!",
+      seoTitle: "Micro Stripes Cuff Sleeve Long Shirt | Muslim Abaya",
+      seoDescription: "মাইক্রোস্ট্রিস কাপড়ের প্রিমিয়াম কাফ হাতা লং শার্ট। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, লম্বা ৪৬ ইঞ্চি। মূল্য ৯৯০ টাকা।",
       productUrl: "/",
       variationAttributes: ["color","body"],
-      seoKeyword: "Cuff Sleeve Long Shirt",
-      seoKeywords: ["Premium Long Shirt","Women's Long Shirt","Cuff Sleeve Shirt","Ladies Long Shirt","কাফ হাতা লং শার্ট","মেয়েদের লং শার্ট"],
+      seoKeyword: "Micro Stripes Long Shirt",
+      seoKeywords: ["Micro Stripes Shirt","Cuff Sleeve Long Shirt","Women's Long Shirt","Micro Stripes Dress","কাফ হাতা লং শার্ট","মাইক্রোস্ট্রিস কাপড়ের শার্ট"],
       defaultAttributes: {"body":"Body 52","color":"pink"}
     },
     {
