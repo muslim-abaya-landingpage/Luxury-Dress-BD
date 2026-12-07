@@ -1094,7 +1094,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Lace","Purple","বেগুনি","TC Cotton","Muslim Abaya"],
       dateAdded: "2026-06-21",
-      productUrl: "/"
+      productUrl: "/",
+      productType: "variable",
+      variations: [{"size":"38","sku":"KURTI-01-38","price":250,"regularPrice":300},{"size":"40","sku":"KURTI-01-40","price":250,"regularPrice":300}]
     },
     {
       id: "KURTI-02",
@@ -1169,12 +1171,12 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "tops-kurti",
       categoryLabel: "টপস/কুর্তি",
+      productType: "variable",
       tags: ["Kurti","কুর্তি","টপস","Floral","Light Pink","গোলাপি","TC Cotton","Muslim Abaya"],
+      brand: "Muslim Abaya",
       dateAdded: "2026-06-21",
       productUrl: "/",
-      productType: "variable",
-      variations: [],
-      brand: "Muslim Abaya"
+      variations: []
     },
     {
       id: "KURTI-06",
