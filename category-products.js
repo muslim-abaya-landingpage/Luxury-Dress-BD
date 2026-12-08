@@ -1097,11 +1097,11 @@ window.CATEGORY_PRODUCTS = {
       seoKeyword: "China Linen Kamiz Set",
       seoKeywords: ["Black White Kamiz Set","Floral Kamiz Set","Premium China Linen Dress","Women's Kamiz Set Bangladesh","Muslim Abaya"],
       descriptionHtml: "Elegant Black &amp; White Floral Kamiz Set – Premium China Linen | Muslim Abaya<p>🌸 <strong>Elegant Kamiz Set – Premium China Linen Fabric</strong> 🌸</p><p>আপনার প্রতিদিনের ফ্যাশনে যোগ করুন আভিজাত্য, সৌন্দর্য ও স্বাচ্ছন্দ্যের ছোঁয়া। সুন্দর Black &amp; White Floral Print ডিজাইনের এই Elegant Kamiz Set তৈরি করা হয়েছে প্রিমিয়াম China Linen Fabric দিয়ে।</p><p>এর আকর্ষণীয় ফুলেল প্রিন্ট ও মার্জিত ডিজাইন আপনাকে দেবে একটি স্টাইলিশ ও এলিগেন্ট লুক। দৈনন্দিন ব্যবহার, অফিস, বিশ্ববিদ্যালয়, ঘুরতে যাওয়া কিংবা বিশেষ মুহূর্তের জন্য এটি হতে পারে দারুণ একটি পছন্দ।</p><h3>✨ Product Details</h3><ul><li><p><strong>Product Name:</strong> Elegant Black &amp; White Floral Kamiz Set</p></li><li><p><strong>Brand:</strong> Muslim Abaya</p></li><li><p><strong>Fabric:</strong> Premium China Linen</p></li><li><p><strong>Color:</strong> Black &amp; White Floral Print</p></li><li><p><strong>Design:</strong> Elegant Floral Printed Design</p></li><li><p><strong>Available Sizes:</strong> 48, 50, 52</p></li><li><p><strong>Kamiz Length:</strong> 42 Inches</p></li><li><p><strong>Plazzo Length:</strong> 40 Inches</p></li><li><p><strong>Set Includes:</strong> Kamiz + Plazzo</p></li></ul><h3>💖 Why Choose This Kamiz Set?</h3><ul><li><p>Premium China Linen Fabric</p></li><li><p>Beautiful Black &amp; White Floral Print</p></li><li><p>Elegant and Attractive Design</p></li><li><p>Comfortable Everyday Fashion</p></li><li><p>Stylish Matching Kamiz &amp; Plazzo Set</p></li><li><p>Suitable for Casual and Regular Wear</p></li></ul><h3>📏 Size Availability</h3><p>Available Sizes: <strong>48 | 50 | 52</strong></p><h3>🚚 Delivery Information</h3><ul><li><p>Home Delivery Available All Over Bangladesh.</p></li><li><p>Cash on Delivery Available.</p></li></ul><h3>🛍️ Order Now – Muslim Abaya</h3><p>🌐 <strong>Website:</strong> <a href=\"https://muslimabaya.com/\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com/</a></p><p>📱 <strong>WhatsApp Order:</strong> 01551642683</p><p><strong>MUSLIM ABAYA – Your Fashion, Our Priority.</strong> ❤️</p><p><em>Note: Product color may vary slightly due to lighting and display settings.</em></p>",
-      bodySizes: ["48 | 50 | 52"],
+      bodySizes: ["48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["40"],
       palazzoLengths: ["40"],
-      variationAttributes: ["color"]
+      variationAttributes: ["color","body","length","sleeve","palazzo"]
     }
   ],
   "tops-kurti": [
