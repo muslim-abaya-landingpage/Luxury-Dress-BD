@@ -48,6 +48,24 @@ const readCookie = (header, key) => {
   if (!match) return '';
   try { return decodeURIComponent(match[1]); } catch { return ''; }
 };
+const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+const FBC_MAX_AGE_SECONDS = 90 * 24 * 60 * 60;
+const FBC_PATTERN = /^fb\.(\d)\.(\d{13})\.([A-Za-z0-9_-]{10,500})$/;
+function validMetaFbc(raw, nowMs = Date.now()) {
+  const value = String(raw || '');
+  const match = FBC_PATTERN.exec(value);
+  if (!match) return '';
+  const createdAt = Number(match[2]), now = Number(nowMs);
+  return Number.isFinite(now) && createdAt <= now && now - createdAt <= FBC_MAX_AGE_MS ? value : '';
+}
+function resolveMetaFbc(existing, fbclid, nowMs = Date.now()) {
+  const now = Number.isFinite(Number(nowMs)) ? Math.trunc(Number(nowMs)) : Date.now();
+  const current = validMetaFbc(existing, now);
+  const clickId = String(fbclid || '').trim();
+  if (!/^[A-Za-z0-9_-]{10,500}$/.test(clickId)) return current;
+  if (current && current.slice(current.lastIndexOf('.') + 1) === clickId) return current;
+  return `fb.1.${now}.${clickId}`;
+}
 const hash = async value => {
   const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
   return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, '0')).join('');
@@ -63,7 +81,8 @@ async function sendMeta(env, data) {
   if (data.phone) user.ph = [await hash(data.phone.replace(/\D/g, ''))];
   if (data.vid) user.external_id = [await hash(data.vid)];
   if (data.fbp) user.fbp = data.fbp;
-  if (data.fbc) user.fbc = data.fbc;
+  const fbc = validMetaFbc(data.fbc);
+  if (fbc) user.fbc = fbc;
   const payload = { data: [{ event_name: 'Lead', event_time: Math.floor(Date.now() / 1000), event_id: data.eventId,
     action_source: 'website', event_source_url: data.url, user_data: user,
     custom_data: { currency: 'BDT', value: data.value } }] };
@@ -240,10 +259,17 @@ export default {
       let fbp = readCookie(jar, '_fbp');
       if (!/^fb\.\d\.\d{10,13}\.\d{5,20}$/.test(fbp)) fbp = `fb.1.${Date.now()}.${crypto.getRandomValues(new Uint32Array(1))[0]}`;
       headers.append('Set-Cookie', `_fbp=${fbp}${attrs}`);
-      let fbc = readCookie(jar, '_fbc');
-      const fbclid = url.searchParams.get('fbclid') || '';
-      if (/^[A-Za-z0-9_-]{10,500}$/.test(fbclid) && !fbc.endsWith('.' + fbclid)) fbc = `fb.1.${Date.now()}.${fbclid}`;
-      if (/^fb\.\d\.\d{10,13}\.[A-Za-z0-9_-]{10,500}$/.test(fbc)) headers.append('Set-Cookie', `_fbc=${fbc}${attrs}`);
+      const existingFbc = readCookie(jar, '_fbc');
+      const currentFbc = validMetaFbc(existingFbc);
+      const fbc = resolveMetaFbc(existingFbc, url.searchParams.get('fbclid') || '');
+      if (fbc !== currentFbc || (!currentFbc && existingFbc)) {
+        if (existingFbc) {
+          const expired = '; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/; Secure; SameSite=Lax';
+          headers.append('Set-Cookie', `_fbc=${expired}`);
+          headers.append('Set-Cookie', `_fbc=${expired}; Domain=.${cookieRoot}`);
+        }
+        if (fbc) headers.append('Set-Cookie', `_fbc=${encodeURIComponent(fbc)}; Max-Age=${FBC_MAX_AGE_SECONDS}; Path=/; Domain=.${cookieRoot}; Secure; SameSite=Lax`);
+      }
       const ttp = readCookie(jar, '_ttp');
       if (/^[A-Za-z0-9._-]{10,120}$/.test(ttp)) headers.append('Set-Cookie', `_ttp=${ttp}${attrs}`);
       headers.set('Cache-Control', 'private, no-cache');

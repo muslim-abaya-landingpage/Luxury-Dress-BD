@@ -57,11 +57,21 @@ let count=0;const ok=name=>{console.log('PASS '+name);count++};
  // v8.2 first-party cookies
  const pageEnv={ASSETS:{fetch:async()=>new Response('<html></html>',{headers:{'Content-Type':'text/html'}})}};sandbox.HTMLRewriter=class{on(){return this}transform(r){return r}};
  let res=await handler(new Request('https://shop.muslimabaya.com/?fbclid=IwAR123abcDEF456',{headers:{Cookie:'_ttp=abcdefghij12345'}}),pageEnv,ctx);let sc=res.headers.getSetCookie();
- assert(sc.some(c=>/^_fbp=fb\.1\.\d{13}\.\d+; Max-Age=7776000; Path=\/; Domain=\.muslimabaya\.com; Secure; SameSite=Lax$/.test(c)),'fbp');assert(sc.some(c=>/^_fbc=fb\.1\.\d{13}\.IwAR123abcDEF456;/.test(c)),'fbc');assert(sc.some(c=>c.startsWith('_ttp=abcdefghij12345;')),'ttp');assert(sc.some(c=>c.startsWith('ma_vid=')));assert.equal(res.headers.get('Cache-Control'),'private, no-cache');
+ const issuedFbc=sc.find(c=>c.startsWith('_fbc='));assert(/^_fbc=fb\.1\.\d{13}\.IwAR123abcDEF456; Max-Age=7776000;/.test(issuedFbc||''),'fbc');assert(sc.some(c=>/^_fbp=fb\.1\.\d{13}\.\d+; Max-Age=7776000; Path=\/; Domain=\.muslimabaya\.com; Secure; SameSite=Lax$/.test(c)),'fbp');assert(sc.some(c=>c.startsWith('_ttp=abcdefghij12345;')),'ttp');assert(sc.some(c=>c.startsWith('ma_vid=')));assert.equal(res.headers.get('Cache-Control'),'private, no-cache');
+ const freshFbc=issuedFbc.split(';')[0].slice('_fbc='.length);
+ res=await handler(new Request('https://shop.muslimabaya.com/?fbclid=IwAR123abcDEF456',{headers:{Cookie:`_fbc=${freshFbc}`}}),pageEnv,ctx);sc=res.headers.getSetCookie();assert(!sc.some(c=>c.startsWith('_fbc=')),'same click ID keeps its original timestamp without renewing the cookie');
  res=await handler(new Request('https://shop.muslimabaya.com/',{headers:{Cookie:'_fbp=fb.1.1700000000000.123456789; _fbc=fb.1.1700000000000.OLDCLICKID123'}}),pageEnv,ctx);sc=res.headers.getSetCookie();
- assert(sc.includes('_fbp=fb.1.1700000000000.123456789; Max-Age=7776000; Path=/; Domain=.muslimabaya.com; Secure; SameSite=Lax'));assert(sc.some(c=>c.startsWith('_fbc=fb.1.1700000000000.OLDCLICKID123;')));
+ assert(sc.some(c=>c.startsWith('_fbc=; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/')),'stale fbc is expired');assert(!sc.some(c=>c.includes('OLDCLICKID123')&&c.includes('Max-Age=7776000')),'stale fbc is not renewed');
+ const futureFbc=`fb.1.${Date.now()+86400000}.FUTURECLICKID123`;
+ res=await handler(new Request('https://shop.muslimabaya.com/',{headers:{Cookie:`_fbc=${futureFbc}`}}),pageEnv,ctx);sc=res.headers.getSetCookie();assert(sc.some(c=>c.startsWith('_fbc=; Max-Age=0;')),'future fbc is expired');
+ res=await handler(new Request('https://shop.muslimabaya.com/?fbclid=NEWCLICKID123456',{headers:{Cookie:'_fbc=fb.1.1700000000000.OLDCLICKID123'}}),pageEnv,ctx);sc=res.headers.getSetCookie();assert(sc.some(c=>c.startsWith('_fbc=; Max-Age=0;'))&&sc.some(c=>/^_fbc=fb\.1\.\d{13}\.NEWCLICKID123456; Max-Age=7776000;/.test(c)),'new click ID replaces stale FBC with a new first-seen timestamp');
  res=await handler(new Request('https://x.pages.dev/'),pageEnv,ctx);assert(!res.headers.getSetCookie().some(c=>c.startsWith('_fbp')));
  res=await handler(new Request('https://shop.muslimabaya.com/',{headers:{Cookie:'_fbp=bad;value'}}),pageEnv,ctx);assert(res.headers.getSetCookie().some(c=>/^_fbp=fb\.1\.\d{13}\.\d+;/.test(c)));
- ok('Worker re-issues _fbp/_fbc/_ttp as 90-day first-party cookies on own domain only');
+ ok('Worker re-issues _fbp/_ttp as 90-day first-party cookies and validates FBC age and click identity');
+ const sentMeta=[];sandbox.fetch=async(url,options)=>{sentMeta.push(JSON.parse(options.body));return new Response(JSON.stringify({events_received:1}),{headers:{'Content-Type':'application/json'}})};
+ const metaEnv={META_CAPI_TOKEN:'test-token',META_PIXEL_ID:'test-pixel'};
+ for(const invalid of ['fb.1.1700000000000.OLDCLICKID123',futureFbc,'malformed']){await sandbox.sendMeta(metaEnv,{eventId:'FBC-TEST',url:'https://shop.muslimabaya.com/',value:1,fbc:invalid});assert(!Object.hasOwn(sentMeta.at(-1).data[0].user_data,'fbc'),'invalid FBC omitted from Lead event')}
+ await sandbox.sendMeta(metaEnv,{eventId:'FBC-FRESH',url:'https://shop.muslimabaya.com/',value:1,fbc:freshFbc});assert.equal(sentMeta.at(-1).data[0].user_data.fbc,freshFbc);
+ ok('Landing Lead sender omits stale, future, and malformed FBC values');
  console.log(`${count} regression checks passed. No live orders or ad events sent.`);
 })().catch(e=>{console.error(e);process.exitCode=1});
