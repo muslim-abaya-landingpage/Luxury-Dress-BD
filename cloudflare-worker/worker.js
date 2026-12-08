@@ -40,6 +40,29 @@ const ALLOWED_EVENTS = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckou
 const MAX_BODY_BYTES = 16384;
 const DEFAULT_ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtHmEgW2ggkTxAoQKjO6on1cactlDgJDhoRLndCh3kK_hz/exec';
 
+const FBC_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
+const FBC_PATTERN = /^fb\.(\d)\.(\d{13})\.([A-Za-z0-9_-]{10,500})$/;
+function fbcNow(value) {
+  const now = Number(value);
+  return Number.isFinite(now) ? Math.trunc(now) : Date.now();
+}
+export function validMetaFbc(raw, nowMs = Date.now()) {
+  const value = String(raw || '');
+  const match = FBC_PATTERN.exec(value);
+  if (!match) return '';
+  const createdAt = Number(match[2]);
+  const now = fbcNow(nowMs);
+  return createdAt <= now && now - createdAt <= FBC_MAX_AGE_MS ? value : '';
+}
+export function resolveMetaFbc(existing, fbclid, nowMs = Date.now()) {
+  const now = fbcNow(nowMs);
+  const current = validMetaFbc(existing, now);
+  const clickId = String(fbclid || '').trim();
+  if (!/^[A-Za-z0-9_-]{10,500}$/.test(clickId)) return current;
+  if (current && current.slice(current.lastIndexOf('.') + 1) === clickId) return current;
+  return `fb.1.${now}.${clickId}`;
+}
+
 // ---------------- Admin-managed site settings (D1 key/value) ----------------
 async function getSiteSetting(env, key) {
   if (!env.DB) return '';
@@ -331,15 +354,22 @@ export default {
     cookieHeader.split(';').forEach((c) => { const idx = c.indexOf('='); if (idx > -1) { const k = c.slice(0, idx).trim(); const v = c.slice(idx + 1).trim(); if (k) cookies[k] = v; } });
     const setCookies = [];
     const twoYears = 63072000;
+    const fbcMaxAgeSeconds = 90 * 24 * 60 * 60;
     const cookieDomain = ALLOWED_HOSTS.includes(url.hostname.toLowerCase()) ? '; Domain=.muslimabaya.com' : '';
     function ensureCookie(name, value) { setCookies.push(name + '=' + value + '; Max-Age=' + twoYears + '; Path=/' + cookieDomain + '; Secure; SameSite=Lax'); }
     let fbp = cookies['_fbp'];
     if (!fbp) { fbp = 'fb.1.' + Date.now() + '.' + Math.floor(Math.random() * 10000000000); }
     ensureCookie('_fbp', fbp);
-    let fbc = cookies['_fbc'];
-    const fbclid = url.searchParams.get('fbclid');
-    if (fbclid) { fbc = 'fb.1.' + Date.now() + '.' + fbclid; }
-    if (fbc) { ensureCookie('_fbc', fbc); }
+    const existingFbc = validMetaFbc(cookies['_fbc']);
+    const fbc = resolveMetaFbc(cookies['_fbc'], url.searchParams.get('fbclid'));
+    if (fbc !== existingFbc || (!existingFbc && cookies['_fbc'])) {
+      if (cookies['_fbc']) {
+        const expired = '; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Path=/';
+        setCookies.push('_fbc=' + expired + '; Secure; SameSite=Lax');
+        if (cookieDomain) setCookies.push('_fbc=' + expired + cookieDomain + '; Secure; SameSite=Lax');
+      }
+      if (fbc) setCookies.push('_fbc=' + encodeURIComponent(fbc) + '; Max-Age=' + fbcMaxAgeSeconds + '; Path=/' + cookieDomain + '; Secure; SameSite=Lax');
+    }
     let resp;
     if (path === '/gtm.js') {
       const mappedBrowserProfile = await resolveTrackingProfile(url.hostname, env);
@@ -1497,7 +1527,7 @@ async function handleProfileEvent(request, env, ctx, url, body, profile, hostnam
     client_ip_address: request.headers.get('CF-Connecting-IP') || undefined,
     client_user_agent: request.headers.get('User-Agent') || undefined,
     fbp: cleanStr(cookies['_fbp'] || u.fbp, 200),
-    fbc: cleanStr(cookies['_fbc'] || u.fbc, 500)
+    fbc: validMetaFbc(cookies['_fbc']) || validMetaFbc(u.fbc) || undefined
   };
   if (matching.has('em')) {
     const em = await hashField(u.em || u.email);
@@ -1670,7 +1700,7 @@ async function handleEvent(request, env, ctx, url) {
     client_ip_address: request.headers.get('CF-Connecting-IP') || undefined,
     client_user_agent: request.headers.get('User-Agent') || undefined,
     fbp: cleanStr(cookies['_fbp'] || u.fbp, 200),
-    fbc: cleanStr(cookies['_fbc'] || u.fbc, 500)
+    fbc: validMetaFbc(cookies['_fbc']) || validMetaFbc(u.fbc) || undefined
   };
   const em = await hashField(u.em || u.email);
   const ph = await hashField(u.ph || u.phone, normalizePhone);

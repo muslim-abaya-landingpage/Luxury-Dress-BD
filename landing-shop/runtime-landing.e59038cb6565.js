@@ -257,6 +257,12 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   const text = (id, value) => { $(id).textContent = value ?? ''; };
   const money = value => '৳' + new Intl.NumberFormat('bn-BD').format(value);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const freshFbc = raw => {
+    const value = String(raw || ''), match = /^fb\.\d\.(\d{13})\.[A-Za-z0-9_-]{10,500}$/.exec(value);
+    if (!match) return '';
+    const age = Date.now() - Number(match[1]);
+    return age >= 0 && age <= 90 * 24 * 60 * 60 * 1000 ? value : '';
+  };
   const products = c?.products || [], areas = c?.deliveryAreas || [];
   if (!products.length || !areas.length || !c.hero?.images?.length || new Set(products.map(p => p.id)).size !== products.length || products.some(p => !/^[a-z0-9-]+$/.test(p.id) || !Number.isFinite(p.price) || p.price < 0) || areas.some(a => !/^[a-z0-9-]+$/.test(a.id) || !Number.isFinite(a.charge) || a.charge < 0)) {
     console.error('config.js: পণ্য, ছবি, ID ও ডেলিভারি সেটিংস যাচাই করুন');
@@ -597,7 +603,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
     for (const [key,value] of Object.entries({RecordType:'Order',SiteTs:String(orderPageTime),_hp:document.querySelector('[name="bot-field"]').value,Name:$('name').value.trim(),Phone:$('phone').value,Address:$('address').value.trim(),District:v.area.id==='inside'?'Dhaka':v.area.label,Quantity:String(quantity),Total:String(v.total),Design:detail.join('\n'),EventID:eventId,EventTime:String(Math.floor(timestamp/1000)),PaymentMethod:'Cash On Delivery',SpecialNotes:`Landing page: ${site} (${host}); ${detail.join('; ')}; delivery: ${v.area.label} ${v.charge}; discount: ${v.discount}`,CartJSON:JSON.stringify(v.picked.map(p=>({id:p.id,name:p.name,qty:selected[p.id].qty,price:priceFor(p),size:selected[p.id].size,variant:variantFor(p)?.id||''})))})) fields.set(key,value);
     const cookie = key => document.cookie.split('; ').find(part => part.startsWith(key+'='))?.slice(key.length+1) || '';
     fields.set('FBP',cookie('_fbp').slice(0,200));
-    fields.set('FBC',(cookie('_fbc') || (window.landingAttribution?.fbclid ? `fb.1.${timestamp}.${window.landingAttribution.fbclid}` : '')).slice(0,300));
+    fields.set('FBC',freshFbc(cookie('_fbc')).slice(0,300));
     fields.set('TTCLID',(window.landingAttribution?.ttclid||'').slice(0,300));
     fields.set('TTP',cookie('_ttp').slice(0,200));
     fields.set('Source',landingOrderSource());
@@ -630,7 +636,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
     const gaCookie = cookie('_ga');
     $('gaClientIdField').value=/^GA\d+\.\d+\.(\d+\.\d+)$/.exec(gaCookie)?.[1] || '';
     $('fbpField').value=cookie('_fbp').slice(0,150);
-    $('fbcField').value=(cookie('_fbc') || (attr.fbclid ? `fb.1.${Date.now()}.${attr.fbclid}` : '')).slice(0,250);
+    $('fbcField').value=freshFbc(cookie('_fbc')).slice(0,250);
     $('ttpField').value=cookie('_ttp').slice(0,150);
     $('browserUaField').value=navigator.userAgent.slice(0,350); $('orderPayloadField').value=JSON.stringify(v.picked.map(p=>({id:p.id,name:p.name,unit_price:priceFor(p),variant:variantFor(p)?.name||variantFor(p)?.id||null,size:selected[p.id].size||null,qty:selected[p.id].qty,line_total:priceFor(p)*selected[p.id].qty}))); 
     orderText = `${c.brand.name} — অর্ডারের অনুরোধ\nঅর্ডার আইডি: ${eventId}\nনাম: ${$('name').value.trim()}\nফোন: ${$('phone').value.trim()}\nঠিকানা: ${$('address').value.trim()}\nপণ্য: ${items}\nডেলিভারি: ${v.area.label}\nপণ্য মূল্য: ${money(v.subtotal)}\nডেলিভারি চার্জ: ${money(v.charge)}\nসর্বমোট: ${money(v.total)}\nপেমেন্ট: ${c.order.paymentText}`;

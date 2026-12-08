@@ -55,6 +55,15 @@ jobs:
       - name: Run Apps Script security contract tests
         run: npm run test:backend
 
+      - name: Run Meta Conversions API FBC tests
+        run: node --test tests/backend/fbc-validation.test.mjs
+
+      - name: Run landing-shop regression tests
+        run: |
+          node landing-shop/build-seo.cjs
+          node landing-shop/tests/regression.cjs
+          node landing-shop/tests/discount.test.cjs
+
       - name: Verify order, catalog, stock and finance workflow
         run: npm run test:order-flow
 
