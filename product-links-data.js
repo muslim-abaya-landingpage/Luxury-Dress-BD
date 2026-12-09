@@ -1,7 +1,7 @@
 /**
  * ═══ সব ক্যাটাগরির প্রোডাক্ট ছবির লিংক — এক জায়গা ═══
  * এডিট: product-manager.html (প্রতি প্রোডাক্টে ছবির URL) → সেভ
- * আপডেট: 2026-12-08
+ * আপডেট: 2026-12-09
  */
 window.PRODUCT_LINKS_DATA = {
   abaya: [
@@ -44,7 +44,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/two-piece-dress/premium-navy-blue-embroidered-cotton-two-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
     "/images/two-piece-dress/premium-red-embroidered-cotton-two-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
     "/images/two-piece-dress/premium-mustard-yellow-embroidered-cotton-two-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
-    "/images/two-piece-dress/black-purple-floral-printed-long-kurti-womens-dress.webp",
+    "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp",
     "/images/two-piece-dress/yellow-womens-kurti-3-piece-dress-green-flower-design.webp",
     "/images/embroidery/charcoal-black-embroidered-kurti.webp",
     "/images/embroidery/mustard-yellow-embroidered-kurti.webp",

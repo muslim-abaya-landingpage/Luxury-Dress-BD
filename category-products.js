@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-08
+ * আপডেট: 2026-12-09
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -856,22 +856,30 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/"
     },
     {
-      id: "DR-19",
-      name: "Premium Luxury Two-Piece Dress",
-      image: "/images/two-piece-dress/black-purple-floral-printed-long-kurti-womens-dress.webp",
-      price: 650,
-      color: "multi-color",
+      id: "premium-china-linen-kamiz-set",
+      name: "Premium China Linen Kamiz Set",
+      image: "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp",
+      imageCard: "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-card-4a5d65ce6d8f82666926.webp",
+      price: 760,
+      color: "14-colors",
       colorLabel: "14 Colors",
       fabric: "Alex Soft Georgette",
       sizes: ["34", "36", "38", "40", "42", "44"],
-      detailNote: "Two-Piece Dress | Dress Length: 38, 39 & 40 Inches | Palazzo Length: 37 & 38 Inches | Alex Soft Georgette | 14 Colors | 100% Color Quality Assurance",
+      detailNote: "Premium China Linen Kamiz Set\n\nরুচিশীল ডিজাইন ও আরামদায়ক চায়না লিলেন ফেব্রিকের আকর্ষণীয় কামিজ সেট। মার্জিত প্রিন্ট ও সুন্দর লেসের কাজ আপনার পোশাকে যোগ করবে নান্দনিকতা।\n\nপণ্যের বিবরণ\n\n• পণ্যের নাম: কামিজ সেট\n\n• ফেব্রিক: China Linen\n\n• সাইজ: ৪৮, ৫০ ও ৫২\n\n• জামার দৈর্ঘ্য: ৪২ ইঞ্চি\n\n• প্লাজুর দৈর্ঘ্য: ৪০ ইঞ্চি",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
       tags: ["Two Piece","টু-পিস","Co-ord Set","14 Colors","মাল্টিকালার","Alex Soft Georgette","Muslim Abaya"],
       dateAdded: "2026-08-20",
-      productUrl: "/"
+      productUrl: "/",
+      regularPrice: 900,
+      brand: "Muslim Abaya",
+      productType: "variable",
+      descriptionHtml: "<h2>Premium China Linen Kamiz Set</h2><p>রুচিশীল ডিজাইন ও আরামদায়ক চায়না লিলেন ফেব্রিকের আকর্ষণীয় কামিজ সেট। মার্জিত প্রিন্ট ও সুন্দর লেসের কাজ আপনার পোশাকে যোগ করবে নান্দনিকতা।</p><h3>পণ্যের বিবরণ</h3><ul><li><p><strong>পণ্যের নাম:</strong> কামিজ সেট</p></li><li><p><strong>ফেব্রিক:</strong> China Linen</p></li><li><p><strong>সাইজ:</strong> ৪৮, ৫০ ও ৫২</p></li><li><p><strong>জামার দৈর্ঘ্য:</strong> ৪২ ইঞ্চি</p></li><li><p><strong>প্লাজুর দৈর্ঘ্য:</strong> ৪০ ইঞ্চি</p></li></ul>",
+      colorVariants: [{"color":"14-colors","colorLabel":"14 Colors","image":"https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp"}],
+      bodySizes: ["34","36","38","40","42","44"],
+      variationAttributes: ["body"]
     },
     {
       id: "DR-20",
@@ -1086,21 +1094,27 @@ window.CATEGORY_PRODUCTS = {
       color: "black-silver-peach-charcoal-white",
       colorLabel: "Black, Silver, Peach, Charcoal, White",
       fabric: "Premium China Linen",
+      sizes: ["42 (Free size)"],
       detailNote: "Elegant Black & White Floral Kamiz Set – Premium China Linen | Muslim Abaya🌸 Elegant Kamiz Set – Premium China Linen Fabric 🌸\n\nআপনার প্রতিদিনের ফ্যাশনে যোগ করুন আভিজাত্য, সৌন্দর্য ও স্বাচ্ছন্দ্যের ছোঁয়া। সুন্দর Black & White Floral Print ডিজাইনের এই Elegant Kamiz Set তৈরি করা হয়েছে প্রিমিয়াম China Linen Fabric দিয়ে।\n\nএর আকর্ষণীয় ফুলেল প্রিন্ট ও মার্জিত ডিজাইন আপনাকে দেবে একটি স্টাইলিশ ও এলিগেন্ট লুক। দৈনন্দিন ব্যবহার, অফিস, বিশ্ববিদ্যালয়, ঘুরতে যাওয়া কিংবা বিশেষ মুহূর্তের জন্য এটি হতে পারে দারুণ একটি পছন্দ।\n\n✨ Product Details\n\n• Product Name: Elegant Black & White Floral Kamiz Set\n\n• Brand: Muslim Abaya\n\n• Fabric: Premium China Linen\n\n• Color: Black & White Floral Print\n\n• Design: Elegant Floral Printed Design\n\n• Available Sizes: 48, 50, 52\n\n• Kamiz Length: 42 Inches\n\n• Plazzo Length: 40 Inches\n\n• Set Includes: Kamiz + Plazzo\n\n💖 Why Choose This Kamiz Set?\n\n• Premium China Linen Fabric\n\n• Beautiful Black & White Floral Print\n\n• Elegant and Attractive Design\n\n• Comfortable Everyday Fashion\n\n• Stylish Matching Kamiz & Plazzo Set\n\n• Suitable for Casual and Regular Wear\n\n📏 Size Availability\n\nAvailable Sizes: 48 | 50 | 52\n\n🚚 Delivery Information\n\n• Home Delivery Available All Over Bangladesh.\n\n• Cash on Delivery Available.\n\n🛍️ Order Now – Muslim Abaya\n\n🌐 Website: https://muslimabaya.com/\n\n📱 WhatsApp Order: 01551642683\n\nMUSLIM ABAYA – Your Fashion, Our Priority. ❤️\n\nNote: Product color may vary slightly due to lighting and display settings.",
-      dateAdded: "2026-12-08",
-      shortDescription: "<p>Premium China Linen Fabric দিয়ে তৈরি Elegant Black &amp; White Floral Kamiz Set। সুন্দর ফুলেল প্রিন্ট ও আরামদায়ক ডিজাইন। দৈনন্দিন ব্যবহার ও যেকোনো অনুষ্ঠানের জন্য উপযুক্ত।</p><ul><li><p>Fabric: Premium China Linen</p></li><li><p>Color: Black &amp; White Floral Print</p></li><li><p>Size: 48, 50, 52</p></li><li><p>Kamiz Length: 42 Inches</p></li><li><p>Plazzo Length: 40 Inches</p></li><li><p>Set: Kamiz + Plazzo</p></li></ul>",
-      tags: ["China Linen","Kamiz Set","Floral Kamiz","Black White Dress","Women Fashion","Premium Kamiz","Muslim Abaya"],
+      isImageView: false,
+      imageViewOf: "",
+      category: "premium-two-piece",
+      categoryLabel: "প্রিমিয়াম টু-পিস",
       colorVariants: [{"color":"black","colorLabel":"Black","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-cf2e5ad940c88e36def0.webp"},{"color":"silver","colorLabel":"Silver","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692355076-4-b24b0ae2ca868b4aec11.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692353177-3-2ad48160234a8abeceff.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692352105-2-4e30cf59159ef17d4a51.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692350294-1-945466b4cdc47d112153.webp"}],
-      brand: "Muslim Abaya",
-      seoTitle: "Elegant Black & White China Linen Kamiz Set | Muslim Abaya",
-      seoDescription: "Shop Elegant Black & White Floral China Linen Kamiz Set at Muslim Abaya. Available in sizes 48, 50 & 52. Home Delivery All Over Bangladesh.",
-      seoKeyword: "China Linen Kamiz Set",
-      seoKeywords: ["Black White Kamiz Set","Floral Kamiz Set","Premium China Linen Dress","Women's Kamiz Set Bangladesh","Muslim Abaya"],
-      descriptionHtml: "Elegant Black &amp; White Floral Kamiz Set – Premium China Linen | Muslim Abaya<p>🌸 <strong>Elegant Kamiz Set – Premium China Linen Fabric</strong> 🌸</p><p>আপনার প্রতিদিনের ফ্যাশনে যোগ করুন আভিজাত্য, সৌন্দর্য ও স্বাচ্ছন্দ্যের ছোঁয়া। সুন্দর Black &amp; White Floral Print ডিজাইনের এই Elegant Kamiz Set তৈরি করা হয়েছে প্রিমিয়াম China Linen Fabric দিয়ে।</p><p>এর আকর্ষণীয় ফুলেল প্রিন্ট ও মার্জিত ডিজাইন আপনাকে দেবে একটি স্টাইলিশ ও এলিগেন্ট লুক। দৈনন্দিন ব্যবহার, অফিস, বিশ্ববিদ্যালয়, ঘুরতে যাওয়া কিংবা বিশেষ মুহূর্তের জন্য এটি হতে পারে দারুণ একটি পছন্দ।</p><h3>✨ Product Details</h3><ul><li><p><strong>Product Name:</strong> Elegant Black &amp; White Floral Kamiz Set</p></li><li><p><strong>Brand:</strong> Muslim Abaya</p></li><li><p><strong>Fabric:</strong> Premium China Linen</p></li><li><p><strong>Color:</strong> Black &amp; White Floral Print</p></li><li><p><strong>Design:</strong> Elegant Floral Printed Design</p></li><li><p><strong>Available Sizes:</strong> 48, 50, 52</p></li><li><p><strong>Kamiz Length:</strong> 42 Inches</p></li><li><p><strong>Plazzo Length:</strong> 40 Inches</p></li><li><p><strong>Set Includes:</strong> Kamiz + Plazzo</p></li></ul><h3>💖 Why Choose This Kamiz Set?</h3><ul><li><p>Premium China Linen Fabric</p></li><li><p>Beautiful Black &amp; White Floral Print</p></li><li><p>Elegant and Attractive Design</p></li><li><p>Comfortable Everyday Fashion</p></li><li><p>Stylish Matching Kamiz &amp; Plazzo Set</p></li><li><p>Suitable for Casual and Regular Wear</p></li></ul><h3>📏 Size Availability</h3><p>Available Sizes: <strong>48 | 50 | 52</strong></p><h3>🚚 Delivery Information</h3><ul><li><p>Home Delivery Available All Over Bangladesh.</p></li><li><p>Cash on Delivery Available.</p></li></ul><h3>🛍️ Order Now – Muslim Abaya</h3><p>🌐 <strong>Website:</strong> <a href=\"https://muslimabaya.com/\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com/</a></p><p>📱 <strong>WhatsApp Order:</strong> 01551642683</p><p><strong>MUSLIM ABAYA – Your Fashion, Our Priority.</strong> ❤️</p><p><em>Note: Product color may vary slightly due to lighting and display settings.</em></p>",
       bodySizes: ["48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["40"],
       palazzoLengths: ["40"],
+      shortDescription: "<p>Premium China Linen Fabric দিয়ে তৈরি Elegant Black &amp; White Floral Kamiz Set। সুন্দর ফুলেল প্রিন্ট ও আরামদায়ক ডিজাইন। দৈনন্দিন ব্যবহার ও যেকোনো অনুষ্ঠানের জন্য উপযুক্ত।</p><ul><li><p>Fabric: Premium China Linen</p></li><li><p>Color: Black &amp; White Floral Print</p></li><li><p>Size: 48, 50, 52</p></li><li><p>Kamiz Length: 42 Inches</p></li><li><p>Plazzo Length: 40 Inches</p></li><li><p>Set: Kamiz + Plazzo</p></li></ul>",
+      descriptionHtml: "Elegant Black &amp; White Floral Kamiz Set – Premium China Linen | Muslim Abaya<p>🌸 <strong>Elegant Kamiz Set – Premium China Linen Fabric</strong> 🌸</p><p>আপনার প্রতিদিনের ফ্যাশনে যোগ করুন আভিজাত্য, সৌন্দর্য ও স্বাচ্ছন্দ্যের ছোঁয়া। সুন্দর Black &amp; White Floral Print ডিজাইনের এই Elegant Kamiz Set তৈরি করা হয়েছে প্রিমিয়াম China Linen Fabric দিয়ে।</p><p>এর আকর্ষণীয় ফুলেল প্রিন্ট ও মার্জিত ডিজাইন আপনাকে দেবে একটি স্টাইলিশ ও এলিগেন্ট লুক। দৈনন্দিন ব্যবহার, অফিস, বিশ্ববিদ্যালয়, ঘুরতে যাওয়া কিংবা বিশেষ মুহূর্তের জন্য এটি হতে পারে দারুণ একটি পছন্দ।</p><h3>✨ Product Details</h3><ul><li><p><strong>Product Name:</strong> Elegant Black &amp; White Floral Kamiz Set</p></li><li><p><strong>Brand:</strong> Muslim Abaya</p></li><li><p><strong>Fabric:</strong> Premium China Linen</p></li><li><p><strong>Color:</strong> Black &amp; White Floral Print</p></li><li><p><strong>Design:</strong> Elegant Floral Printed Design</p></li><li><p><strong>Available Sizes:</strong> 48, 50, 52</p></li><li><p><strong>Kamiz Length:</strong> 42 Inches</p></li><li><p><strong>Plazzo Length:</strong> 40 Inches</p></li><li><p><strong>Set Includes:</strong> Kamiz + Plazzo</p></li></ul><h3>💖 Why Choose This Kamiz Set?</h3><ul><li><p>Premium China Linen Fabric</p></li><li><p>Beautiful Black &amp; White Floral Print</p></li><li><p>Elegant and Attractive Design</p></li><li><p>Comfortable Everyday Fashion</p></li><li><p>Stylish Matching Kamiz &amp; Plazzo Set</p></li><li><p>Suitable for Casual and Regular Wear</p></li></ul><h3>📏 Size Availability</h3><p>Available Sizes: <strong>48 | 50 | 52</strong></p><h3>🚚 Delivery Information</h3><ul><li><p>Home Delivery Available All Over Bangladesh.</p></li><li><p>Cash on Delivery Available.</p></li></ul><h3>🛍️ Order Now – Muslim Abaya</h3><p>🌐 <strong>Website:</strong> <a href=\"https://muslimabaya.com/\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com/</a></p><p>📱 <strong>WhatsApp Order:</strong> 01551642683</p><p><strong>MUSLIM ABAYA – Your Fashion, Our Priority.</strong> ❤️</p><p><em>Note: Product color may vary slightly due to lighting and display settings.</em></p>",
+      tags: ["China Linen","Kamiz Set","Floral Kamiz","Black White Dress","Women Fashion","Premium Kamiz","Muslim Abaya"],
+      brand: "Muslim Abaya",
+      dateAdded: "2026-12-08",
+      seoTitle: "Elegant Black & White China Linen Kamiz Set | Muslim Abaya",
+      seoDescription: "Shop Elegant Black & White Floral China Linen Kamiz Set at Muslim Abaya. Available in sizes 48, 50 & 52. Home Delivery All Over Bangladesh.",
+      productUrl: "/",
+      seoKeyword: "China Linen Kamiz Set",
+      seoKeywords: ["Black White Kamiz Set","Floral Kamiz Set","Premium China Linen Dress","Women's Kamiz Set Bangladesh","Muslim Abaya"],
       variationAttributes: ["color","body","length","sleeve","palazzo"]
     }
   ],
