@@ -29,27 +29,105 @@ test.describe('collection hub', () => {
 });
 
 test.describe('community feed', () => {
-  test('shows only posts from the feed, with filters', async ({ page }) => {
-    await page.route('**/api/community-feed', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, posts: [
-      { productId: 'ABY-1', productName: 'Maroon Abaya', name: 'Sumaiya', rating: 5, comment: 'খুব সুন্দর', photos: [PHOTO], verifiedPurchase: true, date: '01 Dec 2026' },
-      { productId: 'KUR-1', productName: 'Kurti', name: 'Nadia', rating: 4, comment: 'ভালো মান', photos: [], verifiedPurchase: false, date: '02 Dec 2026' },
-    ] }) }));
+  const posts = [
+    { id: 'p1', kind: 'review', body: 'খুব সুন্দর', photos: [PHOTO], poll: [], product: { id: 'ABY-MAROON-1', name: 'Maroon Abaya Set', image: '', price: 1250 }, name: 'Sumaiya', verified: true, createdAt: Date.now() - 864e5, reactionTotal: 2, reactions: { love: 2, dua: 0, like: 0 }, comments: 1 },
+    { id: 'p2', kind: 'poll', body: 'কোন ফেব্রিক?', photos: [], poll: ['Cherry', 'Nidha'], votes: [1, 3], product: null, name: 'Nadia', verified: false, createdAt: Date.now() - 36e5, reactionTotal: 0, reactions: { love: 0, dua: 0, like: 0 }, comments: 0 },
+  ];
+  async function mock(page, calls) {
     await page.route(/images\.muslimabaya\.com/, (r) => r.fulfill({ status: 200, contentType: 'image/webp', body: '' }));
+    await page.route('**/api/community**', async (route) => {
+      const req = route.request();
+      if (req.method() === 'GET') {
+        const u = new URL(req.url());
+        if (u.searchParams.get('post')) return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, post: Object.assign({}, posts[0], { commentList: [{ id: 'c1', name: 'Rumi', body: 'মাশাআল্লাহ', createdAt: Date.now() }] }) }) });
+        const tab = u.searchParams.get('tab') || 'all';
+        const list = tab === 'all' ? posts : posts.filter((p) => p.kind === tab);
+        return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, posts: list, next: '', total: list.length, stories: [{ id: 'p1', name: 'Sumaiya', photo: PHOTO, kind: 'review' }] }) });
+      }
+      const body = JSON.parse(req.postData() || '{}');
+      calls.push(body);
+      let out = { ok: true, reactions: {}, votes: {}, saved: {}, posts: [] };
+      if (body.action === 'react') out = { ok: true, reactions: { love: 3, dua: 0, like: 0 }, reactionTotal: 3, mine: body.reaction };
+      if (body.action === 'vote') out = { ok: true, votes: [2, 3], mine: body.option };
+      if (body.action === 'save') out = { ok: true, saved: true };
+      if (body.action === 'comment') out = { ok: true, comment: { id: 'c2', name: 'Ayesha', body: body.body, createdAt: Date.now() } };
+      if (body.action === 'create') out = { ok: true, id: 'p9', status: 'pending' };
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify(out) });
+    });
+  }
+
+  test('reading is public; tabs, poll results and shop-the-look show', async ({ page }) => {
+    const calls = [];
+    await mock(page, calls);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/community.html');
     await expect(page.locator('.cf-post')).toHaveCount(2);
-    await page.locator('[data-cf-filter="photos"]').click();
+    await expect(page.locator('.cf-story:not(.cf-story-me)')).toHaveCount(1);
+    await expect(page.locator('.cf-shop').first()).toContainText('Maroon Abaya Set');
+    await expect(page.locator('.cf-poll-opt').nth(1)).toContainText('75%');
+    await page.locator('[data-cf-tab="poll"]').click();
     await expect(page.locator('.cf-post')).toHaveCount(1);
-    await page.locator('[data-cf-filter="verified"]').click();
-    await expect(page.locator('.cf-post')).toHaveCount(1);
-    await expect(page.locator('.cf-post .cf-who')).toContainText('Sumaiya');
     await expect(page.locator('#mobile-bottom-nav [data-mbn-route="community"]')).toHaveClass(/is-active/);
+    // signed out: a like sends the visitor to sign in
+    await page.locator('[data-cf-tab="all"]').click();
+    await page.locator('[data-cf-like="p1"]').click();
+    await page.waitForURL(/\/signin/);
+    expect(calls.length).toBe(0);
   });
+
+  test('signed in: react, vote, save, comment and create a post', async ({ page }) => {
+    const calls = [];
+    await mock(page, calls);
+    await page.addInitScript(() => localStorage.setItem('ma_auth_session', JSON.stringify({ token: 't1', email: 'a@example.com', name: 'Ayesha', expires: Date.now() + 864e5 })));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/community.html');
+    await page.locator('[data-cf-like="p1"]').click();
+    await expect(page.locator('[data-cf-like="p1"]')).toContainText('3');
+    await page.locator('.cf-poll-opt').first().click();
+    await expect(page.locator('.cf-poll-opt').first()).toHaveClass(/is-mine/);
+    await page.locator('[data-cf-save="p1"]').first().click();
+    await expect(page.locator('.cf-post[data-id="p1"] [data-cf-save]')).toHaveAttribute('aria-pressed', 'true');
+    await page.locator('.cf-post[data-id="p1"] .cf-text').click();
+    await expect(page.locator('#cfDetail')).toBeVisible();
+    await expect(page.locator('.cf-comments')).toContainText('মাশাআল্লাহ');
+    await page.locator('#cfCommentForm input').fill('খুব সুন্দর লাগছে');
+    await page.locator('#cfCommentForm button').click();
+    await expect(page.locator('.cf-comments')).toContainText('খুব সুন্দর লাগছে');
+    await page.locator('[data-cf-close="detail"]').click();
+    await page.locator('.cf-prompt').click();
+    await expect(page.locator('#cfComposer')).toBeVisible();
+    await page.locator('[data-cf-kind="poll"]').click();
+    await page.locator('#cfBody').fill('কোন রং?');
+    await page.locator('[name="opt0"]').fill('কালো');
+    await page.locator('[name="opt1"]').fill('মেরুন');
+    await page.locator('#cfSubmit').click();
+    await expect(page.locator('#cfComposer')).toBeHidden();
+    const create = calls.find((c) => c.action === 'create');
+    expect(create.post).toMatchObject({ kind: 'poll', body: 'কোন রং?', poll: ['কালো', 'মেরুন'] });
+    expect(create.token).toBe('t1');
+    expect(calls.map((c) => c.action)).toEqual(expect.arrayContaining(['react', 'vote', 'save', 'comment', 'create']));
+  });
+
   test('empty feed says so (no sample posts)', async ({ page }) => {
-    await page.route('**/api/community-feed', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"posts":[]}' }));
+    await page.route('**/api/community**', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"posts":[],"next":"","total":0,"stories":[]}' }));
     await page.goto('/community.html');
     await expect(page.locator('#cfStatus')).toContainText('এখনো কোনো পোস্ট');
     await expect(page.locator('.cf-post')).toHaveCount(0);
+  });
+});
+
+test.describe('category banner', () => {
+  test('category page shows a photo banner and a chip row; chips switch category', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/abaya.html');
+    await expect(page.locator('.cat-banner .cat-banner-title')).toHaveText(/ABAYA/i);
+    await expect(page.locator('.cat-chip.is-active')).toHaveText(/ABAYA/i);
+    expect(await page.locator('.cat-chip').count()).toBeGreaterThan(3);
+    await page.locator('.cat-chip', { hasText: 'TOPS/KURTI' }).click();
+    await expect(page.locator('.cat-chip.is-active')).toHaveText(/TOPS\/KURTI/i);
+    await expect(page.locator('.cat-banner .cat-banner-title')).toHaveText(/TOPS\/KURTI/i);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(1);
   });
 });
 

@@ -1,0 +1,149 @@
+// /api/community: feed, posting with approval, verified orders, reactions, polls, comments, saves, moderation.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { handleCommunity } from '../../functions/api/community.js';
+import { resetSchemaFlag, validatePost } from '../../functions/_lib/community.js';
+
+const PHOTO = 'https://images.muslimabaya.com/reviews/2026/11111111-2222-3333-4444-555555555555.webp';
+
+function d1() {
+  const db = new DatabaseSync(':memory:');
+  const prep = (sql) => {
+    const make = (args) => ({
+      bind: (...a) => make(a),
+      async first() { return db.prepare(sql).get(...args) || null; },
+      async all() { return { results: db.prepare(sql).all(...args) }; },
+      async run() { const r = db.prepare(sql).run(...args); return { success: true, meta: { changes: Number(r.changes) } }; },
+    });
+    return make([]);
+  };
+  return { prepare: prep, raw: db };
+}
+
+function setup({ legacy = [], orders = [], step = 1000 } = {}) {
+  resetSchemaFlag();
+  const env = { STOCK_DB: d1() };
+  let t = 1_800_000_000_000, n = 0;
+  const calls = [];
+  const fetch = async (url, init) => {
+    const body = init && init.body ? new URLSearchParams(String(init.body)) : new URLSearchParams(String(url).split('?')[1] || '');
+    const type = body.get('RecordType');
+    calls.push(type);
+    const tok = body.get('Token');
+    let out = { ok: false };
+    if (type === 'AuthVerify') {
+      if (tok === 'tA') out = { ok: true, email: 'a@x.com', name: 'Ayesha', role: 'customer' };
+      if (tok === 'tB') out = { ok: true, email: 'b@x.com', name: 'Bina', role: 'customer' };
+    }
+    if (type === 'CustomerAccount' && tok === 'tA') out = { ok: true, orders };
+    if (type === 'AdminVerify') out = tok === 'admin' ? { ok: true, isOwner: true } : { ok: false };
+    if (type === 'GetCommunityFeed') out = { ok: true, posts: legacy };
+    return new Response(JSON.stringify(out));
+  };
+  const deps = { fetch, cache: null, now: () => (t += step), uuid: () => String(++n).padStart(8, '0') + '-0000-0000-0000-000000000000' };
+  const get = async (qs) => (await handleCommunity(new Request('https://muslimabaya.com/api/community' + qs), env, deps)).json();
+  const post = async (body) => {
+    const r = await handleCommunity(new Request('https://muslimabaya.com/api/community', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }), env, deps);
+    return Object.assign(await r.json(), { http: r.status });
+  };
+  return { env, get, post, calls };
+}
+
+test('validatePost: kinds, poll options, look needs a photo, foreign photo URLs dropped', () => {
+  assert.equal(validatePost({ kind: 'x', body: 'a' }).error, 'BAD_KIND');
+  assert.equal(validatePost({ kind: 'poll', body: 'Which?', poll: ['one'] }).error, 'POLL_OPTIONS');
+  assert.equal(validatePost({ kind: 'look', body: 'hi', photos: ['https://evil.example/a.webp'] }).error, 'PHOTO_REQUIRED');
+  const ok = validatePost({ kind: 'review', body: ' ভালো ', photos: [PHOTO, PHOTO, 'javascript:x'], product: { id: 'ABY-1', name: 'Abaya', image: 'javascript:alert(1)', price: '1450' } });
+  assert.deepEqual(ok.post.photos, [PHOTO]);
+  assert.equal(ok.post.body, 'ভালো');
+  assert.equal(ok.post.product.image, '');
+  assert.equal(ok.post.product.price, 1450);
+});
+
+test('writes need a customer sign-in; new posts stay hidden until approved', async () => {
+  const s = setup();
+  assert.equal((await s.post({ action: 'create', token: 'bad', post: { kind: 'question', body: 'কোন সাইজ?' } })).http, 401);
+  const c = await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'কোন সাইজ নেব?' } });
+  assert.equal(c.ok, true);
+  assert.equal(c.status, 'pending');
+  assert.equal((await s.get('')).posts.length, 0);
+  const mine = await s.post({ action: 'mine', token: 'tA' });
+  assert.equal(mine.posts.length, 1);
+  assert.equal(mine.posts[0].status, 'pending');
+  assert.equal((await s.post({ action: 'admin_status', adminToken: 'nope', postId: c.id, status: 'approved' })).http, 401);
+  assert.equal((await s.post({ action: 'admin_status', adminToken: 'admin', postId: c.id, status: 'approved' })).ok, true);
+  const feed = await s.get('');
+  assert.equal(feed.posts.length, 1);
+  assert.equal(feed.posts[0].name, 'Ayesha');
+  assert.equal(feed.posts[0].reactionTotal, 0);
+  // the token is checked with Apps Script once, then remembered
+  assert.equal(s.calls.filter((x) => x === 'AuthVerify').length, 2);
+});
+
+test('Verified only for the customer\'s own delivered order', async () => {
+  const s = setup({ orders: [{ orderId: 'MA-1', status: 'Delivered' }, { orderId: 'MA-2', status: 'Pending' }] });
+  const a = await s.post({ action: 'create', token: 'tA', post: { kind: 'review', body: 'সুন্দর', orderId: 'MA-1' } });
+  const b = await s.post({ action: 'create', token: 'tA', post: { kind: 'review', body: 'এখনো পাইনি', orderId: 'MA-2' } });
+  const c = await s.post({ action: 'create', token: 'tA', post: { kind: 'review', body: 'অন্য কারো', orderId: 'MA-9' } });
+  assert.deepEqual([a.verified, b.verified, c.verified], [true, false, false]);
+});
+
+test('reactions, poll votes, comments and saves are per customer and counted', async () => {
+  const s = setup();
+  const p = await s.post({ action: 'create', token: 'tA', post: { kind: 'poll', body: 'কোন ফেব্রিক?', poll: ['Cherry', 'Nidha', 'Silk'] } });
+  await s.post({ action: 'admin_status', adminToken: 'admin', postId: p.id, status: 'approved' });
+  await s.post({ action: 'react', token: 'tA', postId: p.id, reaction: 'love' });
+  const r2 = await s.post({ action: 'react', token: 'tB', postId: p.id, reaction: 'like' });
+  assert.equal(r2.reactionTotal, 2);
+  const r3 = await s.post({ action: 'react', token: 'tB', postId: p.id, reaction: 'dua' });
+  assert.equal(r3.reactionTotal, 2, 'changing a reaction does not add one');
+  assert.equal((await s.post({ action: 'react', token: 'tB', postId: p.id, reaction: '' })).reactionTotal, 1);
+  assert.equal((await s.post({ action: 'react', token: 'tB', postId: p.id, reaction: 'angry' })).http, 400);
+  await s.post({ action: 'vote', token: 'tA', postId: p.id, option: 1 });
+  const v = await s.post({ action: 'vote', token: 'tB', postId: p.id, option: 1 });
+  assert.deepEqual(v.votes, [0, 2, 0]);
+  assert.equal((await s.post({ action: 'vote', token: 'tB', postId: p.id, option: 7 })).http, 400);
+  const cm = await s.post({ action: 'comment', token: 'tB', postId: p.id, body: 'Nidha সুন্দর <b>' });
+  assert.equal(cm.comment.name, 'Bina');
+  await s.post({ action: 'save', token: 'tB', postId: p.id });
+  const st = await s.post({ action: 'state', token: 'tB', ids: [p.id] });
+  assert.equal(st.votes[p.id], 1);
+  assert.equal(st.saved[p.id], true);
+  assert.equal((await s.post({ action: 'saved', token: 'tB' })).posts.length, 1);
+  const one = await s.get('?post=' + p.id);
+  assert.equal(one.post.commentList.length, 1);
+  assert.equal(one.post.comments, 1);
+  await s.post({ action: 'admin_comment', adminToken: 'admin', commentId: cm.comment.id, status: 'hidden' });
+  assert.equal((await s.get('?post=' + p.id)).post.comments, 0);
+  assert.equal((await s.post({ action: 'react', token: 'tA', postId: 'nope', reaction: 'love' })).http, 404);
+});
+
+test('approved sheet reviews appear as read-only posts; tabs and search filter; pages of 12', async () => {
+  const legacy = [{ productId: 'ABY-1', productName: 'Maroon Abaya', name: 'Sumi', rating: 5, comment: 'কাপড় নরম', photos: [PHOTO, 'https://evil.example/x.webp'], verifiedPurchase: true, date: '01 Dec 2026' }];
+  const s = setup({ legacy, step: 25 * 3600e3 });
+  for (let i = 0; i < 13; i++) {
+    const p = await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'প্রশ্ন ' + i } });
+    await s.post({ action: 'admin_status', adminToken: 'admin', postId: p.id, status: 'approved' });
+  }
+  const first = await s.get('');
+  assert.equal(first.total, 14);
+  assert.equal(first.posts.length, 12);
+  assert.equal(first.next, '12');
+  assert.equal(first.stories.length, 1);
+  const second = await s.get('?cursor=12');
+  assert.equal(second.posts.length, 2);
+  const reviews = await s.get('?tab=review');
+  assert.equal(reviews.posts.length, 1);
+  assert.deepEqual(reviews.posts[0].photos, [PHOTO]);
+  assert.equal(reviews.posts[0].legacy, true);
+  assert.equal((await s.get('?q=' + encodeURIComponent('নরম'))).posts.length, 1);
+  const r = await s.post({ action: 'react', token: 'tB', postId: reviews.posts[0].id, reaction: 'love' });
+  assert.equal(r.reactionTotal, 1);
+});
+
+test('post rate limit: 5 a day per customer', async () => {
+  const s = setup();
+  for (let i = 0; i < 5; i++) assert.equal((await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'q' + i } })).ok, true);
+  assert.equal((await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'q6' } })).http, 429);
+});

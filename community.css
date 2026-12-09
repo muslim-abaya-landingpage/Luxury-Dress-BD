@@ -1,39 +1,153 @@
-/* /community — customer posts. Flat corners (site rule). */
-.cf { max-width: 1100px; margin: 0 auto; padding: 22px 16px 56px; font-family: "Hind Siliguri", Inter, system-ui, sans-serif; color: #111; }
-.cf-head { text-align: center; margin: 6px 0 20px; }
-.cf-eyebrow { margin: 0 0 8px; font: 700 10px/1.2 Inter, system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: #8a7a68; }
-.cf-title { margin: 0 0 8px; font: 700 30px/1.15 "Playfair Display", Georgia, "Hind Siliguri", serif; letter-spacing: .04em; }
-.cf-sub { margin: 0 auto; max-width: 520px; font-size: 14px; line-height: 1.6; color: #555; }
-.cf-tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin: 0 0 12px; }
-.cf-tab { border: 1px solid #ddd; background: #fff; color: #333; padding: 8px 16px; font: 600 13px/1.2 "Hind Siliguri", system-ui, sans-serif; cursor: pointer; border-radius: 999px; }
-.cf-tab.is-active { background: #111; border-color: #111; color: #fff; }
-.cf-status { text-align: center; font-size: 13px; color: #777; margin: 0 0 16px; }
-.cf-grid { columns: 1; column-gap: 14px; }
-.cf-post { break-inside: avoid; margin: 0 0 14px; background: #fff; border: 1px solid #ebe8e3; display: flex; flex-direction: column; }
-.cf-media { display: grid; gap: 2px; background: #f4f2ee; }
-.cf-media-2 { grid-template-columns: 1fr 1fr; }
-.cf-media-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
-.cf-media-3 .cf-photo:first-child { grid-row: span 2; }
-.cf-photo { display: block; padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%; }
-.cf-photo img { display: block; width: 100%; height: 100%; aspect-ratio: 4/5; object-fit: cover; }
-.cf-media-3 .cf-photo:not(:first-child) img { aspect-ratio: auto; }
-.cf-body { padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 8px; }
-.cf-user { display: flex; align-items: center; gap: 10px; }
-.cf-avatar { width: 34px; height: 34px; border-radius: 50%; background: #efe9e1; color: #6d5a49; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
-.cf-who { display: flex; flex-direction: column; line-height: 1.25; flex: 1; min-width: 0; }
-.cf-who strong { font-size: 14px; }
-.cf-ver { font-size: 11px; font-weight: 600; color: #18794e; }
-.cf-date { font-size: 11px; color: #999; white-space: nowrap; }
-.cf-stars { color: #111; letter-spacing: 2px; font-size: 13px; }
-.cf-off { color: #d6d3d1; }
-.cf-text { margin: 0; font-size: 14px; line-height: 1.65; color: #333; white-space: pre-line; }
-.cf-shop { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-top: 1px solid #f0eeea; padding-top: 10px; font-size: 12px; color: #57534e; text-decoration: none; }
-.cf-shop span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cf-shop b { color: #111; white-space: nowrap; }
-.cf-share { margin-top: 28px; padding: 24px 20px; background: #111; color: #fff; text-align: center; }
-.cf-share h2 { margin: 0 0 8px; font: 700 20px/1.2 "Playfair Display", Georgia, "Hind Siliguri", serif; }
-.cf-share p { margin: 0 auto 16px; max-width: 520px; font-size: 14px; line-height: 1.6; color: #cfcfcf; }
-.cf-share-btn { display: inline-block; padding: 11px 22px; background: #fff; color: #111; text-decoration: none; font-weight: 700; font-size: 13px; }
-@media (min-width: 640px) { .cf-grid { columns: 2; } .cf-title { font-size: 36px; } }
-@media (min-width: 1000px) { .cf-grid { columns: 3; } }
+/* /community — customer community feed (Muslim Abaya style). */
+.community-page { background: #f6f5f3; }
+.cf { max-width: 680px; margin: 0 auto; padding: 0 0 56px; font-family: "Hind Siliguri", Inter, system-ui, sans-serif; color: #111; }
 .cf [hidden] { display: none !important; }
+.cf-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cf-top { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #fff; border-bottom: 1px solid #eee; }
+.cf-brand { flex: 1; min-width: 0; }
+.cf-brand-name { font: 700 22px/1 "Playfair Display", Georgia, serif; letter-spacing: .01em; }
+.cf-brand-sep { display: inline-block; width: 1px; height: 18px; background: #ccc; margin: 0 10px; vertical-align: -2px; }
+.cf-brand-kicker { font: 700 12px/1 Inter, system-ui, sans-serif; letter-spacing: .3em; color: #555; }
+.cf-brand-sub { margin: 4px 0 0; font-size: 12.5px; color: #999; }
+.cf-plus { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #111; color: #fff; font-size: 24px; line-height: 1; cursor: pointer; flex: none; }
+
+.cf-stories { display: flex; gap: 14px; overflow-x: auto; padding: 16px 16px 12px; background: #fff; scrollbar-width: none; }
+.cf-stories::-webkit-scrollbar { display: none; }
+.cf-story { flex: none; width: 78px; display: flex; flex-direction: column; align-items: center; gap: 6px; border: 0; background: none; padding: 0; cursor: pointer; color: #333; }
+.cf-story-ring { position: relative; width: 70px; height: 70px; border-radius: 50%; padding: 3px; border: 2px solid #1c1b1a; display: block; box-sizing: border-box; }
+.cf-story-ring img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; display: block; }
+.cf-story-me .cf-story-ring { border: 2px dashed #c9c4bb; display: flex; align-items: center; justify-content: center; }
+.cf-story-plus { font-size: 28px; color: #555; }
+.cf-story-badge { position: absolute; top: -8px; left: 50%; transform: translateX(-50%); background: #111; color: #fff; font: 700 9px/1 Inter, sans-serif; letter-spacing: .1em; padding: 3px 6px; border-radius: 4px; z-index: 1; }
+.cf-story-name { font-size: 12px; max-width: 78px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cf-prompt { display: flex; align-items: center; gap: 12px; width: calc(100% - 24px); margin: 12px; padding: 12px 14px; background: #fff; border: 1px solid #ebe9e5; border-radius: 18px; cursor: pointer; text-align: left; }
+.cf-prompt-text { flex: 1; padding: 11px 14px; background: #f2f1ee; border-radius: 999px; color: #888; font-size: 14px; }
+.cf-avatar { width: 38px; height: 38px; border-radius: 50%; background: #ece6dd; color: #6d5a49; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; flex: none; }
+.cf-avatar-sm { width: 30px; height: 30px; font-size: 13px; }
+
+.cf-tabs { position: sticky; top: var(--site-header-h, 0px); z-index: 5; display: flex; gap: 8px; overflow-x: auto; padding: 10px 12px; background: #f6f5f3; scrollbar-width: none; }
+.cf-tabs::-webkit-scrollbar { display: none; }
+.cf-tab { flex: none; border: 1px solid #e2dfda; background: #fff; color: #333; padding: 9px 16px; border-radius: 999px; font: 600 13.5px/1 "Hind Siliguri", system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.cf-tab.is-active { background: #1c1b1a; border-color: #1c1b1a; color: #fff; }
+.cf-tab-search { padding: 7px 11px; display: inline-flex; align-items: center; }
+.cf-search { display: flex; gap: 8px; padding: 0 12px 10px; }
+.cf-search input { flex: 1; padding: 10px 14px; border: 1px solid #dedbd5; border-radius: 999px; font: 14px "Hind Siliguri", system-ui, sans-serif; }
+.cf-search button { border: 0; background: #1c1b1a; color: #fff; padding: 0 16px; border-radius: 999px; font: 600 13px "Hind Siliguri", system-ui, sans-serif; }
+
+.cf-mine { margin: 4px 12px 12px; background: #fffaf0; border: 1px solid #f0e2c2; border-radius: 16px; padding: 12px 14px; }
+.cf-mine h2 { margin: 0 0 8px; font-size: 14px; }
+.cf-mine-item { display: flex; gap: 8px; align-items: center; font-size: 13px; color: #555; padding: 4px 0; }
+.cf-mine-badge { flex: none; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: #fff3d6; color: #8a6100; }
+.cf-mine-badge.is-rejected { background: #fdf0ef; color: #a1261b; }
+
+.cf-status { text-align: center; font-size: 14px; color: #777; margin: 24px 16px; }
+.cf-feed { display: flex; flex-direction: column; gap: 14px; padding: 0 12px; }
+.cf-post { background: #fff; border: 1px solid #ebe9e5; border-radius: 20px; overflow: hidden; box-shadow: 0 1px 2px rgba(0,0,0,.03); }
+.cf-user { display: flex; align-items: center; gap: 10px; padding: 14px 16px 6px; }
+.cf-who { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; line-height: 1.3; }
+.cf-who strong { font-size: 15px; }
+.cf-who small { flex-basis: 100%; font-size: 12px; color: #999; }
+.cf-ver { font-size: 11.5px; font-weight: 600; color: #18794e; background: #eaf7f0; border: 1px solid #c7ead6; padding: 1px 8px; border-radius: 999px; }
+.cf-rating { color: #111; letter-spacing: 1px; font-size: 12px; }
+.cf-text { margin: 6px 16px 12px; font-size: 15px; line-height: 1.7; color: #2b2b2b; white-space: pre-line; cursor: pointer; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.cf-text-full { -webkit-line-clamp: unset; display: block; cursor: auto; }
+.cf-photos { display: grid; gap: 2px; background: #f1efeb; }
+.cf-photos-2 { grid-template-columns: 1fr 1fr; }
+.cf-photos-3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.cf-photos-3 .cf-photo:first-child { grid-row: span 2; }
+.cf-photo { position: relative; display: block; padding: 0; border: 0; background: none; cursor: zoom-in; width: 100%; }
+.cf-photo img { display: block; width: 100%; height: 100%; max-height: 560px; aspect-ratio: 4/5; object-fit: cover; }
+.cf-photos-3 .cf-photo:not(:first-child) img { aspect-ratio: auto; }
+.cf-photos-more { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.45); color: #fff; font-size: 22px; font-weight: 700; }
+.cf-photos-1 { grid-template-columns: 1fr; }
+.cf-photos-1 .cf-photo img { aspect-ratio: auto; max-height: none; }
+
+.cf-poll { padding: 0 16px 6px; display: flex; flex-direction: column; gap: 8px; }
+.cf-poll-opt { position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border: 1px solid #e4e1dc; border-radius: 14px; background: #fff; cursor: pointer; font: 500 14px/1.3 "Hind Siliguri", system-ui, sans-serif; text-align: left; }
+.cf-poll-opt.is-mine { border: 1.5px solid #111; font-weight: 700; }
+.cf-poll-bar { position: absolute; left: 0; top: 0; bottom: 0; background: #f0eee9; z-index: 0; transition: width .4s ease; }
+.cf-poll-txt, .cf-poll-pct { position: relative; z-index: 1; }
+.cf-poll-pct { font-weight: 700; }
+.cf-poll-total { margin: 0; text-align: right; font-size: 12.5px; color: #999; }
+
+.cf-shop { display: flex; align-items: center; gap: 12px; margin: 12px 16px; padding: 10px 12px; background: #faf9f7; border: 1px solid #ece9e4; border-radius: 16px; }
+.cf-shop img { width: 54px; height: 54px; border-radius: 10px; object-fit: cover; flex: none; }
+.cf-shop-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.cf-shop-txt small { font: 700 10px/1.2 Inter, system-ui, sans-serif; letter-spacing: .16em; color: #8a7a68; }
+.cf-shop-txt strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cf-shop-txt b { font-size: 14px; }
+.cf-shop-btn { flex: none; background: #111; color: #fff; text-decoration: none; padding: 10px 16px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+
+.cf-actions { display: flex; align-items: center; gap: 4px; padding: 8px 10px 10px; border-top: 1px solid #f2f0ec; }
+.cf-act { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 8px 10px; border-radius: 10px; font: 600 14px/1 "Hind Siliguri", system-ui, sans-serif; color: #333; cursor: pointer; }
+.cf-act:hover { background: #f5f4f1; }
+.cf-like { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.cf-like-ico { font-size: 19px; line-height: 1; }
+.cf-like.is-on { color: #c0283d; }
+.cf-save { margin-left: auto; }
+.cf-save.is-on { color: #111; }
+.cf-react-wrap { position: relative; }
+.cf-react-pick { position: absolute; bottom: calc(100% + 6px); left: 0; display: flex; gap: 6px; padding: 8px 12px; background: #fff; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,.16); z-index: 3; }
+.cf-react-pick button { border: 0; background: none; font-size: 24px; cursor: pointer; padding: 2px; transition: transform .15s; }
+.cf-react-pick button:hover { transform: scale(1.25); }
+
+.cf-more-wrap { text-align: center; padding: 18px 0 4px; }
+.cf-more { border: 1px solid #ddd9d2; background: #fff; padding: 12px 24px; border-radius: 999px; font: 600 14px "Hind Siliguri", system-ui, sans-serif; cursor: pointer; }
+.cf-more-note { margin: 8px 0 0; font-size: 12.5px; color: #999; }
+.cf-hint { margin: 4px 0; font-size: 12.5px; color: #8a8a8a; line-height: 1.55; }
+
+/* Sheets */
+body.cf-lock { overflow: hidden; }
+.cf-sheet { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: flex-end; justify-content: center; }
+.cf-sheet[hidden], .cf-detail[hidden] { display: none !important; }
+.cf-sheet-back { position: absolute; inset: 0; background: rgba(20,18,16,.5); }
+.cf-sheet-card { position: relative; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 26px 26px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; font-family: "Hind Siliguri", Inter, system-ui, sans-serif; }
+@media (min-width: 700px) { .cf-sheet { align-items: center; } .cf-sheet-card { border-radius: 22px; } }
+.cf-sheet-head { display: flex; align-items: center; justify-content: space-between; }
+.cf-sheet-head h2 { margin: 0; font-size: 18px; }
+.cf-x { width: 38px; height: 38px; border-radius: 50%; border: 0; background: #f2f1ee; font-size: 22px; cursor: pointer; }
+.cf-kinds { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.cf-kind { flex: none; border: 1px solid #e4e1dc; background: #f8f7f5; padding: 9px 14px; border-radius: 999px; font: 600 13.5px "Hind Siliguri", system-ui, sans-serif; cursor: pointer; }
+.cf-kind.is-active { background: #1c1b1a; color: #fff; border-color: #1c1b1a; }
+.cf-sheet-card textarea, .cf-poll-edit input { width: 100%; box-sizing: border-box; border: 1px solid #e0ddd7; border-radius: 16px; padding: 12px 14px; font: 15px/1.5 "Hind Siliguri", system-ui, sans-serif; resize: vertical; }
+.cf-poll-edit { display: flex; flex-direction: column; gap: 8px; }
+.cf-drop { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px; border: 1.5px dashed #d8d4cc; border-radius: 18px; text-align: center; cursor: pointer; }
+.cf-drop-ico { width: 44px; height: 44px; border-radius: 50%; background: #f2f1ee; display: inline-flex; align-items: center; justify-content: center; }
+.cf-drop strong { font-size: 14.5px; }
+.cf-drop small { font-size: 12px; color: #999; }
+.cf-thumbs { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.cf-thumb { position: relative; width: 70px; height: 70px; border-radius: 12px; overflow: hidden; background: #eee; }
+.cf-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.cf-thumb.is-loading img { opacity: .45; }
+.cf-thumb button { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; line-height: 1; cursor: pointer; }
+.cf-tag { border: 1px solid #ece9e4; border-radius: 16px; padding: 12px 14px; background: #faf9f7; }
+.cf-tag-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; flex-wrap: wrap; }
+.cf-link { border: 0; background: none; color: #111; font: 700 13px "Hind Siliguri", system-ui, sans-serif; cursor: pointer; text-decoration: underline; padding: 0; }
+.cf-orders { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.cf-order { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; border: 1px solid #e4e1dc; background: #fff; border-radius: 12px; padding: 10px 12px; cursor: pointer; font-family: inherit; }
+.cf-order small { color: #888; }
+.cf-tagged { display: flex; justify-content: space-between; gap: 8px; margin-top: 10px; font-size: 13px; color: #18794e; }
+.cf-form-msg { margin: 0; font-size: 13px; color: #a1261b; min-height: 1em; }
+.cf-submit { border: 0; background: #1c1b1a; color: #fff; padding: 14px; border-radius: 999px; font: 700 15px "Hind Siliguri", system-ui, sans-serif; cursor: pointer; }
+.cf-submit:disabled { opacity: .6; }
+
+.cf-detail { position: fixed; inset: 0; z-index: 100001; background: #fff; display: flex; flex-direction: column; font-family: "Hind Siliguri", Inter, system-ui, sans-serif; }
+.cf-detail-head { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #eee; }
+.cf-detail-who { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; }
+.cf-detail-tools { display: flex; gap: 6px; }
+.cf-icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #eee; background: #f7f6f3; font-size: 20px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: #222; }
+.cf-detail-body { flex: 1; overflow-y: auto; max-width: 680px; width: 100%; margin: 0 auto; }
+.cf-detail-main { padding-bottom: 16px; }
+.cf-comments-h { margin: 14px 16px 6px; font-size: 15px; }
+.cf-comments { list-style: none; margin: 0; padding: 0 16px; display: flex; flex-direction: column; gap: 12px; }
+.cf-comments li { display: flex; gap: 10px; }
+.cf-comments strong { font-size: 14px; }
+.cf-comments small { color: #999; font-size: 11.5px; }
+.cf-comments p { margin: 2px 0 0; font-size: 14px; line-height: 1.6; color: #333; }
+.cf-comment-bar { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid #eee; max-width: 680px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+.cf-comment-bar input { flex: 1; border: 1px solid #e0ddd7; border-radius: 999px; padding: 12px 16px; font: 14px "Hind Siliguri", system-ui, sans-serif; }
+.cf-comment-bar button { width: 46px; height: 46px; border-radius: 50%; border: 0; background: #1c1b1a; color: #fff; font-size: 18px; cursor: pointer; }
+.cf-toast { position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom, 0px)); transform: translate(-50%, 20px); background: #1c1b1a; color: #fff; padding: 10px 18px; border-radius: 999px; font: 600 13.5px "Hind Siliguri", system-ui, sans-serif; opacity: 0; transition: .25s; z-index: 100002; pointer-events: none; max-width: 90vw; text-align: center; }
+.cf-toast.is-on { opacity: 1; transform: translate(-50%, 0); }
+@media (min-width: 700px) { .cf-feed { padding: 0; } .cf-prompt { width: 100%; margin: 14px 0; } .cf-tabs { padding: 10px 0; } .cf-mine { margin: 4px 0 12px; } }

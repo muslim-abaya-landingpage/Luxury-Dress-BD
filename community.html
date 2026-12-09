@@ -35,24 +35,93 @@
   <div id="site-header-mount"></div>
 
   <main class="cf" id="maCommunity">
-    <header class="cf-head">
-      <p class="cf-eyebrow">Muslim Abaya Community</p>
-      <h1 class="cf-title">কমিউনিটি ফিড</h1>
-      <p class="cf-sub">ক্রেতাদের তোলা ছবি, স্টাইলিং আর রিভিউ। প্রতিটি পোস্ট আমরা দেখে তারপর প্রকাশ করি।</p>
+    <header class="cf-top">
+      <div class="cf-brand">
+        <span class="cf-brand-name">Muslim Abaya</span><span class="cf-brand-sep" aria-hidden="true"></span><span class="cf-brand-kicker">COMMUNITY</span>
+        <p class="cf-brand-sub">ক্রেতাদের আসল স্টাইলিং, রিভিউ ও মডেস্ট লুক</p>
+      </div>
+      <button type="button" class="cf-plus" data-cf-compose="review" aria-label="নতুন পোস্ট">+</button>
     </header>
-    <div class="cf-tabs" role="tablist" aria-label="ফিড বাছাই">
-      <button type="button" class="cf-tab is-active" data-cf-filter="all" role="tab" aria-selected="true">সব পোস্ট</button>
-      <button type="button" class="cf-tab" data-cf-filter="photos" role="tab" aria-selected="false">ছবিসহ</button>
-      <button type="button" class="cf-tab" data-cf-filter="verified" role="tab" aria-selected="false">যাচাইকৃত ক্রেতা</button>
+    <h1 class="cf-sr">কমিউনিটি ফিড</h1>
+
+    <div class="cf-stories" id="cfStories" aria-label="সাম্প্রতিক লুক">
+      <button type="button" class="cf-story cf-story-me" data-cf-compose="look"><span class="cf-story-ring"><span class="cf-story-plus">+</span></span><span class="cf-story-name">আপনার লুক</span></button>
     </div>
+
+    <button type="button" class="cf-prompt" data-cf-compose="review">
+      <span class="cf-avatar cf-avatar-me" id="cfMeAvatar" aria-hidden="true">?</span>
+      <span class="cf-prompt-text">আপনার লুক, রিভিউ বা স্টাইলিং প্রশ্ন শেয়ার করুন…</span>
+    </button>
+
+    <nav class="cf-tabs" role="tablist" aria-label="ফিড বাছাই">
+      <button type="button" class="cf-tab is-active" data-cf-tab="all" role="tab" aria-selected="true">সব পোস্ট</button>
+      <button type="button" class="cf-tab" data-cf-tab="review" role="tab" aria-selected="false">আউটফিট রিভিউ</button>
+      <button type="button" class="cf-tab" data-cf-tab="look" role="tab" aria-selected="false">স্টাইলিং লুক</button>
+      <button type="button" class="cf-tab" data-cf-tab="poll" role="tab" aria-selected="false">পোল</button>
+      <button type="button" class="cf-tab" data-cf-tab="question" role="tab" aria-selected="false">প্রশ্নোত্তর</button>
+      <button type="button" class="cf-tab" data-cf-tab="saved" role="tab" aria-selected="false">সেভ করা লুক</button>
+      <button type="button" class="cf-tab cf-tab-search" data-cf-search="1" aria-label="খুঁজুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
+    </nav>
+    <form class="cf-search" id="cfSearch" role="search" hidden>
+      <input type="search" name="q" placeholder="পোস্টে খুঁজুন (যেমন: সাইজ, নিদা, বিয়ে)" maxlength="60" aria-label="পোস্টে খুঁজুন">
+      <button type="submit">খুঁজুন</button>
+    </form>
+
+    <section class="cf-mine" id="cfMine" hidden></section>
     <p class="cf-status" id="cfStatus" aria-live="polite">লোড হচ্ছে…</p>
-    <div class="cf-grid" id="cfGrid"></div>
-    <section class="cf-share">
-      <h2>আপনার লুক শেয়ার করুন</h2>
-      <p>আমাদের কাছ থেকে কেনা পোশাক পরে ছবি তুলেছেন? প্রোডাক্ট পেজের "রিভিউ লিখুন" অংশে ছবিসহ রিভিউ দিন। অনুমোদনের পর এখানে দেখা যাবে।</p>
-      <a class="cf-share-btn" href="/category">কালেকশন দেখুন →</a>
-    </section>
+    <div class="cf-feed" id="cfGrid"></div>
+    <div class="cf-more-wrap" id="cfMoreWrap" hidden>
+      <button type="button" class="cf-more" id="cfMore">আরও লুক দেখুন <span aria-hidden="true">⌄</span></button>
+      <p class="cf-more-note" id="cfMoreNote"></p>
+    </div>
   </main>
+
+  <div class="cf-sheet" id="cfComposer" role="dialog" aria-modal="true" aria-labelledby="cfComposeTitle" hidden>
+    <div class="cf-sheet-back" data-cf-close="composer"></div>
+    <form class="cf-sheet-card" id="cfComposeForm">
+      <header class="cf-sheet-head"><h2 id="cfComposeTitle">নতুন পোস্ট</h2><button type="button" class="cf-x" data-cf-close="composer" aria-label="বন্ধ করুন">×</button></header>
+      <div class="cf-kinds" role="radiogroup" aria-label="পোস্টের ধরন">
+        <button type="button" class="cf-kind is-active" data-cf-kind="review" role="radio" aria-checked="true">👗 আউটফিট রিভিউ</button>
+        <button type="button" class="cf-kind" data-cf-kind="look" role="radio" aria-checked="false">✨ স্টাইলিং লুক</button>
+        <button type="button" class="cf-kind" data-cf-kind="poll" role="radio" aria-checked="false">📊 পোল</button>
+        <button type="button" class="cf-kind" data-cf-kind="question" role="radio" aria-checked="false">❓ প্রশ্ন</button>
+      </div>
+      <textarea name="body" id="cfBody" rows="4" maxlength="1500" placeholder="আপনার সৎ মতামত, সাইজের পরামর্শ বা স্টাইলিং আইডিয়া লিখুন…"></textarea>
+      <div class="cf-poll-edit" id="cfPollEdit" hidden>
+        <input name="opt0" maxlength="80" placeholder="অপশন ১">
+        <input name="opt1" maxlength="80" placeholder="অপশন ২">
+        <input name="opt2" maxlength="80" placeholder="অপশন ৩ (ইচ্ছা হলে)">
+        <input name="opt3" maxlength="80" placeholder="অপশন ৪ (ইচ্ছা হলে)">
+      </div>
+      <div class="cf-photos-edit" id="cfPhotosEdit">
+        <label class="cf-drop"><input type="file" id="cfFile" accept="image/*" multiple hidden>
+          <span class="cf-drop-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span>
+          <strong>ছবি দিন (সর্বোচ্চ ৫টা)</strong><small>ছবি ছোট করে দ্রুত লোড হওয়ার মতো করে আপলোড হয়</small></label>
+        <div class="cf-thumbs" id="cfThumbs"></div>
+      </div>
+      <div class="cf-tag">
+        <div class="cf-tag-row"><span>🛍 পোশাক ট্যাগ করুন (যাচাইকৃত রিভিউ)</span><button type="button" class="cf-link" id="cfPickOrder">+ আমার অর্ডার থেকে বাছুন</button></div>
+        <div class="cf-orders" id="cfOrders" hidden></div>
+        <div class="cf-tagged" id="cfTagged" hidden></div>
+      </div>
+      <p class="cf-hint">পোস্ট আমরা দেখে নিয়ে তারপর প্রকাশ করি। আপনার নিজের ডেলিভারি হওয়া অর্ডার ট্যাগ করলে “যাচাইকৃত” ব্যাজ পাবেন।</p>
+      <p class="cf-form-msg" id="cfFormMsg" role="status" aria-live="polite"></p>
+      <button type="submit" class="cf-submit" id="cfSubmit">পোস্ট করুন</button>
+    </form>
+  </div>
+
+  <div class="cf-detail" id="cfDetail" role="dialog" aria-modal="true" aria-label="পোস্ট" hidden>
+    <header class="cf-detail-head">
+      <button type="button" class="cf-icon-btn" data-cf-close="detail" aria-label="ফিরে যান">‹</button>
+      <span class="cf-detail-who" id="cfDetailWho"></span>
+      <span class="cf-detail-tools" id="cfDetailTools"></span>
+    </header>
+    <div class="cf-detail-body" id="cfDetailBody"></div>
+    <form class="cf-comment-bar" id="cfCommentForm">
+      <input name="comment" maxlength="500" placeholder="সুন্দর একটা মন্তব্য লিখুন…" aria-label="মন্তব্য" autocomplete="off">
+      <button type="submit" aria-label="পাঠান">➤</button>
+    </form>
+  </div>
 
   <div id="site-footer-mount"></div>
   <script defer src="product-config.js?v=1"></script>
@@ -68,6 +137,9 @@
   <script defer src="site-footer-config.js?v=4997c01bf75eafe3"></script>
   <script defer src="site-footer.js?v=f71efd1257c38eed"></script>
   <script defer src="product-catalog-loader.js?v=1"></script>
+  <script defer src="site-security.js?v=3b3779e2217ffbad"></script>
+  <script defer src="auth-config.js?v=ba92202111fb74e2"></script>
+  <script defer src="auth-api.js?v=e3c85f88e33e5adf"></script>
   <script defer src="community.js"></script>
   <script defer src="mobile-bottom-nav.js?v=a3bb651189199322"></script>
 </body>

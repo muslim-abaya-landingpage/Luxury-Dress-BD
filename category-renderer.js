@@ -4053,6 +4053,41 @@ function collectionHubEntries() {
 function collectionHubPad(n) {
   return (n < 10 ? "0" : "") + n;
 }
+/* Category page top (Muslim Abaya style): a photo banner with the category name, then a row of
+   category chips that scrolls sideways, with a Filter chip at the end. Not on product pages or search. */
+function categoryBannerHtml(categoryKey, title, searchQ) {
+  if (!categoryKey || searchQ || document.documentElement.hasAttribute("data-product-id")) return "";
+  var img = collectionHubImage(categoryKey);
+  var entries = collectionHubEntries();
+  var chips = entries.map(function (e) {
+    var on = e.key === categoryKey;
+    return "<a class='cat-chip" + (on ? " is-active" : "") + "' href='" + escapeHtml(shopHref(e.href)) + "'" +
+      (on ? " aria-current='page'" : "") + ">" + escapeHtml(e.label) + "</a>";
+  }).join("");
+  return (
+    "<section class='cat-banner' aria-label='" + escapeHtml(title) + "'>" +
+    (img ? "<img class='cat-banner-img' src='" + escapeHtml(img) + "' alt='' fetchpriority='high' decoding='async'>" : "") +
+    "<span class='cat-banner-shade' aria-hidden='true'></span>" +
+    "<span class='cat-banner-tag'>" + escapeHtml(COLLECTION_HUB_TAGLINES[categoryKey] || "Muslim Abaya") + "</span>" +
+    "<p class='cat-banner-title' aria-hidden='true'>" + escapeHtml(title) + "</p>" +
+    "</section>" +
+    "<nav class='cat-chips' aria-label='ক্যাটাগরি'>" +
+    "<div class='cat-chips-row'>" + chips + "</div>" +
+    "<button type='button' class='cat-chip-filter' data-cat-filter='1'>FILTER " +
+    "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 5h16l-6 7.5V19l-4 1v-7.5z'/></svg></button>" +
+    "</nav>"
+  );
+}
+document.addEventListener("click", function (e) {
+  var btn = e.target.closest && e.target.closest("[data-cat-filter]");
+  if (!btn) return;
+  var open = document.getElementById("shopFilterOpen");
+  if (open) {
+    open.click();
+    var panel = document.getElementById("shopFilterPanel") || open;
+    if (panel.scrollIntoView && window.innerWidth > 768) panel.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
 function renderCollectionHub(root) {
   ensureCategoryStyles();
   var entries = collectionHubEntries();
@@ -4891,6 +4926,16 @@ function softSwitchShopCategory(categoryKey) {
   var desk = root.querySelector(".shop-breadcrumb--desktop");
   if (mob) mob.outerHTML = crumbs.mobile;
   if (desk) desk.outerHTML = crumbs.desktop;
+  var oldBanner = root.querySelector(".cat-banner"), oldChips = root.querySelector(".cat-chips");
+  if (oldBanner || oldChips) {
+    var chipScroll = oldChips && oldChips.querySelector(".cat-chips-row") ? oldChips.querySelector(".cat-chips-row").scrollLeft : 0;
+    var holder = document.createElement("div");
+    holder.innerHTML = categoryBannerHtml(categoryKey, view.title, view.searchQ);
+    if (oldChips) oldChips.remove();
+    if (oldBanner) oldBanner.replaceWith.apply(oldBanner, Array.prototype.slice.call(holder.childNodes));
+    var row = root.querySelector(".cat-chips-row");
+    if (row) row.scrollLeft = chipScroll;
+  }
   var panel = root.querySelector("#shopFilterPanel");
   if (panel) {
     var sidebar = buildShopSidebar(view.searchQ ? "" : categoryKey, view.products);
@@ -4971,7 +5016,7 @@ function initShopCategorySpaNav() {
     if (!getShopCategoryKey()) return;
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var link = e.target.closest(".sidebar-cat-link, .desktop-menu a, #mobileMenuPanel a");
+    var link = e.target.closest(".sidebar-cat-link, .desktop-menu a, #mobileMenuPanel a, .cat-chip[href]");
     if (!link) return;
     var key = resolveCategoryKeyFromHref(link.getAttribute("href"));
     if (!key || !isSpaShopCategoryKey(key)) return;
@@ -5111,7 +5156,9 @@ return;
   );
   var shopTitleTag = document.documentElement.hasAttribute('data-product-id') ? 'h2' : 'h1';
   var crumbs = shopBreadcrumbVariants(breadcrumb);
+  var bannerHtml = categoryBannerHtml(categoryKey, title, searchQ);
   root.innerHTML =
+  bannerHtml +
   crumbs.mobile +
     "<div class='shop-mobile-toolbar'>" +
     "<button type='button' class='shop-filter-open' id='shopFilterOpen' aria-pressed='true' aria-expanded='false' aria-controls='shopFilterPanel'>" +
