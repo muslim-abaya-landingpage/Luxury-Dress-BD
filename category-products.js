@@ -1099,7 +1099,7 @@ window.CATEGORY_PRODUCTS = {
       image: "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-cf2e5ad940c88e36def0.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-card-0b69a3eea0b22fae5831.webp",
       images: ["https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692352105-2-4e30cf59159ef17d4a51.webp", "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847821660-0-f0c9b0eebf83632f599e.webp", "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847822961-1-8c5474297fe94e6362c8.webp", "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847824318-2-504d8fc5ee58f88f54d3.webp"],
-      price: 760,
+      price: 990,
       color: "black-silver-peach-charcoal-white-beige",
       colorLabel: "Black, Silver, Peach, Charcoal, White, Beige",
       fabric: "Premium China Linen",
@@ -1109,7 +1109,7 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      colorVariants: [{"color":"black","colorLabel":"Black","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-cf2e5ad940c88e36def0.webp"},{"color":"silver","colorLabel":"Silver","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692355076-4-b24b0ae2ca868b4aec11.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692353177-3-2ad48160234a8abeceff.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692352105-2-4e30cf59159ef17d4a51.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692350294-1-945466b4cdc47d112153.webp"},{"color":"beige","colorLabel":"Beige","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847822961-1-8c5474297fe94e6362c8.webp"}],
+      colorVariants: [{"color":"black","colorLabel":"Black","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692352105-2-4e30cf59159ef17d4a51.webp"},{"color":"silver","colorLabel":"Silver","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-cf2e5ad940c88e36def0.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847821660-0-f0c9b0eebf83632f599e.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692352105-2-4e30cf59159ef17d4a51.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847824318-2-504d8fc5ee58f88f54d3.webp"},{"color":"beige","colorLabel":"Beige","image":"https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796847822961-1-8c5474297fe94e6362c8.webp"}],
       bodySizes: ["48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["40"],
@@ -1124,7 +1124,8 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       seoKeyword: "China Linen Kamiz Set",
       seoKeywords: ["Black White Kamiz Set","Floral Kamiz Set","Premium China Linen Dress","Women's Kamiz Set Bangladesh","Muslim Abaya"],
-      variationAttributes: ["color","body","length","sleeve","palazzo"]
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
+      regularPrice: 1050
     }
   ],
   "tops-kurti": [
