@@ -13,11 +13,13 @@ function setup(opts = {}) {
   const calls = [];
   const existing = opts.existing || [];
   const cache = {};
+  const sleeps = [];
   const ctx = {
     JSON, String, Number, Object, Date, encodeURIComponent,
     WA_CHANNEL_ID_: 'WA', MSGR_CONFIRMED_STATUS: 'অর্ডার কনফার্ম', MSGR_DELIVERED_STATUS: 'ডেলিভারি হয়েছে',
     msgrPageToken_: (p) => (p === 'P1' ? 'tok' : ''),
     recordAutomationLog_: () => {},
+    Utilities: { sleep: (ms) => sleeps.push(ms) },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: (k) => (k in props ? props[k] : null),
       setProperty: (k, v) => { props[k] = String(v); },
@@ -27,6 +29,10 @@ function setup(opts = {}) {
     UrlFetchApp: { fetch: (url, o = {}) => {
       const method = o.method || 'get';
       calls.push({ url, method, payload: o.payload ? JSON.parse(o.payload) : null });
+      if (opts.respond) {
+        const custom = opts.respond({ url, method, payload: o.payload ? JSON.parse(o.payload) : null }, calls.length);
+        if (custom) return custom;
+      }
       if (opts.fail && opts.fail(url, method)) return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { code: 10, message: 'Page Contact Terms not accepted' } }) };
       if (/custom_labels\?/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: existing }) };
       if (/custom_labels$/.test(url)) return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ id: 'L-' + calls.length }) };
@@ -35,7 +41,11 @@ function setup(opts = {}) {
   };
   vm.createContext(ctx);
   vm.runInContext(src, ctx);
-  return { ctx, props, calls, cache };
+  return { ctx, props, calls, cache, sleeps };
+}
+
+function response(code, body = '{}') {
+  return { getResponseCode: () => code, getContentText: () => body };
 }
 
 test('creates the label once, then puts it on the chat', () => {
@@ -59,6 +69,52 @@ test('reuses a label the Page already has with the same name', () => {
   h.ctx.msgrLabelIncomplete_('P1', 'U1');
   assert.equal(h.calls.some((c) => c.method === 'post' && /custom_labels$/.test(c.url)), false);
   assert.match(h.calls[h.calls.length - 1].url, /\/777\/label$/);
+});
+
+test('retries a transient Graph API response once and caches only after success', () => {
+  let attempts = 0;
+  const h = setup({
+    props: { MSGR_LABEL_P1_complaint: 'L1' },
+    respond: ({ url }) => {
+      if (!/\/L1\/label/.test(url)) return null;
+      attempts++;
+      return response(attempts === 1 ? 503 : 200, attempts === 1 ? '{"error":{"code":1,"message":"temporary"}}' : '{"success":true}');
+    },
+  });
+  const r = h.ctx.msgrLabelComplaint_('P1', 'U1');
+  assert.equal(r.ok, true);
+  assert.equal(attempts, 2);
+  assert.deepEqual(h.sleeps, [250]);
+  assert.equal(h.cache.msgr_lbl_P1_U1_complaint, '1');
+});
+
+test('retries a transient network exception but does not retry permanent API errors', () => {
+  let attempts = 0;
+  const h = setup({
+    props: { MSGR_LABEL_P1_order: 'L1' },
+    respond: ({ url }) => {
+      if (!/\/L1\/label/.test(url)) return null;
+      attempts++;
+      if (attempts === 1) throw new Error('temporary network error');
+      return response(200, '{"success":true}');
+    },
+  });
+  assert.equal(h.ctx.msgrLabelOrder_('P1', 'U1').ok, true);
+  assert.equal(attempts, 2);
+  assert.deepEqual(h.sleeps, [250]);
+
+  let permanentAttempts = 0;
+  const permanent = setup({
+    props: { MSGR_LABEL_P1_complaint: 'L2' },
+    respond: ({ url }) => {
+      if (!/\/L2\/label/.test(url)) return null;
+      permanentAttempts++;
+      return response(400, '{"error":{"code":10,"message":"permission denied"}}');
+    },
+  });
+  assert.equal(permanent.ctx.msgrLabelComplaint_('P1', 'U2').ok, false);
+  assert.equal(permanentAttempts, 1);
+  assert.deepEqual(permanent.sleeps, []);
 });
 
 test('an order label also removes the incomplete label, and blocks it afterwards', () => {

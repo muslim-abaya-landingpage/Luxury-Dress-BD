@@ -31,22 +31,54 @@ function fakeSheet(values) {
   return sheet;
 }
 
-function setup(sourceRows, mirrorRows) {
+function setup(sourceRows, mirrorRows, options = {}) {
   const header = ['Time', 'Name', 'মোবাইল নম্বর', 'Qty', 'Ship', 'Addr', 'Product', 'Size', 'Total', 'অর্ডার আইডি', 'Status'];
   const src = fakeSheet([header, ...sourceRows]);
   const mirror = fakeSheet(mirrorRows ? [header, ...mirrorRows] : []);
   const props = {};
   const alerts = [];
+  const triggerState = { items: [], failCreate: false };
+  const sleepDurations = [];
+  let openByIdCalls = 0;
+  let openByIdFailures = Number(options.openByIdFailures || 0);
+  triggerState.make = (handler, eventType) => ({ getHandlerFunction: () => handler, getEventType: () => eventType });
   const sandbox = {
     console: { log() {}, error() {} },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
+    ScriptApp: {
+      EventType: { CLOCK: 'CLOCK', ON_EDIT: 'ON_EDIT' },
+      getProjectTriggers: () => triggerState.items.slice(),
+      deleteTrigger: trigger => { const i = triggerState.items.indexOf(trigger); if (i >= 0) triggerState.items.splice(i, 1); },
+      newTrigger: handler => {
+        const builder = {
+          timeBased() { builder.eventType = 'CLOCK'; return builder; },
+          everyMinutes() { return builder; },
+          create() {
+            if (triggerState.failCreate) throw new Error('trigger service unavailable');
+            const trigger = triggerState.make(handler, builder.eventType);
+            triggerState.items.push(trigger);
+            return trigger;
+          },
+        };
+        return builder;
+      },
+    },
+    Utilities: { sleep: ms => sleepDurations.push(ms) },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: k => (k in props ? props[k] : null),
       setProperty: (k, v) => { if (String(v).length > 9 * 1024) throw new Error('Argument too large'); props[k] = String(v); },
     }) },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({ getId: () => 'SRC', getSheetByName: n => (n === 'Online Order' ? src : null) }),
-      openById: () => ({ getId: () => 'MIRROR', getName: () => 'Mirror', getSheetByName: n => (n === 'OrderSync' ? mirror : null), insertSheet: () => fakeSheet([]) }),
+      openById: () => {
+        openByIdCalls++;
+        if (options.openByIdErrors && options.openByIdErrors.length) throw new Error(options.openByIdErrors.shift());
+        if (openByIdFailures > 0) {
+          openByIdFailures--;
+          throw new Error(options.openByIdError || 'Service Spreadsheets failed while accessing document with id MIRROR');
+        }
+        return { getId: () => 'MIRROR', getName: () => 'Mirror', getSheetByName: n => (n === 'OrderSync' ? mirror : null), insertSheet: () => fakeSheet([]) };
+      },
     },
     MailApp: { sendEmail: m => alerts.push(m.subject) },
     UrlFetchApp: { fetch: () => ({ getResponseCode: () => 200 }) },
@@ -54,7 +86,7 @@ function setup(sourceRows, mirrorRows) {
   };
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);
-  return { sandbox, src, mirror, props, alerts };
+  return { sandbox, src, mirror, props, alerts, triggerState, sleepDurations, get openByIdCalls() { return openByIdCalls; } };
 }
 
 const order = i => ['t', 'C' + i, '017', 1, 80, 'a', 'p', '', 500, 'MA-' + i, 'Pending'];
@@ -67,6 +99,53 @@ test('first fill copies all orders in one write and sends no alerts', () => {
   assert.equal(env.alerts.length, 0);
   assert.equal(env.mirror.values.length, 901);
   assert.ok(env.mirror.writes <= 3, `expected batched writes, got ${env.mirror.writes}`);
+});
+
+test('OrderSync retries transient spreadsheet failures with backoff and logs recovered runs separately', () => {
+  const env = setup([order(1)], null, {
+    openByIdErrors: [
+      'Service Spreadsheets failed while accessing document with id MIRROR',
+      "We're sorry, a server error occurred. Please wait a bit and try again.",
+    ],
+  });
+  const logs = [];
+  env.sandbox.recordAutomationLog_ = (...args) => logs.push(args);
+
+  const result = env.sandbox.runOrderSyncNow();
+  assert.equal(result.ok, true);
+  assert.equal(result.retryAttempts, 2);
+  assert.equal(result.recoveredFromTransientError, true);
+  assert.equal(env.openByIdCalls, 3);
+  assert.deepEqual(env.sleepDurations, [1000, 3000]);
+  assert.equal(env.mirror.values.length, 2);
+  assert.equal(logs.filter(row => row[0] === 'SYNC' && row[1] === true).length, 1);
+  assert.equal(logs.filter(row => row[0] === 'SYNC_RETRY' && row[1] === true).length, 1);
+  assert.equal(logs.some(row => row[0] === 'SYNC' && row[1] === false), false);
+});
+
+test('OrderSync does not retry permanent permission errors', () => {
+  const env = setup([order(1)], null, {
+    openByIdFailures: 3,
+    openByIdError: 'Permission denied for spreadsheet',
+  });
+  assert.throws(() => env.sandbox.runOrderSyncNow(), /Permission denied/);
+  assert.equal(env.openByIdCalls, 1);
+  assert.deepEqual(env.sleepDurations, []);
+});
+
+test('OrderSync logs one unresolved SYNC error after all transient attempts fail', () => {
+  const env = setup([order(1)], null, {
+    openByIdFailures: 3,
+    openByIdError: 'server error occurred; please try again',
+  });
+  const logs = [];
+  env.sandbox.recordAutomationLog_ = (...args) => logs.push(args);
+
+  env.sandbox.orderSyncTriggerHandler();
+  assert.equal(env.openByIdCalls, 3);
+  assert.deepEqual(env.sleepDurations, [1000, 3000]);
+  assert.equal(logs.filter(row => row[0] === 'SYNC' && row[1] === false).length, 1);
+  assert.equal(JSON.parse(env.props.ORDERSYNC_LAST_TRIGGER_RESULT).ok, false);
 });
 
 test('later runs alert only genuinely new orders and update existing rows in place', () => {
@@ -139,4 +218,30 @@ test('phone columns keep the leading 0 in the mirror', () => {
   assert.equal(env.mirror.values[1][2], '01971642683');
   assert.equal(env.mirror.values[2][2], '01722397670');
   assert.equal(env.sandbox.mirrorPhoneText_('12345'), '12345', 'non-mobile values are left as they are');
+});
+
+test('OrderSync trigger setup is idempotent and removes duplicate triggers', () => {
+  const env = setup([], null);
+  env.sandbox.setupOrderSyncTrigger();
+  env.sandbox.setupOrderSyncTrigger();
+  assert.equal(env.triggerState.items.length, 1);
+  assert.equal(env.sandbox.hasOrderSyncTrigger_(), true);
+  env.triggerState.items.push(env.triggerState.make('orderSyncTriggerHandler', 'CLOCK'));
+  env.sandbox.setupOrderSyncTrigger();
+  assert.equal(env.triggerState.items.length, 1);
+});
+
+test('OrderSync repairs wrong-type triggers and preserves existing trigger if replacement fails', () => {
+  const env = setup([], null);
+  const wrong = env.triggerState.make('orderSyncTriggerHandler', 'ON_EDIT');
+  env.triggerState.items.push(wrong);
+  env.sandbox.setupOrderSyncTrigger();
+  assert.equal(env.triggerState.items.length, 1);
+  assert.equal(env.triggerState.items[0].getEventType(), 'CLOCK');
+
+  const stale = env.triggerState.make('orderSyncTriggerHandler', 'ON_EDIT');
+  env.triggerState.items.splice(0, 1, stale);
+  env.triggerState.failCreate = true;
+  assert.throws(() => env.sandbox.setupOrderSyncTrigger(), /trigger service unavailable/);
+  assert.deepEqual(env.triggerState.items, [stale]);
 });

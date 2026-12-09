@@ -405,7 +405,7 @@ function mirrorPhoneText_(value) {
   return text;
 }
 
-function runOrderSyncNow() {
+function runOrderSyncAttempt_() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
 
@@ -548,6 +548,38 @@ function runOrderSyncNow() {
   }
 }
 
+var ORDERSYNC_MAX_ATTEMPTS_ = 3;
+var ORDERSYNC_RETRY_BACKOFF_MS_ = [1000, 3000];
+
+function isRetryableOrderSyncError_(err) {
+  var message = String(err && err.message || err || '');
+  return /Service Spreadsheets failed while accessing document|server error occurred|internal error|temporarily unavailable|backend error|timed out|timeout/i.test(message);
+}
+
+function runOrderSyncNow() {
+  var lastError;
+  for (var attempt = 1; attempt <= ORDERSYNC_MAX_ATTEMPTS_; attempt++) {
+    try {
+      var result = runOrderSyncAttempt_();
+      if (attempt > 1) {
+        result.retryAttempts = attempt - 1;
+        result.recoveredFromTransientError = true;
+        recordAutomationLog_(
+          'SYNC_RETRY', true, 0, 0,
+          'Recovered on attempt ' + attempt + ' after transient error: ' +
+            String(lastError && lastError.message || lastError || '').slice(0, 220)
+        );
+      }
+      return result;
+    } catch (err) {
+      lastError = err;
+      if (attempt >= ORDERSYNC_MAX_ATTEMPTS_ || !isRetryableOrderSyncError_(err)) throw err;
+      Utilities.sleep(ORDERSYNC_RETRY_BACKOFF_MS_[attempt - 1]);
+    }
+  }
+  throw lastError;
+}
+
 function runOrderSyncNowFromMenu() {
   try {
     var result = runOrderSyncNow();
@@ -643,10 +675,36 @@ function configureOrderSyncMirror(spreadsheetId) {
   };
 }
 
+function isOrderSyncClockTrigger_(trigger) {
+  return trigger.getHandlerFunction() === 'orderSyncTriggerHandler' &&
+    trigger.getEventType() === ScriptApp.EventType.CLOCK;
+}
+
 function hasOrderSyncTrigger_() {
-  return ScriptApp.getProjectTriggers().some(function (trigger) {
-    return trigger.getHandlerFunction() === 'orderSyncTriggerHandler';
-  });
+  return ScriptApp.getProjectTriggers().some(isOrderSyncClockTrigger_);
+}
+
+function ensureOrderSyncTrigger_() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) throw new Error('OrderSync trigger setup is busy; retry on the next spreadsheet open.');
+  try {
+    var triggers = ScriptApp.getProjectTriggers().filter(function (trigger) {
+      return trigger.getHandlerFunction() === 'orderSyncTriggerHandler';
+    });
+    var valid = triggers.filter(isOrderSyncClockTrigger_);
+    if (valid.length) {
+      var keep = valid[0];
+      triggers.forEach(function (trigger) { if (trigger !== keep) ScriptApp.deleteTrigger(trigger); });
+      return { ok: true, created: false };
+    }
+
+    // Create first: if Google rejects trigger creation, keep any previous trigger intact.
+    ScriptApp.newTrigger('orderSyncTriggerHandler').timeBased().everyMinutes(15).create();
+    triggers.forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
+    return { ok: true, created: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function orderSyncTriggerHandler() {
@@ -707,17 +765,7 @@ function verifyOrderSyncPollingHealth() {
 }
 
 function setupOrderSyncTrigger() {
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'orderSyncTriggerHandler') {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  ScriptApp.newTrigger('orderSyncTriggerHandler')
-    .timeBased()
-    .everyMinutes(15)
-    .create();
+  ensureOrderSyncTrigger_();
 
   try { SpreadsheetApp.getUi().alert('OrderSync ON — প্রতি ১৫ মিনিটে sync হবে।'); } catch (uiErr) {}
 }
@@ -964,11 +1012,11 @@ function selfHealOrderSyncTriggers_() {
     return;
   }
 
-  if (!hasOrderSyncTrigger_()) {
-    ScriptApp.newTrigger('orderSyncTriggerHandler')
-      .timeBased()
-      .everyMinutes(15)
-      .create();
+  try {
+    ensureOrderSyncTrigger_();
+    PropertiesService.getScriptProperties().deleteProperty('ORDERSYNC_TRIGGER_LAST_ERROR');
+  } catch (triggerErr) {
+    try { PropertiesService.getScriptProperties().setProperty('ORDERSYNC_TRIGGER_LAST_ERROR', String(triggerErr.message || triggerErr).slice(0, 240)); } catch (propErr) {}
   }
 
   var hasVerification = ScriptApp.getProjectTriggers().some(function (trigger) {
@@ -994,18 +1042,7 @@ function selfHealOrderSyncTriggers_() {
  */
 function setupOperationsTriggersFromMenu() {
   setupDailySafetyBackupTriggerInternal_();
-
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'orderSyncTriggerHandler') {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  ScriptApp.newTrigger('orderSyncTriggerHandler')
-    .timeBased()
-    .everyMinutes(15)
-    .create();
+  ensureOrderSyncTrigger_();
 
   setupAutomationLogVerificationTrigger();
   setupAutomationSummaryTrigger();
