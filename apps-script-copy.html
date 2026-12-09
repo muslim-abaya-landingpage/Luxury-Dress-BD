@@ -12169,7 +12169,7 @@ function mirrorPhoneText_(value) {
   return text;
 }
 
-function runOrderSyncNow() {
+function runOrderSyncAttempt_() {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
 
@@ -12310,6 +12310,38 @@ function runOrderSyncNow() {
   } finally {
     lock.releaseLock();
   }
+}
+
+var ORDERSYNC_MAX_ATTEMPTS_ = 3;
+var ORDERSYNC_RETRY_BACKOFF_MS_ = [1000, 3000];
+
+function isRetryableOrderSyncError_(err) {
+  var message = String(err &amp;&amp; err.message || err || '');
+  return /Service Spreadsheets failed while accessing document|server error occurred|internal error|temporarily unavailable|backend error|timed out|timeout/i.test(message);
+}
+
+function runOrderSyncNow() {
+  var lastError;
+  for (var attempt = 1; attempt &lt;= ORDERSYNC_MAX_ATTEMPTS_; attempt++) {
+    try {
+      var result = runOrderSyncAttempt_();
+      if (attempt > 1) {
+        result.retryAttempts = attempt - 1;
+        result.recoveredFromTransientError = true;
+        recordAutomationLog_(
+          'SYNC_RETRY', true, 0, 0,
+          'Recovered on attempt ' + attempt + ' after transient error: ' +
+            String(lastError &amp;&amp; lastError.message || lastError || '').slice(0, 220)
+        );
+      }
+      return result;
+    } catch (err) {
+      lastError = err;
+      if (attempt >= ORDERSYNC_MAX_ATTEMPTS_ || !isRetryableOrderSyncError_(err)) throw err;
+      Utilities.sleep(ORDERSYNC_RETRY_BACKOFF_MS_[attempt - 1]);
+    }
+  }
+  throw lastError;
 }
 
 function runOrderSyncNowFromMenu() {
