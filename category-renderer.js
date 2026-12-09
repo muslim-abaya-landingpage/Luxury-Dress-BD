@@ -4026,7 +4026,9 @@ function collectionHubEntries() {
   var seen = {};
   var out = [];
   sections.forEach(function (sec) {
-    if (!sec || !sec.key || seen[sec.key] || sec.enabled === false) return;
+    // Same rule as the menu: a category with at least one live product is shown, even if its menu
+    // switch is off; an empty one is left out.
+    if (!sec || !sec.key || seen[sec.key]) return;
     seen[sec.key] = true;
     var count = collectionHubCount(sec.key);
     if (!count) return;
