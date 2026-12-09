@@ -887,7 +887,8 @@ window.CATEGORY_PRODUCTS = {
       seoTitle: "China Linen Kamiz Set | Muslim Abaya",
       seoKeyword: "চায়না লিলেন কামিজ সেট",
       seoDescription: "Muslim Abaya-এর প্রিমিয়াম চায়না লিলেন কামিজ সেট। সাইজ ৪৮, ৫০ ও ৫২। জামা ৪২ ইঞ্চি এবং প্লাজু ৪০ ইঞ্চি। অর্ডার করুন WhatsApp-এ।",
-      defaultAttributes: {"body":"Body 52","length":"Length 42","palazzo":"Palazzo 40","sleeve":"Sleeve 20","color":"ivory-leaf-print"}
+      defaultAttributes: {"body":"Body 52","length":"Length 42","palazzo":"Palazzo 40","sleeve":"Sleeve 20","color":"ivory-leaf-print"},
+      seoKeywords: ["China Linen Kamiz Set","Premium Kamiz Set","Printed Kamiz Set","Ladies Kamiz Set","Ivory Leaf Print Dress","চায়না লিলেন থ্রি কোয়ার্টার","প্রিন্টেড কামিজ সেট","মেয়েদের কামিজ সেট","Muslim Abaya Bangladesh"]
     },
     {
       id: "DR-20",
