@@ -878,7 +878,7 @@ window.CATEGORY_PRODUCTS = {
       productType: "variable",
       descriptionHtml: "<h2>Premium China Linen Kamiz Set</h2><p>রুচিশীল ডিজাইন ও আরামদায়ক চায়না লিলেন ফেব্রিকের আকর্ষণীয় কামিজ সেট। মার্জিত প্রিন্ট ও সুন্দর লেসের কাজ আপনার পোশাকে যোগ করবে নান্দনিকতা।</p><h3>পণ্যের বিবরণ</h3><ul><li><p><strong>পণ্যের নাম:</strong> কামিজ সেট</p></li><li><p><strong>ফেব্রিক:</strong> China Linen</p></li><li><p><strong>সাইজ:</strong> ৪৮, ৫০ ও ৫২</p></li><li><p><strong>জামার দৈর্ঘ্য:</strong> ৪২ ইঞ্চি</p></li><li><p><strong>প্লাজুর দৈর্ঘ্য:</strong> ৪০ ইঞ্চি</p></li></ul>",
       colorVariants: [{"color":"ivory-leaf-print","colorLabel":"Ivory Leaf Print","image":"https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp"}],
-      variationAttributes: ["color","body","length"],
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
       dressLengths: ["42"],
       palazzoLengths: ["40"],
       sleeveSizes: ["20"],
