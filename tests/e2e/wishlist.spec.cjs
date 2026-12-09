@@ -3,7 +3,7 @@
 const { test, expect } = require('@playwright/test');
 const block = (page) => page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook|script\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
 
-test('heart on a category card saves the product; bottom bar shows the count; /wishlist lists it and can remove it', async ({ page }) => {
+test('heart on a category card saves the product; the menu links to /wishlist, which lists it and can remove it', async ({ page }) => {
   await block(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/abaya');
@@ -15,10 +15,10 @@ test('heart on a category card saves the product; bottom bar shows the count; /w
   await heart.click();
   await expect(heart).toHaveAttribute('aria-pressed', 'true');
   await expect(page).toHaveURL(/\/abaya/); // the heart does not open the product
-  await expect(page.locator('#mbn-wish-count')).toHaveText('1');
   await expect(page.locator('#maWishNote')).toContainText('পছন্দের তালিকায় রাখা হয়েছে');
 
-  await page.locator('#mobile-bottom-nav [data-mbn-route="wishlist"]').click();
+  await page.locator('#mbn-menu').click();
+  await page.locator('.mnp-info-btn', { hasText: 'পছন্দের তালিকা' }).click();
   await expect(page).toHaveURL(/\/wishlist/);
   const card = page.locator('.wl-card');
   await expect(card).toHaveCount(1);
@@ -29,7 +29,6 @@ test('heart on a category card saves the product; bottom bar shows the count; /w
   await card.locator('.wl-remove').click();
   await expect(page.locator('.wl-card')).toHaveCount(0);
   await expect(page.locator('#wlEmpty')).toBeVisible();
-  await expect(page.locator('#mbn-wish-count')).toBeHidden();
 });
 
 test('product page heart sits on the big photo and stays in step with the cards', async ({ page }) => {

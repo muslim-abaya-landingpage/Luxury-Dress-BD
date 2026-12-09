@@ -41,6 +41,28 @@ function getPhotoReviews_(e) {
   }
 }
 
+/**
+ * Community feed (public): latest approved reviews, with or without photos, newest first (up to 60).
+ * Only rows the owner approved in Admin → Reviews are returned — nothing invented.
+ */
+function getCommunityFeed_(e) {
+  try {
+    var data = getReviewsSheet_().getDataRange().getValues(), out = [];
+    for (var i = data.length - 1; i >= 1 && out.length < 60; i--) {
+      var r = data[i];
+      if (String(r[7] || '').trim() !== 'Approved') continue;
+      var comment = String(r[5] || '').trim(), photos = reviewRowPhotos_(r);
+      if (!comment && !photos.length) continue;
+      out.push({ productId: String(r[1] || ''), productName: String(r[2] || ''), name: String(r[3] || ''), rating: Number(r[4]) || 0,
+        comment: comment.slice(0, 600), photos: photos, verifiedPurchase: r[8] === true,
+        date: r[6] instanceof Date ? Utilities.formatDate(r[6], 'GMT+6', 'dd MMM yyyy') : String(r[6] || '') });
+    }
+    return { ok: true, posts: out };
+  } catch (err) {
+    return { ok: false, error: 'COMMUNITY_FEED_FAILED', posts: [] };
+  }
+}
+
 function reviewAdminCheck_(e) {
   var v = verifyAdminSession_(String(param_(e, 'Token') || ''));
   if (!v.ok) return { ok: false, error: v.error || 'NOT_LOGGED_IN' };

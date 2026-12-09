@@ -54,7 +54,7 @@ test('desktop master switch and a section toggle still work on the All Categorie
   // /category merges every category into one grid, via a different code path than a single
   // category page. The switch and section toggles must keep working there too.
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.goto('/category.html');
+  await page.goto('/category.html?all=1');
   await page.waitForSelector('#shopFilterOpen');
   await page.waitForSelector('.product-grid .premium-card, .filter-empty');
 

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of [320, 360, 414, 1024]) {
-  for (const path of ['/premium-two-piece', '/kaftan', '/three-piece-dress', '/abaya', '/category']) {
+  for (const path of ['/premium-two-piece', '/kaftan', '/three-piece-dress', '/abaya', '/category?all=1']) {
     test(`${path} @${width}px: every order button stays inside its card`, async ({ page }) => {
       await page.setViewportSize({ width, height: 800 });
       await page.goto(path);

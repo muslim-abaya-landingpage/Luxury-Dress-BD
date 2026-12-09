@@ -1,9 +1,9 @@
 (() => {
   const CONFIG = {
     homeHref: "/",
-    callNumber: "+8801971642683",
-    loginHref: "signin.html",
-    wishlistHref: "/wishlist"
+    categoryHref: "/category",
+    communityHref: "/community",
+    whatsappHref: "https://wa.me/8801971642683"
   };
 
   const siteHrefSafe = (route) =>
@@ -15,6 +15,9 @@
     cart: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 12.2A2 2 0 0 0 9.35 18H18a2 2 0 0 0 1.96-1.6L21.5 8H6"/><circle cx="9.5" cy="21" r="1.3"/><circle cx="18" cy="21" r="1.3"/></svg>',
     call: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4.5c0 8.5 6.9 15.3 15.4 15.4l.6-3.6-4.3-1.4-1.6 1.9a11.4 11.4 0 0 1-6.9-6.9l1.9-1.6L7.6 4 4 4.5Z"/><path d="M14.5 4.5a5.5 5.5 0 0 1 5 5"/><path d="M14.5 8a2 2 0 0 1 1.9 1.9"/></svg>',
     heart: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.3-9.2C1.4 8 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 5.6 3.5 4.3 6.8-1.8 4.6-9.3 9.2-9.3 9.2Z"/></svg>',
+    community: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.2 2.5-5.6 5.5-5.6s5.5 2.4 5.5 5.6"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 13.6c1.8.6 3 2.4 3 4.6"/></svg>',
+    chat: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10.5H9l-5 4z"/></svg>',
+    menu: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     login: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6.3 7-6.3s7 2.7 7 6.3"/></svg>'
   };
 
@@ -23,45 +26,39 @@
 
     const bar = document.createElement("nav");
     bar.id = "mobile-bottom-nav";
-    bar.className = "mbn-bar";
+    bar.className = "mbn-bar mbn-bar-dark";
     bar.setAttribute("aria-label", "Quick navigation");
     bar.innerHTML = `
-      <a class="mbn-item" data-mbn-route="home" href="${siteHrefSafe(CONFIG.homeHref)}">
-        ${ICONS.home}
-        <span class="mbn-label">Home</span>
-      </a>
-
-      <button type="button" class="mbn-item" id="mbn-category" aria-label="Category" aria-controls="mobileMenuPanel" aria-expanded="false">
+      <a class="mbn-item" data-mbn-route="category" href="${siteHrefSafe(CONFIG.categoryHref)}">
         ${ICONS.category}
         <span class="mbn-label">Category</span>
-      </button>
-
-      <button type="button" class="mbn-item" id="mbn-cart" aria-label="Cart" aria-controls="cart-drawer" aria-expanded="false">
-        <span class="mbn-cart-wrap">
-          ${ICONS.cart}
-          <span class="mbn-badge" id="mbn-cart-count" aria-hidden="true">0</span>
-        </span>
-        <span class="mbn-label">Cart</span>
-      </button>
-
-      <a class="mbn-item" href="tel:${CONFIG.callNumber}">
-        ${ICONS.call}
-        <span class="mbn-label">Call</span>
       </a>
 
-      <a class="mbn-item" data-mbn-route="wishlist" href="${siteHrefSafe(CONFIG.wishlistHref)}" aria-label="পছন্দের তালিকা">
-        <span class="mbn-cart-wrap">
-          ${ICONS.heart}
-          <span class="mbn-badge" id="mbn-wish-count" aria-hidden="true" style="display:none">0</span>
-        </span>
-        <span class="mbn-label">Wishlist</span>
+      <a class="mbn-item" data-mbn-route="community" href="${siteHrefSafe(CONFIG.communityHref)}">
+        ${ICONS.community}
+        <span class="mbn-label">Community</span>
       </a>
+
+      <a class="mbn-item mbn-home" data-mbn-route="home" href="${siteHrefSafe(CONFIG.homeHref)}" aria-label="Home">
+        <span class="mbn-home-circle">${ICONS.home}</span>
+      </a>
+
+      <button type="button" class="mbn-item" id="mbn-chat" aria-label="Chat">
+        ${ICONS.chat}
+        <span class="mbn-label">Chat</span>
+      </button>
+
+      <button type="button" class="mbn-item" id="mbn-menu" aria-label="Menu" aria-controls="mobileMenuPanel" aria-expanded="false">
+        ${ICONS.menu}
+        <span class="mbn-label">Menu</span>
+      </button>
     `;
 
     // Keep the bar hidden until its stylesheet (loaded async) applies; otherwise the
     // unstyled bar briefly sits in the page flow and shifts the layout.
     bar.style.display = "none";
     document.body.appendChild(bar);
+    document.body.classList.add("has-mbn-chat");
     const reveal = () => bar.style.removeProperty("display");
     const css = document.querySelector('link[rel="stylesheet"][href*="mobile-bottom-nav"]');
     if (!css || (css.sheet && css.media !== "print")) {
@@ -71,23 +68,38 @@
       setTimeout(reveal, 4000);
     }
 
-    document.getElementById("mbn-category").addEventListener("click", () => {
+    document.getElementById("mbn-menu").addEventListener("click", () => {
       if (typeof window.toggleAbayaMenu === "function") {
         window.toggleAbayaMenu();
       } else {
-        window.location.href = siteHrefSafe(CONFIG.homeHref);
+        window.location.href = siteHrefSafe(CONFIG.categoryHref);
       }
       syncCategoryState();
     });
 
-    document.getElementById("mbn-cart").addEventListener("click", () => {
-      if (typeof window.openCartDrawer === "function") {
-        window.openCartDrawer();
-      } else {
-        window.location.href = siteHrefSafe("/checkout");
-      }
-      syncCartState();
-    });
+    document.getElementById("mbn-chat").addEventListener("click", openChat);
+  };
+
+  // Chat: opens the site's support chat (support-chat.js). It is loaded on demand if the
+  // footer has not loaded it yet; on pages where the chat is not used, WhatsApp opens instead.
+  const openChat = () => {
+    if (typeof window.maOpenSupportChat === "function") {
+      window.maOpenSupportChat();
+      return;
+    }
+    if (window.__maSupportChat) {
+      window.location.href = CONFIG.whatsappHref;
+      return;
+    }
+    const s = document.createElement("script");
+    s.src = "/support-chat.js";
+    s.async = true;
+    s.onload = () => {
+      if (typeof window.maOpenSupportChat === "function") window.maOpenSupportChat();
+      else window.location.href = CONFIG.whatsappHref;
+    };
+    s.onerror = () => { window.location.href = CONFIG.whatsappHref; };
+    (document.head || document.documentElement).appendChild(s);
   };
 
   const normalizedPath = () => {
@@ -128,7 +140,8 @@
     const bar = document.getElementById("mobile-bottom-nav");
     if (!bar) return;
     setActive(bar.querySelector('[data-mbn-route="home"]'), isHomePage(path));
-    setActive(bar.querySelector('[data-mbn-route="wishlist"]'), /^\/wishlist(?:\.html)?\/?$/.test(path));
+    setActive(bar.querySelector('[data-mbn-route="category"]'), isCategoryPage(path));
+    setActive(bar.querySelector('[data-mbn-route="community"]'), /^\/community(?:\.html)?\/?$/.test(path));
     syncCategoryState();
     syncCartState();
   };
@@ -136,12 +149,11 @@
   const syncCategoryState = () => {
     const bar = document.getElementById("mobile-bottom-nav");
     if (!bar) return;
-    const button = bar.querySelector("#mbn-category");
+    const button = bar.querySelector("#mbn-menu");
     if (!button) return;
     const menu = document.getElementById("mobileMenuPanel");
     const menuOpen = Boolean(menu && menu.classList.contains("active"));
-    const routeActive = isCategoryPage(normalizedPath());
-    setActive(button, routeActive || menuOpen);
+    setActive(button, menuOpen);
     const expanded = String(menuOpen);
     if (button.getAttribute("aria-expanded") !== expanded) button.setAttribute("aria-expanded", expanded);
   };

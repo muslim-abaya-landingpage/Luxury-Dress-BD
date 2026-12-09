@@ -226,6 +226,9 @@
     '/about': 'about.html',
     '/help': 'help.html',
     '/signin': 'signin.html',
+    '/account': 'account.html',
+    '/community': 'community.html',
+    '/wishlist': 'wishlist.html',
     '/signup': 'signup.html',
     '/terms': 'terms.html',
     '/refund': 'refund.html',
@@ -288,6 +291,25 @@
     abaya: ["embroidery", "karchupi"]
   };
 
+  /**
+   * Product Manager-এ কোনো ক্যাটাগরির "Parent" (parentKey) বসানো থাকলে সেটাই সাব-ক্যাটাগরি।
+   * কোথাও parentKey না থাকলে আগের মতো MEGA_MENU_SUBCATS ব্যবহার হয়।
+   */
+  function sectionsUseParents() {
+    return (window.CATALOG_SECTIONS || []).some(function (sec) { return sec && sec.parentKey; });
+  }
+  function subcatKeysFor(key) {
+    if (sectionsUseParents()) {
+      return (window.CATALOG_SECTIONS || [])
+        .filter(function (sec) { return sec && sec.parentKey === key; })
+        .map(function (sec) { return sec.key; });
+    }
+    return MEGA_MENU_SUBCATS[key] || [];
+  }
+  function isChildCategory(key) {
+    return (window.CATALOG_SECTIONS || []).some(function (sec) { return sec && sec.key === key && sec.parentKey; });
+  }
+
   function escHtml(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -332,7 +354,7 @@ function buildNavMenuItems() {
       return '<li><span class="nav-link-soon" aria-disabled="true" title="Coming Soon">' + label + "</span></li>";
     }
     var href = siteHref(it.href);
-    var subKeys = MEGA_MENU_SUBCATS[it.key] || [];
+    var subKeys = subcatKeysFor(it.key);
     var subs = subKeys
       .map(function (k) {
         return items.filter(function (x) { return x.key === k && x.enabled !== false; })[0];
@@ -376,7 +398,7 @@ function buildNavMenuItems() {
 
   /** একটা ক্যাটাগরির "সাব-ক্যাটাগরি সিলেক্ট করুন" অ্যাকর্ডিয়ন বডি */
   function renderSubcatPanel(it, items) {
-    var subKeys = MEGA_MENU_SUBCATS[it.key] || [];
+    var subKeys = subcatKeysFor(it.key);
     var subs = subKeys
       .map(function (k) {
         return items.filter(function (x) { return x.key === k && x.enabled !== false; })[0];
@@ -393,11 +415,16 @@ function buildNavMenuItems() {
       '<div class="mnp-subcat-box" id="mnpSubcat">' +
       '<div class="mnp-subcat-head">' +
       "<span>সাব-ক্যাটাগরি সিলেক্ট করুন</span>" +
+      '<button type="button" class="mnp-subcat-toggle" data-mnp-toggle="1" aria-expanded="true" aria-controls="mnpSubcatBody">' +
+      escHtml(it.label) + ' লুকান <span aria-hidden="true">&#9652;</span></button>' +
       "</div>" +
+      '<div class="mnp-subcat-body" id="mnpSubcatBody">' +
       '<a class="mnp-subcat-all" href="' + siteHref(it.href) + '" onclick="window.toggleAbayaMenu()">' +
       "সব " + escHtml(it.label) +
       "</a>" +
       (bullets ? '<ul class="mnp-subcat-list">' + bullets + "</ul>" : "") +
+      '<button type="button" class="mnp-subcat-hide" data-mnp-toggle="1">ড্রপডাউন লুকান</button>' +
+      "</div>" +
       "</div>"
     );
   }
@@ -406,11 +433,16 @@ function buildNavMenuItems() {
     var enabledItems = items.filter(function (it) { return it.enabled !== false; });
     var defaultActive = enabledItems[0] || null;
 
-    var pillsHtml = items.map(function (it) {
+    var pillsHtml = items.filter(function (it) { return !isChildCategory(it.key); }).map(function (it) {
       return renderMegaPill(it, defaultActive && it.key === defaultActive.key);
     }).join("");
 
     return (
+      '<a class="mnp-community-card" href="' + siteHref("/community") + '" onclick="window.toggleAbayaMenu()">' +
+      '<span class="mnp-community-ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c0-3.2 2.5-5.6 5.5-5.6s5.5 2.4 5.5 5.6"/><path d="M16 5.2a3 3 0 0 1 0 5.6"/><path d="M17.5 13.6c1.8.6 3 2.4 3 4.6"/></svg></span>' +
+      '<span class="mnp-community-txt"><strong>কমিউনিটি ফিড</strong><small>ক্রেতাদের ছবি ও রিভিউ</small></span>' +
+      '<span class="mnp-community-arrow" aria-hidden="true">&rarr;</span>' +
+      "</a>" +
       '<div class="mnp-section-label">কালেকশন</div>' +
       '<div class="mnp-collections">' + pillsHtml + "</div>" +
       (defaultActive ? renderSubcatPanel(defaultActive, items) : "") +
@@ -418,6 +450,8 @@ function buildNavMenuItems() {
       '<div class="mnp-info-grid">' +
       '<a class="mnp-info-btn" href="' + siteHref("/about") + '" onclick="window.toggleAbayaMenu()">আমাদের সম্পর্কে</a>' +
       '<a class="mnp-info-btn" href="' + siteHref("/help") + '" onclick="window.toggleAbayaMenu()">সাহায্য ও সাপোর্ট</a>' +
+      '<a class="mnp-info-btn" href="' + siteHref("/wishlist") + '" onclick="window.toggleAbayaMenu()">পছন্দের তালিকা</a>' +
+      '<a class="mnp-info-btn" href="' + siteHref("/account") + '" onclick="window.toggleAbayaMenu()">আমার অ্যাকাউন্ট</a>' +
       "</div>" +
       '<div class="mnp-section-label">সাহায্য দরকার?</div>' +
       '<a class="mnp-help-card" href="' + HEADER_WHATSAPP + '" target="_blank" rel="noopener">' +
@@ -433,6 +467,19 @@ function buildNavMenuItems() {
     if (!body || body._mnpBound) return;
     body._mnpBound = true;
     body.addEventListener("click", function (e) {
+      var tog = e.target.closest && e.target.closest("[data-mnp-toggle]");
+      if (tog && body.contains(tog)) {
+        var box = document.getElementById("mnpSubcat");
+        if (!box) return;
+        var hidden = box.classList.toggle("is-collapsed");
+        var head = box.querySelector(".mnp-subcat-toggle");
+        if (head) {
+          head.setAttribute("aria-expanded", hidden ? "false" : "true");
+          head.innerHTML = head.innerHTML.replace(hidden ? "লুকান" : "দেখান", hidden ? "দেখান" : "লুকান")
+            .replace(hidden ? "&#9652;" : "&#9662;", hidden ? "&#9662;" : "&#9652;").replace(hidden ? "▴" : "▾", hidden ? "▾" : "▴");
+        }
+        return;
+      }
       var btn = e.target.closest && e.target.closest(".mnp-pill[data-mnp-key]");
       if (!btn || !body.contains(btn)) return;
       var key = btn.getAttribute("data-mnp-key");
@@ -548,7 +595,7 @@ function buildNavMenuItems() {
     '<button type="button" class="nav-icon-btn" id="navSearchOpen" aria-label="Search" aria-expanded="false">' + ICON_SEARCH + '</button>' +
     '<button type="button" class="cart-drawer-trigger" data-cart-trigger="1" style="position:relative" aria-label="Cart">' + ICON_BAG + '<span id="cart-count">0</span></button>' +
     '<a href="' + HEADER_WHATSAPP + '" target="_blank" rel="noopener" aria-label="Message">' + ICON_CHAT + '</a>' +
-    '<a href="/signin" aria-label="Account">' + ICON_USER + '</a>' +
+    '<a href="/account" aria-label="Account">' + ICON_USER + '</a>' +
     '<button type="button" class="nav-menu-btn" onclick="window.toggleAbayaMenu()" aria-label="Menu">' + ICON_MENU + '</button>' +
     '</div></div></div>' +
     '<div class="site-search-drawer" id="siteSearchDrawer" aria-hidden="true" inert>' +

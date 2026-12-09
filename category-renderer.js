@@ -3538,6 +3538,7 @@ function isShopCategoryRendered() {
   return !!(
     list.querySelector("#productGrid .premium-card") ||
     list.querySelector(".cat-hub-grid .cat-hub-item") ||
+    list.querySelector(".ch-more .ch-text") ||
     list.querySelector(".filter-empty")
   );
 }
@@ -3982,6 +3983,120 @@ function isPrimaryHubProductName(name) {
     s.indexOf(" - side") === -1 &&
     s.indexOf("- side") === -1
   );
+}
+
+/* ----------------------------------------------------------------------
+   Collection hub (/category): big photo cards, then text cards ("আরও দেখুন").
+   Categories, photos and links come from the live catalog, so a new category or
+   product added in Product Manager shows here on its own. "?all=1" keeps the old
+   all-products list with filters.
+   ---------------------------------------------------------------------- */
+var COLLECTION_HUB_TAGLINES = {
+  abaya: "Timeless Drape",
+  "cover-up": "Layered Grace",
+  "premium-two-piece": "Everyday Elegance",
+  "tops-kurti": "Easy Classics",
+  embroidery: "Handcrafted Detail",
+  karchupi: "Festive Sparkle",
+  kaftan: "Flowing Comfort",
+  hijab: "Modest Finish",
+  panjabi: "For Him",
+  "three-piece-dress": "Complete Sets"
+};
+var COLLECTION_HUB_PHOTO_CARDS = 6;
+function collectionHubImage(key) {
+  var list = (window.CATEGORY_PRODUCTS && window.CATEGORY_PRODUCTS[key]) || [];
+  for (var i = 0; i < list.length; i++) {
+    var p = list[i];
+    if (!p || p.isImageView === true || p.status === "draft" || p.status === "trash" || p.status === "pending") continue;
+    if (!isPrimaryHubProductName(p.name)) continue;
+    var src = p.imageCard || resolveCardImageSrc(p);
+    if (src) return src;
+  }
+  return "";
+}
+function collectionHubCount(key) {
+  var list = (window.CATEGORY_PRODUCTS && window.CATEGORY_PRODUCTS[key]) || [];
+  return list.filter(function (p) {
+    return p && p.isImageView !== true && p.status !== "draft" && p.status !== "trash" && p.status !== "pending" && p.catalogVisibility !== "hidden";
+  }).length;
+}
+function collectionHubEntries() {
+  var sections = window.CATALOG_SECTIONS || [];
+  var seen = {};
+  var out = [];
+  sections.forEach(function (sec) {
+    if (!sec || !sec.key || seen[sec.key] || sec.enabled === false) return;
+    seen[sec.key] = true;
+    var count = collectionHubCount(sec.key);
+    if (!count) return;
+    out.push({
+      key: sec.key,
+      label: String(sec.menu || sec.key),
+      href: sec.path || "/" + sec.key,
+      image: collectionHubImage(sec.key),
+      count: count,
+      tagline: COLLECTION_HUB_TAGLINES[sec.key] || "Muslim Abaya"
+    });
+  });
+  if (!out.length) {
+    (window.CATEGORY_NAV || []).forEach(function (c) {
+      if (!c || !c.key || seen[c.key]) return;
+      seen[c.key] = true;
+      out.push({ key: c.key, label: String(c.label || c.key), href: c.href || "/" + c.key, image: c.image || "", count: 0, tagline: COLLECTION_HUB_TAGLINES[c.key] || "Muslim Abaya" });
+    });
+  }
+  return out;
+}
+function collectionHubPad(n) {
+  return (n < 10 ? "0" : "") + n;
+}
+function renderCollectionHub(root) {
+  ensureCategoryStyles();
+  var entries = collectionHubEntries();
+  var photo = entries.filter(function (e) { return e.image; }).slice(0, COLLECTION_HUB_PHOTO_CARDS);
+  var photoKeys = {};
+  photo.forEach(function (e) { photoKeys[e.key] = true; });
+  var rest = entries.filter(function (e) { return !photoKeys[e.key]; });
+  var photoHtml = photo.map(function (e, i) {
+    var size = i === 1 || i === 2 ? "is-half" : "is-full";
+    return (
+      "<a class='ch-card " + size + "' href='" + escapeHtml(shopHref(e.href)) + "'>" +
+      "<span class='ch-card-tag'>" + escapeHtml(e.tagline) + "</span>" +
+      "<span class='ch-card-no' aria-hidden='true'>" + collectionHubPad(i + 1) + "</span>" +
+      "<span class='ch-card-panel' aria-hidden='true'></span>" +
+      "<img class='ch-card-img' src='" + escapeHtml(e.image) + "' alt='" + escapeHtml(e.label) + "' " +
+      (i < 2 ? "fetchpriority='high'" : "loading='lazy'") + " decoding='async'>" +
+      "<span class='ch-card-shade' aria-hidden='true'></span>" +
+      "<span class='ch-card-title'>" + escapeHtml(e.label).replace(/\//g, "/<wbr>") + "</span>" +
+      "</a>"
+    );
+  }).join("");
+  var textCards = rest.map(function (e, i) {
+    return (
+      "<a class='ch-text' href='" + escapeHtml(shopHref(e.href)) + "'>" +
+      "<span class='ch-text-top'><span class='ch-text-tag'>" + escapeHtml(e.tagline) + "</span>" +
+      "<span class='ch-text-no' aria-hidden='true'>+" + (i + 1) + "</span></span>" +
+      "<span class='ch-text-title'>" + escapeHtml(e.label) + "</span>" +
+      "<span class='ch-text-link'>কালেকশন দেখুন <span aria-hidden='true'>&rarr;</span></span>" +
+      "</a>"
+    );
+  });
+  textCards.push(
+    "<a class='ch-text ch-text-all' href='" + escapeHtml(shopHref("/category?all=1")) + "'>" +
+    "<span class='ch-text-top'><span class='ch-text-tag'>Full Catalogue</span></span>" +
+    "<span class='ch-text-title'>সব প্রোডাক্ট</span>" +
+    "<span class='ch-text-link'>ফিল্টারসহ সব দেখুন <span aria-hidden='true'>&rarr;</span></span>" +
+    "</a>"
+  );
+  root.className = "ch-page";
+  root.innerHTML =
+    "<h1 class='ch-sr'>সব ক্যাটাগরি — Muslim Abaya</h1>" +
+    "<div class='ch-grid'>" + photoHtml + "</div>" +
+    "<h2 class='ch-more-title'>আরও দেখুন</h2>" +
+    "<div class='ch-more'>" + textCards.join("") + "</div>";
+  fixShopPageLinks(root);
+  markCategoryReady();
 }
 /** All Categories টাইল — category-products.js থেকে প্রথম মূল ছবি (অটো আপডেট) */
 function getCategoryHubImage(categoryKey) {
@@ -4893,7 +5008,19 @@ function renderAllCategories() {
     renderCategory("");
     return;
   }
-  renderCategory("");
+  // The photo hub is shown only for a plain /category visit. Any other query (all=1, search, tag,
+  // filters, sort) keeps the full product list; ad/tracking parameters do not count.
+  var showAll = false;
+  try {
+    new URLSearchParams(window.location.search).forEach(function (v, k) {
+      if (!/^(utm_[a-z_]+|fbclid|gclid|ttclid|msclkid|ref)$/i.test(k)) showAll = true;
+    });
+  } catch (e) {}
+  if (showAll) {
+    renderCategory("");
+    return;
+  }
+  renderCollectionHub(root);
   return;
   /* Legacy category tile hub retained below for rollback/reference. */
   root.className = "cat-hub-page";

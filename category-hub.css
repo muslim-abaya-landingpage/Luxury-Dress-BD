@@ -114,3 +114,78 @@ html.category-ready #list {
   .cat-hub-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; }
   .cat-hub-circle { width: 85px; height: 85px; }
 }
+
+/* ===== Collection hub (/category): photo cards + "আরও দেখুন" text cards — flat corners (site rule) ===== */
+.ch-page { max-width: 1100px; margin: 0 auto; padding: 18px 16px 48px; }
+.ch-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.ch-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.ch-card {
+  position: relative; display: block; overflow: hidden; text-decoration: none; color: #fff;
+  background: linear-gradient(135deg, #ece6dc 0%, #d9d0c3 55%, #c9bfb1 100%);
+  border: 1px solid #e3ddd3; isolation: isolate;
+}
+.ch-card.is-full { grid-column: 1 / -1; height: 300px; }
+.ch-card.is-half { height: 230px; }
+.ch-card-tag {
+  position: absolute; top: 18px; left: 20px; z-index: 4; font: 600 10px/1.2 "DM Sans", system-ui, sans-serif;
+  letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.88);
+}
+.ch-card-no { position: absolute; top: 18px; right: 20px; z-index: 4; font: 600 10px/1.2 system-ui, sans-serif; color: rgba(255,255,255,.6); letter-spacing: .1em; }
+.ch-card-panel {
+  position: absolute; z-index: 1; right: 6%; bottom: -8%; width: 52%; height: 86%;
+  background: #6d5a49; transform: rotate(-7deg); transform-origin: bottom right; opacity: .9;
+}
+.ch-card.is-half .ch-card-panel { right: -6%; width: 70%; }
+.ch-card-img {
+  position: absolute; z-index: 2; right: 10%; bottom: 0; width: 44%; height: 88%;
+  object-fit: cover; object-position: top center; box-shadow: 0 10px 30px rgba(40,28,18,.28);
+  transition: transform .5s ease;
+}
+.ch-card.is-half .ch-card-img { right: 6%; width: 58%; height: 78%; }
+.ch-card:hover .ch-card-img { transform: translateY(-4px) scale(1.02); }
+.ch-card-shade {
+  position: absolute; inset: 0; z-index: 3;
+  background: linear-gradient(to top, rgba(28,24,20,.72) 0%, rgba(28,24,20,.25) 38%, rgba(28,24,20,0) 60%),
+              linear-gradient(to right, rgba(255,255,255,.18), rgba(255,255,255,0) 40%);
+}
+.ch-card-title {
+  position: absolute; z-index: 4; left: 20px; right: 20px; bottom: 22px;
+  font: 700 clamp(26px, 6vw, 42px)/1.05 "Playfair Display", Georgia, serif; letter-spacing: .06em;
+  text-transform: uppercase; color: #fff; text-shadow: 0 2px 12px rgba(0,0,0,.35); overflow-wrap: break-word; hyphens: manual;
+}
+.ch-card.is-half .ch-card-title { font-size: clamp(17px, 4.6vw, 28px); left: 14px; right: 12px; bottom: 16px; letter-spacing: .04em; }
+.ch-card.is-half .ch-card-no { display: none; }
+.ch-card.is-half .ch-card-tag { right: 12px; letter-spacing: .18em; line-height: 1.4; }
+.ch-card.is-half .ch-card-tag { left: 16px; }
+.ch-more-title {
+  margin: 34px 0 16px; font: 700 22px/1.2 "Playfair Display", Georgia, "Hind Siliguri", serif; letter-spacing: .08em; color: #111;
+}
+.ch-more { display: grid; grid-template-columns: 1fr; gap: 12px; }
+.ch-text {
+  display: flex; flex-direction: column; gap: 14px; padding: 22px 22px 20px; text-decoration: none; color: #111;
+  background: #efede8; border: 1px solid #e3e0d9; transition: background .2s ease, border-color .2s ease;
+}
+.ch-text:hover { background: #e8e5de; border-color: #d4cfc5; }
+.ch-text-top { display: flex; justify-content: space-between; align-items: center; }
+.ch-text-tag { font: 700 10px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .22em; text-transform: uppercase; color: #222; }
+.ch-text-no { font: 600 10px/1 system-ui, sans-serif; color: #999; }
+.ch-text-title { font: 700 26px/1.1 "Playfair Display", Georgia, "Hind Siliguri", serif; letter-spacing: .08em; text-transform: uppercase; }
+.ch-text-link { font: 700 11px/1.2 "DM Sans", "Hind Siliguri", system-ui, sans-serif; letter-spacing: .14em; color: #777; }
+.ch-text-all { background: #111; border-color: #111; color: #fff; }
+.ch-text-all:hover { background: #222; border-color: #222; }
+.ch-text-all .ch-text-tag, .ch-text-all .ch-text-link { color: #cfc8bd; }
+@media (min-width: 760px) {
+  .ch-page { padding-top: 28px; }
+  .ch-grid { grid-template-columns: repeat(3, 1fr); gap: 18px; }
+  .ch-card.is-full, .ch-card.is-half { grid-column: span 1; height: 400px; }
+  .ch-card:first-child { grid-column: 1 / -1; height: 440px; }
+  .ch-card:first-child .ch-card-img { right: 12%; width: 30%; }
+  .ch-card:first-child .ch-card-panel { right: 9%; width: 36%; }
+  .ch-card:not(:first-child) .ch-card-img { width: 62%; right: 8%; height: 80%; }
+  .ch-card:not(:first-child) .ch-card-panel { right: -4%; width: 70%; }
+  .ch-card:not(:first-child) .ch-card-title { font-size: 28px; }
+  .ch-card:not(:first-child) .ch-card-no { display: block; }
+  .ch-more { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1024px) { .ch-more { grid-template-columns: repeat(3, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .ch-card-img { transition: none; } }

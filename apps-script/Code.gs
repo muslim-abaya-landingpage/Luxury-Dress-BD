@@ -85,6 +85,9 @@ function doGet(e) {
     if (type === 'GetPhotoReviews') {
       return jsonOut_(getPhotoReviews_(e));
     }
+    if (type === 'GetCommunityFeed') {
+      return jsonOut_(getCommunityFeed_(e));
+    }
   } catch (err) {
     if (param_(e, 'RecordType') === 'Subscribe') {
       return jsonOut_({ ok: false, error: String(err.message || err) });
@@ -187,6 +190,18 @@ function doPost(e) {
     }
     if (type === 'AuthVerify') {
       return jsonOut_(verifySession_(param_(e, 'Token')));
+    }
+    if (type === 'CustomerAccount') {
+      return jsonOut_(customerAccount_(e));
+    }
+    if (type === 'CustomerProfileSave') {
+      return jsonOut_(customerProfileSave_(e));
+    }
+    if (type === 'CustomerPasswordChange') {
+      return jsonOut_(customerPasswordChange_(e));
+    }
+    if (type === 'CustomerAddressesSave') {
+      return jsonOut_(customerAddressesSave_(e));
     }
     if (type === 'AdminLogin') {
       return jsonOut_(loginAdmin_(e));

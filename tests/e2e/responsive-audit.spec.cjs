@@ -7,7 +7,9 @@ const { test, expect } = require('@playwright/test');
 
 const paths = [
   { name: 'home', path: '/index.html' },
-  { name: 'category', path: '/category.html' },
+  { name: 'category', path: '/category.html?all=1' },
+  { name: 'category-hub', path: '/category.html' },
+  { name: 'community', path: '/community.html' },
   { name: 'product', path: '/product/DR-01.html' },
   { name: 'checkout', path: '/checkout.html' },
   { name: 'admin-dashboard', path: '/admin-dashboard.html', admin: true },

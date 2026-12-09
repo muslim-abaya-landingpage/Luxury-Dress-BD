@@ -120,7 +120,7 @@ test('tags: product page links to the tag page, which lists only tagged products
 
 test('search: /category?q= filters products instead of listing everything', async ({ page }) => {
   await useCatalog(page);
-  await page.goto('/category');
+  await page.goto('/category?all=1');
   await expect(page.locator('#productGrid .premium-card').first()).toBeVisible();
   const all = (await cardIds(page)).length;
   await page.goto('/category?q=butterfly');
@@ -169,7 +169,7 @@ test('Hafeza full-set and Hijab+Niqab options retain the requested BDT prices', 
 
 test('quick-view carousel uses instant scrolling when reduced motion is requested', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await page.goto('/category');
+  await page.goto('/category?all=1');
   const behavior = await page.evaluate(() => {
     const calls = [];
     const row = {

@@ -13,11 +13,17 @@ async function waitForChatDrawer(page) {
   })).toBe(true);
 }
 
+// Phones: the floating button is hidden because the bottom bar has a "Chat" tab that opens the same panel.
+async function clickChatOpener(page) {
+  await page.waitForSelector('#maChatFab', { state: 'attached', timeout: 20000 });
+  if (await page.locator('#maChatFab').isVisible()) await page.click('#maChatFab');
+  else await page.click('#mbn-chat');
+}
+
 async function openChat(page) {
   await page.route('https://cdn.jsdelivr.net/**', (r) => r.abort());
   await page.goto('/index.html');
-  await page.waitForSelector('#maChatFab', { timeout: 20000 });
-  await page.click('#maChatFab');
+  await clickChatOpener(page);
   await waitForChatDrawer(page);
 }
 
@@ -58,8 +64,7 @@ async function openChatWithMockHistory(page) {
     localStorage.setItem('maSupportConversation:test-visitor', 'test-conversation');
   });
   await page.goto('/index.html');
-  await page.waitForSelector('#maChatFab', { timeout: 20000 });
-  await page.click('#maChatFab');
+  await clickChatOpener(page);
   await waitForChatDrawer(page);
   await expect(page.locator('.ma-chat-transcript .ma-chat-message')).toHaveCount(2);
 }
@@ -123,8 +128,7 @@ test('message delete and clear only hide local history; support-team records rem
   expect(await page.evaluate(() => window.__supportMessageDeleteCalls)).toBe(0);
 
   await page.reload();
-  await page.waitForSelector('#maChatFab');
-  await page.click('#maChatFab');
+  await clickChatOpener(page);
   await expect(page.locator('.ma-chat-transcript .ma-chat-message')).toHaveCount(1);
   await expect(page.locator('.ma-chat-transcript .ma-chat-message')).toContainText('আপনাকে সাইজে সাহায্য করছি।');
   await page.getByRole('button', { name: 'এই ডিভাইসের চ্যাট পরিষ্কার করুন' }).click();

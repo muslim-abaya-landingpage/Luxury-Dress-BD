@@ -17,7 +17,7 @@ test.describe('desktop ABAYA dropdown', () => {
   });
 });
 
-// Mobile "Category" tab opens a mega-menu (Collections pills + a Subcategory
+// Mobile "Menu" tab opens a mega-menu (Collections pills + a Subcategory
 // accordion for Abaya), styled after a competitor's app. Covers: opening the
 // panel, the default Abaya subcategory accordion, switching to a category
 // with no subcategories, and that it still closes normally.
@@ -30,7 +30,7 @@ test.describe('mobile category mega-menu', () => {
   });
 
   test('opens with Collections pills and an Abaya subcategory accordion', async ({ page }) => {
-    await page.locator('#mbn-category').click();
+    await page.locator('#mbn-menu').click();
     await expect(page.locator('#mobileMenuPanel')).toHaveClass(/active/);
 
     const pills = page.locator('.mnp-collections .mnp-pill');
@@ -47,7 +47,7 @@ test.describe('mobile category mega-menu', () => {
   });
 
   test('switching to a category without subcategories replaces the accordion', async ({ page }) => {
-    await page.locator('#mbn-category').click();
+    await page.locator('#mbn-menu').click();
     await page.locator('.mnp-pill', { hasText: 'HIJAB' }).click();
     await expect(page.locator('.mnp-pill-active')).toContainText('HIJAB');
     const subcat = page.locator('#mnpSubcat');
@@ -56,18 +56,47 @@ test.describe('mobile category mega-menu', () => {
   });
 
   test('subcategory link navigates to the real category page', async ({ page }) => {
-    await page.locator('#mbn-category').click();
+    await page.locator('#mbn-menu').click();
     await page.locator('#mnpSubcat .mnp-subcat-list a', { hasText: 'EMBROIDERY' }).click();
     await page.waitForURL(/\/embroidery/);
   });
 
   test('Information and WhatsApp support rows are present, and the panel closes', async ({ page }) => {
-    await page.locator('#mbn-category').click();
+    await page.locator('#mbn-menu').click();
     await expect(page.locator('.mnp-info-btn', { hasText: 'আমাদের সম্পর্কে' })).toHaveAttribute('href', /\/about/);
     await expect(page.locator('.mnp-info-btn', { hasText: 'সাহায্য ও সাপোর্ট' })).toHaveAttribute('href', /\/help/);
     await expect(page.locator('.mnp-help-card')).toHaveAttribute('href', /wa\.me/);
 
     await page.locator('.mnp-close').click();
     await expect(page.locator('#mobileMenuPanel')).not.toHaveClass(/active/);
+  });
+
+  test('community card, hide toggle, and wishlist/account links', async ({ page }) => {
+    await page.locator('#mbn-menu').click();
+    await expect(page.locator('.mnp-community-card')).toHaveAttribute('href', /\/community/);
+    const subcat = page.locator('#mnpSubcat');
+    await subcat.locator('.mnp-subcat-toggle').click();
+    await expect(subcat).toHaveClass(/is-collapsed/);
+    await expect(subcat.locator('.mnp-subcat-all')).toBeHidden();
+    await subcat.locator('.mnp-subcat-toggle').click();
+    await expect(subcat.locator('.mnp-subcat-all')).toBeVisible();
+    await subcat.locator('.mnp-subcat-hide').click();
+    await expect(subcat).toHaveClass(/is-collapsed/);
+    await expect(page.locator('.mnp-info-btn', { hasText: 'পছন্দের তালিকা' })).toHaveAttribute('href', /\/wishlist/);
+    await expect(page.locator('.mnp-info-btn', { hasText: 'আমার অ্যাকাউন্ট' })).toHaveAttribute('href', /\/account/);
+  });
+});
+
+test.describe('mobile bottom bar', () => {
+  test('has Category, Community, Home, Chat and Menu', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/index.html');
+    const bar = page.locator('#mobile-bottom-nav');
+    await expect(bar).toBeVisible();
+    await expect(bar.locator('[data-mbn-route="category"]')).toHaveAttribute('href', /\/category/);
+    await expect(bar.locator('[data-mbn-route="community"]')).toHaveAttribute('href', /\/community/);
+    await expect(bar.locator('[data-mbn-route="home"]')).toHaveClass(/is-active/);
+    await expect(bar.locator('#mbn-chat')).toBeVisible();
+    await expect(bar.locator('#mbn-menu')).toBeVisible();
   });
 });

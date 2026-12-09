@@ -189,3 +189,57 @@
         transition:none;
     }
 }
+
+/* ===== Dark bar: Category · Community · (Home) · Chat · Menu ===== */
+@media (max-width:768px){
+    .mbn-bar.mbn-bar-dark{
+        background:#262523;
+        border-top:1px solid #1b1a19;
+        box-shadow:0 -4px 18px rgba(0,0,0,.18);
+        overflow:visible;
+    }
+}
+.mbn-bar-dark .mbn-item,
+.mbn-bar-dark .mbn-label{
+    color:#d9d6d0;
+}
+.mbn-bar-dark .mbn-item.is-active,
+.mbn-bar-dark .mbn-item.is-active .mbn-label{
+    color:#c9a45c;
+}
+.mbn-bar-dark .mbn-item.is-active::after{
+    top:0;
+    bottom:auto;
+    width:34px;
+    height:3px;
+    border-radius:0 0 3px 3px;
+    background:#c9a45c;
+}
+.mbn-bar-dark .mbn-item:focus-visible{
+    outline-color:#c9a45c;
+}
+.mbn-bar-dark .mbn-home{
+    position:relative;
+}
+.mbn-bar-dark .mbn-home-circle{
+    position:absolute;
+    left:50%;
+    top:-22px;
+    transform:translateX(-50%);
+    width:60px;
+    height:60px;
+    border-radius:50%;
+    background:#141312;
+    color:#f1eee8;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border:4px solid #3a3835;
+    box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.mbn-bar-dark .mbn-home.is-active .mbn-home-circle{
+    color:#c9a45c;
+}
+.mbn-bar-dark .mbn-home.is-active::after{
+    display:none;
+}

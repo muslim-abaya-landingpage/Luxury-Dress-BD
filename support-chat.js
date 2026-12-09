@@ -73,6 +73,7 @@
     ".ma-chat-fab:focus-visible{outline:3px solid #c9a24d;outline-offset:3px}.ma-chat-fab svg{color:#d9b866}" +
     ".ma-chat-fab svg{width:24px;height:24px;flex:none}" +
     ".ma-chat-fab .ma-chat-fab-label{display:none}" +
+    "@media (max-width:768px){body.has-mbn-chat .ma-chat-fab:not([aria-expanded=true]){display:none}}" +
     ".ma-chat-dot{position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;background:#25d366;border:2px solid #111}" +
     ".ma-chat-panel{position:fixed;right:16px;bottom:calc(144px + env(safe-area-inset-bottom,0px));z-index:100001;width:min(390px,calc(100vw - 28px));max-height:min(620px,calc(100vh - 130px));display:flex;flex-direction:column;background:#fff;color:#111;border-radius:16px;box-shadow:0 18px 50px rgba(0,0,0,.28);overflow:hidden;font:14px/1.5 'Hind Siliguri',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;visibility:hidden;opacity:0;pointer-events:none;transform:translate3d(110%,0,0);transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .22s ease,visibility 0s linear .32s}" +
     ".ma-chat-panel.is-open{z-index:10050;visibility:visible;opacity:1;pointer-events:auto;transform:translate3d(0,0,0);transition-delay:0s}" +
@@ -1265,6 +1266,8 @@
     }
 
     fab.addEventListener("click", function () { setOpen(!panel.classList.contains("is-open")); });
+    // The phone bottom bar's "Chat" tab opens the same panel.
+    global.maOpenSupportChat = function () { setOpen(true); };
     close.addEventListener("click", function () { setOpen(false); });
     expand.addEventListener("click", function () {
       var expanded = panel.classList.toggle("is-expanded");

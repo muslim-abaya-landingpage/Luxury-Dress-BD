@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>আমার অ্যাকাউন্ট | Muslim Abaya</title>
+  <meta name="description" content="Muslim Abaya অ্যাকাউন্ট — আপনার তথ্য, অর্ডার, ভাউচার ও ঠিকানা।">
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="canonical" href="https://muslimabaya.com/account">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Muslim Abaya">
+  <meta property="og:locale" content="bn_BD">
+  <meta property="og:title" content="আমার অ্যাকাউন্ট | Muslim Abaya">
+  <meta property="og:description" content="আপনার অর্ডার ও তথ্য।">
+  <meta property="og:url" content="https://muslimabaya.com/account">
+  <meta property="og:image" content="https://muslimabaya.com/assets/brand/muslim-abaya-logo-icon-512.png">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/assets/logo-muslim-abaya.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/assets/brand/muslim-abaya-logo-icon-512.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="site-header.css?v=311296f3645e4034">
+  <link rel="stylesheet" href="account.css">
+  <link rel="stylesheet" href="site-footer.css?v=c98848148ba8b407" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="cart-drawer.css?v=240572a95b17c0f7" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="mobile-bottom-nav.css?v=570ae91a5231c31c" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="site-footer.css?v=c98848148ba8b407"><link rel="stylesheet" href="cart-drawer.css?v=240572a95b17c0f7"><link rel="stylesheet" href="mobile-bottom-nav.css?v=570ae91a5231c31c"></noscript>
+  <script defer src="site-seo-config.js?v=f43c464aca42e009"></script>
+  <script defer src="site-seo.js?v=c14606d57f81bb4d"></script>
+  <script defer src="config.js?v=00107b4d68a09227"></script>
+</head>
+<body class="account-page">
+  <div id="site-header-mount"></div>
+
+  <main class="ac" id="maAccount">
+    <section class="ac-card ac-hero">
+      <span class="ac-avatar" id="acAvatar" aria-hidden="true"></span>
+      <div class="ac-hero-txt">
+        <strong id="acName" class="ac-skel">&nbsp;</strong>
+        <small id="acSub"></small>
+      </div>
+      <span class="ac-count" title="অর্ডার সংখ্যা"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l-1 13H7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg><span id="acOrderCount">0</span></span>
+      <button type="button" class="ac-signout" id="acSignOut">সাইন আউট</button>
+    </section>
+
+    <nav class="ac-tabs" role="tablist" aria-label="অ্যাকাউন্ট">
+      <button type="button" class="ac-tab is-active" role="tab" aria-selected="true" data-ac-tab="details">তথ্য</button>
+      <button type="button" class="ac-tab" role="tab" aria-selected="false" data-ac-tab="orders">অর্ডার</button>
+      <button type="button" class="ac-tab" role="tab" aria-selected="false" data-ac-tab="vouchers">ভাউচার</button>
+      <button type="button" class="ac-tab" role="tab" aria-selected="false" data-ac-tab="addresses">ঠিকানা</button>
+    </nav>
+
+    <p class="ac-msg" id="acMsg" role="status" aria-live="polite" hidden></p>
+
+    <div class="ac-panel" data-ac-panel="details">
+      <section class="ac-card">
+        <header class="ac-card-head">
+          <span class="ac-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.6 3.1-6.3 7-6.3s7 2.7 7 6.3"/></svg></span>
+          <div><h2>ব্যক্তিগত তথ্য</h2><p>নাম, মোবাইল ও অ্যাকাউন্টের তথ্য</p></div>
+          <button type="button" class="ac-edit" data-ac-edit="profile">এডিট</button>
+        </header>
+        <dl class="ac-rows" id="acProfileView">
+          <div><dt>পুরো নাম</dt><dd id="acVName">—</dd></div>
+          <div><dt>মোবাইল নম্বর</dt><dd id="acVPhone">—</dd></div>
+          <div><dt>ইমেইল</dt><dd id="acVEmail">—</dd></div>
+          <div><dt>লিঙ্গ</dt><dd id="acVGender">—</dd></div>
+        </dl>
+        <form class="ac-form" id="acProfileForm" hidden>
+          <label>পুরো নাম<input name="name" autocomplete="name" maxlength="60" required></label>
+          <label>মোবাইল নম্বর<input name="phone" inputmode="numeric" autocomplete="tel" maxlength="11" placeholder="01XXXXXXXXX"></label>
+          <label>ইমেইল<input name="email" disabled></label>
+          <label>লিঙ্গ<select name="gender"><option value="">বলতে চাই না</option><option value="female">নারী</option><option value="male">পুরুষ</option><option value="other">অন্যান্য</option></select></label>
+          <p class="ac-hint">ইমেইল দিয়ে লগইন হয়, তাই এটা এখান থেকে বদলানো যায় না।</p>
+          <div class="ac-actions"><button type="button" class="ac-btn-ghost" data-ac-cancel="profile">বাতিল</button><button type="submit" class="ac-btn">সেভ করুন</button></div>
+        </form>
+      </section>
+
+      <section class="ac-card">
+        <header class="ac-card-head">
+          <span class="ac-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg></span>
+          <div><h2>পাসওয়ার্ড ও নিরাপত্তা</h2><p>পাসওয়ার্ড বদলে অ্যাকাউন্ট নিরাপদ রাখুন</p></div>
+          <button type="button" class="ac-edit" data-ac-edit="password">এডিট</button>
+        </header>
+        <dl class="ac-rows" id="acPasswordView">
+          <div><dt>পাসওয়ার্ড</dt><dd>••••••••••</dd></div>
+        </dl>
+        <form class="ac-form" id="acPasswordForm" hidden>
+          <label id="acCurrentWrap">বর্তমান পাসওয়ার্ড<input name="current" type="password" autocomplete="current-password"></label>
+          <label>নতুন পাসওয়ার্ড<input name="next" type="password" autocomplete="new-password" minlength="8" required></label>
+          <label>নতুন পাসওয়ার্ড আবার<input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
+          <p class="ac-hint">কমপক্ষে ৮ অক্ষর, অন্তত একটি অক্ষর ও একটি সংখ্যা। বদলালে অন্য ডিভাইস থেকে সাইন আউট হয়ে যাবে।</p>
+          <div class="ac-actions"><button type="button" class="ac-btn-ghost" data-ac-cancel="password">বাতিল</button><button type="submit" class="ac-btn">পাসওয়ার্ড বদলান</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="ac-panel" data-ac-panel="orders" hidden>
+      <div id="acOrders" class="ac-list"></div>
+    </div>
+
+    <div class="ac-panel" data-ac-panel="vouchers" hidden>
+      <div id="acVouchers" class="ac-list"></div>
+    </div>
+
+    <div class="ac-panel" data-ac-panel="addresses" hidden>
+      <div id="acAddresses" class="ac-list"></div>
+      <button type="button" class="ac-btn ac-add" id="acAddAddress">+ নতুন ঠিকানা</button>
+      <form class="ac-card ac-form" id="acAddressForm" hidden>
+        <input type="hidden" name="id">
+        <label>ঠিকানার নাম<input name="label" maxlength="30" placeholder="যেমন: বাসা, অফিস"></label>
+        <label>প্রাপকের নাম<input name="name" maxlength="60" autocomplete="name"></label>
+        <label>মোবাইল নম্বর<input name="phone" inputmode="numeric" maxlength="11" placeholder="01XXXXXXXXX" autocomplete="tel"></label>
+        <label>জেলা<input name="district" maxlength="40" autocomplete="address-level2"></label>
+        <label>পুরো ঠিকানা<textarea name="address" maxlength="240" rows="3" required autocomplete="street-address"></textarea></label>
+        <label class="ac-check"><input type="checkbox" name="isDefault"> ডিফল্ট ঠিকানা</label>
+        <div class="ac-actions"><button type="button" class="ac-btn-ghost" data-ac-cancel="address">বাতিল</button><button type="submit" class="ac-btn">সেভ করুন</button></div>
+      </form>
+    </div>
+
+    <a class="ac-card ac-support" id="acSupport" href="https://wa.me/8801971642683" target="_blank" rel="noopener">
+      <span class="ac-wa" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.6-4-4.7-4.2-.1-.2-1.1-1.5-1.1-2.9s.7-2.1 1-2.4c.3-.3.6-.3.8-.3h.6c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.2.6.4 0 .1 0 .7-.2 1.3z"/></svg></span>
+      <span class="ac-support-txt"><strong>সাইজ ও অর্ডার সহায়তা</strong><small>মাপ, হাতার দৈর্ঘ্য বা অর্ডার নিয়ে প্রশ্ন?</small></span>
+      <span class="ac-support-btn">WhatsApp</span>
+    </a>
+  </main>
+
+  <div id="site-footer-mount"></div>
+  <script defer src="product-config.js?v=1"></script>
+  <script defer src="product-utils.js?v=1"></script>
+  <script defer src="category-products.js?v=e12061816c7e9d6f"></script>
+  <script defer src="product-links-data.js?v=202cec5a853e9f49"></script>
+  <script defer src="cart-utils.js?v=e34f3d87a8026b33"></script>
+  <script defer src="cart-toast.js?v=e9cff3857f9ebdf1"></script>
+  <script defer src="cart-drawer.js?v=8a0d2d850d4a01e6"></script>
+  <script defer src="site-header-config.js?v=4e82bf48b9432ae1"></script>
+  <script defer src="site-header.js?v=eb7169f395bc4842"></script>
+  <script defer src="site-api-config.js?v=b4eb7cb7438aad24"></script>
+  <script defer src="site-footer-config.js?v=4997c01bf75eafe3"></script>
+  <script defer src="site-footer.js?v=f71efd1257c38eed"></script>
+  <script defer src="product-catalog-loader.js?v=1"></script>
+  <script defer src="site-security.js?v=3b3779e2217ffbad"></script>
+  <script defer src="auth-config.js?v=ba92202111fb74e2"></script>
+  <script defer src="auth-api.js?v=e3c85f88e33e5adf"></script>
+  <script defer src="account.js"></script>
+  <script defer src="mobile-bottom-nav.js?v=a3bb651189199322"></script>
+</body>
+</html>
