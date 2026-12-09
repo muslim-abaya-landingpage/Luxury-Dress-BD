@@ -33,6 +33,31 @@ function msgrLabelGraphError_(res) {
     String(err.message || 'Facebook label API refused')).slice(0, 220);
 }
 
+function msgrLabelIsTransient_(res) {
+  var status = Number(res.getResponseCode());
+  if (status === 408 || status === 429 || status >= 500) return true;
+  var code = 0;
+  try { code = Number((JSON.parse(res.getContentText()) || {}).error.code || 0); } catch (e) {}
+  return [1, 2, 4, 17, 341].indexOf(code) !== -1;
+}
+
+/** Retry only transient/network failures; bounded to three attempts and never logs tokens or PSIDs. */
+function msgrLabelFetchWithRetry_(url, options) {
+  var lastError = null;
+  for (var attempt = 0; attempt < 3; attempt++) {
+    try {
+      var response = UrlFetchApp.fetch(url, options);
+      if (!msgrLabelIsTransient_(response) || attempt === 2) return response;
+      lastError = null;
+    } catch (err) {
+      lastError = err;
+      if (attempt === 2) throw err;
+    }
+    try { if (typeof Utilities !== 'undefined' && Utilities.sleep) Utilities.sleep(250 * Math.pow(2, attempt)); } catch (sleepErr) {}
+  }
+  if (lastError) throw lastError;
+}
+
 function msgrLabelNote_(message) {
   try { PropertiesService.getScriptProperties().setProperty('MSGR_LABEL_LAST_ERROR', new Date().toISOString() + ' ' + String(message).slice(0, 240)); } catch (e) {}
   try { if (typeof recordAutomationLog_ === 'function') recordAutomationLog_('MESSENGER_LABEL', false, 0, 0, String(message).slice(0, 200)); } catch (e2) {}
@@ -48,7 +73,7 @@ function msgrLabelId_(pageId, key, token) {
   var headers = { Authorization: 'Bearer ' + token };
 
   // Reuse a label with the same name if the Page already has one (made by hand in Business Suite).
-  var list = UrlFetchApp.fetch(MSGR_LABEL_GRAPH_ + encodeURIComponent(pageId) + '/custom_labels?fields=page_label_name&limit=200',
+  var list = msgrLabelFetchWithRetry_(MSGR_LABEL_GRAPH_ + encodeURIComponent(pageId) + '/custom_labels?fields=page_label_name&limit=200',
     { headers: headers, muteHttpExceptions: true });
   if (list.getResponseCode() === 200) {
     var data = [];
@@ -88,8 +113,8 @@ function msgrSetInboxLabel_(pageId, psid, key, remove) {
     if (!label.ok) { msgrLabelNote_(MSGR_INBOX_LABELS_[key] + ' label তৈরি হয়নি: ' + label.error); return label; }
     var url = MSGR_LABEL_GRAPH_ + encodeURIComponent(label.id) + '/label';
     var res = remove
-      ? UrlFetchApp.fetch(url + '?user=' + encodeURIComponent(psid), { method: 'delete', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })
-      : UrlFetchApp.fetch(url, { method: 'post', headers: { Authorization: 'Bearer ' + token }, contentType: 'application/json',
+      ? msgrLabelFetchWithRetry_(url + '?user=' + encodeURIComponent(psid), { method: 'delete', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })
+      : msgrLabelFetchWithRetry_(url, { method: 'post', headers: { Authorization: 'Bearer ' + token }, contentType: 'application/json',
           payload: JSON.stringify({ user: psid }), muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) {
       var why = msgrLabelGraphError_(res);

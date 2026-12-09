@@ -2765,35 +2765,49 @@ function isSteadfastStatusSyncEnabled_() {
   return v === '1' || v === 'true' || v === 'yes' || v === 'on';
 }
 
+function isSteadfastStatusSyncClockTrigger_(trigger) {
+  return trigger.getHandlerFunction() === 'steadfastStatusSyncTriggerHandler' &amp;&amp;
+    trigger.getEventType() === ScriptApp.EventType.CLOCK;
+}
+
 function hasSteadfastStatusSyncTrigger_() {
-  var triggers = ScriptApp.getProjectTriggers();
-  var i;
-  for (i = 0; i &lt; triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'steadfastStatusSyncTriggerHandler') return true;
+  return ScriptApp.getProjectTriggers().some(isSteadfastStatusSyncClockTrigger_);
+}
+
+function ensureSteadfastStatusSyncTrigger_() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) throw new Error('Steadfast status trigger setup is busy; retry on the next spreadsheet open.');
+  try {
+    var triggers = ScriptApp.getProjectTriggers().filter(function (trigger) {
+      return trigger.getHandlerFunction() === 'steadfastStatusSyncTriggerHandler';
+    });
+    var valid = triggers.filter(isSteadfastStatusSyncClockTrigger_);
+    if (valid.length) {
+      var keep = valid[0];
+      triggers.forEach(function (trigger) { if (trigger !== keep) ScriptApp.deleteTrigger(trigger); });
+      return { ok: true, created: false };
+    }
+    // Keep the old trigger until the replacement exists, so a failed install cannot disable sync.
+    ScriptApp.newTrigger('steadfastStatusSyncTriggerHandler').timeBased().everyMinutes(15).create();
+    triggers.forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
+    return { ok: true, created: true };
+  } finally {
+    lock.releaseLock();
   }
-  return false;
 }
 
 function setupSteadfastStatusSyncTriggerInternal_() {
-  var triggers = ScriptApp.getProjectTriggers();
-  var i;
-  for (i = 0; i &lt; triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'steadfastStatusSyncTriggerHandler') {
-      ScriptApp.deleteTrigger(triggers[i]);
-    }
-  }
-  ScriptApp.newTrigger('steadfastStatusSyncTriggerHandler')
-    .timeBased()
-    .everyMinutes(15)
-    .create();
+  return ensureSteadfastStatusSyncTrigger_();
 }
 
 function selfHealSteadfastStatusSyncTrigger_() {
+  if (!isSteadfastStatusSyncEnabled_()) return;
   try {
-    if (!isSteadfastStatusSyncEnabled_()) return;
-    if (hasSteadfastStatusSyncTrigger_()) return;
-    setupSteadfastStatusSyncTriggerInternal_();
-  } catch (err) {}
+    ensureSteadfastStatusSyncTrigger_();
+    PropertiesService.getScriptProperties().deleteProperty('STEADFAST_STATUS_TRIGGER_LAST_ERROR');
+  } catch (err) {
+    try { PropertiesService.getScriptProperties().setProperty('STEADFAST_STATUS_TRIGGER_LAST_ERROR', String(err.message || err).slice(0, 240)); } catch (propErr) {}
+  }
 }
 
 function setupSteadfastStatusSyncTrigger() {
@@ -3060,20 +3074,40 @@ function steadfastRetryAutoActiveRow() {
   );
 }
 
-function setupAutoCourierEditTriggerInternal_() {
-  var ss = SpreadsheetApp.getActiveSpreadsheet();
+function isAutoCourierEditTrigger_(trigger, spreadsheetId) {
+  return trigger.getHandlerFunction() === 'autoCourierOnEditTrigger' &amp;&amp;
+    trigger.getEventType() === ScriptApp.EventType.ON_EDIT &amp;&amp;
+    !!spreadsheetId &amp;&amp; trigger.getTriggerSourceId() === spreadsheetId;
+}
+
+function ensureAutoCourierEditTrigger_(spreadsheet) {
+  var ss = spreadsheet || SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) throw new Error('Auto-courier source spreadsheet is unavailable.');
   var ssId = ss.getId();
-  var triggers = ScriptApp.getProjectTriggers();
-  var i;
-  for (i = 0; i &lt; triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'autoCourierOnEditTrigger') {
-      ScriptApp.deleteTrigger(triggers[i]);
+  PropertiesService.getScriptProperties().setProperty('ONLINE_ORDER_SHEET_ID', ssId);
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) throw new Error('Auto-courier trigger setup is busy; retry on the next spreadsheet open.');
+  try {
+    var triggers = ScriptApp.getProjectTriggers().filter(function (trigger) {
+      return trigger.getHandlerFunction() === 'autoCourierOnEditTrigger';
+    });
+    var valid = triggers.filter(function (trigger) { return isAutoCourierEditTrigger_(trigger, ssId); });
+    if (valid.length) {
+      var keep = valid[0];
+      triggers.forEach(function (trigger) { if (trigger !== keep) ScriptApp.deleteTrigger(trigger); });
+      return { ok: true, created: false };
     }
+    // Create first, then retire stale/wrong-sheet triggers; preserve the old setup on API failure.
+    ScriptApp.newTrigger('autoCourierOnEditTrigger').forSpreadsheet(ssId).onEdit().create();
+    triggers.forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
+    return { ok: true, created: true };
+  } finally {
+    lock.releaseLock();
   }
-  ScriptApp.newTrigger('autoCourierOnEditTrigger')
-    .forSpreadsheet(ssId)
-    .onEdit()
-    .create();
+}
+
+function setupAutoCourierEditTriggerInternal_() {
+  return ensureAutoCourierEditTrigger_();
 }
 
 function setupAutoCourierConfirmedMode() {
@@ -3103,32 +3137,31 @@ function setupAutoCourierEditTrigger() {
 }
 
 function hasAutoCourierTrigger_() {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var ssId = ss ? ss.getId() : String(PropertiesService.getScriptProperties().getProperty('ONLINE_ORDER_SHEET_ID') || '');
+  if (!ssId) return false;
   var triggers = ScriptApp.getProjectTriggers();
-  var i;
-  for (i = 0; i &lt; triggers.length; i++) {
-    if (triggers[i].getHandlerFunction() === 'autoCourierOnEditTrigger') return true;
-  }
-  return false;
+  return triggers.some(function (trigger) { return isAutoCourierEditTrigger_(trigger, ssId); });
 }
 
 function selfHealAutoCourierSetup_() {
   try {
     if (!isAutoCourierEnabled_() || !shouldAutoCourierOnConfirmed_()) return;
-    if (hasAutoCourierTrigger_()) return;
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     if (!ss) return;
-    ScriptApp.newTrigger('autoCourierOnEditTrigger')
-      .forSpreadsheet(ss.getId())
-      .onEdit()
-      .create();
+    ensureAutoCourierEditTrigger_(ss);
+    PropertiesService.getScriptProperties().deleteProperty('AUTO_COURIER_TRIGGER_LAST_ERROR');
   } catch (err) {
-    // Silent fallback: next open/request will retry.
+    try { PropertiesService.getScriptProperties().setProperty('AUTO_COURIER_TRIGGER_LAST_ERROR', String(err.message || err).slice(0, 240)); } catch (propErr) {}
   }
 }
 
 function autoCourierOnEditTrigger(e) {
   try {
     if (!e || !e.range) return;
+    var expectedSheetId = String(PropertiesService.getScriptProperties().getProperty('ONLINE_ORDER_SHEET_ID') || '');
+    var eventSheetId = e.source &amp;&amp; typeof e.source.getId === 'function' ? String(e.source.getId()) : '';
+    if (expectedSheetId &amp;&amp; eventSheetId &amp;&amp; eventSheetId !== expectedSheetId) return;
     var range = e.range;
     var sheet = range.getSheet();
     if (!sheet || sheet.getName() !== 'Online Order') return;
@@ -11030,6 +11063,31 @@ function msgrLabelGraphError_(res) {
     String(err.message || 'Facebook label API refused')).slice(0, 220);
 }
 
+function msgrLabelIsTransient_(res) {
+  var status = Number(res.getResponseCode());
+  if (status === 408 || status === 429 || status >= 500) return true;
+  var code = 0;
+  try { code = Number((JSON.parse(res.getContentText()) || {}).error.code || 0); } catch (e) {}
+  return [1, 2, 4, 17, 341].indexOf(code) !== -1;
+}
+
+/** Retry only transient/network failures; bounded to three attempts and never logs tokens or PSIDs. */
+function msgrLabelFetchWithRetry_(url, options) {
+  var lastError = null;
+  for (var attempt = 0; attempt &lt; 3; attempt++) {
+    try {
+      var response = UrlFetchApp.fetch(url, options);
+      if (!msgrLabelIsTransient_(response) || attempt === 2) return response;
+      lastError = null;
+    } catch (err) {
+      lastError = err;
+      if (attempt === 2) throw err;
+    }
+    try { if (typeof Utilities !== 'undefined' &amp;&amp; Utilities.sleep) Utilities.sleep(250 * Math.pow(2, attempt)); } catch (sleepErr) {}
+  }
+  if (lastError) throw lastError;
+}
+
 function msgrLabelNote_(message) {
   try { PropertiesService.getScriptProperties().setProperty('MSGR_LABEL_LAST_ERROR', new Date().toISOString() + ' ' + String(message).slice(0, 240)); } catch (e) {}
   try { if (typeof recordAutomationLog_ === 'function') recordAutomationLog_('MESSENGER_LABEL', false, 0, 0, String(message).slice(0, 200)); } catch (e2) {}
@@ -11045,7 +11103,7 @@ function msgrLabelId_(pageId, key, token) {
   var headers = { Authorization: 'Bearer ' + token };
 
   // Reuse a label with the same name if the Page already has one (made by hand in Business Suite).
-  var list = UrlFetchApp.fetch(MSGR_LABEL_GRAPH_ + encodeURIComponent(pageId) + '/custom_labels?fields=page_label_name&amp;limit=200',
+  var list = msgrLabelFetchWithRetry_(MSGR_LABEL_GRAPH_ + encodeURIComponent(pageId) + '/custom_labels?fields=page_label_name&amp;limit=200',
     { headers: headers, muteHttpExceptions: true });
   if (list.getResponseCode() === 200) {
     var data = [];
@@ -11085,8 +11143,8 @@ function msgrSetInboxLabel_(pageId, psid, key, remove) {
     if (!label.ok) { msgrLabelNote_(MSGR_INBOX_LABELS_[key] + ' label তৈরি হয়নি: ' + label.error); return label; }
     var url = MSGR_LABEL_GRAPH_ + encodeURIComponent(label.id) + '/label';
     var res = remove
-      ? UrlFetchApp.fetch(url + '?user=' + encodeURIComponent(psid), { method: 'delete', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })
-      : UrlFetchApp.fetch(url, { method: 'post', headers: { Authorization: 'Bearer ' + token }, contentType: 'application/json',
+      ? msgrLabelFetchWithRetry_(url + '?user=' + encodeURIComponent(psid), { method: 'delete', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })
+      : msgrLabelFetchWithRetry_(url, { method: 'post', headers: { Authorization: 'Bearer ' + token }, contentType: 'application/json',
           payload: JSON.stringify({ user: psid }), muteHttpExceptions: true });
     if (res.getResponseCode() !== 200) {
       var why = msgrLabelGraphError_(res);
@@ -12349,10 +12407,36 @@ function configureOrderSyncMirror(spreadsheetId) {
   };
 }
 
+function isOrderSyncClockTrigger_(trigger) {
+  return trigger.getHandlerFunction() === 'orderSyncTriggerHandler' &amp;&amp;
+    trigger.getEventType() === ScriptApp.EventType.CLOCK;
+}
+
 function hasOrderSyncTrigger_() {
-  return ScriptApp.getProjectTriggers().some(function (trigger) {
-    return trigger.getHandlerFunction() === 'orderSyncTriggerHandler';
-  });
+  return ScriptApp.getProjectTriggers().some(isOrderSyncClockTrigger_);
+}
+
+function ensureOrderSyncTrigger_() {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) throw new Error('OrderSync trigger setup is busy; retry on the next spreadsheet open.');
+  try {
+    var triggers = ScriptApp.getProjectTriggers().filter(function (trigger) {
+      return trigger.getHandlerFunction() === 'orderSyncTriggerHandler';
+    });
+    var valid = triggers.filter(isOrderSyncClockTrigger_);
+    if (valid.length) {
+      var keep = valid[0];
+      triggers.forEach(function (trigger) { if (trigger !== keep) ScriptApp.deleteTrigger(trigger); });
+      return { ok: true, created: false };
+    }
+
+    // Create first: if Google rejects trigger creation, keep any previous trigger intact.
+    ScriptApp.newTrigger('orderSyncTriggerHandler').timeBased().everyMinutes(15).create();
+    triggers.forEach(function (trigger) { ScriptApp.deleteTrigger(trigger); });
+    return { ok: true, created: true };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function orderSyncTriggerHandler() {
@@ -12413,17 +12497,7 @@ function verifyOrderSyncPollingHealth() {
 }
 
 function setupOrderSyncTrigger() {
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'orderSyncTriggerHandler') {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  ScriptApp.newTrigger('orderSyncTriggerHandler')
-    .timeBased()
-    .everyMinutes(15)
-    .create();
+  ensureOrderSyncTrigger_();
 
   try { SpreadsheetApp.getUi().alert('OrderSync ON — প্রতি ১৫ মিনিটে sync হবে।'); } catch (uiErr) {}
 }
@@ -12670,11 +12744,11 @@ function selfHealOrderSyncTriggers_() {
     return;
   }
 
-  if (!hasOrderSyncTrigger_()) {
-    ScriptApp.newTrigger('orderSyncTriggerHandler')
-      .timeBased()
-      .everyMinutes(15)
-      .create();
+  try {
+    ensureOrderSyncTrigger_();
+    PropertiesService.getScriptProperties().deleteProperty('ORDERSYNC_TRIGGER_LAST_ERROR');
+  } catch (triggerErr) {
+    try { PropertiesService.getScriptProperties().setProperty('ORDERSYNC_TRIGGER_LAST_ERROR', String(triggerErr.message || triggerErr).slice(0, 240)); } catch (propErr) {}
   }
 
   var hasVerification = ScriptApp.getProjectTriggers().some(function (trigger) {
@@ -12700,18 +12774,7 @@ function selfHealOrderSyncTriggers_() {
  */
 function setupOperationsTriggersFromMenu() {
   setupDailySafetyBackupTriggerInternal_();
-
-  var triggers = ScriptApp.getProjectTriggers();
-  triggers.forEach(function (trigger) {
-    if (trigger.getHandlerFunction() === 'orderSyncTriggerHandler') {
-      ScriptApp.deleteTrigger(trigger);
-    }
-  });
-
-  ScriptApp.newTrigger('orderSyncTriggerHandler')
-    .timeBased()
-    .everyMinutes(15)
-    .create();
+  ensureOrderSyncTrigger_();
 
   setupAutomationLogVerificationTrigger();
   setupAutomationSummaryTrigger();

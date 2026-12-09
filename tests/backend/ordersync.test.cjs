@@ -37,9 +37,29 @@ function setup(sourceRows, mirrorRows) {
   const mirror = fakeSheet(mirrorRows ? [header, ...mirrorRows] : []);
   const props = {};
   const alerts = [];
+  const triggerState = { items: [], failCreate: false };
+  triggerState.make = (handler, eventType) => ({ getHandlerFunction: () => handler, getEventType: () => eventType });
   const sandbox = {
     console: { log() {}, error() {} },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, tryLock() { return true; }, releaseLock() {} }) },
+    ScriptApp: {
+      EventType: { CLOCK: 'CLOCK', ON_EDIT: 'ON_EDIT' },
+      getProjectTriggers: () => triggerState.items.slice(),
+      deleteTrigger: trigger => { const i = triggerState.items.indexOf(trigger); if (i >= 0) triggerState.items.splice(i, 1); },
+      newTrigger: handler => {
+        const builder = {
+          timeBased() { builder.eventType = 'CLOCK'; return builder; },
+          everyMinutes() { return builder; },
+          create() {
+            if (triggerState.failCreate) throw new Error('trigger service unavailable');
+            const trigger = triggerState.make(handler, builder.eventType);
+            triggerState.items.push(trigger);
+            return trigger;
+          },
+        };
+        return builder;
+      },
+    },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: k => (k in props ? props[k] : null),
       setProperty: (k, v) => { if (String(v).length > 9 * 1024) throw new Error('Argument too large'); props[k] = String(v); },
@@ -54,7 +74,7 @@ function setup(sourceRows, mirrorRows) {
   };
   vm.createContext(sandbox);
   vm.runInContext(source, sandbox);
-  return { sandbox, src, mirror, props, alerts };
+  return { sandbox, src, mirror, props, alerts, triggerState };
 }
 
 const order = i => ['t', 'C' + i, '017', 1, 80, 'a', 'p', '', 500, 'MA-' + i, 'Pending'];
@@ -139,4 +159,30 @@ test('phone columns keep the leading 0 in the mirror', () => {
   assert.equal(env.mirror.values[1][2], '01971642683');
   assert.equal(env.mirror.values[2][2], '01722397670');
   assert.equal(env.sandbox.mirrorPhoneText_('12345'), '12345', 'non-mobile values are left as they are');
+});
+
+test('OrderSync trigger setup is idempotent and removes duplicate triggers', () => {
+  const env = setup([], null);
+  env.sandbox.setupOrderSyncTrigger();
+  env.sandbox.setupOrderSyncTrigger();
+  assert.equal(env.triggerState.items.length, 1);
+  assert.equal(env.sandbox.hasOrderSyncTrigger_(), true);
+  env.triggerState.items.push(env.triggerState.make('orderSyncTriggerHandler', 'CLOCK'));
+  env.sandbox.setupOrderSyncTrigger();
+  assert.equal(env.triggerState.items.length, 1);
+});
+
+test('OrderSync repairs wrong-type triggers and preserves existing trigger if replacement fails', () => {
+  const env = setup([], null);
+  const wrong = env.triggerState.make('orderSyncTriggerHandler', 'ON_EDIT');
+  env.triggerState.items.push(wrong);
+  env.sandbox.setupOrderSyncTrigger();
+  assert.equal(env.triggerState.items.length, 1);
+  assert.equal(env.triggerState.items[0].getEventType(), 'CLOCK');
+
+  const stale = env.triggerState.make('orderSyncTriggerHandler', 'ON_EDIT');
+  env.triggerState.items.splice(0, 1, stale);
+  env.triggerState.failCreate = true;
+  assert.throws(() => env.sandbox.setupOrderSyncTrigger(), /trigger service unavailable/);
+  assert.deepEqual(env.triggerState.items, [stale]);
 });
