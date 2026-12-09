@@ -886,7 +886,8 @@ window.CATEGORY_PRODUCTS = {
       shortDescription: "<p>🌸 Premium China Linen Kamiz Set</p><p>ফেব্রিক: China Linen<br>সাইজ: 48, 50, 52<br>জামা লং: 42 ইঞ্চি<br>প্লাজু লং: 40 ইঞ্চি</p>",
       seoTitle: "China Linen Kamiz Set | Muslim Abaya",
       seoKeyword: "চায়না লিলেন কামিজ সেট",
-      seoDescription: "Muslim Abaya-এর প্রিমিয়াম চায়না লিলেন কামিজ সেট। সাইজ ৪৮, ৫০ ও ৫২। জামা ৪২ ইঞ্চি এবং প্লাজু ৪০ ইঞ্চি। অর্ডার করুন WhatsApp-এ।"
+      seoDescription: "Muslim Abaya-এর প্রিমিয়াম চায়না লিলেন কামিজ সেট। সাইজ ৪৮, ৫০ ও ৫২। জামা ৪২ ইঞ্চি এবং প্লাজু ৪০ ইঞ্চি। অর্ডার করুন WhatsApp-এ।",
+      defaultAttributes: {"body":"Body 52","length":"Length 42","palazzo":"Palazzo 40","sleeve":"Sleeve 20","color":"ivory-leaf-print"}
     },
     {
       id: "DR-20",
