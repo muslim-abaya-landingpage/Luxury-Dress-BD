@@ -1,12 +1,28 @@
 // Product page size choices: Body | Dress length | Palazzo length in one row of equal cards (max 3),
 // with Custom Size and Size Chart on their own line below.
 const { test, expect } = require('@playwright/test');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// Products are added and removed from the admin panel, so pick a live two-piece that has all three size
+// lists instead of a fixed product code (DR-9 was removed from the catalog in Dec 2026).
+function twoPieceWithAllSizes() {
+  const win = {};
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8'), { window: win });
+  const list = (win.CATEGORY_PRODUCTS && win.CATEGORY_PRODUCTS['premium-two-piece']) || [];
+  const hit = list.find((p) => p && p.status !== 'draft' && p.status !== 'trash' && p.isImageView !== true &&
+    Array.isArray(p.dressLengths) && p.dressLengths.length && Array.isArray(p.palazzoLengths) && p.palazzoLengths.length);
+  if (!hit) throw new Error('No two-piece product with body, dress length and palazzo sizes in category-products.js');
+  return hit.id;
+}
+const PRODUCT_ID = twoPieceWithAllSizes();
 
 for (const width of [1280, 390]) {
   test('two-piece size cards share one row at ' + width + 'px', async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook/, (r) => r.fulfill({ status: 204, body: '' }));
-    await page.goto('/product/DR-9');
+    await page.goto('/product/' + encodeURIComponent(PRODUCT_ID));
     const cards = page.locator('.pqv-size-grid > .pqv-field');
     await expect(cards).toHaveCount(3);
     await expect(page.locator('.pqv-size-grid > .pqv-field .pqv-field-label')).toHaveText(['Body Size', 'Dress Length', 'Palazzo Length']);
