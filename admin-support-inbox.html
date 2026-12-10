@@ -42,6 +42,10 @@
     .side-head{padding:14px;border-bottom:1px solid var(--line)}.side-title{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15px}.count{background:var(--wash);border-radius:999px;padding:2px 9px;font-size:11px;color:var(--muted)}
     .filters{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}.search{grid-column:1/-1;height:38px;border:1px solid var(--line);border-radius:9px;padding:0 10px;min-width:0}.filter{height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 6px;min-width:0;font-size:12px}
     .empty-toggle{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--muted)}
+    .block-list-btn{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:5px 10px;font-size:12px;color:var(--ink);cursor:pointer}.block-list-btn:hover{border-color:#c94a4a}
+    .thread-controls .block-btn{color:#b23434;border-color:#efc9c9}.thread-controls .block-btn.is-blocked{background:#fdeeee}.thread-controls #spamBtn.is-spam{background:#fff5e4;border-color:#f3dcab;color:#95620c}
+    .pill.spam{background:#fff1e0;color:#9a5b00}.pill.blocked{background:#fde8e8;color:#a32a2a}
+    .block-list-note{margin:8px 0 6px;font-size:12px;color:#756b5b}.block-row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eee;font-size:13px}.block-row small{display:block;color:#797267;font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}.block-row button{min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer}.block-empty{padding:16px 0;color:#797267;font-size:13px}
     .conversation-list{overflow:auto;padding:6px;flex:1;min-height:0}
     .conversation{width:100%;text-align:left;display:block;border:1px solid transparent;background:#fff;border-radius:11px;padding:10px 11px;margin:2px 0;color:var(--ink)}.conversation:hover{background:#faf9f6}.conversation.selected{background:#f8f5ee;border-color:#eadfc9}
     .conv-top,.conv-foot{display:flex;justify-content:space-between;gap:8px;align-items:center}.conv-name{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.conv-time,.conv-foot{font-size:11px;color:var(--muted);flex:none}
@@ -85,7 +89,7 @@
       .message{max-width:90%}.composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}.canned{padding:8px 10px 0}.hint{display:none}
       .top-sub,.connection span,.alert-btn .lbl{display:none}
       .main{height:100dvh;overflow:hidden}.login-wrap{overflow:auto}.topbar{flex-wrap:nowrap;min-height:56px;padding:8px 10px}.top-title{font-size:15px;white-space:nowrap}
-      .shell:not(.hidden){display:flex;flex:1;min-height:0}.workspace{height:auto;flex:1}
+      .shell:not(.hidden){display:flex;flex-direction:column;flex:1;min-height:0}.unified-channel-tabs{flex:none}.workspace{height:auto;flex:1}
     }
   
     .unified-channel-tabs{display:flex;gap:8px;padding:10px 14px;background:var(--paper,#fff);border-bottom:1px solid var(--line,#e4e8ef);flex-wrap:wrap}
@@ -193,11 +197,12 @@
             <div class="side-title">কথোপকথন <span class="count" id="conversationCount">0</span></div>
             <div class="filters">
               <input class="search" id="searchInput" type="search" placeholder="নাম, ফোন বা মেসেজ খুঁজুন" aria-label="চ্যাট খুঁজুন">
-              <select class="filter" id="statusFilter" aria-label="স্ট্যাটাস"><option value="active">চলমান</option><option value="all">সব স্ট্যাটাস</option><option value="open">খোলা</option><option value="pending">অপেক্ষমাণ</option><option value="closed">বন্ধ</option></select>
+              <select class="filter" id="statusFilter" aria-label="স্ট্যাটাস"><option value="active">চলমান</option><option value="all">সব স্ট্যাটাস</option><option value="open">খোলা</option><option value="pending">অপেক্ষমাণ</option><option value="closed">বন্ধ</option><option value="spam">স্প্যাম</option></select>
               <select class="filter" id="channelFilter" aria-label="চ্যানেল"><option value="all">সব চ্যানেল</option><option value="website">ওয়েবসাইট</option><option value="telegram">টেলিগ্রাম</option></select>
               <select class="filter" id="ownerFilter" aria-label="দায়িত্ব"><option value="all">সবার</option><option value="mine">আমার</option><option value="unassigned">কারো নয়</option><option value="unread">না-পড়া</option></select>
             </div>
             <label class="empty-toggle"><input type="checkbox" id="showEmptyToggle"> মেসেজ ছাড়া চ্যাটও দেখাও <span id="emptyCount"></span></label>
+            <button class="block-list-btn" id="blockListBtn" type="button">🚫 ব্লক তালিকা <span id="blockCount"></span></button>
           </div>
           <div class="conversation-list" id="conversationList"><div class="empty-list">কথোপকথন লোড হচ্ছে…</div></div>
         </aside>
@@ -208,6 +213,8 @@
               <select id="threadStatus" aria-label="কথোপকথনের স্ট্যাটাস" disabled><option value="open">খোলা</option><option value="pending">অপেক্ষমাণ</option><option value="closed">বন্ধ</option></select>
               <button id="assignBtn" type="button" disabled>আমাকে দিন</button>
               <button id="contactBtn" type="button" disabled>নাম/ফোন</button>
+              <button id="spamBtn" type="button" disabled title="চ্যাটটি স্প্যাম ফোল্ডারে সরান; এর মেসেজে আর নোটিফিকেশন আসবে না">স্প্যাম</button>
+              <button id="blockBtn" class="block-btn" type="button" disabled title="এই ভিজিটর আর মেসেজ পাঠাতে পারবে না">ব্লক</button>
               <a id="orderBtn" class="hidden" href="/admin-orders.html" target="_blank" rel="noopener">অর্ডার খুঁজুন</a>
             </div>
           </div>
@@ -223,6 +230,7 @@
             <textarea id="replyInput" maxlength="2000" rows="1" placeholder="উত্তর লিখতে আগে একটি চ্যাট বেছে নিন…" aria-label="উত্তর লিখুন" disabled></textarea>
             <button class="send-btn" id="sendBtn" type="submit" disabled>পাঠান</button>
           </form>
+          <dialog class="message-info-dialog block-list-dialog" id="blockListDialog" aria-labelledby="blockListTitle"><div class="dialog-head"><h2 id="blockListTitle">ব্লক তালিকা</h2><button class="dialog-close" id="blockListClose" type="button" aria-label="বন্ধ করুন">×</button></div><p class="block-list-note">ব্লক করা ভিজিটর নতুন চ্যাট খুলতে বা মেসেজ পাঠাতে পারে না। ভুল হলে আনব্লক করুন।</p><div id="blockListContent"></div></dialog>
           <dialog class="message-info-dialog" id="messageInfoDialog" aria-labelledby="messageInfoTitle"><div class="dialog-head"><h2 id="messageInfoTitle">মেসেজের তথ্য</h2><button class="dialog-close" id="messageInfoClose" type="button" aria-label="বন্ধ করুন">×</button></div><div id="messageInfoContent"></div></dialog>
           <dialog class="forward-dialog" id="forwardDialog" aria-labelledby="forwardTitle"><div class="dialog-head"><h2 id="forwardTitle">মেসেজ Forward করুন</h2><button class="dialog-close" id="forwardCancel" type="button" aria-label="বন্ধ করুন">×</button></div><label for="forwardTarget">কোন কথোপকথনে পাঠাবেন</label><select id="forwardTarget"></select><div class="forward-preview" id="forwardPreview"></div><p class="forward-notice" id="forwardNotice"></p><div class="dialog-actions"><button id="forwardCancelBottom" type="button">বাতিল</button><button class="confirm" id="forwardConfirm" type="button">Forward করুন</button></div></dialog>
           <div class="hint">Enter = পাঠান, Shift+Enter = নতুন লাইন। কার্ড নম্বর, OTP বা পাসওয়ার্ড কখনো চাইবেন না।</div>

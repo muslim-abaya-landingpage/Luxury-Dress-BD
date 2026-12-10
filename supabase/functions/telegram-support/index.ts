@@ -155,12 +155,21 @@ async function orderReply(chatId: number, conversationId: string, orderId: strin
     `অর্ডার: ${data.id}\nস্ট্যাটাস: ${labels[data.status] ?? data.status}${updated ? `\nঅর্ডারের তারিখ: ${updated}` : ''}`);
 }
 
+async function telegramChatBlocked(chatId: number) {
+  const { data, error } = await db.from('support_blocks').select('id').eq('telegram_chat_id', chatId).limit(1);
+  if (error?.code === '42P01' || error?.code === 'PGRST205') return false; // block list table not created yet
+  if (error) throw error;
+  return !!data?.length;
+}
+
 async function handleUpdate(update: any) {
   const msg = update?.message;
   if (!msg?.chat?.id || msg.chat.type !== 'private') return;
   const chatId = Number(msg.chat.id);
   const input = String(msg.text ?? '').trim();
   if (!input) return;
+  // Blocked from the support inbox (support_blocks): ignore the message, no reply, no inbox entry.
+  if (await telegramChatBlocked(chatId)) return;
   const conversation = await getTelegramConversation(chatId, msg.from);
   await saveMessage(conversation.id, input, 'customer', null, String(chatId));
   const lower = input.toLowerCase();
@@ -239,6 +248,8 @@ async function notifyTeam(req: Request) {
   if (Date.now() - new Date(message.created_at).getTime() > 10 * 60 * 1000) return json(req, { ok: false, skipped: 'too_old' });
   const { data: conv } = await db.from('support_conversations').select('*').eq('id', message.conversation_id).maybeSingle();
   if (!conv || conv.channel !== 'website') return json(req, { ok: false, skipped: 'not_website' });
+  // Chats the team marked as Spam (or blocked) do not alert the team.
+  if (conv.is_spam === true) return json(req, { ok: false, skipped: 'spam' });
 
   const { error: ledgerError } = await db.from('telegram_support_notification_deliveries')
     .insert({ message_id: message.id, status: 'sending' });

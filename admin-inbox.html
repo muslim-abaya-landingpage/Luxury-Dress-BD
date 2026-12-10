@@ -624,9 +624,9 @@
           var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
           return sb.auth.getSession().then(function (r) {
             if (!r || !r.data || !r.data.session) return;
-            return sb.from('support_conversations').select('id,channel').neq('status', 'closed').order('last_message_at', { ascending: false }).limit(200).then(function (cv) {
+            return sb.from('support_conversations').select('id,channel,is_spam').neq('status', 'closed').order('last_message_at', { ascending: false }).limit(200).then(function (cv) {
               if (cv.error || !cv.data) return;
-              var channelOf = {}; cv.data.forEach(function (c) { channelOf[c.id] = c.channel || 'website'; });
+              var channelOf = {}; cv.data.forEach(function (c) { if (c.is_spam !== true) channelOf[c.id] = c.channel || 'website'; }); // spam chats are not counted
               var ids = Object.keys(channelOf);
               if (!ids.length) { supportCounts = { website: 0, telegram: 0 }; renderChannels(); return; }
               return sb.from('support_messages').select('conversation_id').in('conversation_id', ids).eq('sender_role', 'customer').is('read_at', null).limit(1000).then(function (um) {

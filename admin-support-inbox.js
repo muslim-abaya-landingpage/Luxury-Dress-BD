@@ -24,6 +24,8 @@
   var soundEnabled = false, notificationAudio = null, notifiedMessageIds = Object.create(null);
   var previewCache = Object.create(null), threadRows = [], threadHasOlder = false, signedUrlCache = Object.create(null);
   var hasContactColumns = true, hasAttachmentColumn = true, refreshQueued = false, refreshRunning = false;
+  // Spam folder + block list (supabase/migrations/202612100001_support_block_spam.sql).
+  var hasSpamColumn = true, blocks = [];
   var replyTarget = null, forwardSource = null, activeActionRow = null, actionMenuEl = null, actionTriggerEl = null;
   var actionReactionRows = [], starredMessageIds = Object.create(null), conversationPin = null, actionNoticeTimer = null;
 
@@ -422,6 +424,7 @@
     notifiedMessageIds[row.id] = true;
     playIncomingTone();
     var conv = conversations.find(function (c) { return c.id === row.conversation_id; });
+    if (conv && (conv.is_spam || blockFor(conv))) return; // Spam / blocked chats: no sound, no alert
     document.title = "(নতুন মেসেজ) লাইভ সাপোর্ট ইনবক্স";
     if (document.visibilityState === "visible" || !("Notification" in window) || Notification.permission !== "granted") return;
     var notice = new Notification("নতুন কাস্টমার মেসেজ · Muslim Abaya", { body: (conv ? displayName(conv) + ": " : "") + String(row.body || "").slice(0, 120), tag: "support-" + row.conversation_id });
@@ -438,8 +441,10 @@
     var emptyTotal = conversations.filter(function (c) { return c.is_empty; }).length;
     $("emptyCount").textContent = emptyTotal ? "(" + emptyTotal.toLocaleString("bn-BD") + ")" : "";
     var rows = conversations.filter(function (c) {
-      if (!showEmpty && c.is_empty && c.id !== selectedId) return false;
-      if (status === "active" ? c.status === "closed" : (status !== "all" && c.status !== status)) return false;
+      if (!showEmpty && c.is_empty && c.id !== selectedId && status !== "spam") return false;
+      if (status === "spam") { if (!c.is_spam) return false; }
+      else if (c.is_spam && c.id !== selectedId) return false; // Spam stays out of every other list
+      else if (status === "active" ? c.status === "closed" : (status !== "all" && c.status !== status)) return false;
       if (channel !== "all" && (c.channel || "website") !== channel) return false;
       if (owner === "mine" && c.assigned_agent_email !== (agent && agent.email)) return false;
       if (owner === "unassigned" && c.assigned_agent_email) return false;
@@ -469,6 +474,7 @@
       var foot = make("span", "conv-foot");
       var left = make("span", "foot-left");
       left.append(pill(CHANNEL_BN[c.channel || "website"] || c.channel, "ch-" + (c.channel || "website")), pill(STATUS_BN[c.status] || c.status, "status-" + c.status));
+      if (blockFor(c)) left.append(pill("ব্লক", "blocked")); else if (c.is_spam) left.append(pill("স্প্যাম", "spam"));
       var who = make("span", "assignee", c.assigned_agent_email ? (agent && c.assigned_agent_email === agent.email ? "আমার" : c.assigned_agent_email.split("@")[0]) : "");
       foot.append(left, who);
       content.append(top, preview, foot);
@@ -479,16 +485,57 @@
   }
 
   async function fetchConversations(c) {
-    var base = "id,status,channel,telegram_chat_id,page_path,assigned_agent_email,created_at,updated_at,last_message_at";
-    var result = hasContactColumns
-      ? await c.from("support_conversations").select(base + ",customer_name,customer_phone").order("last_message_at", { ascending: false }).limit(PAGE)
-      : null;
-    if (!result || isMissingColumn(result.error)) {
-      hasContactColumns = false;
-      result = await c.from("support_conversations").select(base).order("last_message_at", { ascending: false }).limit(PAGE);
-    }
+    var base = "id,status,channel,visitor_id,telegram_chat_id,page_path,assigned_agent_email,created_at,updated_at,last_message_at";
+    var query = function () {
+      var cols = base + (hasContactColumns ? ",customer_name,customer_phone" : "") + (hasSpamColumn ? ",is_spam,spam_marked_at" : "");
+      return c.from("support_conversations").select(cols).order("last_message_at", { ascending: false }).limit(PAGE);
+    };
+    var result = await query();
+    if (isMissingColumn(result.error) && hasSpamColumn) { hasSpamColumn = false; result = await query(); }
+    if (isMissingColumn(result.error) && hasContactColumns) { hasContactColumns = false; result = await query(); }
     if (result.error) throw result.error;
     return result.data || [];
+  }
+
+  /* ---------- spam + block list ---------- */
+  function blockFor(row) {
+    if (!row) return null;
+    return blocks.find(function (b) {
+      return (b.visitor_id && row.visitor_id && b.visitor_id === row.visitor_id) ||
+        (b.telegram_chat_id != null && row.telegram_chat_id != null && String(b.telegram_chat_id) === String(row.telegram_chat_id));
+    }) || null;
+  }
+  async function loadBlocks() {
+    var result = await requireClient().from("support_blocks")
+      .select("id,visitor_id,telegram_chat_id,conversation_id,display_name,reason,blocked_by,created_at")
+      .order("created_at", { ascending: false }).limit(500);
+    blocks = result.error ? [] : (result.data || []);
+    $("blockCount").textContent = blocks.length ? "(" + blocks.length.toLocaleString("bn-BD") + ")" : "";
+    $("blockListBtn").hidden = !!result.error; // table not created yet (migration not applied)
+    return !result.error;
+  }
+  function renderBlockList() {
+    var box = $("blockListContent"); box.textContent = "";
+    if (!blocks.length) { box.appendChild(make("div", "block-empty", "কাউকে ব্লক করা নেই।")); return; }
+    blocks.forEach(function (b) {
+      var row = make("div", "block-row");
+      var info = make("div");
+      var who = b.display_name || (b.telegram_chat_id != null ? "টেলিগ্রাম " + b.telegram_chat_id : "ভিজিটর " + String(b.conversation_id || b.visitor_id || b.id).slice(0, 6));
+      info.appendChild(make("strong", "", who + (b.telegram_chat_id != null ? " · টেলিগ্রাম" : " · ওয়েবসাইট")));
+      info.appendChild(make("small", "", "কারণ: " + (b.reason || "লেখা হয়নি")));
+      info.appendChild(make("small", "", "ব্লক করেছেন " + String(b.blocked_by || "").split("@")[0] + " · " + formatTime(b.created_at)));
+      var btn = make("button", "", "আনব্লক"); btn.type = "button";
+      btn.addEventListener("click", async function () {
+        if (!confirm("“" + who + "” কে আনব্লক করবেন? এরপর সে আবার চ্যাট করতে পারবে।")) return;
+        btn.disabled = true;
+        var result = await requireClient().rpc("support_agent_unblock", { p_block_id: b.id });
+        if (result.error) { btn.disabled = false; alert("আনব্লক করা যায়নি। আবার চেষ্টা করুন।"); return; }
+        await loadBlocks(); renderBlockList(); updateThreadHeader(); renderConversations();
+        actionNotice("আনব্লক করা হয়েছে। চ্যাটটি স্প্যাম ফোল্ডারে থাকলে সেখান থেকে “স্প্যাম নয়” দিয়ে ফেরত আনুন।");
+      });
+      row.append(info, btn);
+      box.appendChild(row);
+    });
   }
 
   async function refreshConversationsNow() {
@@ -540,7 +587,7 @@
   function updateThreadHeader() {
     var row = selectedRow();
     var title = $("threadTitle"); title.textContent = "";
-    if (!row) { title.textContent = "একটি কথোপকথন বেছে নিন"; return; }
+    if (!row) { title.textContent = "একটি কথোপকথন বেছে নিন"; $("spamBtn").disabled = true; $("blockBtn").disabled = true; return; }
     title.append(document.createTextNode(displayName(row) + " "), pill(CHANNEL_BN[row.channel || "website"] || row.channel, "ch-" + (row.channel || "website")));
     var assigned = row.assigned_agent_email;
     var parts = [];
@@ -551,6 +598,15 @@
     parts.push(assigned ? "দায়িত্বে: " + (agent && assigned === agent.email ? "আপনি" : assigned) : "কারো দায়িত্বে নেই");
     $("threadMeta").textContent = parts.join(" · ");
     $("threadStatus").value = row.status;
+    var blocked = blockFor(row);
+    var spamBtn = $("spamBtn"), blockBtn = $("blockBtn");
+    spamBtn.disabled = !hasSpamColumn;
+    spamBtn.textContent = row.is_spam ? "স্প্যাম নয়" : "স্প্যাম";
+    spamBtn.classList.toggle("is-spam", !!row.is_spam);
+    blockBtn.disabled = !hasSpamColumn;
+    blockBtn.textContent = blocked ? "আনব্লক" : "ব্লক";
+    blockBtn.classList.toggle("is-blocked", !!blocked);
+    if (blocked) $("threadMeta").textContent += " · 🚫 ব্লক করা" + (blocked.reason ? " (" + blocked.reason + ")" : "");
     var mine = !!(agent && assigned === agent.email);
     $("assignBtn").textContent = mine ? "আমার দায়িত্বে" : "আমাকে দিন";
     $("assignBtn").disabled = mine;
@@ -742,6 +798,7 @@
     if (!agent) { await requireClient().auth.signOut(); displayLogin(); setNotice("এই ইমেইলটি সাপোর্ট-এজেন্ট তালিকায় নেই। মালিককে অনুমোদন দিতে বলুন।"); return; }
     displayInbox();
     setConnected(true, "সংযুক্ত");
+    await loadBlocks().catch(function () {});
     await refreshConversations();
     var c = requireClient();
     if (inboxChannel) await c.removeChannel(inboxChannel);
@@ -877,6 +934,43 @@
     row.customer_name = name.trim().slice(0, 80) || null; row.customer_phone = phone || null;
     updateThreadHeader(); renderConversations();
   });
+  $("spamBtn").addEventListener("click", async function () {
+    var row = selectedRow(); if (!row || !hasSpamColumn) return;
+    var next = !row.is_spam;
+    this.disabled = true;
+    var result = await requireClient().rpc("support_agent_set_spam", { p_conversation_id: row.id, p_spam: next });
+    this.disabled = false;
+    if (result.error) { alert("স্প্যাম চিহ্ন বদলানো যায়নি।"); return; }
+    row.is_spam = next;
+    updateThreadHeader(); renderConversations(); refreshConversations();
+    actionNotice(next ? "স্প্যাম ফোল্ডারে সরানো হয়েছে। এই চ্যাটের নতুন মেসেজে আর নোটিফিকেশন আসবে না।" : "স্প্যাম থেকে সরানো হয়েছে।");
+  });
+  $("blockBtn").addEventListener("click", async function () {
+    var row = selectedRow(); if (!row || !hasSpamColumn) return;
+    var blocked = blockFor(row), result;
+    if (blocked) {
+      if (!confirm("এই ভিজিটরকে আনব্লক করবেন? এরপর সে আবার মেসেজ পাঠাতে পারবে।")) return;
+      result = await requireClient().rpc("support_agent_unblock", { p_block_id: blocked.id });
+      if (result.error) { alert("আনব্লক করা যায়নি।"); return; }
+      await loadBlocks(); updateThreadHeader(); renderConversations();
+      actionNotice("আনব্লক করা হয়েছে।");
+      return;
+    }
+    var reason = prompt("কেন ব্লক করছেন? (ঐচ্ছিক, শুধু আপনার টিম দেখবে)\n\nব্লক করলে এই ভিজিটর আর নতুন চ্যাট খুলতে বা মেসেজ পাঠাতে পারবে না, চ্যাটটি বন্ধ হয়ে স্প্যাম ফোল্ডারে যাবে।", "");
+    if (reason === null) return;
+    this.disabled = true;
+    result = await requireClient().rpc("support_agent_block_conversation", { p_conversation_id: row.id, p_reason: reason.trim().slice(0, 300) || null });
+    this.disabled = false;
+    if (result.error) { alert("ব্লক করা যায়নি। আবার চেষ্টা করুন।"); return; }
+    row.is_spam = true; row.status = "closed";
+    await loadBlocks(); updateThreadHeader(); renderConversations(); refreshConversations();
+    actionNotice("ব্লক করা হয়েছে। চ্যাটটি “স্প্যাম” ফিল্টারে পাবেন; ব্লক তালিকা থেকে আনব্লক করা যাবে।");
+  });
+  $("blockListBtn").addEventListener("click", async function () {
+    await loadBlocks(); renderBlockList(); $("blockListDialog").showModal();
+  });
+  $("blockListClose").addEventListener("click", function () { $("blockListDialog").close(); });
+  $("blockListDialog").addEventListener("click", function (event) { if (event.target === this) this.close(); });
   ["searchInput"].forEach(function (id) { $(id).addEventListener("input", renderConversations); });
   ["statusFilter", "channelFilter", "ownerFilter", "showEmptyToggle"].forEach(function (id) { $(id).addEventListener("change", renderConversations); });
   // Messenger Inbox → "Website chat" / "Telegram" opens this page with ?channel=website|telegram.
