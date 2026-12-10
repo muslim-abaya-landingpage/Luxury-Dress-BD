@@ -1288,3 +1288,21 @@ body.site-search-open .site-search-drawer {
 @media (max-width: 1023px) { .brand-logo-link { min-height: 38px; } }
 @media (max-width: 380px) { .brand-logo-link { min-height: 30px; } }
 .brand-logo-link.brand-logo-failed { display: inline-flex; align-items: center; }
+
+/* ===== Product cards, whole site: name → price without empty gaps =====
+   Name keeps its natural height (no reserved second line); the price row sits right under it. */
+.ah-card .ah-card-body { gap: 4px !important; padding-top: 12px !important; padding-bottom: 12px !important; }
+.ah-card .ah-card-name { min-height: 0 !important; height: auto !important; flex: 0 0 auto !important; }
+.ah-card .ah-card-bottom { margin-top: auto !important; padding-top: 6px !important; } /* auto: buttons stay level across a row */
+.premium-card .card-foot { padding-top: 12px !important; padding-bottom: 12px !important; }
+.premium-card .card-meta { gap: 4px !important; }
+/* Home sliders are one long grid row: every card takes the height of the tallest one, so a single
+   two-line name anywhere in the slider used to push an empty line into every card. On wide screens
+   the name fits one line (ellipsis if longer); phones keep two lines. */
+@media (min-width: 768px) {
+  .home-row > .ah-card .ah-card-name { -webkit-line-clamp: 1 !important; line-clamp: 1; }
+}
+@media (max-width: 640px) {
+  .ah-card .ah-card-body { padding-top: 10px !important; padding-bottom: 10px !important; }
+  .premium-card .card-foot { padding: 10px 10px 10px !important; }
+}

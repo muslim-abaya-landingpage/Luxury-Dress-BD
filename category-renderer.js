@@ -68,7 +68,7 @@ function ensureCategoryStyles() {
       // needs) instead of always reserving 2 lines, so a short name does not leave an empty gap above the price.
       ".product-grid>.card{display:flex!important;flex-direction:column!important;height:100%}" +
       ".product-grid>.card>.card-foot{display:flex!important;flex-direction:column!important;flex:1 1 auto!important}" +
-      ".product-grid>.card .card-bottom-row{margin-top:auto!important;padding-top:16px!important}" +
+      ".product-grid>.card .card-bottom-row{margin-top:auto!important;padding-top:8px!important}" +
       // Narrow screens: override this injected row rule after it is created.
       "@media(max-width:640px){" +
       "body.shop-page .product-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}" +
