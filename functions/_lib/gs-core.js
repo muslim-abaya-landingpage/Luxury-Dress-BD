@@ -3198,13 +3198,14 @@ function autoCourierOnEditTrigger(e) {
     if (range.getColumn() !== onlineOrderColumn_(sheet, 10)) return; // Resolve the actual Status column (K with size in H).
     if (range.getNumRows() !== 1 || range.getNumColumns() !== 1) return;
     var newStatus = String(range.getValue() || '').toLowerCase().trim();
-    if (newStatus !== 'confirmed') return;
+    if (!isPurchaseStatus_(newStatus)) return;
 
     var row = range.getRow();
     if (row <= 1) return;
 
-    // Send Purchase CAPI only after order is human-verified as Confirmed.
+    // Send Purchase CAPI only after the order is human-verified (Confirmed or later; once per order).
     maybeSendConfirmedPurchaseCapiForRow_(sheet, row);
+    if (newStatus !== 'confirmed') return; // auto-courier stays tied to Confirmed only
 
     if (!isAutoCourierEnabled_() || !shouldAutoCourierOnConfirmed_()) return;
 
@@ -3341,7 +3342,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
   lock.waitLock(20000);
   try {
     var vals = readOnlineOrderRows_(sheet, row, 1, 17)[0];
-    if (String(vals[9] || '').toLowerCase().trim() !== 'confirmed') return { ok: false, code: 'NOT_CONFIRMED' };
+    if (!isPurchaseStatus_(vals[9])) return { ok: false, code: 'NOT_CONFIRMED' };
     var notes = String(vals[16] || '');
     if (notes.indexOf('Fake') !== -1) return { ok: false, code: 'SKIP_FAKE_OR_CANCEL' };
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.
@@ -9423,6 +9424,10 @@ function adminOrderUpdate_(e) {
     hooks.capi = confirmedHooks.capi;
     hooks.courier = confirmedHooks.courier;
   }
+  else if (isPurchaseStatus_(newStatus) && prevStatus !== newStatus) {
+    // Skipped "Confirmed" (e.g. Pending → Shipped): still report the sale to Meta, once.
+    try { var lateCapi = maybeSendConfirmedPurchaseCapiForRow_(sheet, row); hooks.capi = lateCapi && lateCapi.code; } catch (capiErr) { hooks.capi = 'ERR'; }
+  }
 
   var fresh = admRowToOrder_(readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0], row);
   return { ok: true, order: fresh, hooks: hooks };
@@ -9989,6 +9994,7 @@ function adminOrderCreateFull_(e) {
   if (coupon.rowIndex != null) { try { incrementCouponUsage_(coupon.rowIndex); } catch (incErr) {} }
   var hooks = {};
   if (status === 'Confirmed') { try { hooks = admRunConfirmedHooks_(sheet, row) || {}; } catch (hookErr) {} }
+  else if (isPurchaseStatus_(status)) { try { var cr = maybeSendConfirmedPurchaseCapiForRow_(sheet, row); hooks = { capi: cr && cr.code }; } catch (hookErr2) {} }
   return { ok: true, orderId: orderId, row: row, total: total, status: status, stockNote: stockNote, hooks: hooks };
 }
 

@@ -687,6 +687,10 @@ function adminOrderUpdate_(e) {
     hooks.capi = confirmedHooks.capi;
     hooks.courier = confirmedHooks.courier;
   }
+  else if (isPurchaseStatus_(newStatus) && prevStatus !== newStatus) {
+    // Skipped "Confirmed" (e.g. Pending → Shipped): still report the sale to Meta, once.
+    try { var lateCapi = maybeSendConfirmedPurchaseCapiForRow_(sheet, row); hooks.capi = lateCapi && lateCapi.code; } catch (capiErr) { hooks.capi = 'ERR'; }
+  }
 
   var fresh = admRowToOrder_(readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0], row);
   return { ok: true, order: fresh, hooks: hooks };
@@ -1253,6 +1257,7 @@ function adminOrderCreateFull_(e) {
   if (coupon.rowIndex != null) { try { incrementCouponUsage_(coupon.rowIndex); } catch (incErr) {} }
   var hooks = {};
   if (status === 'Confirmed') { try { hooks = admRunConfirmedHooks_(sheet, row) || {}; } catch (hookErr) {} }
+  else if (isPurchaseStatus_(status)) { try { var cr = maybeSendConfirmedPurchaseCapiForRow_(sheet, row); hooks = { capi: cr && cr.code }; } catch (hookErr2) {} }
   return { ok: true, orderId: orderId, row: row, total: total, status: status, stockNote: stockNote, hooks: hooks };
 }
 

@@ -212,7 +212,50 @@ function serverConversionsRefundSweep_() {
       else failed++;
     } catch (dErr) { failed++; }
   }
-  return { ok: true, sent: sent, failed: failed, delivered: delivered };
+  // Missed Purchases: a sale set to Processing / Shipped / Delivered without passing through
+  // "Confirmed" (or changed by the courier sync, which edits no cell by hand) never fired the
+  // Purchase hook. Send it once here, only for orders from the last 6 days (Meta accepts 7)
+  // and never again after a recorded failure (the note shows it to the owner instead).
+  var purchases = 0;
+  var canSendPurchase = typeof maybeSendConfirmedPurchaseCapiForRow_ === 'function';
+  for (var p = rows.length - 1; canSendPurchase && p >= 0 && sent + failed + delivered + purchases < 80; p--) {
+    var pStatus = String(rows[p][9] || '').toLowerCase().trim();
+    var pCourier = String(rows[p][12] || '').toLowerCase().trim();
+    if (!isPurchaseStatus_(pStatus) && pCourier !== 'delivered') continue;
+    var pNotes = String(rows[p][16] || '');
+    if (pNotes.indexOf('META_PURCHASE_SENT') !== -1 || pNotes.indexOf('CAPI_') !== -1 || pNotes.indexOf('Fake') !== -1) continue;
+    if (!scOrderIsRecent_(rows[p][0], 6)) continue;
+    if (!isPurchaseStatus_(pStatus)) continue; // courier says delivered but the order status was never moved: leave it to staff
+    try {
+      var pr = maybeSendConfirmedPurchaseCapiForRow_(sheet, first + p);
+      if (pr && (pr.metaCode === 'OK' || pr.code === 'SENT' || pr.code === 'PARTIAL_FAILURE')) purchases++;
+    } catch (pErr) { failed++; }
+  }
+  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases };
+}
+
+/**
+ * Statuses that mean a real, staff-checked sale. An order moved straight from Pending to
+ * Processing / Shipped / Delivered (skipping Confirmed) still counts as a Purchase for Meta;
+ * the META_PURCHASE_SENT note keeps it to one event per order.
+ */
+function isPurchaseStatus_(status) {
+  var s = String(status || '').toLowerCase().trim();
+  return s === 'confirmed' || s === 'processing' || s === 'shipped' || s === 'delivered';
+}
+
+/** True when the order's date cell is within the last `days` days. */
+function scOrderIsRecent_(cell, days) {
+  var t = 0;
+  if (cell instanceof Date) t = cell.getTime();
+  else {
+    // Orders are written as "dd-MM-yyyy HH:mm:ss" in Bangladesh time (GMT+6).
+    var m = /^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(cell || '').trim());
+    if (m) t = Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0) - 6, +(m[5] || 0), +(m[6] || 0));
+  }
+  if (!t || isNaN(t)) return false;
+  var age = Date.now() - t;
+  return age >= 0 && age <= days * 86400000;
 }
 
 function scParseTrackingInfo_(raw) {

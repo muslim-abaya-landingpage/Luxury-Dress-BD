@@ -3191,13 +3191,14 @@ function autoCourierOnEditTrigger(e) {
     if (range.getColumn() !== onlineOrderColumn_(sheet, 10)) return; // Resolve the actual Status column (K with size in H).
     if (range.getNumRows() !== 1 || range.getNumColumns() !== 1) return;
     var newStatus = String(range.getValue() || '').toLowerCase().trim();
-    if (newStatus !== 'confirmed') return;
+    if (!isPurchaseStatus_(newStatus)) return;
 
     var row = range.getRow();
     if (row <= 1) return;
 
-    // Send Purchase CAPI only after order is human-verified as Confirmed.
+    // Send Purchase CAPI only after the order is human-verified (Confirmed or later; once per order).
     maybeSendConfirmedPurchaseCapiForRow_(sheet, row);
+    if (newStatus !== 'confirmed') return; // auto-courier stays tied to Confirmed only
 
     if (!isAutoCourierEnabled_() || !shouldAutoCourierOnConfirmed_()) return;
 
@@ -3334,7 +3335,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
   lock.waitLock(20000);
   try {
     var vals = readOnlineOrderRows_(sheet, row, 1, 17)[0];
-    if (String(vals[9] || '').toLowerCase().trim() !== 'confirmed') return { ok: false, code: 'NOT_CONFIRMED' };
+    if (!isPurchaseStatus_(vals[9])) return { ok: false, code: 'NOT_CONFIRMED' };
     var notes = String(vals[16] || '');
     if (notes.indexOf('Fake') !== -1) return { ok: false, code: 'SKIP_FAKE_OR_CANCEL' };
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.

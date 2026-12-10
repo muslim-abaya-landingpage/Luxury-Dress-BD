@@ -964,6 +964,26 @@
       .filter(Boolean);
   }
 
+  /** First-party visitor ID (random, no personal data): localStorage + a 1-year cookie. */
+  function visitorId() {
+    var key = "ma_vid", id = "";
+    try { id = localStorage.getItem(key) || ""; } catch (e) {}
+    if (!id) {
+      try { var m = /(?:^|;\s*)_ma_vid=([A-Za-z0-9.]{8,64})/.exec(document.cookie || ""); if (m) id = m[1]; } catch (e) {}
+    }
+    if (!/^v\.[a-z0-9]{8,40}$/.test(id)) {
+      var rnd = "";
+      try {
+        var a = new Uint8Array(12); (window.crypto || window.msCrypto).getRandomValues(a);
+        for (var i = 0; i < a.length; i++) rnd += ("0" + a[i].toString(16)).slice(-2);
+      } catch (e) { rnd = Math.random().toString(36).slice(2) + Date.now().toString(36); }
+      id = "v." + rnd.slice(0, 24);
+    }
+    try { localStorage.setItem(key, id); } catch (e) {}
+    try { document.cookie = "_ma_vid=" + id + "; Max-Age=31536000; Path=/; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : ""); } catch (e) {}
+    return id;
+  }
+
   /** Standard fields for GTM → Meta Pixel (Advanced Matching). */
   function applyMetaTrackingFields(payload) {
     if (!payload || typeof payload !== "object") return {};
@@ -1055,6 +1075,12 @@
     if (!out.external_id) {
       if (out.user_phone) out.external_id = String(out.user_phone);
       else if (out.user_email) out.external_id = String(out.user_email);
+      else {
+        // Anonymous visitors: one stable first-party ID per browser, so Meta can tie this
+        // person's PageView / ViewContent / checkout events together (better match quality).
+        var vid = visitorId();
+        if (vid) out.external_id = vid;
+      }
     }
 
     var qty = parseInt(out.quantity, 10) || 1;
