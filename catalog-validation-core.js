@@ -43,6 +43,10 @@ window.__maBuildValidationProducts = function (w) {
         row0.measures = p.measures.map(function (m) { return { name: m.name, values: m.values.slice() }; });
       }
       if (p.virtual) row0.virtual = true;
+      // Out of stock in the published catalog (Stock 0 / "Out of stock", or every variation sold out or off):
+      // the order server refuses it, so a direct product link or an old cart cannot buy it either.
+      // The admin's live "In stock" switch (LiveStockOverrides) can still allow it; counted stock is checked too.
+      if (w.maCatalog.isInStock && !w.maCatalog.isInStock(p)) row0.soldOut = true;
       if (sale) {
         if (sale.from != null) row0.saleFrom = sale.from;
         if (sale.to != null) row0.saleTo = sale.to;
