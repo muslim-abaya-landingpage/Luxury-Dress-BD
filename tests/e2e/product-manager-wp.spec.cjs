@@ -93,6 +93,7 @@ test('edit screen: name, description, product data tabs, tags, brand, featured, 
   await expect(page.locator('#pmEditNote')).toHaveClass(/is-dirty/);
   await page.click('#pmEditBack');
   const first = page.locator('#pmAllRows tr').first();
+  await first.locator('[data-more-tags]').click(); // the list shows three tags; "+N" opens the rest
   await expect(first.locator('.column-tags')).toContainText('eid');
   await expect(first.locator('.column-brand')).toContainText('Muslim Abaya');
   await expect(first.locator('.pm-star')).toHaveAttribute('aria-pressed', 'true');

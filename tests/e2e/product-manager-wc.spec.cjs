@@ -221,6 +221,9 @@ test('sale schedule: Schedule shows From/To dates, they publish with the product
 test('WooCommerce fields: inventory, shipping, linked products, advanced, short description, visibility and publish date are saved', async ({ page }) => {
   await open(page);
   await page.locator('#pmAllRows tr').first().locator('.pm-row-title').click(); // ABY-MAROON-1
+  // GTIN, Sold individually, Shipping and Linked Products are folded away until "সব অপশন দেখান" is on.
+  await expect(page.locator('[data-etab="shipping"]')).toBeHidden();
+  await page.check('#pmAdvToggle');
   await page.click('[data-etab="inventory"]');
   await page.fill('[data-ef="sku"]', 'MA-001');
   await page.fill('[data-ef="gtin"]', '1234567890123');

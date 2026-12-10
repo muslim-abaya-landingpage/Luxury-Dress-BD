@@ -50,6 +50,22 @@
   <link rel="stylesheet" href="product-manager-phase4-table.css?v=20261125-phase4-table">
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
 
+<style id="pm-list-tools-style">
+.pm-wp-list.pm-hide-sku .column-sku,.pm-wp-list.pm-hide-stock .column-stock,.pm-wp-list.pm-hide-sold .column-sold,.pm-wp-list.pm-hide-price .column-price,.pm-wp-list.pm-hide-cats .column-cats,.pm-wp-list.pm-hide-tags .column-tags,.pm-wp-list.pm-hide-brand .column-brand,.pm-wp-list.pm-hide-featured .column-featured,.pm-wp-list.pm-hide-date .column-date{display:none!important}
+.pm-screen-opts{margin:8px 0 14px;padding:12px 14px;background:#fff;border:1px solid #dcdcde;font-size:13px}
+.pm-screen-opts fieldset{border:0;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;gap:6px 16px}
+.pm-screen-opts legend{font-weight:600;margin-bottom:6px;width:100%}
+.pm-screen-opts label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}
+.pm-screen-opts .pm-wp-hint{margin:8px 0 0;color:#646970}
+.pm-wp-table .column-sold{width:86px;text-align:center}
+.pm-wp-table td.column-sold b{font-weight:700}
+mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;padding:0 6px;font-size:11px;font-weight:600}
+.pm-incomplete-tab{color:#b32d2e!important}
+.pm-more-tags{display:inline-block;padding:0 5px;margin:0;border:0;background:#f0f0f1;color:#50575e;font:inherit;font-size:11px;cursor:pointer}
+.column-tags .pm-tag-extra{display:none}.column-tags.pm-tags-open .pm-tag-extra{display:inline}.column-tags.pm-tags-open .pm-more-tags{display:none}
+.pm-woo.pm-simple .pm-adv:not(.pm-adv-on){display:none!important}
+.pm-adv-toggle{margin-left:12px;font-weight:400;font-size:12px}
+</style>
 <style id="pm-category-simple-style">
 .pm-category-simple{max-width:460px!important;padding:22px!important}
 .pm-category-simple h3{margin:0 0 6px!important;font-size:20px}
@@ -310,6 +326,54 @@
   var queuedStockToggle = null;
   var liveStockOverrides = Object.create(null);
   var restockNote = "";
+  // Product list preferences (filters, page, columns shown, advanced editor fields) are kept in this browser only.
+  var PM_PREFS_KEY = "ma_pm_list_prefs_v1";
+  var PM_PAGE_SIZES = [20, 50, 100];
+  var PM_OPTIONAL_COLS = [["sku", "SKU"], ["stock", "Stock"], ["sold", "বিক্রি (৩০ দিন)"], ["price", "Price"], ["cats", "Categories"], ["tags", "Tags"], ["brand", "Brands"], ["featured", "Featured ★"], ["date", "Date"]];
+  var PM_SORT_KEYS = ["", "name", "sku", "stock", "sold", "price", "date"];
+  var listPrefs = (function () { try { var v = JSON.parse(localStorage.getItem(PM_PREFS_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
+  // A search link (?q=) starts from a clean list so the match is not hidden by an old filter.
+  if (!allSearchTerm) {
+    if (typeof listPrefs.cat === "string") overviewCategory = listPrefs.cat;
+    if (["", "in", "out", "restock", "incomplete"].indexOf(listPrefs.stock) !== -1) overviewStock = listPrefs.stock;
+    if (["", "simple", "variable"].indexOf(listPrefs.type) !== -1) overviewType = listPrefs.type;
+    if (["", "publish", "draft", "pending", "trash"].indexOf(listPrefs.status) !== -1) overviewStatus = listPrefs.status;
+    if (listPrefs.sort && PM_SORT_KEYS.indexOf(listPrefs.sort.key) !== -1 && (listPrefs.sort.dir === 1 || listPrefs.sort.dir === -1)) overviewSort = { key: listPrefs.sort.key, dir: listPrefs.sort.dir };
+    if (Number(listPrefs.page) >= 1) overviewPage = Math.floor(Number(listPrefs.page));
+  }
+  if (PM_PAGE_SIZES.indexOf(Number(listPrefs.size)) !== -1) overviewPageSize = Number(listPrefs.size);
+  function hiddenCols() {
+    return Array.isArray(listPrefs.hideCols) ? listPrefs.hideCols.filter(function (k) { return PM_OPTIONAL_COLS.some(function (c) { return c[0] === k; }); }) : [];
+  }
+  function advancedOn() { return listPrefs.advanced === true; }
+  function saveListPrefs() {
+    listPrefs.cat = overviewCategory; listPrefs.stock = overviewStock; listPrefs.type = overviewType; listPrefs.status = overviewStatus;
+    listPrefs.sort = overviewSort; listPrefs.page = overviewPage; listPrefs.size = overviewPageSize;
+    try { localStorage.setItem(PM_PREFS_KEY, JSON.stringify(listPrefs)); } catch (e) {}
+  }
+  // Units sold in the last 30 days (confirmed, shipped or delivered orders), loaded once in the background.
+  var soldMap = null;
+  var soldState = "idle"; // idle | loading | ok | none
+  var redrawList = null;
+  function loadSoldCounts() {
+    if (soldState !== "idle") return;
+    if (!window.MaAdmin || typeof window.MaAdmin.getProductProfit !== "function") { soldState = "none"; return; }
+    soldState = "loading";
+    window.MaAdmin.getProductProfit({ range: "30d", basis: "confirmed" }).then(function (res) {
+      if (!res || res.ok === false || !Array.isArray(res.products)) throw new Error("NO_SALES_DATA");
+      var map = {};
+      res.products.forEach(function (x) { if (x && x.productId) map[x.productId] = (map[x.productId] || 0) + (parseInt(x.qty, 10) || 0); });
+      soldMap = map; soldState = "ok";
+    }).catch(function () { soldState = "none"; }).then(function () {
+      if (redrawList && document.getElementById("pmAllRows")) redrawList();
+    });
+  }
+  function soldQty(p) { return soldMap && p && p.id ? (soldMap[p.id] || 0) : 0; }
+  function soldCell(p) {
+    if (soldState === "ok") { var n = soldQty(p); return n ? '<b>' + n + '</b>' : '<span class="na">0</span>'; }
+    if (soldState === "loading" || soldState === "idle") return '<span class="na">…</span>';
+    return '<span class="na" title="বিক্রির তথ্য পাওয়া যায়নি (শুধু মালিকের অ্যাকাউন্টে দেখা যায়)">–</span>';
+  }
   // An existing out-of-stock product whose main photo was swapped for a different one is treated as a
   // replacement product: it goes back to In stock on save. Backorder, Trash and new products are left alone.
   function replacedOutOfStock(p, target) {
@@ -894,6 +958,25 @@
     if (isFinite(qty) && qty <= low) return '<mark class="lowstock">Low stock</mark> <span class="pm-stock-qty">(' + qty + ')</span>';
     return '<mark class="instock">In stock</mark>' + (isFinite(qty) ? ' <span class="pm-stock-qty">(' + qty + ')</span>' : '');
   }
+  function stockQtyOf(p) { return p && p.stock != null && p.stock !== "" ? parseInt(p.stock, 10) : NaN; }
+  function lowStockOf(p) { return isFinite(parseInt(p.lowStockAmount, 10)) ? parseInt(p.lowStockAmount, 10) : 2; }
+  // Restock list: out of stock, or at / below the low stock threshold.
+  function needsRestock(p) {
+    if (managerOutOfStock(p)) return true;
+    var qty = stockQtyOf(p);
+    return isFinite(qty) && qty <= lowStockOf(p);
+  }
+  function restockRank(p) { if (managerOutOfStock(p)) return -1; var qty = stockQtyOf(p); return isFinite(qty) ? qty : 1e9; }
+  // What a product still lacks before it looks right on the website.
+  function incompleteReasons(p) {
+    var out = [];
+    if (!String(p.name || "").trim()) out.push("নাম নেই");
+    if (!p.image) out.push("ছবি নেই");
+    var prices = [p.price].concat(p.priceByType ? Object.keys(p.priceByType).map(function (k) { return p.priceByType[k]; }) : [])
+      .map(function (n) { return parseInt(n, 10); }).filter(function (n) { return n > 0; });
+    if (!prices.length) out.push("দাম নেই");
+    return out;
+  }
   function statusLabel(st) { return { publish: "Published", draft: "Draft", pending: "Pending Review", trash: "In Trash" }[st] || "Published"; }
   // WooCommerce "Catalog visibility": visible (shop and search) / catalog (shop only) / search (search only) / hidden.
   function catalogVisibility(p) { return ["catalog", "search", "hidden"].indexOf(p && p.catalogVisibility) !== -1 ? p.catalogVisibility : "visible"; }
@@ -1342,6 +1425,14 @@
     var tabs = [["general", "General"], ["inventory", "Inventory"], ["shipping", "Shipping"], ["linked", "Linked Products"], ["attributes", "Attributes"], ["variations", "Variations"], ["advanced", "Advanced"]]
       .filter(function (t) { return showTab[t[0]]; });
     if (!showTab[editTab]) editTab = tabs[0][0];
+    // Shipping and Linked Products stay hidden unless "সব অপশন দেখান" is on, the product already uses them, or the tab is open.
+    function advTabClass(key) {
+      if (key !== "shipping" && key !== "linked") return "";
+      var used = key === "shipping"
+        ? !!(p.weight || p.dimLength || p.dimWidth || p.dimHeight || p.shippingClass)
+        : ptype === "grouped" || ["upsells", "crossSells", "groupedProducts"].some(function (k) { return Array.isArray(p[k]) && p[k].length; });
+      return " pm-adv" + (used || editTab === key ? " pm-adv-on" : "");
+    }
     var tags = productTags(p);
     var colorRows = initialColorRows(p);
     var managed = p.manageStock === true || (p.stock != null && p.stock !== "");
@@ -1389,7 +1480,7 @@
     var downloads = Array.isArray(p.downloads) ? p.downloads : [];
 
     mainEl.innerHTML =
-      '<div class="pm-wp-edit pm-woo">' +
+      '<div class="pm-wp-edit pm-woo' + (advancedOn() ? '' : ' pm-simple') + '">' +
       '<button type="button" class="pm-wp-back" id="pmEditBack">← All products</button>' +
       '<div class="pm-wp-heading"><h2 class="pm-wp-title">' + (editTarget.isNew && productStatus(p) !== "publish" ? "Add new product" : "Edit product") + '</h2><button type="button" class="pm-wp-title-action" id="pmEditAddNew">Add new product</button></div>' +
       '<div class="pm-wp-columns">' +
@@ -1401,12 +1492,13 @@
           '<span id="pmPermaForm" hidden>https://muslimabaya.com/product/ <input type="text" id="pmPermaInput" value="' + escapeAttr(p.id || "") + '" aria-label="URL slug"> <button type="button" class="pm-woo-btn-sm" id="pmPermaOk">OK</button> <a href="#" id="pmPermaCancel">Cancel</a></span></p>' +
         box("pmDescBox", "Product description", '<div class="pm-wp-box-body"><div id="pmDescEditor"></div></div>') +
         '<section class="pm-wp-box pm-wp-data" id="pmDataBox"><h3 class="pm-wp-box-title">Product data <span class="pm-woo-data-head">— <select id="pmProductType" aria-label="Product type"><optgroup label="Product Type">' +
-          [["simple", "Simple product"], ["grouped", "Grouped product"], ["external", "External/Affiliate product"], ["variable", "Variable product"]].map(function (o) { return '<option value="' + o[0] + '"' + (ptype === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") +
+          [["simple", "Simple product"], ["grouped", "Grouped product"], ["external", "External/Affiliate product"], ["variable", "Variable product"]].map(function (o) { var adv = (o[0] === "grouped" || o[0] === "external") && ptype !== o[0]; return '<option value="' + o[0] + '"' + (adv ? ' class="pm-adv"' : '') + (ptype === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") +
           '</optgroup></select>' + tip("Simple: one product. Grouped: a set of related products. External: sold on another website (button links there). Variable: options such as colour and size, each with its own price, SKU and stock.") +
-          (ptype === "simple" || ptype === "variable" ? '<label class="pm-woo-check"><input type="checkbox" data-ef="virtual"' + (p.virtual ? " checked" : "") + '> Virtual</label>' + tip("Virtual products are intangible and are not delivered (no delivery charge).") +
-          '<label class="pm-woo-check"><input type="checkbox" data-ef="downloadable"' + (p.downloadable ? " checked" : "") + '> Downloadable</label>' + tip("Downloadable products give the customer a file after the order is confirmed.") : "") +
+          (ptype === "simple" || ptype === "variable" ? '<span class="pm-adv' + (p.virtual || p.downloadable ? ' pm-adv-on' : '') + '"><label class="pm-woo-check"><input type="checkbox" data-ef="virtual"' + (p.virtual ? " checked" : "") + '> Virtual</label>' + tip("Virtual products are intangible and are not delivered (no delivery charge).") +
+          '<label class="pm-woo-check"><input type="checkbox" data-ef="downloadable"' + (p.downloadable ? " checked" : "") + '> Downloadable</label>' + tip("Downloadable products give the customer a file after the order is confirmed.") + '</span>' : "") +
+          '<label class="pm-woo-check pm-adv-toggle" title="Virtual, Downloadable, GTIN, Sold individually, Shipping ও Linked Products — এই দোকানে সাধারণত লাগে না"><input type="checkbox" id="pmAdvToggle"' + (advancedOn() ? " checked" : "") + '> সব অপশন দেখান</label>' +
           '</span></h3>' +
-          '<div class="pm-wp-data-wrap"><ul class="pm-wp-data-tabs">' + tabs.map(function (t) { return '<li class="pm-woo-tab-' + t[0] + '"><button type="button" data-etab="' + t[0] + '" class="' + (editTab === t[0] ? "is-active" : "") + '">' + TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button></li>'; }).join("") + '</ul>' +
+          '<div class="pm-wp-data-wrap"><ul class="pm-wp-data-tabs">' + tabs.map(function (t) { return '<li class="pm-woo-tab-' + t[0] + advTabClass(t[0]) + '"><button type="button" data-etab="' + t[0] + '" class="' + (editTab === t[0] ? "is-active" : "") + '">' + TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button></li>'; }).join("") + '</ul>' +
           '<div class="pm-wp-data-panels">' +
             '<div class="pm-wp-panel" data-epanel="general"' + (editTab === "general" ? "" : " hidden") + '>' +
               (ptype === "external" ? '<div class="pm-woo-group">' +
@@ -1423,7 +1515,7 @@
             '<div class="pm-wp-panel" data-epanel="inventory"' + (editTab === "inventory" ? "" : " hidden") + '>' +
               '<div class="pm-woo-group">' +
                 row("SKU", inp("sku", p.sku, "text", ' placeholder="' + escapeAttr(p.id || "") + '"'), "SKU refers to a Stock-keeping unit, a unique identifier for each distinct product and service that can be purchased. Empty = the product ID.") +
-                row("GTIN, UPC, EAN, or ISBN", inp("gtin", p.gtin, "text", ' inputmode="numeric" maxlength="14"'), "Enter a barcode or any other identifier unique to this product. It can help you list this product on other channels or marketplaces.") +
+                '<div class="pm-adv' + (p.gtin ? ' pm-adv-on' : '') + '">' + row("GTIN, UPC, EAN, or ISBN", inp("gtin", p.gtin, "text", ' inputmode="numeric" maxlength="14"'), "Enter a barcode or any other identifier unique to this product. It can help you list this product on other channels or marketplaces.") + '</div>' +
               '</div>' +
               (ptype === "simple" || ptype === "variable" ? '<div class="pm-woo-group">' +
                 row("Stock management", '<label class="pm-woo-check"><input type="checkbox" data-ef="manageStock" id="pmManageStock"' + (managed ? " checked" : "") + '> Track stock quantity for this product</label>') +
@@ -1432,7 +1524,7 @@
                   row("Low stock threshold", inp("lowStockAmount", p.lowStockAmount, "number", ' min="0" step="1" placeholder="Store-wide threshold (2)"'), "When product stock reaches this amount you will be notified (Stock & Analytics).")
                   : '<div class="pm-woo-field"><label>Stock status</label><span class="pm-woo-ctl">' + radios("pmStockStatus", "stockStatusRadio", stockState, [["instock", "In stock"], ["outofstock", "Out of stock"], ["onbackorder", "On backorder"]]) + tip("Controls whether or not the product is listed as \"in stock\" or \"out of stock\" on the frontend.") + '</span></div>') +
               '</div>' : "") +
-              (ptype !== "grouped" && ptype !== "external" ? '<div class="pm-woo-group">' + row("Sold individually", '<label class="pm-woo-check"><input type="checkbox" data-ef="soldIndividually"' + (p.soldIndividually ? " checked" : "") + '> Limit purchases to 1 item per order</label>', "Check to let customers to purchase only 1 item in a single order. This is particularly useful for items that have limited quantity, for example art or handmade goods.") + '</div>' : "") +
+              (ptype !== "grouped" && ptype !== "external" ? '<div class="pm-woo-group pm-adv' + (p.soldIndividually ? ' pm-adv-on' : '') + '">' + row("Sold individually", '<label class="pm-woo-check"><input type="checkbox" data-ef="soldIndividually"' + (p.soldIndividually ? " checked" : "") + '> Limit purchases to 1 item per order</label>', "Check to let customers to purchase only 1 item in a single order. This is particularly useful for items that have limited quantity, for example art or handmade goods.") + '</div>' : "") +
             '</div>' +
             '<div class="pm-wp-panel" data-epanel="shipping"' + (editTab === "shipping" ? "" : " hidden") + '>' +
               '<div class="pm-woo-group">' +
@@ -2178,6 +2270,12 @@
         }
       });
     })();
+    bindById("pmAdvToggle", "change", function (e) {
+      listPrefs.advanced = !!e.target.checked;
+      saveListPrefs();
+      var root = mainEl.querySelector(".pm-wp-edit");
+      if (root) root.classList.toggle("pm-simple", !e.target.checked);
+    });
     bindById("pmEditBack", "click", function () { activeKey = ALL_PRODUCTS_KEY; renderCatList(); renderMain(); });
     bindById("pmEditAddNew", "click", function () { startNewProduct(editTarget && editTarget.cat); });
     wireImageUploader(root, p);
@@ -2635,6 +2733,11 @@
       return managerOutOfStock(row.product);
     }).length;
     var inStockCount = liveRows.length - outOfStockCount;
+    var restockCount = liveRows.filter(function (row) { return needsRestock(row.product); }).length;
+    var incompleteCount = liveRows.filter(function (row) { return incompleteReasons(row.product).length > 0; }).length;
+    if (overviewCategory && !sections.some(function (sec) { return sec.key === overviewCategory; })) overviewCategory = "";
+    if (overviewStock === "incomplete" && !incompleteCount) overviewStock = "";
+    var hideClasses = hiddenCols().map(function (k) { return " pm-hide-" + k; }).join("");
     var inTrash = overviewStatus === "trash";
     function sortHead(key, label) {
       var on = overviewSort.key === key;
@@ -2647,15 +2750,22 @@
     var headRow = '<tr><td class="check-column"><input type="checkbox" class="pm-check-all" aria-label="Select all products on this page"></td>' +
       '<th class="column-thumb" scope="col"><span class="pm-thumb-icon" aria-label="Image" title="Image"></span></th>' +
       '<th class="column-name" scope="col"' + ariaSort("name") + '>' + sortHead("name", "Name") + '</th><th class="column-sku" scope="col"' + ariaSort("sku") + '>' + sortHead("sku", "SKU") + '</th><th class="column-stock" scope="col"' + ariaSort("stock") + '>' + sortHead("stock", "Stock") + '</th>' +
+      '<th class="column-sold" scope="col"' + ariaSort("sold") + ' title="গত ৩০ দিনে কনফার্ম, পাঠানো বা ডেলিভারি হওয়া অর্ডারে কয়টা বিক্রি হয়েছে">' + sortHead("sold", "বিক্রি (৩০ দিন)") + '</th>' +
       '<th class="column-price" scope="col"' + ariaSort("price") + '>' + sortHead("price", "Price") + '</th><th class="column-cats" scope="col">Categories</th>' +
       '<th class="column-tags" scope="col">Tags</th><th class="column-brand" scope="col">Brands</th>' +
       '<th class="column-featured" scope="col"><span title="Featured" aria-label="Featured">★</span></th><th class="column-date" scope="col"' + ariaSort("date") + '>' + sortHead("date", "Date") + '</th></tr>';
     // Same layout as WordPress → Products: title + "Add new", status links, search, bulk actions / filters / pages, list table.
-    mainEl.innerHTML = '<div class="pm-wp-list">' +
+    mainEl.innerHTML = '<div class="pm-wp-list' + hideClasses + '">' +
       '<div class="pm-wp-heading"><h2 class="pm-wp-title">Products</h2>' +
       '<button type="button" class="pm-wp-title-action pm-wp-title-action-primary" id="pmAllQuickUpload">Add new product</button>' +
-      '<div class="pm-secondary-tools"><button type="button" class="pm-wp-button" id="pmManageCats">Edit by category</button><button type="button" class="pm-wp-button" id="pmCsvExport">Export CSV</button><button type="button" class="pm-wp-button" id="pmCsvImport">Import CSV</button></div>' +
+      '<div class="pm-secondary-tools"><button type="button" class="pm-wp-button" id="pmManageCats">Edit by category</button><button type="button" class="pm-wp-button" id="pmCsvExport">Export CSV</button><button type="button" class="pm-wp-button" id="pmCsvImport">Import CSV</button>' +
+      '<button type="button" class="pm-wp-button" id="pmScreenOpts" aria-expanded="false" aria-controls="pmScreenOptsPanel">Screen Options ▾</button></div>' +
       '<input type="file" id="pmCsvFile" accept=".csv,text/csv" hidden></div>' +
+      '<div class="pm-screen-opts" id="pmScreenOptsPanel" hidden><fieldset><legend>টেবিলে কোন কলাম দেখাবে</legend>' +
+        PM_OPTIONAL_COLS.map(function (c) { return '<label><input type="checkbox" data-col-toggle="' + c[0] + '"' + (hiddenCols().indexOf(c[0]) === -1 ? " checked" : "") + '> ' + escapeHtml(c[1]) + '</label>'; }).join("") +
+      '</fieldset><label class="pm-per-page">প্রতি পেজে <select id="pmPerPage">' +
+        PM_PAGE_SIZES.map(function (n) { return '<option value="' + n + '"' + (overviewPageSize === n ? " selected" : "") + '>' + n + '</option>'; }).join("") +
+      '</select> টি প্রোডাক্ট</label><p class="pm-wp-hint">এই পছন্দ, ফিল্টার আর পেজ নম্বর এই ব্রাউজারে মনে থাকে।</p></div>' +
       '<ul class="pm-wp-subsubsub pm-post-status">' +
       [["", "All", statusCount.all], ["publish", "Published", statusCount.publish], ["draft", "Drafts", statusCount.draft], ["pending", "Pending", statusCount.pending], ["trash", "Trash", statusCount.trash]]
         .filter(function (x) { return x[0] === "" || x[2] > 0; })
@@ -2667,7 +2777,9 @@
       '<ul class="pm-wp-subsubsub pm-status-tabs">' +
       '<li><button type="button" data-overview-stock="" class="' + (overviewStock === "" ? "is-active" : "") + '">All stock <span class="count">(' + liveRows.length + ')</span></button> |</li>' +
       '<li><button type="button" data-overview-stock="in" class="' + (overviewStock === "in" ? "is-active" : "") + '">In stock <span class="count">(' + inStockCount + ')</span></button> |</li>' +
-      '<li><button type="button" data-overview-stock="out" class="' + (overviewStock === "out" ? "is-active" : "") + '">Out of stock <span class="count">(' + outOfStockCount + ')</span></button></li></ul>' +
+      '<li><button type="button" data-overview-stock="out" class="' + (overviewStock === "out" ? "is-active" : "") + '">Out of stock <span class="count">(' + outOfStockCount + ')</span></button> |</li>' +
+      '<li><button type="button" data-overview-stock="restock" class="' + (overviewStock === "restock" ? "is-active" : "") + '" title="স্টক শেষ বা কম স্টক — কম থেকে বেশি সাজানো">Restock দরকার <span class="count">(' + restockCount + ')</span></button></li>' +
+      (incompleteCount ? '<li> | <button type="button" data-overview-stock="incomplete" class="pm-incomplete-tab' + (overviewStock === "incomplete" ? " is-active" : "") + '" title="ছবি, দাম বা নাম নেই">অসম্পূর্ণ <span class="count">(' + incompleteCount + ')</span></button></li>' : '') + '</ul>' +
       '<p class="pm-wp-search"><label class="pm-sr-only" for="pmAllSearch">Search products</label><input type="search" id="pmAllSearch" value="' + escapeAttr(allSearchTerm) + '">' +
       '<button type="button" class="pm-wp-button" id="pmAllSearchBtn">Search products</button><span id="pmAllCount" class="pm-sr-only"></span></p>' +
       '<div class="pm-wp-tablenav top">' +
@@ -2680,10 +2792,9 @@
       '<button type="button" class="pm-wp-button" id="pmBulkApply">Apply</button></div>' +
       '<div class="pm-wp-actions"><select id="pmOverviewCategory" aria-label="Filter by category"><option value="">Select a category</option>' + catOptions + '</select>' +
       '<select id="pmOverviewType" aria-label="Filter by product type"><option value="">Filter by product type</option>' +
-        [["simple", "Simple product"], ["downloadable", "\u00a0\u00a0→ Downloadable"], ["virtual", "\u00a0\u00a0→ Virtual"], ["grouped", "Grouped product"], ["external", "External/Affiliate product"], ["variable", "Variable product"]]
+        [["simple", "Simple product"], ["variable", "Variable product"]]
           .map(function (o) { return '<option value="' + o[0] + '"' + (overviewType === o[0] ? " selected" : "") + '>' + o[1] + '</option>'; }).join("") + '</select>' +
-      '<select id="pmOverviewStock" aria-label="Filter by stock status"><option value="">Filter by stock status</option><option value="in"' + (overviewStock === 'in' ? ' selected' : '') + '>In stock</option><option value="out"' + (overviewStock === 'out' ? ' selected' : '') + '>Out of stock</option></select>' +
-      '<button type="button" class="pm-wp-button" id="pmFilterBtn">Filter</button></div>' +
+      '</div>' +
       '<div class="pm-wp-pages" id="pmPagerTop"></div></div>' +
       // Kept for the bulk stock logic and its tests; the bulk-action select above drives them.
       '<div class="pm-overview-tools" hidden><button type="button" id="pmSelectVisible">Select products on this page</button><button type="button" id="pmClearSelection">Clear selection</button>' +
@@ -2715,7 +2826,29 @@
       if (button) button.click();
     });
     bindById("pmAllSearchBtn", "click", function () { overviewPage = 1; draw(); });
-    bindById("pmFilterBtn", "click", function () { overviewPage = 1; draw(); });
+    bindById("pmScreenOpts", "click", function () {
+      var panel = document.getElementById("pmScreenOptsPanel"), btn = document.getElementById("pmScreenOpts");
+      if (!panel || !btn) return;
+      panel.hidden = !panel.hidden;
+      btn.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+    });
+    mainEl.querySelectorAll("[data-col-toggle]").forEach(function (box) {
+      box.addEventListener("change", function () {
+        var key = box.getAttribute("data-col-toggle");
+        var hide = hiddenCols().filter(function (k) { return k !== key; });
+        if (!box.checked) hide.push(key);
+        listPrefs.hideCols = hide;
+        var list = mainEl.querySelector(".pm-wp-list");
+        if (list) list.classList.toggle("pm-hide-" + key, !box.checked);
+        saveListPrefs();
+      });
+    });
+    bindById("pmPerPage", "change", function (e) {
+      var n = Number(e.target.value);
+      if (PM_PAGE_SIZES.indexOf(n) === -1) return;
+      overviewPageSize = n; overviewPage = 1;
+      draw();
+    });
     bindById("pmBulkApply", "click", function () {
       var action = document.getElementById("pmBulkAction").value;
       if (!action) return;
@@ -2816,7 +2949,6 @@
         overviewStock = button.getAttribute("data-overview-stock");
         overviewPage = 1;
         overviewSelected = {};
-        document.getElementById("pmOverviewStock").value = overviewStock;
         document.querySelectorAll("[data-overview-stock]").forEach(function (b) { b.classList.toggle("is-active", b === button); });
         draw();
       });
@@ -2830,6 +2962,8 @@
         if (overviewStatus ? st !== overviewStatus : st === "trash") return false;
         if (overviewCategory && s.key !== overviewCategory) return false;
         if (overviewStock === "out" && !out || overviewStock === "in" && out) return false;
+        if (overviewStock === "restock" && !needsRestock(p)) return false;
+        if (overviewStock === "incomplete" && !incompleteReasons(p).length) return false;
         if (overviewType) {
           var pt = p.productType === "variable" || (Array.isArray(p.variations) && p.variations.length) ? "variable" : (p.productType === "grouped" || p.productType === "external") ? p.productType : "simple";
           if (overviewType === "virtual" ? !p.virtual : overviewType === "downloadable" ? !p.downloadable : pt !== overviewType) return false;
@@ -2845,12 +2979,17 @@
           if (sk === "price") return parseInt(p.price, 10) || 0;
           if (sk === "date") return String(p.dateAdded || "");
           if (sk === "stock") return managerOutOfStock(p) ? -1 : (p.stock == null || p.stock === "" ? 1e9 : parseInt(p.stock, 10) || 0);
+          if (sk === "sold") return soldQty(p);
           return 0;
         };
         visible = visible.map(function (row, i) { return { row: row, i: i, v: val(row) }; }).sort(function (a, b) {
           var c = typeof a.v === "number" ? a.v - b.v : String(a.v).localeCompare(String(b.v));
           return c ? c * dir : a.i - b.i;
         }).map(function (x) { return x.row; });
+      } else if (overviewStock === "restock") {
+        // Most urgent first: out of stock, then the lowest quantity.
+        visible = visible.map(function (row, i) { return { row: row, i: i, v: restockRank(row.product) }; })
+          .sort(function (a, b) { return (a.v - b.v) || (a.i - b.i); }).map(function (x) { return x.row; });
       }
       document.getElementById("pmAllCount").textContent = visible.length + " / " + rows.length + " items";
       var pageCount = Math.max(1, Math.ceil(visible.length / overviewPageSize));
@@ -2894,13 +3033,14 @@
           '<td class="column-name"><strong><button type="button" class="pm-row-title"' + cat + '>' + name + '</button>' +
           (productStatus(p) === "draft" ? ' <span class="pm-post-state">— Draft</span>' : productStatus(p) === "pending" ? ' <span class="pm-post-state">— Pending</span>' : p.visibility === "private" ? ' <span class="pm-post-state">— Private</span>' : p.visibility === "password" ? ' <span class="pm-post-state">— Password protected</span>' : publishInfo(p).future ? ' <span class="pm-post-state">— Scheduled</span>' : '') + '</strong>' +
           (p.isImageView === true ? ' <span class="pm-post-state" title="Saved as an extra photo of ' + escapeAttr(p.imageViewOf || 'another product') + ', so the website does not list it. Edit and save it to make it a product of its own.">— Photo view, not on the website</span>' : '') +
-          '<div class="pm-row-meta"><mark class="' + (out ? 'outofstock' : 'instock') + '">' + (out ? 'Out of stock' : 'In stock') + '</mark> · ' + priceText(p) + '</div>' +
+          '<div class="pm-row-meta"><mark class="' + (out ? 'outofstock' : 'instock') + '">' + (out ? 'Out of stock' : 'In stock') + '</mark> · ' + priceText(p) +
+          (productStatus(p) !== "trash" && incompleteReasons(p).length ? ' <mark class="pm-incomplete" title="ওয়েবসাইটে ঠিকমতো দেখাতে এগুলো দিন">অসম্পূর্ণ: ' + escapeHtml(incompleteReasons(p).join(", ")) + '</mark>' : '') + '</div>' +
           (productStatus(p) === "trash"
             ? '<div class="pm-row-actions"><span class="pm-row-id">ID: ' + escapeHtml(p.id || "—") + ' | </span>' +
               '<button type="button" class="pm-row-link" data-status-action="restore" data-status-cat="' + escapeAttr(s.key) + '" data-status-index="' + row.index + '">Restore</button> | ' +
               '<button type="button" class="pm-row-link pm-row-danger" data-status-action="delete" data-status-cat="' + escapeAttr(s.key) + '" data-status-index="' + row.index + '">Delete permanently</button>' +
               (p.trashedAt ? ' <span class="pm-row-id">· trashed ' + escapeHtml(formatDay(p.trashedAt)) + ' · deleted permanently on ' + escapeHtml(formatDay(window.MaProductPublishUtils.trashDeleteDay(p.trashedAt))) + '</span>' : '') + '</div></td>' +
-              '<td class="column-sku">' + escapeHtml(p.sku || p.id || "") + '</td><td class="column-stock"></td><td class="column-price">' + priceText(p) + '</td>' +
+              '<td class="column-sku">' + escapeHtml(p.sku || p.id || "") + '</td><td class="column-stock"></td><td class="column-sold"></td><td class="column-price">' + priceText(p) + '</td>' +
               '<td class="column-cats">' + escapeHtml(catName(s)) + '</td><td class="column-tags"></td><td class="column-brand"></td><td class="column-featured"></td>' +
               '<td class="column-date">Trash</td></tr>'
             : '') + (productStatus(p) === "trash" ? '' :
@@ -2913,13 +3053,19 @@
           (p.id ? ' | <a class="pm-row-link" href="/product/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">View</a>' : '') + '</div></td>' +
           '<td class="column-sku">' + (p.sku || p.id ? escapeHtml(p.sku || p.id) : '<span class="na">–</span>') + '</td>' +
           '<td class="column-stock">' + stockCell(p, out) + '</td>' +
+          '<td class="column-sold">' + soldCell(p) + '</td>' +
           '<td class="column-price">' + priceText(p) + '</td>' +
           '<td class="column-cats"><button type="button" class="pm-row-link" data-filter-cat="' + escapeAttr(s.key) + '">' + escapeHtml(catName(s)) + '</button></td>' +
-          '<td class="column-tags">' + (productTags(p).length ? productTags(p).map(function (t) { return '<button type="button" class="pm-row-link" data-filter-term="' + escapeAttr(t) + '">' + escapeHtml(t) + '</button>'; }).join(', ') : '<span class="na">–</span>') + '</td>' +
+          // Three tags keep the row short; "+N" opens the rest in place.
+          '<td class="column-tags">' + (productTags(p).length ? productTags(p).map(function (t, i) {
+              var link = '<button type="button" class="pm-row-link" data-filter-term="' + escapeAttr(t) + '">' + escapeHtml(t) + '</button>';
+              return i >= 3 ? '<span class="pm-tag-extra">, ' + link + '</span>' : (i ? ', ' : '') + link;
+            }).join('') +
+            (productTags(p).length > 3 ? ' <button type="button" class="pm-more-tags" data-more-tags title="' + escapeAttr(productTags(p).slice(3).join(", ")) + '">+' + (productTags(p).length - 3) + '</button>' : '') : '<span class="na">–</span>') + '</td>' +
           '<td class="column-brand">' + (p.brand ? '<button type="button" class="pm-row-link" data-filter-term="' + escapeAttr(p.brand) + '">' + escapeHtml(p.brand) + '</button>' : '<span class="na">–</span>') + '</td>' +
           '<td class="column-featured"><button type="button" class="pm-star' + (p.featured ? ' is-on' : '') + '" data-feature-cat="' + escapeAttr(s.key) + '" data-feature-index="' + row.index + '" aria-pressed="' + (p.featured ? 'true' : 'false') + '" title="' + (p.featured ? 'Featured — click to unfeature' : 'Click to feature') + '">' + (p.featured ? '★' : '☆') + '</button></td>' +
           '<td class="column-date">' + (p.dateAdded ? (productStatus(p) === "draft" ? 'Last modified' : 'Published') + '<br><span>' + escapeHtml(formatDay(p.dateAdded)) + '</span>' : (productStatus(p) === "draft" ? 'Draft' : '<span class="na">–</span>')) + '</td></tr>');
-      }).join("") || '<tr><td colspan="11" class="pm-empty">No products found</td></tr>';
+      }).join("") || '<tr><td colspan="12" class="pm-empty">No products found</td></tr>';
       document.querySelectorAll("[data-filter-term]").forEach(function (button) {
         button.addEventListener("click", function () {
           allSearchTerm = button.getAttribute("data-filter-term");
@@ -2928,13 +3074,23 @@
           draw();
         });
       });
+      document.querySelectorAll("[data-more-tags]").forEach(function (button) {
+        button.addEventListener("click", function () { var cell = button.closest("td"); if (cell) cell.classList.add("pm-tags-open"); });
+      });
       document.querySelectorAll("[data-feature-cat]").forEach(function (button) {
         button.addEventListener("click", function () {
           var fp = (products[button.getAttribute("data-feature-cat")] || [])[parseInt(button.getAttribute("data-feature-index"), 10)];
           if (!fp) return;
-          if (fp.featured) delete fp.featured; else fp.featured = true;
+          var wasFeatured = !!fp.featured;
+          if (wasFeatured) delete fp.featured; else fp.featured = true;
           draw();
-          toast("Featured changed — click “Publish edited products” to save");
+          saveAll({ id: fp.id }).then(function () {
+            toast((wasFeatured ? "Featured removed" : "Marked as featured") + " — saved, the website updates in about 1–2 minutes");
+          }).catch(function (err) {
+            if (wasFeatured) fp.featured = true; else delete fp.featured;
+            draw();
+            toast("Featured not saved: " + ((err && err.message) || "try again") + " — nothing was changed.");
+          });
         });
       });
       document.querySelectorAll("[data-filter-cat]").forEach(function (button) {
@@ -3000,7 +3156,10 @@
           openQuickEdit(button.closest("tr"), button.getAttribute("data-qe-cat"), parseInt(button.getAttribute("data-qe-index"), 10));
         });
       });
+      saveListPrefs();
     }
+    redrawList = draw;
+    loadSoldCounts();
     // WooCommerce-style Quick Edit: change name, prices, colour and fabric in the list, then Update saves at once.
     function openQuickEdit(tr, catKey, index) {
       var p = (products[catKey] || [])[index];
@@ -3014,7 +3173,7 @@
         : '<label>Price (৳)<input type="number" min="0" data-qe="price" value="' + escapeAttr(p.price == null ? "" : p.price) + '"></label>';
       var row = document.createElement("tr");
       row.className = "pm-qe-row";
-      row.innerHTML = '<td colspan="11"><fieldset class="pm-qe"><legend>Quick Edit — ' + escapeHtml(p.name || "") + '</legend>' +
+      row.innerHTML = '<td colspan="12"><fieldset class="pm-qe"><legend>Quick Edit — ' + escapeHtml(p.name || "") + '</legend>' +
         '<div class="pm-qe-grid">' +
         '<label class="pm-qe-wide">Name<input type="text" data-qe="name" value="' + escapeAttr(p.name || "") + '"></label>' +
         priceInputs +
