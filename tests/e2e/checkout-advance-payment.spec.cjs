@@ -70,3 +70,14 @@ test('bank transfer asks only for the bank reference; bKash/Nagad only for sende
   await expect(page.locator('#bankRef')).toBeHidden();
   await expect(page.locator('#payDetailsTitle')).toHaveText('Nagad account');
 });
+
+test('the note under the account card matches the chosen method', async ({ page }) => {
+  await open(page, null);
+  await page.locator('label.pay-plan-option[data-plan="full"]').click();
+  await expect(page.locator('#payDetailsNote')).toContainText('বিকাশ');
+  await page.locator('label.pm-option[data-pm="nagad"]').click();
+  await expect(page.locator('#payDetailsNote')).toContainText('নগদ');
+  await page.locator('label.pm-option[data-pm="bank"]').click();
+  await expect(page.locator('#payDetailsNote')).toContainText('ব্যাংক স্লিপ');
+  await expect(page.locator('#payDetailsNote')).not.toContainText('TrxID');
+});

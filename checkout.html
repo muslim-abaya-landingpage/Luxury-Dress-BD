@@ -2118,7 +2118,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             </table>
                         </div>
                     </div>
-                    <p class="pay-details-note">After payment, enter your Transaction ID / Reference in the fields above.</p>
+                    <p class="pay-details-note" id="payDetailsNote">টাকা পাঠানোর পর উপরের ঘরে Transaction ID (TrxID) লিখুন।</p>
                 </div>
                 </div>
             </div>
@@ -3893,6 +3893,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             });
             var payTitle = document.getElementById('payDetailsTitle');
             if (payTitle) payTitle.textContent = isBank ? 'Bank account' : (pmKey === 'nagad' ? 'Nagad account' : 'bKash account');
+            var payNote = document.getElementById('payDetailsNote');
+            if (payNote) payNote.textContent = isBank
+                ? 'ট্রান্সফারের পর ব্যাংক স্লিপ বা অনলাইন ট্রান্সফারের রেফারেন্স নম্বরটি উপরের ঘরে লিখুন। অন্য ব্যাংক থেকে পাঠালে রাউটিং নম্বর লাগবে।'
+                : (pmKey === 'nagad' ? 'নগদ' : 'বিকাশ') + ' থেকে উপরের নম্বরে Send Money করুন, তারপর উপরের ঘরে Transaction ID (TrxID) লিখুন।';
             var extra = document.getElementById('paymentExtra');
             if (extra) extra.classList.toggle('is-cod-hidden', pmKey === 'cod');
         }
