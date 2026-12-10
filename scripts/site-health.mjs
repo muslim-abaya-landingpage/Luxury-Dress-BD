@@ -13,10 +13,20 @@ async function get(url, opts = {}) {
   const t = setTimeout(() => ctrl.abort(), 20000);
   try {
     const res = await fetch(url, { signal: ctrl.signal, headers: { 'Cache-Control': 'no-cache', 'User-Agent': 'MuslimAbaya-HealthCheck' }, redirect: 'follow', ...opts });
-    return { status: res.status, text: await res.text() };
+    return { status: res.status, text: await res.text(), location: res.headers.get('location') || '' };
   } catch (e) {
     return { status: 0, text: String(e && e.name === 'AbortError' ? 'TIMEOUT' : e) };
   } finally { clearTimeout(t); }
+}
+// Admin pages sit behind Cloudflare Access (email code): a redirect to its login page means the page is
+// up and protected. Any other answer is checked like a normal page.
+async function adminPage(name, url, mustContain) {
+  const r = await get(url, { redirect: 'manual' });
+  if (r.status >= 300 && r.status < 400 && /cloudflareaccess\.com|\/cdn-cgi\/access\//.test(r.location)) return ok.push(name + ' (Cloudflare Access login)');
+  if (r.status >= 300 && r.status < 400) return problems.push(`${name}: unexpected redirect to ${r.location || '?'} (${url})`);
+  if (r.status !== 200) return problems.push(`${name}: HTTP ${r.status} (${url})`);
+  if (mustContain && !mustContain.test(r.text)) return problems.push(`${name}: page loaded but expected content is missing (${url})`);
+  ok.push(name);
 }
 async function page(name, url, mustContain) {
   const r = await get(url);
@@ -30,7 +40,7 @@ await page('Home page', `${SITE}/?${bust()}`, /Muslim Abaya/i);
 await page('Abaya category', `${SITE}/abaya?${bust()}`, /data-shop-category/);
 await page('Checkout', `${SITE}/checkout?${bust()}`, /<form|checkout/i);
 await page('Sitemap', `${SITE}/sitemap.xml?${bust()}`, /<urlset/);
-await page('Product Manager', `${SITE}/product-manager?${bust()}`, /Product Manager/i);
+await adminPage('Product Manager', `${SITE}/product-manager?${bust()}`, /Product Manager/i);
 await page('Landing page', `${LANDING}/?${bust()}`, /৳|price/i);
 
 // 2. Order price check data: the order server (Apps Script opsCatalog_) refuses every order with
