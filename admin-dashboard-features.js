@@ -318,6 +318,18 @@
       detail.map(function (r) { return sourceRow(r.source || "—", r.orders, r.delivered, false); }).join("") +
       '<div class="adm-source-note">ডেলিভারি % = ডেলিভার্ড ÷ মোট অর্ডার। পথে থাকা অর্ডার ডেলিভার হলে হার বাড়বে।</div>';
   }
+  // Sales value without cancelled/returned orders (fake orders are already left out by the server).
+  // Older Apps Script versions do not send netOrderValue; then the plain order value is used.
+  function netValue(summary) {
+    return typeof summary.netOrderValue === "number" ? summary.netOrderValue : Number(summary.totalOrderValue) || 0;
+  }
+  // Delivery success among orders that are finished (delivered, cancelled or returned). Orders still
+  // pending or on the way are left out, so a busy week does not look like a bad delivery rate.
+  function finishedDeliveryRate(summary) {
+    var delivered = Number(summary.deliveredCount) || 0;
+    var finished = delivered + (Number(summary.cancelledCount) || 0) + (Number(summary.returnedCount) || 0);
+    return finished ? delivered / finished : 0;
+  }
   function renderAnalytics(data) {
     if (!data || data.range !== byId("admReportRange").value || !Array.isArray(data.salesByMonth) || typeof data.undatedOrderCount !== "number") {
       throw new Error("RANGE_NOT_SUPPORTED");
@@ -330,7 +342,7 @@
     byId("admReportDeliveredValue").textContent = money(summary.deliveredSalesValue);
     byId("admReportDelivered").textContent = Number(summary.deliveredCount || 0).toLocaleString("en-US");
     byId("admReportCancelRate").textContent = percent(summary.cancellationRate);
-    byId("admReportDeliveryRate").textContent = percent(summary.deliverySuccessRate);
+    byId("admReportDeliveryRate").textContent = percent(finishedDeliveryRate(summary));
     byId("admUndatedNote").hidden = !(Number(data.undatedOrderCount) > 0);
     if (Number(data.undatedOrderCount) > 0) byId("admUndatedNote").textContent = Number(data.undatedOrderCount) + "টি তারিখহীন অর্ডার সব সময়ের মোট সংখ্যা/মূল্যে অন্তর্ভুক্ত; মাসিক চার্টে নেই।";
     renderMonths(data.salesByMonth);
@@ -365,7 +377,7 @@
     var set = function (id, value) { var node = byId(id); if (node) node.textContent = value; };
     var n = function (v) { return Number(v || 0).toLocaleString("en-US"); };
     set("admOverviewOrders", n(summary.totalOrders));
-    set("admOverviewRevenue", money(summary.totalOrderValue));
+    set("admOverviewRevenue", money(netValue(summary)));
     if (!full) return;
     set("admOverviewCustomers", n(summary.customerCount));
     set("admOverviewPending", n(summary.pendingCount));
@@ -418,8 +430,12 @@
     syncRangeChips();
     if (byId("admReportRange").value !== "custom") loadAnalytics();
   }
+  var analyticsSeq = 0;
   function loadAnalytics() {
-    if (state.analyticsBusy || !window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession()) return Promise.resolve();
+    if (!window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession()) return Promise.resolve();
+    // A newer range choice always wins: an older reply that arrives late is ignored instead of
+    // being shown as an error ("range not supported") or overwriting the new range's numbers.
+    var seq = ++analyticsSeq;
     var range = byId("admReportRange").value;
     var from = byId("admReportFrom").value;
     var to = byId("admReportTo").value;
@@ -438,8 +454,10 @@
     setStatus("admReportState", "সার্ভার থেকে রিপোর্ট তৈরি হচ্ছে…", false);
     byId("admReportError").hidden = true;
     return MaAdmin.getAnalyticsV2({ range: range, from: from, to: to }).then(function (data) {
+      if (seq !== analyticsSeq) return;
       renderAnalytics(data);
     }).catch(function (error) {
+      if (seq !== analyticsSeq) return;
       var message = String(error && error.message || "");
       if (message === "RANGE_NOT_SUPPORTED") message = "এই Apps Script deployment-এ পূর্ণসময়ের রিপোর্ট সমর্থিত নয়। Backend source sync করে নতুন Apps Script version deploy করতে হবে।";
       else message = errorText(error);
@@ -448,6 +466,7 @@
       byId("admReportBody").hidden = true;
       setStatus("admReportState", "রিপোর্ট লোড হয়নি।", true);
     }).finally(function () {
+      if (seq !== analyticsSeq) return;
       state.analyticsBusy = false;
       byId("admReportLoad").disabled = false;
       byId("admReportLoad").textContent = "রিপোর্ট দেখুন";
@@ -469,7 +488,8 @@
       ["ডেলিভারি সম্পন্ন অর্ডারের মূল্য (৳)", summary.deliveredSalesValue || 0].map(csvCell).join(","),
       ["ডেলিভারি সম্পন্ন অর্ডার", summary.deliveredCount || 0].map(csvCell).join(","),
       ["বাতিল/রিটার্ন হার", percent(summary.cancellationRate)].map(csvCell).join(","),
-      ["ডেলিভারি সফলতার হার", percent(summary.deliverySuccessRate)].map(csvCell).join(","),
+      ["বাতিল/ফেরত বাদে অর্ডার মূল্য (৳)", netValue(summary)].map(csvCell).join(","),
+      ["ডেলিভারি সফলতার হার (শেষ হওয়া অর্ডারে)", percent(finishedDeliveryRate(summary))].map(csvCell).join(","),
       "",
       ["মাস", "অর্ডার", "অর্ডার মূল্য (৳)", "ডেলিভারি সম্পন্ন অর্ডার", "ডেলিভারি সম্পন্ন মূল্য (৳)"].map(csvCell).join(",")
     ];

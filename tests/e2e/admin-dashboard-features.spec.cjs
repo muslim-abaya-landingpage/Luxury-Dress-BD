@@ -159,3 +159,54 @@ test('dashboard skips network reads for fresh cached cards; manual refresh bypas
     stock: { timeout: 15000, maxAge: 0 }, inbox: { timeout: 15000, maxAge: 0 }, tasks: { timeout: 15000, maxAge: 0 }
   });
 });
+
+test('sales card leaves out cancelled/returned; delivery rate uses finished orders; a late reply for an old range is ignored', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-18T12:00:00+06:00'));
+  await page.setContent(`<!doctype html><html><body>
+    <button id="admDesktopAlerts" hidden></button><span id="admDesktopStatus"></span>
+    <button id="admAlertsRefresh"></button><span id="admAlertState"></span><span id="admStockAlertCount"></span><span id="admInboxAlertCount"></span>
+    <div id="admStockAlerts"></div><div id="admInboxAlerts"></div>
+    <span id="admOverviewProducts"></span><span id="admOverviewLowStock"></span><span id="admOverviewOrders"></span><span id="admOverviewRevenue"></span><div id="admOverviewTopProducts"></div>
+    <span id="admOverviewCustomers"></span><span id="admOverviewPending"></span><span id="admOverviewDelivered"></span><span id="admOverviewCancelled"></span>
+    <button id="admTasksRefresh"></button><span id="admTaskState"></span><span id="admTaskPendingCount"></span><span id="admTaskOverdueCount"></span><span id="admTaskScope"></span><div id="admPriorityTasks"></div>
+    <button id="admRefresh"></button><button id="admReportLoad"></button><button id="admReportExport" disabled></button>
+    <select id="admReportRange"><option value="all">all</option><option value="7d" selected>7d</option><option value="custom">custom</option></select>
+    <div id="admReportCustomDates" hidden></div><input id="admReportFrom"><input id="admReportTo">
+    <span id="admReportState"></span><div id="admReportError" hidden></div><div id="admReportBody" hidden></div>
+    <span id="admReportRangeLabel"></span><p id="admUndatedNote" hidden></p>
+    <span id="admReportOrders"></span><span id="admReportOrderValue"></span><span id="admReportDeliveredValue"></span>
+    <span id="admReportDelivered"></span><span id="admReportCancelRate"></span><span id="admReportDeliveryRate"></span>
+    <div id="admSalesMonths"></div><div id="admReportProducts"></div><div id="admReportSources"></div>
+  </body></html>`);
+  await page.evaluate(() => {
+    const summary = (n) => ({ totalOrders: n, totalOrderValue: 10000, netOrderValue: 7000, deliveredSalesValue: 4000, deliveredCount: 4, cancelledCount: 1, returnedCount: 1,
+      cancellationRate: 0.2, deliverySuccessRate: 0.4, pendingCount: 4, customerCount: 9, repeatCustomerCount: 1 });
+    window.__resolve = {};
+    window.MaAdmin = {
+      getSession: () => ({ token: 't' }),
+      getStockVariants: async () => ({ items: [] }),
+      inboxCall: async () => ({ contacts: [] }),
+      call: async () => ({ orders: [] }),
+      getAnalyticsV2: (options) => new Promise((resolve) => {
+        const reply = () => resolve({ ok: true, range: options.range, from: '2026-10-12', to: '2026-10-18', undatedOrderCount: 0,
+          summary: summary(options.range === 'all' ? 99 : 10), salesByMonth: [], topProducts: [], sourceBreakdown: [] });
+        if (options.range === '7d') window.__resolve.slow = reply; else reply();
+      })
+    };
+  });
+  await page.addScriptTag({ path: path.join(root, 'admin-dashboard-logic.js') });
+  await page.addScriptTag({ path: path.join(root, 'admin-dashboard-features.js') });
+  // 7d request is still waiting; the owner switches to "all"
+  await page.locator('#admReportLoad').click();
+  await expect.poll(() => page.evaluate(() => typeof window.__resolve.slow)).toBe('function');
+  await page.locator('#admReportRange').selectOption('all');
+  await expect(page.locator('#admReportOrders')).toHaveText('99');
+  await page.evaluate(() => window.__resolve.slow && window.__resolve.slow());
+  await page.waitForTimeout(200);
+  await expect(page.locator('#admReportOrders')).toHaveText('99');
+  await expect(page.locator('#admReportError')).toBeHidden();
+  await expect(page.locator('#admOverviewRevenue')).toHaveText('৳7,000');
+  await expect(page.locator('#admReportOrderValue')).toHaveText('৳10,000');
+  // 4 delivered ÷ (4 + 1 cancelled + 1 returned) = 66.7%; pending orders are not counted as failures
+  await expect(page.locator('#admReportDeliveryRate')).toHaveText('66.7%');
+});

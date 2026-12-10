@@ -145,7 +145,7 @@
             <span class="dzc-range-custom" id="dzRangeCustom" hidden><input type="date" id="dzFrom" aria-label="শুরুর তারিখ"><span aria-hidden="true">–</span><input type="date" id="dzTo" aria-label="শেষ তারিখ"><button type="button" class="dzc-range-go" id="dzRangeGo">দেখুন</button></span>
           </div>
           <div class="dzc-kpis adm-commerce-kpis">
-            <div class="dzc-kpi adm-kpi-revenue"><span>মোট বিক্রি (অর্ডার মূল্য)</span><b id="admOverviewRevenue">—</b><small data-kpi-scope>লাইফটাইম · লাভ নয়</small></div>
+            <div class="dzc-kpi adm-kpi-revenue"><span>মোট বিক্রি (বাতিল/ফেরত বাদে)</span><b id="admOverviewRevenue">—</b><small data-kpi-scope>লাইফটাইম · লাভ নয়</small></div>
             <div class="dzc-kpi"><span>মোট অর্ডার</span><b id="admOverviewOrders">—</b><small data-kpi-scope>লাইফটাইম রিপোর্ট</small></div>
             <div class="dzc-kpi"><span>স্টকে পণ্য</span><b id="admOverviewProducts">—</b><small>স্টক ট্র্যাকিং ডেটা</small></div>
             <div class="dzc-kpi"><span>মোট কাস্টমার</span><b id="admOverviewCustomers">—</b><small data-kpi-scope>সর্বশেষ ১০০ অর্ডারে ইউনিক</small></div>
@@ -208,7 +208,7 @@
         <p class="dzc-tools">দরকারি লিংক: <a id="admOpenSheet" href="#" target="_blank" rel="noopener" hidden>Google Sheet খুলুন</a> <a id="admOpenScript" href="#" target="_blank" rel="noopener" hidden>Apps Script খুলুন</a></p>
         <div class="dz-kpis" id="admStats" hidden>
           <div class="dz-kpi" style="--c:#d4a72c"><b id="admStatCount">—</b><span>অর্ডার (সর্বশেষ ১০০টি)</span></div>
-          <div class="dz-kpi" style="--c:#14161a"><b id="admStatRevenue">—</b><span>অর্ডার মূল্য (সর্বশেষ ১০০টি)</span></div>
+          <div class="dz-kpi" style="--c:#14161a"><b id="admStatRevenue">—</b><span>অর্ডার মূল্য, বাতিল/ফেরত বাদে (সর্বশেষ ১০০টি)</span></div>
           <div class="dz-kpi" style="--c:#16794a"><b id="admStatDeliveredValue">—</b><span>ডেলিভারি সম্পন্ন অর্ডারের মূল্য (চার্জসহ; লাভ নয়)</span></div>
           <div class="dz-kpi" style="--c:#c9831a"><b id="admStatPending">—</b><span>অপেক্ষমাণ (সর্বশেষ ১০০টি)</span></div>
           <div class="dz-kpi" style="--c:#16794a"><b id="admStatShipped">—</b><span>কুরিয়ারে পাঠানো / ডেলিভারি সম্পন্ন (সর্বশেষ ১০০টি)</span></div>
@@ -237,7 +237,7 @@
             <p class="adm-report-range">রিপোর্টের সময়সীমা: <b id="admReportRangeLabel">—</b></p>
             <p class="adm-undated-note" id="admUndatedNote" hidden></p>
             <div class="adm-report-kpis">
-              <div><b id="admReportOrders">—</b><span>মোট অর্ডার</span></div><div><b id="admReportOrderValue">—</b><span>মোট অর্ডার মূল্য</span></div><div><b id="admReportDeliveredValue">—</b><span>ডেলিভারি সম্পন্ন অর্ডারের মূল্য</span></div><div><b id="admReportDelivered">—</b><span>ডেলিভারি সম্পন্ন অর্ডার</span></div><div><b id="admReportCancelRate">—</b><span>বাতিল / ফেরতের হার</span></div><div><b id="admReportDeliveryRate">—</b><span>ডেলিভারি সফলতার হার</span></div>
+              <div><b id="admReportOrders">—</b><span>মোট অর্ডার</span></div><div><b id="admReportOrderValue">—</b><span>মোট অর্ডার মূল্য</span></div><div><b id="admReportDeliveredValue">—</b><span>ডেলিভারি সম্পন্ন অর্ডারের মূল্য</span></div><div><b id="admReportDelivered">—</b><span>ডেলিভারি সম্পন্ন অর্ডার</span></div><div><b id="admReportCancelRate">—</b><span>বাতিল / ফেরতের হার</span></div><div><b id="admReportDeliveryRate">—</b><span>ডেলিভারি সফলতার হার (শেষ হওয়া অর্ডারে)</span></div>
             </div>
             <div class="adm-report-grid"><section><h4>মাসভিত্তিক অর্ডার মূল্য <small>গত ১২ মাস</small></h4><div id="admSalesMonths" class="adm-sales-months"></div></section><section><h4>সেরা পণ্য <small>অর্ডারকৃত পরিমাণ</small></h4><div id="admReportProducts" class="adm-report-list"></div></section><section class="adm-report-wide"><h4>অর্ডার কোথা থেকে <small>অর্ডার · ডেলিভার্ড · ডেলিভারি %</small></h4><div id="admReportSources" class="adm-report-list"></div></section></div>
           </div>

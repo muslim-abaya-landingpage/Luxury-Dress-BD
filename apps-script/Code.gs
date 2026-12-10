@@ -8023,7 +8023,7 @@ function getAdminAnalyticsV2_(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   var summary = {
     totalOrders: 0, confirmedCount: 0, cancelledCount: 0, deliveredCount: 0, returnedCount: 0,
-    totalOrderValue: 0, deliveredSalesValue: 0,
+    totalOrderValue: 0, netOrderValue: 0, deliveredSalesValue: 0,
     pendingCount: 0, shippedCount: 0, customerCount: 0, repeatCustomerCount: 0, fakeCount: 0
   };
   var customerOrders = {}; // normalized phone -> orders in range
@@ -8094,6 +8094,8 @@ function getAdminAnalyticsV2_(e) {
       var isPlainCancel = isPlainCancelStatus_(status);
       if (isReturn) summary.returnedCount++;
       else if (isPlainCancel) summary.cancelledCount++;
+      // Sales value = orders that were not cancelled or returned (the "মোট বিক্রি" card).
+      if (!isReturn && !isPlainCancel) summary.netOrderValue += total;
 
       if (status === 'confirmed') summary.confirmedCount++;
       if (!status || status.indexOf('pend') !== -1) summary.pendingCount++;

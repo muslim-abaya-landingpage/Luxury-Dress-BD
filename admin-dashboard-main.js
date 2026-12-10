@@ -9,15 +9,22 @@
     return "pending";
   }
 
+  // Same number written as 01…, +8801… or 8801… is one customer.
+  function phoneKey(phone) {
+    var d = String(phone || "").replace(/\D/g, "");
+    if (d.indexOf("880") === 0 && d.length >= 12) d = "0" + d.slice(3);
+    if (d.length === 10 && d.charAt(0) === "1") d = "0" + d;
+    return d;
+  }
   function phoneStats(orders) {
     var stats = {};
     orders.forEach(function (o) {
-      var p = String(o.phone || "").trim();
+      var p = phoneKey(o.phone);
       if (!p) return;
       if (!stats[p]) stats[p] = { total: 0, badOutcome: 0 };
       stats[p].total++;
-      var s = String(o.status || "").toLowerCase();
-      if (s.indexOf("cancel") !== -1 || s.indexOf("return") !== -1) stats[p].badOutcome++;
+      var k = statusKey(o.status);
+      if (k === "cancelled" || k === "returned" || k === "fake") stats[p].badOutcome++;
     });
     return stats;
   }
@@ -31,11 +38,17 @@
 
   window.printInvoice = function (o) { window.MaInvoice.print(o); };
 
-  var STATUS_COLORS = { pending: "#c9831a", confirmed: "#2a55a8", shipped: "#5b3aa6", delivered: "#16794a", cancelled: "#c0362c", returned: "#c0362c", other: "#9aa0a9" };
+  var STATUS_COLORS = { pending: "#c9831a", confirmed: "#2a55a8", shipped: "#5b3aa6", delivered: "#16794a", cancelled: "#c0362c", returned: "#c0362c", fake: "#6b2121", other: "#9aa0a9" };
 
+  // Order of checks matters: "Delivery failed", "Not delivered" or "Return (delivered back)" must not count as delivered.
   function statusKey(s) {
     var x = String(s || "").toLowerCase();
     if (!x || x.indexOf("pend") !== -1 || x.indexOf("অপেক্ষ") !== -1) return "pending";
+    if (x.indexOf("fake") !== -1 || x.indexOf("fraud") !== -1 || x.indexOf("প্রতারণা") !== -1 || x.indexOf("ভুয়া") !== -1) return "fake";
+    if (x.indexOf("return") !== -1 || x.indexOf("ফেরত") !== -1 || x.indexOf("refund") !== -1) return "returned";
+    if (x.indexOf("cancel") !== -1 || x.indexOf("বাতিল") !== -1) return "cancelled";
+    if (/not[\s_-]*deliver|undeliver|deliver(y|ed)?[\s_-]*fail|failed/.test(x)) return "other";
+    if (x.indexOf("partial") !== -1) return "other";
     if (x.indexOf("deliver") !== -1 || x.indexOf("ডেলিভারি") !== -1) return "delivered";
     if (x.indexOf("ship") !== -1 || x.indexOf("কুরিয়ার") !== -1) return "shipped";
     if (x.indexOf("confirm") !== -1 || x.indexOf("process") !== -1 || x.indexOf("নিশ্চিত") !== -1) return "confirmed";
@@ -85,7 +98,7 @@
     body.innerHTML = filtered.slice(0, 8).map(function (o, idx) {
       var rowId = "admOrderRow" + idx;
       window.__admOrdersById[rowId] = o;
-      var st = stats[String(o.phone || "").trim()] || { total: 0, badOutcome: 0 };
+      var st = stats[phoneKey(o.phone)] || { total: 0, badOutcome: 0 };
       var tags = "";
       if (st.total >= 2) tags += "<em>পুনরায় অর্ডার করেছেন (" + st.total + ")</em>";
       if (st.badOutcome >= 2) tags += '<em class="bad">⚠️ রিস্কি</em>';
@@ -126,42 +139,48 @@
     var days = [];
     var todayParts = todayKey.split("-").map(Number);
     for (var d = 6; d >= 0; d--) { var dt = new Date(Date.UTC(todayParts[0], todayParts[1] - 1, todayParts[2] - d)); days.push({ key: dayKey(dt), date: dt, n: 0 }); }
+    // Fake orders were never real sales (same rule as the server report): they are shown only in the
+    // status split. Cancelled/returned orders count as orders but not as sales value.
+    var realOrders = 0;
     orders.forEach(function (o) {
       var amt = num(o.total);
-      revenue += amt;
       var k = statusKey(o.status);
       counts[k] = (counts[k] || 0) + 1;
+      if (k === "fake") return;
+      realOrders++;
+      var isSale = k !== "cancelled" && k !== "returned";
+      if (isSale) revenue += amt;
       if (k === "pending") pending++;
       if (k === "delivered") delivered++;
       if (k === "cancelled" || k === "returned") cancelled++;
       if (k === "shipped" || k === "delivered") shipped++;
-      var phone = String(o.phone || "").trim();
+      var phone = phoneKey(o.phone);
       if (phone) customers[phone] = true;
       if (o.district) districts[o.district] = (districts[o.district] || 0) + 1;
       var od = parseDate(o.time);
       if (od) {
         var ok = od;
-        if (ok === todayKey) { todayCount++; todayRev += amt; }
+        if (ok === todayKey) { todayCount++; if (isSale) todayRev += amt; }
         days.forEach(function (x) { if (x.key === ok) x.n++; });
       }
     });
     // Once the server report for the chosen date range has filled these cards, the last-100-orders numbers must not overwrite them.
     var SERVER_KPIS = ["admOverviewOrders", "admOverviewRevenue", "admOverviewCustomers", "admOverviewPending", "admOverviewDelivered", "admOverviewCancelled"];
     var overview = function (id, value) { if (window.__maOverviewFromServer && SERVER_KPIS.indexOf(id) !== -1) return; var node = document.getElementById(id); if (node) node.textContent = value; };
-    overview("admOverviewOrders", orders.length.toLocaleString("en-US"));
+    overview("admOverviewOrders", realOrders.toLocaleString("en-US"));
     overview("admOverviewRevenue", "৳" + revenue.toLocaleString("en-US"));
     overview("admOverviewCustomers", Object.keys(customers).length.toLocaleString("en-US"));
     overview("admOverviewPending", pending.toLocaleString("en-US"));
     overview("admOverviewDelivered", delivered.toLocaleString("en-US"));
     overview("admOverviewCancelled", cancelled.toLocaleString("en-US"));
-    document.getElementById("admStatCount").textContent = orders.length;
+    document.getElementById("admStatCount").textContent = realOrders;
     document.getElementById("admStatRevenue").textContent = "৳" + revenue.toLocaleString("en-US");
     document.getElementById("admStatDeliveredValue").textContent = "৳" + MaOrderInsights.analyze(orders).groups.delivered.value.toLocaleString("en-US");
     document.getElementById("admStatPending").textContent = pending;
     document.getElementById("admStatShipped").textContent = shipped;
     var todayCountNode = document.getElementById("dzTodayCount"); if (todayCountNode) todayCountNode.textContent = todayCount;
     var todayRevenueNode = document.getElementById("dzTodayRev"); if (todayRevenueNode) todayRevenueNode.textContent = "৳" + todayRev.toLocaleString("en-US");
-    var ps = phoneStats(orders), rep = 0;
+    var ps = phoneStats(orders.filter(function (o) { return statusKey(o.status) !== "fake"; })), rep = 0;
     Object.keys(ps).forEach(function (p) { if (ps[p].total >= 2) rep++; });
     var repeatNode = document.getElementById("dzRepeat"); if (repeatNode) repeatNode.textContent = rep;
 
@@ -173,8 +192,8 @@
       return '<div class="dz-bar' + (x.key === todayKey ? " is-today" : "") + '"><em>' + x.n + '</em><div style="height:' + Math.max(3, Math.round(x.n / max * 100)) + '%"></div><span>' + names[x.date.getUTCDay()] + "</span></div>";
     }).join("");
 
-    var order = ["pending", "confirmed", "shipped", "delivered", "cancelled", "returned", "other"];
-    var labels = { pending: "অপেক্ষমাণ", confirmed: "নিশ্চিত", shipped: "কুরিয়ারে পাঠানো", delivered: "ডেলিভারি সম্পন্ন", cancelled: "বাতিল", returned: "ফেরত", other: "অন্যান্য" };
+    var order = ["pending", "confirmed", "shipped", "delivered", "cancelled", "returned", "fake", "other"];
+    var labels = { pending: "অপেক্ষমাণ", confirmed: "নিশ্চিত", shipped: "কুরিয়ারে পাঠানো", delivered: "ডেলিভারি সম্পন্ন", cancelled: "বাতিল", returned: "ফেরত", fake: "ভুয়া (হিসাবের বাইরে)", other: "অন্যান্য" };
     var present = order.filter(function (k) { return counts[k]; });
     document.getElementById("dzSplit").innerHTML = present.map(function (k) {
       return '<i style="width:' + (counts[k] / orders.length * 100) + "%;background:" + STATUS_COLORS[k] + '"></i>';
@@ -206,7 +225,7 @@
     if (/INVALID_TOKEN|EXPIRED|NOT_ADMIN|NO_TOKEN|NOT_LOGGED_IN/.test(code)) return "আপনার অ্যাডমিন সেশন শেষ হয়েছে। আবার লগ ইন করে চেষ্টা করুন।";
     if (code.indexOf("API_MISSING") !== -1) return "অ্যাডমিন API কনফিগার করা নেই। সাইট কনফিগারেশন যাচাই করুন।";
     if (code.indexOf("TIMEOUT") !== -1) return "সার্ভার সাড়া দিতে সময় নিচ্ছে। কিছুক্ষণ পরে আবার চেষ্টা করুন।";
-    if (code.indexOf("DEPLOY_OLD") !== -1 || code.indexOf("INVALID_RESPONSE") !== -1) return "সার্ভার From অপ্রত্যাশিত উত্তর এসেছে। Apps Script-এর বর্তমান deployment যাচাই করুন।";
+    if (code.indexOf("DEPLOY_OLD") !== -1 || code.indexOf("INVALID_RESPONSE") !== -1) return "সার্ভার থেকে অপ্রত্যাশিত উত্তর এসেছে। Apps Script-এর বর্তমান deployment যাচাই করুন।";
     if (code.indexOf("NO_SHEET") !== -1) return "অর্ডার শিট পাওয়া যায়নি। Google Sheet সংযোগ যাচাই করুন।";
     return "সার্ভারের সঙ্গে সংযোগ করা যায়নি। ইন্টারনেট পরীক্ষা করে আবার চেষ্টা করুন।";
   }
@@ -262,7 +281,7 @@
         var body = document.getElementById("admOrdersBody");
         body.innerHTML = '<tr><td colspan="7"><div class="dz-error" role="alert"><b>অর্ডার ডেটা পাওয়া যায়নি</b><span>' + escapeHtml(message) + '</span><button type="button" id="admRetry">আবার চেষ্টা করুন</button></div></td></tr>';
         var retry = document.getElementById("admRetry");
-        if (retry) retry.addEventListener("click", function () { loadOrders(); });
+        if (retry) retry.addEventListener("click", function () { loadOrders({ maxAgeMs: 0 }); });
       }
     }).then(function () {
       btn.disabled = false;
@@ -284,7 +303,7 @@
     loadOrders({ maxAgeMs: 15000 });
   });
 
-  document.getElementById("admRefresh").addEventListener("click", loadOrders);
+  document.getElementById("admRefresh").addEventListener("click", function () { loadOrders({ maxAgeMs: 0 }); });
   document.getElementById("admRecentSearch").addEventListener("input", function(e){ recentQuery=e.target.value.trim().toLowerCase(); renderOrders(recentOrders); });
   document.getElementById("admLogout").addEventListener("click", function () {
     MaAdmin.logout();
