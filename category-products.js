@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-09
+ * আপডেট: 2026-12-10
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -1128,8 +1128,8 @@ window.CATEGORY_PRODUCTS = {
       variationAttributes: ["color","body","length","sleeve","palazzo"]
     },
     {
-      id: "premium-chayna-linen-floral-print-kameez-set",
-      name: "প্রিমিয়াম চায়না লিলেন ফ্লোরাল প্রিন্ট কামিজ সেট",
+      id: "premium-jafran-floral-print-kameez-set",
+      name: "প্রিমিয়াম জাফরান ফ্লোরাল প্রিন্ট কামিজ সেট",
       image: "https://images.muslimabaya.com/images/uploads/new-product-1796851073814-0-5d4e8611836e34522fd4.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/new-product-1796851073814-0-card-162fb0acc0ebffd5a42c.webp",
       images: ["https://images.muslimabaya.com/images/uploads/new-product-1796851076335-2-0e146ff536534e9442b3.webp", "https://images.muslimabaya.com/images/uploads/new-product-1796851075403-1-26c227e41eb31fd86e41.webp"],
@@ -1139,26 +1139,31 @@ window.CATEGORY_PRODUCTS = {
       colorLabel: "Pink, Lavender, Sky Blue",
       fabric: "China Linen",
       sizes: ["52"],
-      detailNote: "🌸 প্রিমিয়াম চায়না লিলেন কামিজ সেট 🌸\n\nআকর্ষণীয় প্রিন্ট ও সুন্দর লেসের কাজের মার্জিত কামিজ সেট। আরামদায়ক China Linen ফেব্রিকের এই সেটটি আপনার পোশাকে যোগ করবে রুচিশীলতা।\n\n✨ পণ্যের বিবরণ:\n\n• ফেব্রিক: China Linen\n\n• কালার: Ivory Leaf Print\n\n• বক্ষ (Bust): 52 ইঞ্চি\n\n• কোমর (Waist): 53 ইঞ্চি\n\n• হাতা (Sleeves): 19–20 ইঞ্চি\n\n• প্লাজু লং: 40 ইঞ্চি\n\n💰 মূল্য: ৮৫০ টাকা মাত্র।\n\n🚚 সারা বাংলাদেশে হোম ডেলিভারি।\n\n📩 অর্ডার করতে ইনবক্স করুন।\n\nMuslim Abaya\n\n📱 WhatsApp: 01551642683",
-      dateAdded: "2026-12-10",
+      detailNote: "🌸 প্রিমিয়াম জাফরান কামিজ সেট 🌸\n\nআকর্ষণীয় প্রিন্ট ও সুন্দর লেসের কাজের মার্জিত কামিজ সেট। আরামদায়ক জাফরান ফেব্রিকের এই সেটটি আপনার পোশাকে যোগ করবে রুচিশীলতা।\n\n✨ পণ্যের বিবরণ:\n\n• ফেব্রিক: জাফরান\n\n• কালার: Ivory Leaf Print\n\n• বক্ষ (Bust): 52 ইঞ্চি\n\n• কোমর (Waist): 53 ইঞ্চি\n\n• হাতা (Sleeves): 19–20 ইঞ্চি\n\n• প্লাজু লং: 40 ইঞ্চি\n\n💰 মূল্য: ৮৫০ টাকা মাত্র।\n\n🚚 সারা বাংলাদেশে হোম ডেলিভারি।\n\n📩 অর্ডার করতে ইনবক্স করুন।\n\nMuslim Abaya\n\n📱 WhatsApp: 01551642683",
+      isImageView: false,
+      imageViewOf: "",
+      category: "premium-two-piece",
+      categoryLabel: "প্রিমিয়াম টু-পিস",
       colorVariants: [{"color":"pink","colorLabel":"Pink","image":"https://images.muslimabaya.com/images/uploads/new-product-1796851073814-0-5d4e8611836e34522fd4.webp"},{"color":"lavender","colorLabel":"Lavender","image":"https://images.muslimabaya.com/images/uploads/new-product-1796851076335-2-0e146ff536534e9442b3.webp"},{"color":"sky-blue","colorLabel":"Sky Blue","image":"https://images.muslimabaya.com/images/uploads/new-product-1796851075403-1-26c227e41eb31fd86e41.webp"}],
-      brand: "Muslim Abaya",
-      descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম চায়না লিলেন কামিজ সেট</strong> 🌸</p><p>আকর্ষণীয় প্রিন্ট ও সুন্দর লেসের কাজের মার্জিত কামিজ সেট। আরামদায়ক China Linen ফেব্রিকের এই সেটটি আপনার পোশাকে যোগ করবে রুচিশীলতা।</p><p>✨ <strong>পণ্যের বিবরণ:</strong></p><ul><li><p>ফেব্রিক: China Linen</p></li><li><p>কালার: Ivory Leaf Print</p></li><li><p>বক্ষ (Bust): 52 ইঞ্চি</p></li><li><p>কোমর (Waist): 53 ইঞ্চি</p></li><li><p>হাতা (Sleeves): 19–20 ইঞ্চি</p></li><li><p>প্লাজু লং: 40 ইঞ্চি</p></li></ul><p>💰 <strong>মূল্য: ৮৫০ টাকা মাত্র।</strong></p><p>🚚 সারা বাংলাদেশে হোম ডেলিভারি।</p><p>📩 অর্ডার করতে ইনবক্স করুন।</p><p><strong>Muslim Abaya</strong></p><p>📱 WhatsApp: 01551642683</p>",
-      regularPrice: 950,
-      shortDescription: "<p>প্রিমিয়াম China Linen ফেব্রিকের আকর্ষণীয় প্রিন্ট ও লেসের কাজের কামিজ সেট। আরামদায়ক ও মার্জিত ডিজাইন। বক্ষ ৫২\", কোমর ৫৩\", হাতা ১৯–২০\", প্লাজু ৪০\"।</p><p>মূল্য: ৮৫০ টাকা।<br>সারা বাংলাদেশে হোম ডেলিভারি।</p>",
-      seoTitle: "Premium China Linen Kamiz Set | Muslim Abaya",
-      seoDescription: "প্রিমিয়াম চায়না লিলেন কামিজ সেট। সুন্দর প্রিন্ট ও লেসের কাজ। সাইজ Bust 52, Waist 53। মূল্য ৮৫০ টাকা। সারা বাংলাদেশে হোম ডেলিভারি।",
-      seoKeyword: "চায়না লিলেন কামিজ সেট",
-      seoKeywords: ["China Linen Kamiz Set","Premium Two Piece","Printed Kamiz Set","Ladies Dress"],
-      tags: ["China Linen","Premium Dress","Kamiz Set","Printed Dress","Two Piece","Ladies Fashion"],
-      sleeveSizes: ["20"],
-      palazzoLengths: ["40"],
-      dressLengths: ["42"],
       bodySizes: ["52"],
-      variationAttributes: ["color","body","length","sleeve","palazzo"],
-      manageStock: true,
+      sleeveSizes: ["20"],
+      dressLengths: ["42"],
+      palazzoLengths: ["40"],
+      regularPrice: 950,
+      shortDescription: "<p>প্রিমিয়াম জাফরান ফেব্রিকের আকর্ষণীয় প্রিন্ট ও লেসের কাজের কামিজ সেট। আরামদায়ক ও মার্জিত ডিজাইন। বক্ষ ৫২\", কোমর ৫৩\", হাতা ১৯–২০\", প্লাজু ৪০\"।</p><p>মূল্য: ৮৫০ টাকা।<br>সারা বাংলাদেশে হোম ডেলিভারি।</p>",
+      descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম জাফরান&nbsp;কামিজ সেট</strong> 🌸</p><p>আকর্ষণীয় প্রিন্ট ও সুন্দর লেসের কাজের মার্জিত কামিজ সেট। আরামদায়ক জাফরান ফেব্রিকের এই সেটটি আপনার পোশাকে যোগ করবে রুচিশীলতা।</p><p>✨ <strong>পণ্যের বিবরণ:</strong></p><ul><li><p>ফেব্রিক: জাফরান</p></li><li><p>কালার: Ivory Leaf Print</p></li><li><p>বক্ষ (Bust): 52 ইঞ্চি</p></li><li><p>কোমর (Waist): 53 ইঞ্চি</p></li><li><p>হাতা (Sleeves): 19–20 ইঞ্চি</p></li><li><p>প্লাজু লং: 40 ইঞ্চি</p></li></ul><p>💰 <strong>মূল্য: ৮৫০ টাকা মাত্র।</strong></p><p>🚚 সারা বাংলাদেশে হোম ডেলিভারি।</p><p>📩 অর্ডার করতে ইনবক্স করুন।</p><p><strong>Muslim Abaya</strong></p><p>📱 WhatsApp: 01551642683</p>",
       backorders: "notify",
-      lowStockAmount: 1
+      lowStockAmount: 1,
+      tags: ["Premium Dress","Kamiz Set","Printed Dress","Two Piece","Ladies Fashion","জাফরান","jafran"],
+      brand: "Muslim Abaya",
+      dateAdded: "2026-12-10",
+      seoTitle: "Premium Jafran Kamiz Set | Muslim Abaya",
+      seoDescription: "প্রিমিয়াম জাফরান কামিজ সেট। সুন্দর প্রিন্ট ও লেসের কাজ। সাইজ Bust 52, Waist 53। মূল্য ৮৫০ টাকা। সারা বাংলাদেশে হোম ডেলিভারি।",
+      productUrl: "/",
+      seoKeyword: "জাফরান কামিজ সেট",
+      seoKeywords: ["Jafran Kamiz Set","Premium Two Piece","Printed Kamiz Set","Ladies Dress"],
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
+      manageStock: true
     }
   ],
   "tops-kurti": [
