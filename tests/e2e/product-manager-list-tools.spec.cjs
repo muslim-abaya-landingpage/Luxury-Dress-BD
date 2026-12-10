@@ -7,7 +7,8 @@ async function stub(page, opts = {}) {
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
   await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body:
     'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}' +
-    (opts.profit === undefined ? '' : ',getProductProfit:function(){var r=' + profit + ';return r?Promise.resolve(r):Promise.reject(new Error("OWNER_ONLY"));}') + '};' }));
+    (opts.profitAll ? ',getProductProfit:function(){var all=[];Object.keys(window.CATEGORY_PRODUCTS).forEach(function(k){(window.CATEGORY_PRODUCTS[k]||[]).forEach(function(p){all.push({productId:p.id,qty:' + opts.profitAll + '});});});return Promise.resolve({ok:true,products:all});}' :
+     opts.profit === undefined ? '' : ',getProductProfit:function(){var r=' + profit + ';return r?Promise.resolve(r):Promise.reject(new Error("OWNER_ONLY"));}') + '};' }));
   if (opts.noImageFor) {
     // Remove one product's photo as the catalog script assigns window.CATEGORY_PRODUCTS.
     await page.addInitScript((id) => {
@@ -67,13 +68,25 @@ test('Restock tab lists out-of-stock first, then the lowest quantity', async ({ 
   if (firstLow !== -1) expect(marks.slice(firstLow).every((m) => m === 'Low stock')).toBe(true);
 });
 
+test('Restock tab suggests how many to order from the last 30 days of sales', async ({ page }) => {
+  await stub(page, { profitAll: 5 }); // every product sold 5 in 30 days
+  await page.goto('/product-manager.html');
+  await page.click('[data-overview-stock="restock"]');
+  const first = page.locator('#pmAllRows tr').first();
+  await expect(first.locator('.column-stock mark')).toHaveText('Out of stock');
+  await expect(first.locator('.pm-restock-hint')).toHaveText('Order ~5'); // 5 sold, 0 in stock
+  // the suggestion shows only on the Restock tab
+  await page.click('[data-overview-stock="out"]');
+  await expect(page.locator('#pmAllRows .pm-restock-hint')).toHaveCount(0);
+});
+
 test('a product without a photo is marked incomplete and has its own tab', async ({ page }) => {
   await stub(page, { noImageFor: 'ABY-MAROON-1' });
   await page.goto('/product-manager.html');
   await expect(page.locator('[data-overview-stock="incomplete"] .count')).toHaveText('(1)');
   await page.click('[data-overview-stock="incomplete"]');
   await expect(page.locator('#pmAllRows tr')).toHaveCount(1);
-  await expect(page.locator('#pmAllRows tr .pm-incomplete')).toContainText('ছবি নেই');
+  await expect(page.locator('#pmAllRows tr .pm-incomplete')).toContainText('Incomplete: no photo');
 });
 
 test('units sold in the last 30 days: shown, sortable, and a dash when the data is not available', async ({ page }) => {
@@ -114,7 +127,7 @@ test('Screen Options hides columns and sets rows per page; filters, columns and 
   await expect(page.locator('#pmOverviewCategory')).toHaveValue('');
 });
 
-test('editor: rarely used WooCommerce fields are folded away; "সব অপশন দেখান" shows them and is remembered', async ({ page }) => {
+test('editor: rarely used WooCommerce fields are folded away; "Show all options" shows them and is remembered', async ({ page }) => {
   await stub(page);
   await page.goto('/product-manager.html');
   await page.locator('#pmAllRows tr').first().locator('.pm-row-title').click();

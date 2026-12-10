@@ -1,15 +1,15 @@
 (function(g){'use strict';
  function sizes(value){return String(value||'').replace(/[০-৯]/g,function(c){return String('০১২৩৪৫৬৭৮৯'.indexOf(c));}).split(/[,，\n]+/).map(function(s){return s.trim();}).filter(function(s,i,a){return s&&a.indexOf(s)===i;});}
- function money(value){var n=Number(String(value||'').replace(/[০-৯]/g,function(c){return String('০১২৩৪৫৬৭৮৯'.indexOf(c));}));if(!Number.isSafeInteger(n)||n<1||n>1000000)throw Error('পণ্যের সঠিক পূর্ণ টাকার দাম দিন।');return n;}
+ function money(value){var n=Number(String(value||'').replace(/[০-৯]/g,function(c){return String('০১২৩৪৫৬৭৮৯'.indexOf(c));}));if(!Number.isSafeInteger(n)||n<1||n>1000000)throw Error('Enter a valid whole-taka price.');return n;}
  function mode(category,name){var p={name:name};return g.isAbayaProduct&&g.isAbayaProduct(p,category)?'abaya':g.isTwoPieceProduct&&g.isTwoPieceProduct(p,category)?'two-piece':'simple';}
  function makeProduct(d,id){
-  var name=String(d.name||'').trim();if(name.length<2||name.length>150)throw Error('পণ্যের নাম দিন (২–১৫০ অক্ষর)।');
+  var name=String(d.name||'').trim();if(name.length<2||name.length>150)throw Error('Enter a product name (2–150 characters).');
   var p={id:id,name:name,price:money(d.price),color:String(d.color||'').trim(),colorLabel:String(d.color||'').trim(),fabric:String(d.fabric||'').trim(),detailNote:String(d.note||'').trim(),sizes:sizes(d.sizes)};
   [['sleeve','sleeveSizes'],['dress','dressLengths'],['palazzo','palazzoLengths']].forEach(function(pair){p[pair[1]]=sizes(d[pair[0]]);});
-  if(!p.sizes.length)throw Error('যে সাইজগুলো বিক্রি করবেন সেগুলো লিখুন।');
+  if(!p.sizes.length)throw Error('Enter the sizes you sell.');
   var kind=mode(d.category,name),body=sizes(d.body);
-  if(kind==='abaya'){p.bodySizes=body;p.lengthSizes=p.sizes.slice();if(!p.bodySizes.length||p.bodySizes.concat(p.sizes).some(function(s){return !/^\d{2}$/.test(s);}))throw Error('Body ও Length-এর সঠিক মাপ লিখুন, যেমন 42, 44 এবং 52, 54।');p.types=d.onlyPrice?['Full Set','Abaya Only']:['Full Set'];p.priceByType={'Full Set':p.price};if(d.onlyPrice)p.priceByType['Abaya Only']=money(d.onlyPrice);}
-  else if(kind==='two-piece'){p.bodySizes=body.length?body:p.sizes.slice();p.dressLengths=sizes(d.dress);p.palazzoLengths=sizes(d.palazzo);if(!p.dressLengths.length||!p.palazzoLengths.length)throw Error('টু-পিসের Dress Length ও Palazzo Length দিন।');}
+  if(kind==='abaya'){p.bodySizes=body;p.lengthSizes=p.sizes.slice();if(!p.bodySizes.length||p.bodySizes.concat(p.sizes).some(function(s){return !/^\d{2}$/.test(s);}))throw Error('Enter valid Body and Length sizes, e.g. 42, 44 and 52, 54.');p.types=d.onlyPrice?['Full Set','Abaya Only']:['Full Set'];p.priceByType={'Full Set':p.price};if(d.onlyPrice)p.priceByType['Abaya Only']=money(d.onlyPrice);}
+  else if(kind==='two-piece'){p.bodySizes=body.length?body:p.sizes.slice();p.dressLengths=sizes(d.dress);p.palazzoLengths=sizes(d.palazzo);if(!p.dressLengths.length||!p.palazzoLengths.length)throw Error('Enter the two-piece Dress Length and Palazzo Length.');}
   else if(body.length)p.bodySizes=body;
   return p;
  }
@@ -54,8 +54,8 @@
   var desc=bits+'.'+(note?' '+(/[.!?।]$/.test(note)?note:note+'.'):'');
   return {title:title,description:(cut(desc,160-tail.length)+tail).trim()};}
  function validateCatalog(products){var ids={},skus={};
- function claimSku(value,label){var sku=String(value||'').trim();if(!sku)return;var key=sku.toLocaleUpperCase();if(skus[key])throw Error(label+': SKU “'+sku+'” ইতিমধ্যে '+skus[key]+' পণ্যে ব্যবহৃত হচ্ছে। প্রতিটি পণ্যের SKU আলাদা হতে হবে।');skus[key]=label;}
- Object.keys(products).forEach(function(cat){(products[cat]||[]).forEach(function(p){if(!/^[A-Za-z0-9][A-Za-z0-9_-]{1,100}$/.test(String(p.id||'')))throw Error((p.name||'একটি পণ্য')+': লিংক (Slug) ফাঁকা বা ভুল — শুধু ইংরেজি অক্ষর, সংখ্যা ও - দিন।');if(ids[p.id])throw Error((p.name||p.id)+': এই লিংক (Slug) “'+p.id+'” অন্য একটি পণ্যেও আছে — আলাদা লিংক দিন।');ids[p.id]=true;claimSku(String(p.sku||'').trim()||p.id,p.name||p.id);(Array.isArray(p.variations)?p.variations:[]).forEach(function(v,i){if(v&&v.sku)claimSku(v.sku,(p.name||p.id)+' variation #'+(i+1));});var unlisted=p.status==='draft'||p.status==='pending'||p.status==='trash';if(!String(p.name||'').trim())throw Error('প্রতিটি পণ্যের নাম প্রয়োজন।');if(!unlisted&&(!Number.isFinite(Number(p.price))||Number(p.price)<=0||!p.image))throw Error((p.name||p.id)+': প্রকাশ করতে দাম ও প্রধান ছবি প্রয়োজন (Draft হিসেবে ছাড়া সেভ করা যায়)।');
+ function claimSku(value,label){var sku=String(value||'').trim();if(!sku)return;var key=sku.toLocaleUpperCase();if(skus[key])throw Error(label+': SKU “'+sku+'” is already used by '+skus[key]+'. Every product needs its own SKU.');skus[key]=label;}
+ Object.keys(products).forEach(function(cat){(products[cat]||[]).forEach(function(p){if(!/^[A-Za-z0-9][A-Za-z0-9_-]{1,100}$/.test(String(p.id||'')))throw Error((p.name||'A product')+': the link (slug) is empty or invalid — use only English letters, numbers and -.');if(ids[p.id])throw Error((p.name||p.id)+': the link (slug) “'+p.id+'” is also used by another product — give it a different link.');ids[p.id]=true;claimSku(String(p.sku||'').trim()||p.id,p.name||p.id);(Array.isArray(p.variations)?p.variations:[]).forEach(function(v,i){if(v&&v.sku)claimSku(v.sku,(p.name||p.id)+' variation #'+(i+1));});var unlisted=p.status==='draft'||p.status==='pending'||p.status==='trash';if(!String(p.name||'').trim())throw Error('Every product needs a name.');if(!unlisted&&(!Number.isFinite(Number(p.price))||Number(p.price)<=0||!p.image))throw Error((p.name||p.id)+': a price and a main photo are needed to publish (it can be saved as a Draft without them).');
   if(p.status!=null&&p.status!=='draft'&&p.status!=='trash'&&p.status!=='pending')throw Error(p.id+': status must be Published, Pending, Draft or Trash.');
   if(p.publishDate!=null&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(p.publishDate)))throw Error(p.id+': publish date must be YYYY-MM-DDTHH:MM.');
   if(p.visibility!=null&&p.visibility!=='private'&&p.visibility!=='password')throw Error(p.id+': visibility must be Public, Private or Password protected.');
@@ -76,7 +76,7 @@
   if(!p||!Array.isArray(p.variations)||!p.variations.length||Number(p.price)>0)return;
   var prices=p.variations.filter(function(v){return v&&v.enabled!==false;}).map(function(v){return parseInt(v.price,10);}).filter(function(n){return n>0;});
   if(prices.length){p.price=Math.min.apply(null,prices);return;}
-  if(!isPublished||isPublished(p))throw Error((p.name||p.id)+': দাম নেই — Variations-এ প্রতিটি সারির “Price ৳” ঘরে দাম দিন (অথবা Draft হিসেবে সেভ করুন)।');
+  if(!isPublished||isPublished(p))throw Error((p.name||p.id)+': no price — enter a price in every row\'s “Price ৳” box under Variations (or save as a Draft).');
  });});}
  /* Trash like WordPress: a product in the Trash is deleted permanently TRASH_DAYS days after it was trashed
     (on the next save). A trashed product without a date gets today, so it also waits the full period.

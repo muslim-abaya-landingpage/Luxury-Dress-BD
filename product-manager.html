@@ -65,6 +65,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
 .column-tags .pm-tag-extra{display:none}.column-tags.pm-tags-open .pm-tag-extra{display:inline}.column-tags.pm-tags-open .pm-more-tags{display:none}
 .pm-woo.pm-simple .pm-adv:not(.pm-adv-on){display:none!important}
 .pm-adv-toggle{margin-left:12px;font-weight:400;font-size:12px}
+.pm-restock-hint{display:block;margin-top:3px;font-size:11px;font-weight:600;color:#996800}.pm-restock-hint.is-none{color:#646970;font-weight:400}
 </style>
 <style id="pm-category-simple-style">
 .pm-category-simple{max-width:460px!important;padding:22px!important}
@@ -148,7 +149,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
         <a class="pl-back" href="admin-links.html">← Admin</a>
         <a class="pl-back" href="/" style="margin-left:8px">Home</a>
         <div class="adm-heading"><span class="adm-page-kicker">Muslim Abaya / Products & Stock</span><h1>Products</h1></div>
-        <p>পণ্য যোগ, এডিট, স্টক ও Trash—সব এক জায়গা থেকে পরিচালনা করুন।</p>
+        <p>Add, edit and manage stock and Trash for every product in one place.</p>
         <div class="pl-toolbar pm-header-actions"><button type="button" class="pl-btn pl-btn-primary pm-header-add" id="pmHeaderAdd">+ Add product</button><button type="button" class="pl-btn pl-btn-secondary" id="pmHeaderBulkUpload">Bulk Upload</button><button type="button" class="pl-btn pl-btn-secondary" id="pmSave">Publish changes</button></div>
         <details class="adm-disclosure adm-product-tools"><summary>More tools</summary>        <div class="pl-toolbar">
           <button type="button" class="pl-btn pl-btn-secondary" id="pmCheckImages" title="Check every product photo for broken or duplicate images">🔍 Check images</button>
@@ -169,7 +170,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
         <button class="pl-btn pl-btn-primary" id="pmQuickUpload" type="button" hidden>+ Upload new product</button>
         <div class="pm-wp-notice" id="pmLiveNotice"><a id="pmLiveLink" target="_blank" rel="noopener" hidden>✅ New product is live — view →</a></div>
 
-        <div class="pm-guide"><strong>সহজে শুরু করুন</strong><span>পণ্য যোগ করুন → ছবি, দাম ও স্টক দিন → “Publish edited products” চাপুন। একাধিক রঙ হলে প্রথম ছবিটিই প্রধান ছবি হবে।</span><a href="stock-analytics.html">স্টক রিপোর্ট →</a></div>
+        <div class="pm-guide"><strong>Quick start</strong><span>Add a product → add photos, price and stock → click Publish. With several colours, the first photo is the main photo.</span><a href="stock-analytics.html">Stock report →</a></div>
         <div class="pm-layout" id="pmLayout">
           <aside class="pm-sidebar">
             <h2>Categories</h2>
@@ -185,7 +186,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
   <div class="pm-modal" id="pmCatModal" hidden>
     <div class="pm-modal-box pm-category-simple">
       <h3 id="pmCatModalTitle">Add category</h3>
-      <p class="pm-category-help">শুধু ক্যাটাগরির নাম লিখুন। URL নিজে থেকেই তৈরি হবে।</p>
+      <p class="pm-category-help">Just type the category name. The URL is created automatically.</p>
       <div class="pm-field">
         <label for="pmCatMenu">Category name</label>
         <input type="text" id="pmCatMenu" placeholder="e.g. PREMIUM ABAYA" autocomplete="off" maxlength="60">
@@ -193,7 +194,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
       <div class="pm-field">
         <label for="pmCatParent">Subcategory of <span>(optional)</span></label>
         <select id="pmCatParent"><option value="">None — main category</option></select>
-        <small>কোনো Parent না দিলে এটি Main Category হবে।</small>
+        <small>Without a parent it becomes a main category.</small>
       </div>
       <p class="pm-category-url" id="pmCatUrlPreview" aria-label="Category link (generated automatically)">Category URL will be generated automatically.</p>
       <input type="hidden" id="pmCatKey">
@@ -276,7 +277,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
     var originalLabel = trigger && trigger.textContent;
     if (trigger) {
       trigger.disabled = true;
-      trigger.textContent = "ফর্ম প্রস্তুত হচ্ছে…";
+      trigger.textContent = "Preparing the form…";
       trigger.setAttribute("aria-busy", "true");
     }
     return ensureQuickUpload().then(function () {
@@ -324,7 +325,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
   // Product list preferences (filters, page, columns shown, advanced editor fields) are kept in this browser only.
   var PM_PREFS_KEY = "ma_pm_list_prefs_v1";
   var PM_PAGE_SIZES = [20, 50, 100];
-  var PM_OPTIONAL_COLS = [["sku", "SKU"], ["stock", "Stock"], ["sold", "বিক্রি (৩০ দিন)"], ["price", "Price"], ["cats", "Categories"], ["tags", "Tags"], ["brand", "Brands"], ["featured", "Featured ★"], ["date", "Date"]];
+  var PM_OPTIONAL_COLS = [["sku", "SKU"], ["stock", "Stock"], ["sold", "Sold (30 days)"], ["price", "Price"], ["cats", "Categories"], ["tags", "Tags"], ["brand", "Brands"], ["featured", "Featured ★"], ["date", "Date"]];
   var PM_SORT_KEYS = ["", "name", "sku", "stock", "sold", "price", "date"];
   var listPrefs = (function () { try { var v = JSON.parse(localStorage.getItem(PM_PREFS_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
   // A search link (?q=) starts from a clean list so the match is not hidden by an old filter.
@@ -367,7 +368,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
   function soldCell(p) {
     if (soldState === "ok") { var n = soldQty(p); return n ? '<b>' + n + '</b>' : '<span class="na">0</span>'; }
     if (soldState === "loading" || soldState === "idle") return '<span class="na">…</span>';
-    return '<span class="na" title="বিক্রির তথ্য পাওয়া যায়নি (শুধু মালিকের অ্যাকাউন্টে দেখা যায়)">–</span>';
+    return '<span class="na" title="Sales data is not available (only the owner account can see it)">–</span>';
   }
   var savedSnapshot = "";
   var stockPublishing = false;
@@ -966,15 +967,26 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
     var qty = stockQtyOf(p);
     return isFinite(qty) && qty <= lowStockOf(p);
   }
+  // Suggested order for the Restock tab: enough for the next 30 days at the last 30 days' sales rate
+  // (and at least one above the low stock threshold), minus what is in stock now.
+  function restockHint(p) {
+    if (soldState !== "ok") return "";
+    var sold = soldQty(p);
+    if (!sold) return '<span class="pm-restock-hint is-none" title="No confirmed, shipped or delivered orders in the last 30 days">No sales in 30 days</span>';
+    var qty = managerOutOfStock(p) ? 0 : Math.max(0, stockQtyOf(p) || 0);
+    var need = Math.max(sold, lowStockOf(p) + 1) - qty;
+    if (need <= 0) return "";
+    return '<span class="pm-restock-hint" title="Sold in the last 30 days: ' + sold + ', in stock: ' + qty + '. Enough for the next 30 days at the same rate.">Order ~' + need + '</span>';
+  }
   function restockRank(p) { if (managerOutOfStock(p)) return -1; var qty = stockQtyOf(p); return isFinite(qty) ? qty : 1e9; }
   // What a product still lacks before it looks right on the website.
   function incompleteReasons(p) {
     var out = [];
-    if (!String(p.name || "").trim()) out.push("নাম নেই");
-    if (!p.image) out.push("ছবি নেই");
+    if (!String(p.name || "").trim()) out.push("no name");
+    if (!p.image) out.push("no photo");
     var prices = [p.price].concat(p.priceByType ? Object.keys(p.priceByType).map(function (k) { return p.priceByType[k]; }) : [])
       .map(function (n) { return parseInt(n, 10); }).filter(function (n) { return n > 0; });
-    if (!prices.length) out.push("দাম নেই");
+    if (!prices.length) out.push("no price");
     return out;
   }
   function statusLabel(st) { return { publish: "Published", draft: "Draft", pending: "Pending Review", trash: "In Trash" }[st] || "Published"; }
@@ -1394,7 +1406,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
     }).catch(function () { return 0; });
   }
   function autoColorNote(n) {
-    return n ? "রং অটো সেট হয়েছে (" + n + ") — Color variations-এ নাম ঠিক আছে কিনা দেখে Save করুন" : "";
+    return n ? "Colours set from photos (" + n + ") — check the names in Color variations, then Save" : "";
   }
 
   function renderProductEditor() {
@@ -1425,7 +1437,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
     var tabs = [["general", "General"], ["inventory", "Inventory"], ["shipping", "Shipping"], ["linked", "Linked Products"], ["attributes", "Attributes"], ["variations", "Variations"], ["advanced", "Advanced"]]
       .filter(function (t) { return showTab[t[0]]; });
     if (!showTab[editTab]) editTab = tabs[0][0];
-    // Shipping and Linked Products stay hidden unless "সব অপশন দেখান" is on, the product already uses them, or the tab is open.
+    // Shipping and Linked Products stay hidden unless "Show all options" is on, the product already uses them, or the tab is open.
     function advTabClass(key) {
       if (key !== "shipping" && key !== "linked") return "";
       var used = key === "shipping"
@@ -1496,7 +1508,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
           '</optgroup></select>' + tip("Simple: one product. Grouped: a set of related products. External: sold on another website (button links there). Variable: options such as colour and size, each with its own price, SKU and stock.") +
           (ptype === "simple" || ptype === "variable" ? '<span class="pm-adv' + (p.virtual || p.downloadable ? ' pm-adv-on' : '') + '"><label class="pm-woo-check"><input type="checkbox" data-ef="virtual"' + (p.virtual ? " checked" : "") + '> Virtual</label>' + tip("Virtual products are intangible and are not delivered (no delivery charge).") +
           '<label class="pm-woo-check"><input type="checkbox" data-ef="downloadable"' + (p.downloadable ? " checked" : "") + '> Downloadable</label>' + tip("Downloadable products give the customer a file after the order is confirmed.") + '</span>' : "") +
-          '<label class="pm-woo-check pm-adv-toggle" title="Virtual, Downloadable, GTIN, Sold individually, Shipping ও Linked Products — এই দোকানে সাধারণত লাগে না"><input type="checkbox" id="pmAdvToggle"' + (advancedOn() ? " checked" : "") + '> সব অপশন দেখান</label>' +
+          '<label class="pm-woo-check pm-adv-toggle" title="Virtual, Downloadable, GTIN, Sold individually, Shipping and Linked Products — rarely needed in this shop"><input type="checkbox" id="pmAdvToggle"' + (advancedOn() ? " checked" : "") + '> Show all options</label>' +
           '</span></h3>' +
           '<div class="pm-wp-data-wrap"><ul class="pm-wp-data-tabs">' + tabs.map(function (t) { return '<li class="pm-woo-tab-' + t[0] + advTabClass(t[0]) + '"><button type="button" data-etab="' + t[0] + '" class="' + (editTab === t[0] ? "is-active" : "") + '">' + TAB_ICON[t[0]] + '<span>' + t[1] + '</span></button></li>'; }).join("") + '</ul>' +
           '<div class="pm-wp-data-panels">' +
@@ -1505,7 +1517,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
                 row("Product URL", inp("externalUrl", p.externalUrl, "url", ' placeholder="https://"'), "Enter the external URL to the product.") +
                 row("Button text", inp("buttonText", p.buttonText, "text", ' placeholder="Buy product"'), "This text will be shown on the button linking to the external product.") + '</div>' : "") +
               '<div class="pm-woo-group">' + buildOptionPriceRows(p, meta) + '</div>' +
-              '<div class="pm-woo-group">' + row("Video link", inp("videoUrl", p.videoUrl, "url", ' placeholder="https://www.youtube.com/watch?v=... or facebook.com/.../videos/..."'), 'YouTube বা Facebook-এর পাবলিক ভিডিও লিংক (অপশনাল) — দিলে এই প্রোডাক্ট হোমপেজের "Watch & Shop" ভিডিও ক্যারোসেলে অটো দেখাবে।') + '</div>' +
+              '<div class="pm-woo-group">' + row("Video link", inp("videoUrl", p.videoUrl, "url", ' placeholder="https://www.youtube.com/watch?v=... or facebook.com/.../videos/..."'), 'Optional public YouTube or Facebook video link. When set, this product shows in the homepage "Watch & Shop" video carousel automatically.') + '</div>' +
               (p.downloadable && ptype !== "grouped" && ptype !== "external" ? '<div class="pm-woo-group pm-woo-downloads"><div class="pm-woo-field"><label>Downloadable files</label><span class="pm-woo-ctl"><table class="pm-woo-dl"><thead><tr><th>Name' + tip("This is the name of the download shown to the customer.") + '</th><th>File URL' + tip("This is the URL or absolute path to the file which customers will get access to.") + '</th><th></th></tr></thead><tbody id="pmDlRows">' +
                 downloads.map(function (d, i) { return '<tr><td><input type="text" data-dl="name" data-dl-i="' + i + '" value="' + escapeAttr(d.name || "") + '" placeholder="File name"></td><td><input type="url" data-dl="file" data-dl-i="' + i + '" value="' + escapeAttr(d.file || "") + '" placeholder="https://"></td><td><a href="#" data-dl-del="' + i + '">Delete</a></td></tr>'; }).join("") +
                 '</tbody></table><button type="button" class="pm-wp-button" id="pmDlAdd">Add File</button></span></div>' +
@@ -1549,7 +1561,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
               '<summary><span>More details</span><small>Colour photos, fabric, size chart &amp; own measurements (optional)</small></summary>' +
               '<div class="pm-wp-form-row pm-color-variation-field"><label>Color variations</label><div><div id="pmColorVariationList">' + colorRowsMarkup(colorRows, p) + '</div>' +
                 '<button type="button" class="pm-wp-button" id="pmColorAdd">+ Add color</button> ' +
-                '<button type="button" class="pm-wp-button" id="pmColorAuto" title="Reads each photo’s colour and adds the colours this product does not have yet">🎨 ছবি থেকে রং অটো সেট</button>' +
+                '<button type="button" class="pm-wp-button" id="pmColorAuto" title="Reads each photo’s colour and adds the colours this product does not have yet">🎨 Set colours from photos</button>' +
                 '<small>Add any color name, then tap the photo that shows that color (photos come from this product’s gallery). Color keys are generated automatically. Add the photo to the gallery first if it is not shown.</small></div></div>' +
               efield("fabric", "Fabric", p.fabric) +
               measuresCardHtml(p) +
@@ -1952,12 +1964,12 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
     if (colorAuto && colorList) colorAuto.addEventListener("click", function () {
       colorAuto.disabled = true;
       var label = colorAuto.textContent;
-      colorAuto.textContent = "রং দেখা হচ্ছে…";
+      colorAuto.textContent = "Reading colours…";
       autoColorRows(p, colorList).then(function (n) {
         colorAuto.disabled = false;
         colorAuto.textContent = label;
         if (n) changed(autoColorNote(n));
-        else editMsg("নতুন কোনো রং পাওয়া যায়নি — সব ছবি আগের রঙেরই, বা ছবি পড়া যায়নি।", "dirty");
+        else editMsg("No new colours found — every photo matches an existing colour, or the photos could not be read.", "dirty");
       });
     });
     if (colorAdd && colorList) colorAdd.addEventListener("click", function () {
@@ -2750,7 +2762,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
     var headRow = '<tr><td class="check-column"><input type="checkbox" class="pm-check-all" aria-label="Select all products on this page"></td>' +
       '<th class="column-thumb" scope="col"><span class="pm-thumb-icon" aria-label="Image" title="Image"></span></th>' +
       '<th class="column-name" scope="col"' + ariaSort("name") + '>' + sortHead("name", "Name") + '</th><th class="column-sku" scope="col"' + ariaSort("sku") + '>' + sortHead("sku", "SKU") + '</th><th class="column-stock" scope="col"' + ariaSort("stock") + '>' + sortHead("stock", "Stock") + '</th>' +
-      '<th class="column-sold" scope="col"' + ariaSort("sold") + ' title="গত ৩০ দিনে কনফার্ম, পাঠানো বা ডেলিভারি হওয়া অর্ডারে কয়টা বিক্রি হয়েছে">' + sortHead("sold", "বিক্রি (৩০ দিন)") + '</th>' +
+      '<th class="column-sold" scope="col"' + ariaSort("sold") + ' title="Units in confirmed, shipped or delivered orders in the last 30 days">' + sortHead("sold", "Sold (30 days)") + '</th>' +
       '<th class="column-price" scope="col"' + ariaSort("price") + '>' + sortHead("price", "Price") + '</th><th class="column-cats" scope="col">Categories</th>' +
       '<th class="column-tags" scope="col">Tags</th><th class="column-brand" scope="col">Brands</th>' +
       '<th class="column-featured" scope="col"><span title="Featured" aria-label="Featured">★</span></th><th class="column-date" scope="col"' + ariaSort("date") + '>' + sortHead("date", "Date") + '</th></tr>';
@@ -2761,11 +2773,11 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
       '<div class="pm-secondary-tools"><button type="button" class="pm-wp-button" id="pmManageCats">Edit by category</button><button type="button" class="pm-wp-button" id="pmCsvExport">Export CSV</button><button type="button" class="pm-wp-button" id="pmCsvImport">Import CSV</button>' +
       '<button type="button" class="pm-wp-button" id="pmScreenOpts" aria-expanded="false" aria-controls="pmScreenOptsPanel">Screen Options ▾</button></div>' +
       '<input type="file" id="pmCsvFile" accept=".csv,text/csv" hidden></div>' +
-      '<div class="pm-screen-opts" id="pmScreenOptsPanel" hidden><fieldset><legend>টেবিলে কোন কলাম দেখাবে</legend>' +
+      '<div class="pm-screen-opts" id="pmScreenOptsPanel" hidden><fieldset><legend>Columns</legend>' +
         PM_OPTIONAL_COLS.map(function (c) { return '<label><input type="checkbox" data-col-toggle="' + c[0] + '"' + (hiddenCols().indexOf(c[0]) === -1 ? " checked" : "") + '> ' + escapeHtml(c[1]) + '</label>'; }).join("") +
-      '</fieldset><label class="pm-per-page">প্রতি পেজে <select id="pmPerPage">' +
+      '</fieldset><label class="pm-per-page">Number of items per page: <select id="pmPerPage">' +
         PM_PAGE_SIZES.map(function (n) { return '<option value="' + n + '"' + (overviewPageSize === n ? " selected" : "") + '>' + n + '</option>'; }).join("") +
-      '</select> টি প্রোডাক্ট</label><p class="pm-wp-hint">এই পছন্দ, ফিল্টার আর পেজ নম্বর এই ব্রাউজারে মনে থাকে।</p></div>' +
+      '</select></label><p class="pm-wp-hint">These choices, the filters and the page number are remembered in this browser.</p></div>' +
       '<ul class="pm-wp-subsubsub pm-post-status">' +
       [["", "All", statusCount.all], ["publish", "Published", statusCount.publish], ["draft", "Drafts", statusCount.draft], ["pending", "Pending", statusCount.pending], ["trash", "Trash", statusCount.trash]]
         .filter(function (x) { return x[0] === "" || x[2] > 0; })
@@ -2773,13 +2785,13 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
       ' | <li><button type="button" id="pmSortingLink">Sorting</button></li>' +
       (inTrash && statusCount.trash ? '<li> <button type="button" class="pm-wp-button" id="pmEmptyTrash">Empty Trash</button></li>' : '') +
       '</ul>' +
-      (inTrash ? '<p class="pm-trash-note" id="pmTrashNote">Items in the Trash are deleted permanently after ' + window.MaProductPublishUtils.TRASH_DAYS + ' days (ট্র্যাশের প্রোডাক্ট ' + window.MaProductPublishUtils.TRASH_DAYS + ' দিন পর নিজে থেকে স্থায়ীভাবে মুছে যায়)। Their photos stay in the Media Library.</p>' : '') +
+      (inTrash ? '<p class="pm-trash-note" id="pmTrashNote">Items in the Trash are deleted permanently after ' + window.MaProductPublishUtils.TRASH_DAYS + ' days. Their photos stay in the Media Library.</p>' : '') +
       '<ul class="pm-wp-subsubsub pm-status-tabs">' +
       '<li><button type="button" data-overview-stock="" class="' + (overviewStock === "" ? "is-active" : "") + '">All stock <span class="count">(' + liveRows.length + ')</span></button> |</li>' +
       '<li><button type="button" data-overview-stock="in" class="' + (overviewStock === "in" ? "is-active" : "") + '">In stock <span class="count">(' + inStockCount + ')</span></button> |</li>' +
       '<li><button type="button" data-overview-stock="out" class="' + (overviewStock === "out" ? "is-active" : "") + '">Out of stock <span class="count">(' + outOfStockCount + ')</span></button> |</li>' +
-      '<li><button type="button" data-overview-stock="restock" class="' + (overviewStock === "restock" ? "is-active" : "") + '" title="স্টক শেষ বা কম স্টক — কম থেকে বেশি সাজানো">Restock দরকার <span class="count">(' + restockCount + ')</span></button></li>' +
-      (incompleteCount ? '<li> | <button type="button" data-overview-stock="incomplete" class="pm-incomplete-tab' + (overviewStock === "incomplete" ? " is-active" : "") + '" title="ছবি, দাম বা নাম নেই">অসম্পূর্ণ <span class="count">(' + incompleteCount + ')</span></button></li>' : '') + '</ul>' +
+      '<li><button type="button" data-overview-stock="restock" class="' + (overviewStock === "restock" ? "is-active" : "") + '" title="Out of stock or low stock, most urgent first">Needs restock <span class="count">(' + restockCount + ')</span></button></li>' +
+      (incompleteCount ? '<li> | <button type="button" data-overview-stock="incomplete" class="pm-incomplete-tab' + (overviewStock === "incomplete" ? " is-active" : "") + '" title="Missing a photo, price or name">Incomplete <span class="count">(' + incompleteCount + ')</span></button></li>' : '') + '</ul>' +
       '<p class="pm-wp-search"><label class="pm-sr-only" for="pmAllSearch">Search products</label><input type="search" id="pmAllSearch" value="' + escapeAttr(allSearchTerm) + '">' +
       '<button type="button" class="pm-wp-button" id="pmAllSearchBtn">Search products</button><span id="pmAllCount" class="pm-sr-only"></span></p>' +
       '<div class="pm-wp-tablenav top">' +
@@ -3034,7 +3046,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
           (productStatus(p) === "draft" ? ' <span class="pm-post-state">— Draft</span>' : productStatus(p) === "pending" ? ' <span class="pm-post-state">— Pending</span>' : p.visibility === "private" ? ' <span class="pm-post-state">— Private</span>' : p.visibility === "password" ? ' <span class="pm-post-state">— Password protected</span>' : publishInfo(p).future ? ' <span class="pm-post-state">— Scheduled</span>' : '') + '</strong>' +
           (p.isImageView === true ? ' <span class="pm-post-state" title="Saved as an extra photo of ' + escapeAttr(p.imageViewOf || 'another product') + ', so the website does not list it. Edit and save it to make it a product of its own.">— Photo view, not on the website</span>' : '') +
           '<div class="pm-row-meta"><mark class="' + (out ? 'outofstock' : 'instock') + '">' + (out ? 'Out of stock' : 'In stock') + '</mark> · ' + priceText(p) +
-          (productStatus(p) !== "trash" && incompleteReasons(p).length ? ' <mark class="pm-incomplete" title="ওয়েবসাইটে ঠিকমতো দেখাতে এগুলো দিন">অসম্পূর্ণ: ' + escapeHtml(incompleteReasons(p).join(", ")) + '</mark>' : '') + '</div>' +
+          (productStatus(p) !== "trash" && incompleteReasons(p).length ? ' <mark class="pm-incomplete" title="Add these so the product shows correctly on the website">Incomplete: ' + escapeHtml(incompleteReasons(p).join(", ")) + '</mark>' : '') + '</div>' +
           (productStatus(p) === "trash"
             ? '<div class="pm-row-actions"><span class="pm-row-id">ID: ' + escapeHtml(p.id || "—") + ' | </span>' +
               '<button type="button" class="pm-row-link" data-status-action="restore" data-status-cat="' + escapeAttr(s.key) + '" data-status-index="' + row.index + '">Restore</button> | ' +
@@ -3052,7 +3064,7 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
           ' | <button type="button" class="pm-row-link pm-row-danger" data-status-action="trash" data-status-cat="' + escapeAttr(s.key) + '" data-status-index="' + row.index + '">Trash</button>' +
           (p.id ? ' | <a class="pm-row-link" href="/product/' + encodeURIComponent(p.id) + '" target="_blank" rel="noopener">View</a>' : '') + '</div></td>' +
           '<td class="column-sku">' + (p.sku || p.id ? escapeHtml(p.sku || p.id) : '<span class="na">–</span>') + '</td>' +
-          '<td class="column-stock">' + stockCell(p, out) + '</td>' +
+          '<td class="column-stock">' + stockCell(p, out) + (overviewStock === "restock" ? restockHint(p) : '') + '</td>' +
           '<td class="column-sold">' + soldCell(p) + '</td>' +
           '<td class="column-price">' + priceText(p) + '</td>' +
           '<td class="column-cats"><button type="button" class="pm-row-link" data-filter-cat="' + escapeAttr(s.key) + '">' + escapeHtml(catName(s)) + '</button></td>' +
@@ -4677,12 +4689,12 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
       '#pmStoreModal .ss-cancel{background:#f6f7f7;border:1px solid #2271b1;color:#2271b1;border-radius:3px;padding:0 14px;min-height:34px;cursor:pointer}' +
       '@media (max-width:600px){#pmStoreModal{padding:0}#pmStoreModal .ss-box{max-height:100vh;height:100%}#pmStoreModal .ss-row{grid-template-columns:1fr}}</style>' +
       '<div class="ss-box"><h1 id="pmStoreTitle">Store settings</h1>' +
-      '<section><h2>Store logo</h2><p class="ss-help">আপনার প্রতিষ্ঠানের নিজস্ব লোগো আপলোড করুন। PNG, JPG অথবা WebP ছবি দিন; ওয়েবসাইটের হেডারে নতুন লোগো দেখাবে।</p>' +
+      '<section><h2>Store logo</h2><p class="ss-help">Upload your shop’s own logo (PNG, JPG or WebP). The new logo shows in the website header.</p>' +
       '<div class="ss-logo"><img class="ss-logo-preview" id="ssLogoPreview" alt="Current store logo">' +
       '<div class="ss-logo-controls"><input id="ssLogoFile" type="file" accept="image/png,image/jpeg,image/webp">' +
       '<button type="button" class="ss-go" id="ssLogoUpload">Upload &amp; save logo</button><span class="ss-help" id="ssLogoMsg" role="status" aria-live="polite">Maximum source size 12 MB. The image is optimized to WebP before upload.</span></div></div></section>' +
       '<section><h2>Out-of-stock products</h2><label class="ss-toggle"><input id="ssHideOos" type="checkbox"> <span>Hide out-of-stock products from the shop</span></label>' +
-      '<p class="ss-help">চালু থাকলে স্টক শেষ হওয়া প্রোডাক্টের কার্ড ক্যাটাগরি, সার্চ আর হোমপেজ থেকে লুকিয়ে যায়; রি-স্টক করলে নিজে থেকেই আবার দেখা যায়। প্রোডাক্টের নিজের পেইজ (পুরোনো লিংক বা অ্যাড থেকে) খোলে।</p></section>' +
+      '<p class="ss-help">When on, out-of-stock product cards are hidden from categories, search and the homepage, and come back by themselves when restocked. The product’s own page (from old links or ads) still opens.</p></section>' +
       '<details class="ss-extra"><summary>Delivery charge</summary><section><p class="ss-help">Used everywhere at once: product order form, checkout page, cart and the order server.</p>' +
       '<div class="ss-row"><label for="ssDhaka">Dhaka district (৳)</label><input id="ssDhaka" type="number" min="0" max="5000" step="1" inputmode="numeric"></div>' +
       '<div class="ss-row"><label for="ssOutside">Other districts (৳)</label><input id="ssOutside" type="number" min="0" max="5000" step="1" inputmode="numeric"></div>' +
@@ -4859,8 +4871,8 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
       '#pmBrandsModal p{margin:0;padding:12px 18px;color:#646970}#pmBrandsModal .bo-foot{display:flex;justify-content:flex-end;padding:12px 18px}' +
       '#pmBrandsModal button{background:#f6f7f7;border:1px solid #2271b1;color:#2271b1;border-radius:3px;padding:0 14px;min-height:34px;cursor:pointer}</style>' +
       '<div class="bo-box"><h1 id="pmBrandsTitle">Brands</h1>' +
-      (names.length ? '<table><thead><tr><th>Brand</th><th>Products</th></tr></thead><tbody>' + names.map(function (n) { return '<tr><td>' + escapeHtml(n) + '</td><td>' + counts[n] + '</td></tr>'; }).join("") + '</tbody></table>' : '<p>এখনো কোনো প্রোডাক্টে ব্র্যান্ড দেওয়া হয়নি।</p>') +
-      '<p>ব্র্যান্ড বিহীন প্রোডাক্ট: ' + noBrand + ' / ' + total + '। নতুন ব্র্যান্ড যোগ করতে বা বদলাতে যেকোনো প্রোডাক্ট এডিট করে “Product brands” বক্স ব্যবহার করুন।</p>' +
+      (names.length ? '<table><thead><tr><th>Brand</th><th>Products</th></tr></thead><tbody>' + names.map(function (n) { return '<tr><td>' + escapeHtml(n) + '</td><td>' + counts[n] + '</td></tr>'; }).join("") + '</tbody></table>' : '<p>No product has a brand yet.</p>') +
+      '<p>Products without a brand: ' + noBrand + ' / ' + total + '. To add or change a brand, edit any product and use the “Product brands” box.</p>' +
       '<div class="bo-foot"><button type="button" id="pmBrandsClose">Close</button></div></div>';
     document.body.appendChild(m);
     function close() { m.remove(); document.removeEventListener("keydown", onKey); if (/brands/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }

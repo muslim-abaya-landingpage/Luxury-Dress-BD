@@ -121,7 +121,7 @@ function buildMetaFeed(w){
   var r=await res.json().catch(function(){return null;});
   if(res.status===404||res.status===405||(r&&r.error==='NOT_CONFIGURED'))return null;
   // Token expired, deleted or without access: save the old way so nothing is lost, and tell the owner.
-  if(r&&/^GITHUB_ACCESS_/.test(String(r.error||''))){tokenNotice('bad','দ্রুত-সেভ বন্ধ: Cloudflare-এর GitHub টোকেন কাজ করছে না ('+r.error+')। এই সেভ পুরোনো পথে হচ্ছে।');return null;}
+  if(r&&/^GITHUB_ACCESS_/.test(String(r.error||''))){tokenNotice('bad','Fast save is off: the Cloudflare GitHub token is not working ('+r.error+'). This save is using the older, slower route.');return null;}
   if(!r||!r.ok||!r.sha)throw Error((r&&(r.message||r.error))||('HTTP '+res.status));
   return r;
  }
@@ -132,14 +132,14 @@ function buildMetaFeed(w){
   if(!el){el=document.createElement('p');el.id='pmTokenNotice';el.setAttribute('role','alert');host.parentNode.insertBefore(el,host.nextSibling);}
   el.style.cssText='margin:8px 0;padding:10px 12px;border-left:4px solid '+(state==='bad'?'#d63638':'#dba617')+';background:'+(state==='bad'?'#fcf0f1':'#fcf9e8')+';color:#1d2327;font-size:14px';
   el.innerHTML='';el.appendChild(document.createTextNode('⚠ '+message+' '));
-  var a=document.createElement('a');a.href='admin-setup.html#stTokens';a.textContent='কীভাবে বদলাবেন →';el.appendChild(a);
+  var a=document.createElement('a');a.href='admin-setup.html#stTokens';a.textContent='How to fix →';el.appendChild(a);
  }
  function checkTokens(){
   var session=g.MaAdmin&&g.MaAdmin.getSession&&g.MaAdmin.getSession();if(!session||!session.token)return;
   fetch('/api/token-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({Token:session.token})})
    .then(function(r){return r.json();}).then(function(res){
     var gh=res&&res.ok&&(res.items||[]).filter(function(i){return i.id==='cf-github';})[0];
-    if(gh&&(gh.state==='bad'||gh.state==='warn'))tokenNotice(gh.state,'দ্রুত-সেভের GitHub টোকেন: '+gh.message);
+    if(gh&&(gh.state==='bad'||gh.state==='warn'))tokenNotice(gh.state,'Fast-save GitHub token: '+gh.message);
    }).catch(function(){});
  }
  async function servesFiles(shas){

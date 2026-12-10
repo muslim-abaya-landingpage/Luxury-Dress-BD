@@ -462,7 +462,7 @@ test('Add new product opens the WooCommerce edit screen empty; draft saves witho
   // Publish without a photo is refused with a clear message.
   await page.evaluate(() => { window.__published = null; });
   await page.click('#pmEditUpdate');
-  await expect(page.locator('#pmEditNote')).toContainText('প্রকাশ করতে দাম ও প্রধান ছবি প্রয়োজন');
+  await expect(page.locator('#pmEditNote')).toContainText('a price and a main photo are needed to publish');
   // Add a price and a photo, then Publish.
   const regular = page.locator('[data-ef="regularPrice"], .pm-opt-row .pm-opt-regular').first();
   await regular.fill('1450');
