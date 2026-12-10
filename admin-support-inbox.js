@@ -26,6 +26,8 @@
   var hasContactColumns = true, hasAttachmentColumn = true, refreshQueued = false, refreshRunning = false;
   // Spam folder + block list (supabase/migrations/202612100001_support_block_spam.sql).
   var hasSpamColumn = true, blocks = [];
+  // Bad-word filter (supabase/migrations/202612100002_support_bad_words.sql).
+  var hasReviewColumn = true, badWords = [];
   var replyTarget = null, forwardSource = null, activeActionRow = null, actionMenuEl = null, actionTriggerEl = null;
   var actionReactionRows = [], starredMessageIds = Object.create(null), conversationPin = null, actionNoticeTimer = null;
 
@@ -425,6 +427,7 @@
     playIncomingTone();
     var conv = conversations.find(function (c) { return c.id === row.conversation_id; });
     if (conv && (conv.is_spam || blockFor(conv))) return; // Spam / blocked chats: no sound, no alert
+    if ((conv && conv.needs_review) || badWordIn(row.body)) return; // Bad words: no sound, no alert
     document.title = "(নতুন মেসেজ) লাইভ সাপোর্ট ইনবক্স";
     if (document.visibilityState === "visible" || !("Notification" in window) || Notification.permission !== "granted") return;
     var notice = new Notification("নতুন কাস্টমার মেসেজ · Muslim Abaya", { body: (conv ? displayName(conv) + ": " : "") + String(row.body || "").slice(0, 120), tag: "support-" + row.conversation_id });
@@ -443,6 +446,7 @@
     var rows = conversations.filter(function (c) {
       if (!showEmpty && c.is_empty && c.id !== selectedId && status !== "spam") return false;
       if (status === "spam") { if (!c.is_spam) return false; }
+      else if (status === "review") { if (!c.needs_review || c.is_spam) return false; }
       else if (c.is_spam) return false; // Spam stays out of every other list, even the open chat
       else if (status === "active" ? c.status === "closed" : (status !== "all" && c.status !== status)) return false;
       if (channel !== "all" && (c.channel || "website") !== channel) return false;
@@ -475,6 +479,7 @@
       var left = make("span", "foot-left");
       left.append(pill(CHANNEL_BN[c.channel || "website"] || c.channel, "ch-" + (c.channel || "website")), pill(STATUS_BN[c.status] || c.status, "status-" + c.status));
       if (blockFor(c)) left.append(pill("ব্লক", "blocked")); else if (c.is_spam) left.append(pill("স্প্যাম", "spam"));
+      else if (c.needs_review) left.append(pill("⚠ রিভিউ", "review"));
       var who = make("span", "assignee", c.assigned_agent_email ? (agent && c.assigned_agent_email === agent.email ? "আমার" : c.assigned_agent_email.split("@")[0]) : "");
       foot.append(left, who);
       content.append(top, preview, foot);
@@ -487,10 +492,12 @@
   async function fetchConversations(c) {
     var base = "id,status,channel,visitor_id,telegram_chat_id,page_path,assigned_agent_email,created_at,updated_at,last_message_at";
     var query = function () {
-      var cols = base + (hasContactColumns ? ",customer_name,customer_phone" : "") + (hasSpamColumn ? ",is_spam,spam_marked_at" : "");
+      var cols = base + (hasContactColumns ? ",customer_name,customer_phone" : "") + (hasSpamColumn ? ",is_spam,spam_marked_at" : "") +
+        (hasReviewColumn ? ",needs_review,review_reason" : "");
       return c.from("support_conversations").select(cols).order("last_message_at", { ascending: false }).limit(PAGE);
     };
     var result = await query();
+    if (isMissingColumn(result.error) && hasReviewColumn) { hasReviewColumn = false; result = await query(); }
     if (isMissingColumn(result.error) && hasSpamColumn) { hasSpamColumn = false; result = await query(); }
     if (isMissingColumn(result.error) && hasContactColumns) { hasContactColumns = false; result = await query(); }
     if (result.error) throw result.error;
@@ -498,6 +505,39 @@
   }
 
   /* ---------- spam + block list ---------- */
+  // Same rule as the database (private.support_normalize_text): whole words / phrases, punctuation ignored.
+  function normalizeWords(text) {
+    var t = String(text || "");
+    try { t = t.normalize("NFC"); } catch (_) {}
+    return " " + t.toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, " ").replace(/\s+/g, " ").trim() + " ";
+  }
+  function badWordIn(text) {
+    var body = normalizeWords(text);
+    var hit = badWords.find(function (w) { var n = normalizeWords(w.word); return n.trim() && body.indexOf(n) >= 0; });
+    return hit ? hit.word : "";
+  }
+  async function loadBadWords() {
+    var result = await requireClient().from("support_bad_words").select("id,word,created_by,created_at").order("word", { ascending: true }).limit(1000);
+    badWords = result.error ? [] : (result.data || []);
+    $("wordListBtn").hidden = !!result.error;
+    $("wordCount").textContent = badWords.length ? "(" + badWords.length.toLocaleString("bn-BD") + ")" : "";
+  }
+  function renderWordList() {
+    var box = $("wordListContent"); box.textContent = "";
+    if (!badWords.length) { box.appendChild(make("div", "block-empty", "তালিকায় কোনো শব্দ নেই।")); return; }
+    badWords.forEach(function (w) {
+      var chip = make("span", "word-chip", w.word);
+      var del = make("button", "", "×"); del.type = "button"; del.title = "“" + w.word + "” সরান"; del.setAttribute("aria-label", "“" + w.word + "” সরান");
+      del.addEventListener("click", async function () {
+        del.disabled = true;
+        var result = await requireClient().from("support_bad_words").delete().eq("id", w.id);
+        if (result.error) { del.disabled = false; alert("শব্দটি সরানো যায়নি।"); return; }
+        await loadBadWords(); renderWordList();
+      });
+      chip.appendChild(del); box.appendChild(chip);
+    });
+  }
+
   function blockFor(row) {
     if (!row) return null;
     return blocks.find(function (b) {
@@ -587,7 +627,7 @@
   function updateThreadHeader() {
     var row = selectedRow();
     var title = $("threadTitle"); title.textContent = "";
-    if (!row) { title.textContent = "একটি কথোপকথন বেছে নিন"; $("spamBtn").disabled = true; $("blockBtn").disabled = true; return; }
+    if (!row) { title.textContent = "একটি কথোপকথন বেছে নিন"; $("spamBtn").disabled = true; $("blockBtn").disabled = true; $("reviewBtn").classList.add("hidden"); return; }
     title.append(document.createTextNode(displayName(row) + " "), pill(CHANNEL_BN[row.channel || "website"] || row.channel, "ch-" + (row.channel || "website")));
     var assigned = row.assigned_agent_email;
     var parts = [];
@@ -607,6 +647,8 @@
     blockBtn.textContent = blocked ? "আনব্লক" : "ব্লক";
     blockBtn.classList.toggle("is-blocked", !!blocked);
     if (blocked) $("threadMeta").textContent += " · 🚫 ব্লক করা" + (blocked.reason ? " (" + blocked.reason + ")" : "");
+    else if (row.needs_review) $("threadMeta").textContent += " · ⚠ " + (row.review_reason || "রিভিউ দরকার");
+    $("reviewBtn").classList.toggle("hidden", !row.needs_review || !hasReviewColumn);
     var mine = !!(agent && assigned === agent.email);
     $("assignBtn").textContent = mine ? "আমার দায়িত্বে" : "আমাকে দিন";
     $("assignBtn").disabled = mine;
@@ -799,6 +841,7 @@
     displayInbox();
     setConnected(true, "সংযুক্ত");
     await loadBlocks().catch(function () {});
+    await loadBadWords().catch(function () {});
     await refreshConversations();
     var c = requireClient();
     if (inboxChannel) await c.removeChannel(inboxChannel);
@@ -987,6 +1030,31 @@
     row.is_spam = true; row.status = "closed";
     await loadBlocks(); refreshConversations();
     leaveSpamChat("ব্লক করা হয়েছে। চ্যাটটি “স্প্যাম” ফিল্টারে পাবেন; ব্লক তালিকা থেকে আনব্লক করা যাবে।");
+  });
+  $("reviewBtn").addEventListener("click", async function () {
+    var row = selectedRow(); if (!row) return;
+    this.disabled = true;
+    var result = await requireClient().rpc("support_agent_clear_review", { p_conversation_id: row.id });
+    this.disabled = false;
+    if (result.error) { alert("রিভিউ চিহ্ন সরানো যায়নি।"); return; }
+    row.needs_review = false; row.review_reason = null;
+    updateThreadHeader(); renderConversations(); refreshConversations();
+    actionNotice("রিভিউ শেষ। চ্যাটটি আবার সাধারণ তালিকায় আছে।");
+  });
+  $("wordListBtn").addEventListener("click", async function () {
+    await loadBadWords(); renderWordList(); $("wordListDialog").showModal();
+  });
+  $("wordListClose").addEventListener("click", function () { $("wordListDialog").close(); });
+  $("wordListDialog").addEventListener("click", function (event) { if (event.target === this) this.close(); });
+  $("wordAddForm").addEventListener("submit", async function (event) {
+    event.preventDefault();
+    var word = $("wordInput").value.replace(/\s+/g, " ").trim().slice(0, 60);
+    if (word.length < 2) { alert("কমপক্ষে ২ অক্ষরের শব্দ লিখুন।"); return; }
+    if (badWords.some(function (w) { return normalizeWords(w.word) === normalizeWords(word); })) { alert("এই শব্দ আগেই তালিকায় আছে।"); return; }
+    var result = await requireClient().from("support_bad_words").insert({ word: word, created_by: agent && agent.email || null });
+    if (result.error) { alert(result.error.code === "23505" ? "এই শব্দ আগেই তালিকায় আছে।" : "শব্দটি যোগ করা যায়নি।"); return; }
+    $("wordInput").value = "";
+    await loadBadWords(); renderWordList();
   });
   $("blockListBtn").addEventListener("click", async function () {
     await loadBlocks(); renderBlockList(); $("blockListDialog").showModal();
