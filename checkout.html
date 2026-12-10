@@ -746,7 +746,7 @@
         .coupon-panel.is-open .coupon-panel-body { display: block; }
         .payment-extra.is-cod-hidden { display: none !important; }
         .gb-panel-plan.is-cod-hidden { display: none !important; }
-        #paymentMethodPanel[hidden], .pm-option[hidden], #payPlanPanel[hidden] { display: none !important; }
+        #paymentMethodPanel[hidden], .pm-option[hidden], #payPlanPanel[hidden], .payment-fields [hidden] { display: none !important; }
         .pay-plan-card { align-items: center; }
         .pay-plan-title { display: block; font-weight: 700; }
         .pay-plan-note { display: block; font-size: 12.5px; font-weight: 500; color: #6b7280; }
@@ -2046,13 +2046,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <div id="paymentExtra" class="payment-extra is-cod-hidden">
                 <div id="paymentInfo" class="payment-panel">Payment mode: Cash On Delivery ? pay when you receive the product.</div>
                 <div class="payment-fields">
-                    <input type="text" id="senderNumber" placeholder="Payment number (bKash/Nagad) - optional">
-                    <input type="text" id="paymentTxnId" placeholder="Transaction ID / Reference (required for bKash, Nagad, Bank)">
-                    <input type="text" id="bankRef" placeholder="Bank slip / reference number - if paid by bank">
+                    <input type="tel" id="senderNumber" data-pay-field="mfs" inputmode="numeric" placeholder="যে নম্বর থেকে টাকা পাঠিয়েছেন (ঐচ্ছিক)">
+                    <input type="text" id="paymentTxnId" data-pay-field="mfs" placeholder="Transaction ID (TrxID) — আবশ্যক">
+                    <input type="text" id="bankRef" data-pay-field="bank" placeholder="ব্যাংক রেফারেন্স / স্লিপ নম্বর — আবশ্যক" hidden>
                 </div>
                 <div class="pay-details" id="payDetails">
                     <div class="pay-details-head">
-                        <strong>Bank / Mobile banking</strong>
+                        <strong id="payDetailsTitle">Payment account</strong>
                         <span class="pay-details-badge">Official account</span>
                     </div>
                     <div class="pay-details-grid">
@@ -3886,6 +3886,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             if (info) info.textContent = details[radio.value] || '';
             var pmKey = opt.getAttribute('data-pm') || '';
             highlightPayCards(pmKey);
+            // bKash/Nagad: sender number + TrxID; bank: only the bank reference.
+            var isBank = pmKey === 'bank';
+            document.querySelectorAll('[data-pay-field]').forEach(function (el) {
+                el.hidden = el.getAttribute('data-pay-field') !== (isBank ? 'bank' : 'mfs');
+            });
+            var payTitle = document.getElementById('payDetailsTitle');
+            if (payTitle) payTitle.textContent = isBank ? 'Bank account' : (pmKey === 'nagad' ? 'Nagad account' : 'bKash account');
             var extra = document.getElementById('paymentExtra');
             if (extra) extra.classList.toggle('is-cod-hidden', pmKey === 'cod');
         }
@@ -4115,7 +4122,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             var selectedPaymentPre = document.querySelector('input[name="paymentMethod"]:checked');
             var pmValuePre = selectedPaymentPre ? selectedPaymentPre.value : 'Cash On Delivery';
             if (pmValuePre === 'bKash' || pmValuePre === 'Nagad' || pmValuePre === 'Bank Transfer') {
-                var txnElPre = document.getElementById('paymentTxnId');
+                var txnElPre = document.getElementById(pmValuePre === 'Bank Transfer' ? 'bankRef' : 'paymentTxnId');
                 var txnPre = (txnElPre && txnElPre.value || '').trim();
                 if (txnPre.length < 4) {
                     checkoutAlert(
@@ -4200,8 +4207,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             formData.append('PaymentMethod', selectedPayment ? selectedPayment.value : 'Cash On Delivery');
             var selectedPlan = document.querySelector('input[name="paymentPlan"]:checked');
             formData.append('PaymentPlan', selectedPlan ? selectedPlan.value : '');
-            formData.append('SenderNumber', (document.getElementById('senderNumber').value || '').trim());
-            formData.append('TransactionID', (document.getElementById('paymentTxnId').value || '').trim());
+            var isBankPay = selectedPayment && selectedPayment.value === 'Bank Transfer';
+            formData.append('SenderNumber', isBankPay ? '' : (document.getElementById('senderNumber').value || '').trim());
+            formData.append('TransactionID', ((document.getElementById(isBankPay ? 'bankRef' : 'paymentTxnId').value) || '').trim());
             formData.append('BankReference', (document.getElementById('bankRef').value || '').trim());
             // শুধু যাচাই করা (applied) কুপনই পাঠানো হয় — টাইপ করা কিন্তু প্রয়োগ না করা কোড
             // শিটে গেলে মনে হবে ডিসকাউন্ট দেওয়া হয়েছে, অথচ টোটালে কোনো ছাড় নেই।

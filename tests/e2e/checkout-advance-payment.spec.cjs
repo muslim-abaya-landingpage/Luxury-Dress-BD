@@ -54,3 +54,19 @@ test('owner settings hide switched-off plans and apply the advance percent', asy
   await expect(page.locator('#payPlanList')).toContainText('50% অগ্রিম');
   await expect(page.locator('#paymentMethodPanel')).toBeVisible();
 });
+
+test('bank transfer asks only for the bank reference; bKash/Nagad only for sender and TrxID', async ({ page }) => {
+  await open(page, null);
+  await page.locator('label.pay-plan-option[data-plan="full"]').click();
+  await expect(page.locator('#paymentTxnId')).toBeVisible();
+  await expect(page.locator('#senderNumber')).toBeVisible();
+  await expect(page.locator('#bankRef')).toBeHidden();
+  await page.locator('label.pm-option[data-pm="bank"]').click();
+  await expect(page.locator('#bankRef')).toBeVisible();
+  await expect(page.locator('#paymentTxnId')).toBeHidden();
+  await expect(page.locator('#senderNumber')).toBeHidden();
+  await expect(page.locator('#payDetailsTitle')).toHaveText('Bank account');
+  await page.locator('label.pm-option[data-pm="nagad"]').click();
+  await expect(page.locator('#bankRef')).toBeHidden();
+  await expect(page.locator('#payDetailsTitle')).toHaveText('Nagad account');
+});
