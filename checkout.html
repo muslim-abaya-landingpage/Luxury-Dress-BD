@@ -746,6 +746,17 @@
         .coupon-panel.is-open .coupon-panel-body { display: block; }
         .payment-extra.is-cod-hidden { display: none !important; }
         .gb-panel-plan.is-cod-hidden { display: none !important; }
+        #paymentMethodPanel[hidden], .pm-option[hidden], #payPlanPanel[hidden] { display: none !important; }
+        .pay-plan-card { align-items: center; }
+        .pay-plan-title { display: block; font-weight: 700; }
+        .pay-plan-note { display: block; font-size: 12.5px; font-weight: 500; color: #6b7280; }
+        .pay-plan-tag { flex-shrink: 0; font-weight: 800; font-size: 15px; color: #111; }
+        .pay-plan-progress { margin-top: 12px; }
+        .pay-plan-bar { height: 8px; background: #e5e7eb; overflow: hidden; }
+        .pay-plan-bar span { display: block; height: 100%; width: 0; background: #16a34a; transition: width .25s ease; }
+        .pay-plan-split { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; font-size: 13px; color: #374151; }
+        .pay-plan-logos { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; font-size: 12px; color: #4b5563; }
+        .pay-plan-logos .pm-badge { width: 22px; height: 22px; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
         .checkout-steps {
             display: flex;
             align-items: center;
@@ -1959,11 +1970,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     <span id="side-qty" class="visually-hidden">0</span>
                     <p class="sidebar-meta" id="sideFreeMeta">Free delivery on 3 or more items</p>
             </div>
+            <div class="gb-panel gb-panel-plan" id="payPlanPanel">
+                <h3 class="gb-panel-title">এখন কত টাকা দেবেন?</h3>
+                <div class="pay-plan-list" id="payPlanList" role="radiogroup" aria-label="Payment plan"></div>
+                <div class="pay-plan-progress" aria-live="polite">
+                    <div class="pay-plan-bar"><span id="payPlanBar"></span></div>
+                    <div class="pay-plan-split"><span>এখন <b id="payPlanNow">৳0</b></span><span>বাকি <b id="payPlanDue">৳0</b> ডেলিভারিতে</span></div>
+                </div>
+                <div class="pay-plan-logos" aria-label="bKash, Nagad, Bank">
+                    <span class="pm-badge pm-badge-bkash" aria-hidden="true">b</span><span>bKash</span>
+                    <span class="pm-badge pm-badge-nagad" aria-hidden="true">N</span><span>Nagad</span>
+                    <span class="pm-badge pm-badge-card" aria-hidden="true">৳</span><span>Bank</span>
+                </div>
+            </div>
             <div class="gb-panel gb-panel-payment" id="paymentMethodPanel">
                 <h3 class="gb-panel-title">Payment method</h3>
                 <div class="pm-stack" role="radiogroup" aria-label="Select payment method">
                     <div class="pm-row pm-row-2">
-                        <label class="pm-option active" data-pm="cod">
+                        <label class="pm-option active" data-pm="cod" hidden>
                             <input type="radio" name="paymentMethod" value="Cash On Delivery" checked>
                             <span class="pm-body">
                                 <span class="pm-icon" aria-hidden="true">
@@ -2086,32 +2110,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 </div>
                 </div>
             </div>
-            <div class="gb-panel gb-panel-plan">
-                    <h3 class="gb-panel-title">Choose Payment Plan</h3>
-                    <div class="pay-plan-list" role="radiogroup" aria-label="Payment plan">
-                        <label class="pay-plan-option">
-                            <input type="radio" name="paymentPlan" value="50% advance">
-                            <span class="pay-plan-card">
-                                <span class="pay-plan-radio" aria-hidden="true"></span>
-                                <span class="pay-plan-text">50% advance payment confirms your order.</span>
-                            </span>
-                        </label>
-                        <label class="pay-plan-option">
-                            <input type="radio" name="paymentPlan" value="75% advance">
-                            <span class="pay-plan-card">
-                                <span class="pay-plan-radio" aria-hidden="true"></span>
-                                <span class="pay-plan-text">75% advance payment confirms your order.</span>
-                            </span>
-                        </label>
-                        <label class="pay-plan-option is-active">
-                            <input type="radio" name="paymentPlan" value="Full payment advance" checked>
-                            <span class="pay-plan-card">
-                                <span class="pay-plan-radio" aria-hidden="true"></span>
-                                <span class="pay-plan-text">Full payment advance</span>
-                            </span>
-                        </label>
-                    </div>
-            </div>
             <div class="gb-panel gb-panel-submit">
                     <label class="terms-box" style="margin-top:0;">
                         <input type="checkbox" id="agreeTerms">
@@ -2180,7 +2178,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     function setPlaceOrderButtonIdle(btn) {
         if (!btn) return;
         btn.disabled = false;
-        btn.innerHTML = PLACE_ORDER_BTN_HTML;
+        btn.innerHTML = (window.maPayPlan && window.maPayPlan.buttonHtml) ? window.maPayPlan.buttonHtml() : PLACE_ORDER_BTN_HTML;
     }
 
     function isLocalFilePage() {
@@ -3482,6 +3480,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             sideDiscount.textContent = (discAmt > 0 ? '-' : '') + formatBdtCheckout(discAmt);
         }
         if (sideTotal) sideTotal.textContent = formatBdtCheckout(grand) + ' BDT';
+        if (window.maPayPlan) window.maPayPlan.refresh();
         var sideQty = document.getElementById('side-qty');
         var sideDesign = document.getElementById('side-design');
         if (sideQty) sideQty.textContent = String(q);
@@ -3877,8 +3876,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             highlightPayCards(pmKey);
             var extra = document.getElementById('paymentExtra');
             if (extra) extra.classList.toggle('is-cod-hidden', pmKey === 'cod');
-            var planPanel = document.querySelector('.gb-panel-plan');
-            if (planPanel) planPanel.classList.toggle('is-cod-hidden', pmKey === 'cod');
         }
         document.querySelectorAll('.pm-option').forEach(function(opt) {
             opt.addEventListener('click', function() { syncPaymentMethod(opt); });
@@ -4190,7 +4187,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             var selectedPayment = document.querySelector('input[name="paymentMethod"]:checked');
             formData.append('PaymentMethod', selectedPayment ? selectedPayment.value : 'Cash On Delivery');
             var selectedPlan = document.querySelector('input[name="paymentPlan"]:checked');
-            formData.append('PaymentPlan', selectedPlan ? selectedPlan.value : 'Full payment advance');
+            formData.append('PaymentPlan', selectedPlan ? selectedPlan.value : '');
             formData.append('SenderNumber', (document.getElementById('senderNumber').value || '').trim());
             formData.append('TransactionID', (document.getElementById('paymentTxnId').value || '').trim());
             formData.append('BankReference', (document.getElementById('bankRef').value || '').trim());
@@ -4500,6 +4497,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       phoneEl.addEventListener('blur', sendCartCheckpoint);
     })();
 </script>
+<script src="checkout-payment-plan.js"></script>
 <div id="site-footer-mount"></div>
 <script src="remove-confirm-modal.js?v=fc5c4faaf9bcbbe4"></script>
 <script src="site-footer-config.js?v=4997c01bf75eafe3"></script>

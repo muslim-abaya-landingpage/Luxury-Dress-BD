@@ -251,6 +251,11 @@ test.describe('Luxury Dress BD — integration / E2E', () => {
     expect(orders).toHaveLength(0);
 
     await page.locator('#agreeTerms').check({ force: true });
+    // Cash on delivery hides the payment methods; an advance plan shows them (bKash first).
+    await expect(page.locator('#paymentMethodPanel')).toBeHidden();
+    await page.locator('label.pay-plan-option[data-plan="percent"]').click();
+    await expect(page.locator('#paymentMethodPanel')).toBeVisible();
+    await expect(page.locator('#submitBtn')).toContainText('পেমেন্ট করে অর্ডার করুন');
     await page.locator('label.pm-option[data-pm="bkash"]').scrollIntoViewIfNeeded();
     await page.locator('label.pm-option[data-pm="bkash"]').click();
     await page.locator('#submitBtn').click();
@@ -264,6 +269,7 @@ test.describe('Luxury Dress BD — integration / E2E', () => {
     expect(orders).toHaveLength(1);
     expect(orders[0].PaymentMethod).toBe('bKash');
     expect(orders[0].TransactionID).toBe('TXN-E2E-1234');
+    expect(orders[0].PaymentPlan).toBe('percent');
   });
 
   test('admin order data is not exposed to an unauthenticated visitor', async ({ page }) => {

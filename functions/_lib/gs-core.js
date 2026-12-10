@@ -2026,6 +2026,14 @@ function handleOnlineOrderPost_(e) {
   var txn = (param_(e, 'TransactionID') || param_(e, 'SenderNumber') || '').trim();
   var notes = sanitizeCellText_(param_(e, 'SpecialNotes') || '', 1000);
   if (priceAdjustNote) notes = notes ? (notes + ' | ' + priceAdjustNote) : priceAdjustNote;
+  // অ্যাডভান্স: প্ল্যান ও % Worker-এর মালিক-সেটিং থেকে আসে; টাকা সার্ভারের যাচাই করা মোট থেকে হিসাব।
+  var payPlan = orderAdvancePlan_(param_(e, 'PaymentPlanChecked'), param_(e, 'PaymentPlan'), payment,
+    param_(e, 'AdvancePercentSetting'), verifiedTotal, charge);
+  if (payPlan.plan !== 'cod') {
+    var planNote = '💳 ' + payPlan.label + ': এখন ৳' + payPlan.advance + ' (' + payment + (txn ? ', TrxID ' + sanitizeCellText_(txn, 60) : '') +
+      ') · ডেলিভারিতে বাকি ৳' + payPlan.due + ' — পেমেন্ট মিলিয়ে নিন';
+    notes = notes ? (notes + ' | ' + planNote) : planNote;
+  }
   var district = param_(e, 'District') || validated.district || '';
   var sourceVal = sanitizeCellText_(param_(e, 'Source') || param_(e, 'UtmSource') || '', 120);
 
@@ -2085,6 +2093,7 @@ function handleOnlineOrderPost_(e) {
       sourceVal,
       trackingId
     ]]);
+    if (payPlan.advance > 0) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).setValue(payPlan.advance);
   } catch (orderCreateErr) {
     if (newRow) {
       try { sheet.getRange(newRow, 1, 1, sheet.getLastColumn()).clearContent(); } catch (clearErr) {}
@@ -2927,7 +2936,7 @@ function tryAutoCourierForOrder_(ctx) {
     }
 
     var payment = String(ctx.payment || 'Cash On Delivery');
-    var codAmount = /cash\s*on\s*delivery/i.test(payment) ? (parseFloat(ctx.total) || 0) : 0;
+    var codAmount = courierCodAmount_(payment, ctx.total, readOrderAdvanceCell_(ctx.sheet, ctx.row));
     var payload = {
       invoice: String(ctx.orderId || ('MA-ROW-' + ctx.row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
       recipient_name: String(ctx.name || '').slice(0, 100),
@@ -3420,7 +3429,7 @@ function steadfastSendActiveRow() {
   if (address.length > 250) address = address.slice(0, 250);
 
   var payment = String(vals[14] || 'Cash On Delivery');
-  var codAmount = /cash\s*on\s*delivery/i.test(payment) ? total : 0;
+  var codAmount = courierCodAmount_(payment, total, readOrderAdvanceCell_(sheet, row));
   var slotItems = designTextToSlotItems_(design);
   var payload = {
     invoice: invoice.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
@@ -8601,6 +8610,38 @@ function adminCourierTracking_(e) {
     events: readCourierTrackingEvents_(id), historyScope: 'এই সংযোগ চালুর পর পাওয়া সর্বশেষ ১০০টি ঘটনা; পুরোনো সম্পূর্ণ ইতিহাস নয়।' };
 }
 
+/**
+ * Payment plan of a checkout order. plan: cod | delivery | percent | full.
+ * planChecked comes from the Worker (owner settings already applied); when the order reached Apps
+ * Script without the Worker, the browser's plan key is used with the percent clamped to 5–90.
+ * Returns { plan, percent, advance, due, label } in whole taka; advance never exceeds the total.
+ */
+function orderAdvancePlan_(planChecked, planRaw, method, percentSetting, total, charge) {
+  var known = { cod: 1, delivery: 1, percent: 1, full: 1 };
+  var plan = String(planChecked || '').trim().toLowerCase();
+  if (!known[plan]) plan = String(planRaw || '').trim().toLowerCase();
+  if (!known[plan]) plan = /cash\s*on\s*delivery/i.test(String(method || 'Cash On Delivery')) ? 'cod' : 'full';
+  var t = Math.max(0, Math.round(Number(total) || 0));
+  var c = Math.max(0, Math.round(Number(charge) || 0));
+  var pct = parseInt(percentSetting, 10);
+  if (!(pct >= 5 && pct <= 90)) pct = 30;
+  var advance = 0, label = 'ক্যাশ অন ডেলিভারি';
+  if (plan === 'delivery') { advance = c; label = 'ডেলিভারি চার্জ অগ্রিম'; }
+  else if (plan === 'percent') { advance = Math.ceil(t * pct / 100); label = pct + '% অগ্রিম'; }
+  else if (plan === 'full') { advance = t; label = 'সম্পূর্ণ অগ্রিম'; }
+  advance = Math.min(t, advance);
+  return { plan: plan, percent: plan === 'percent' ? pct : 0, advance: advance, due: t - advance, label: label };
+}
+
+/** Advance (column 42, অগ্রিম) of an Online Order row; 0 when blank or unreadable. */
+function readOrderAdvanceCell_(sheet, row) {
+  try {
+    var v = sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).getValue();
+    var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, ''));
+    return isFinite(n) && n > 0 ? n : 0;
+  } catch (e) { return 0; }
+}
+
 // ── apps-script/AdminOrders.gs ──
 /**
  * Muslim Abaya — Admin Order Panel API (orders.html / order.html)
@@ -9366,13 +9407,13 @@ function adminSendCourierCore_(orderId) {
     var gate = courierApprovalGate_(o);
     if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
     if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };
-    var isCod = /cash\s*on\s*delivery/i.test(o.payment || 'Cash On Delivery');
+    var codAmountForCourier = courierCodAmount_(o.payment, o.total, o.advance);
     var payload = {
       invoice: String(o.orderId || ('MA-ROW-' + row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
       recipient_name: o.name.slice(0, 100),
       recipient_phone: o.phone,
       recipient_address: o.address.slice(0, 250),
-      cod_amount: isCod ? o.due : 0,
+      cod_amount: codAmountForCourier,
       note: (o.courierNote || ('Order ' + o.orderId + ' · Qty ' + o.qty)).slice(0, 200),
       item_description: buildCourierItemDescription_({
         design: o.design,
@@ -9454,16 +9495,17 @@ function admCourierSettlementList_(e) {
     var isDelivered = status === 'delivered' || courierStatus === 'delivered';
     var isClosedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
     var payment = String(o.payment || '').trim();
-    var isCod = !payment || /cash\s*on\s*delivery|\bcod\b/i.test(payment);
-    if (!isDelivered || isClosedBad || !isCod || !o.orderId) return;
+    // Courier-collected cash: COD orders and partial-advance (bKash/Nagad) orders with a due.
+    var courierDue = admCourierCashDue_(o);
+    if (!isDelivered || isClosedBad || !(courierDue > 0) || !o.orderId) return;
     var settled = Math.round((paid[o.orderId] || 0) * 100) / 100;
-    var remaining = Math.max(0, Math.round((o.due - settled) * 100) / 100);
-    totalDue += o.due;
+    var remaining = Math.max(0, Math.round((courierDue - settled) * 100) / 100);
+    totalDue += courierDue;
     totalReceived += settled;
     orders.push({
       orderId: o.orderId, date: o.time, customer: o.name, phone: o.phone,
       courier: o.courier || 'Steadfast', tracking: o.tracking,
-      consignmentId: o.consignmentId, codDue: o.due, received: settled,
+      consignmentId: o.consignmentId, codDue: courierDue, received: settled,
       remaining: remaining, status: remaining <= 0 ? 'Settled' : settled > 0 ? 'Partial' : 'Due'
     });
   });
@@ -9502,8 +9544,7 @@ function admCourierSettlementSave_(e) {
     var courierStatus = String(order.courierStatus || '').toLowerCase();
     var delivered = status === 'delivered' || courierStatus === 'delivered';
     var closedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
-    var payment = String(order.payment || '').trim();
-    var isCod = !payment || /cash\s*on\s*delivery|\bcod\b/i.test(payment);
+    var isCod = admCourierCashDue_(order) > 0;
     if (!delivered || closedBad) return { ok: false, error: 'NOT_DELIVERED', message: 'শুধু Delivered এবং Return/Cancel নয়—এমন অর্ডারের COD জমা নেওয়া যাবে।' };
     if (!isCod) return { ok: false, error: 'NOT_COD', message: 'এটি Cash on Delivery অর্ডার নয়।' };
     var ledgerSheet = admCourierSettlementSheet_();
@@ -9889,6 +9930,26 @@ function adminCouponCheck_(e) {
   if (!v.ok) return v;
   var res = validateCouponCode_(param_(e, 'Code'), parseFloat(param_(e, 'Subtotal')) || 0);
   return res.ok ? { ok: true, discount: res.discount, message: res.message } : { ok: false, error: res.error, message: res.message };
+}
+
+/** Cash the courier collects for an order (0 when fully paid online). Old rows may write COD as "COD". */
+function admCourierCashDue_(o) {
+  var payment = String(o.payment || '').trim();
+  var due = Math.max(0, Number(o.due) || 0); // total minus the recorded advance
+  if (!payment || /cash\s*on\s*delivery|\bcod\b/i.test(payment)) return due;
+  return (Number(o.advance) || 0) > 0 ? due : 0;
+}
+
+/**
+ * Cash the courier must collect. COD orders: total minus any advance already recorded.
+ * Online-paid orders with a recorded advance (partial plans): the rest. Online-paid orders
+ * with no advance recorded (older full-payment orders): 0, as before.
+ */
+function courierCodAmount_(payment, total, advance) {
+  var t = Math.max(0, parseFloat(total) || 0);
+  var a = Math.max(0, parseFloat(advance) || 0);
+  if (/cash\s*on\s*delivery/i.test(String(payment || 'Cash On Delivery'))) return Math.max(0, t - a);
+  return a > 0 ? Math.max(0, t - a) : 0;
 }
 
   return { verifyAdminSessionUncached_: verifyAdminSessionUncached_, verifyAdminSession_: verifyAdminSession_, requireOwnerAdmin_: requireOwnerAdmin_, param_: param_, adminOrderList_: adminOrderList_, adminOrderGet_: adminOrderGet_, listAdminOrders_: listAdminOrders_, adminFraudCheck_: adminFraudCheck_, adminStaffList_: adminStaffList_, adminCustomerLookup_: adminCustomerLookup_, getAdminStockVariants_: getAdminStockVariants_, getAdminAnalyticsV2_: getAdminAnalyticsV2_, inboxList_: inboxList_, inboxThread_: inboxThread_, getAdminStockLedger_: getAdminStockLedger_, getAdminGrowthData_: getAdminGrowthData_ };

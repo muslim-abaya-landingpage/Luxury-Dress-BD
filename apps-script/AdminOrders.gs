@@ -762,13 +762,13 @@ function adminSendCourierCore_(orderId) {
     var gate = courierApprovalGate_(o);
     if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
     if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };
-    var isCod = /cash\s*on\s*delivery/i.test(o.payment || 'Cash On Delivery');
+    var codAmountForCourier = courierCodAmount_(o.payment, o.total, o.advance);
     var payload = {
       invoice: String(o.orderId || ('MA-ROW-' + row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
       recipient_name: o.name.slice(0, 100),
       recipient_phone: o.phone,
       recipient_address: o.address.slice(0, 250),
-      cod_amount: isCod ? o.due : 0,
+      cod_amount: codAmountForCourier,
       note: (o.courierNote || ('Order ' + o.orderId + ' · Qty ' + o.qty)).slice(0, 200),
       item_description: buildCourierItemDescription_({
         design: o.design,
@@ -850,16 +850,17 @@ function admCourierSettlementList_(e) {
     var isDelivered = status === 'delivered' || courierStatus === 'delivered';
     var isClosedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
     var payment = String(o.payment || '').trim();
-    var isCod = !payment || /cash\s*on\s*delivery|\bcod\b/i.test(payment);
-    if (!isDelivered || isClosedBad || !isCod || !o.orderId) return;
+    // Courier-collected cash: COD orders and partial-advance (bKash/Nagad) orders with a due.
+    var courierDue = admCourierCashDue_(o);
+    if (!isDelivered || isClosedBad || !(courierDue > 0) || !o.orderId) return;
     var settled = Math.round((paid[o.orderId] || 0) * 100) / 100;
-    var remaining = Math.max(0, Math.round((o.due - settled) * 100) / 100);
-    totalDue += o.due;
+    var remaining = Math.max(0, Math.round((courierDue - settled) * 100) / 100);
+    totalDue += courierDue;
     totalReceived += settled;
     orders.push({
       orderId: o.orderId, date: o.time, customer: o.name, phone: o.phone,
       courier: o.courier || 'Steadfast', tracking: o.tracking,
-      consignmentId: o.consignmentId, codDue: o.due, received: settled,
+      consignmentId: o.consignmentId, codDue: courierDue, received: settled,
       remaining: remaining, status: remaining <= 0 ? 'Settled' : settled > 0 ? 'Partial' : 'Due'
     });
   });
@@ -898,8 +899,7 @@ function admCourierSettlementSave_(e) {
     var courierStatus = String(order.courierStatus || '').toLowerCase();
     var delivered = status === 'delivered' || courierStatus === 'delivered';
     var closedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
-    var payment = String(order.payment || '').trim();
-    var isCod = !payment || /cash\s*on\s*delivery|\bcod\b/i.test(payment);
+    var isCod = admCourierCashDue_(order) > 0;
     if (!delivered || closedBad) return { ok: false, error: 'NOT_DELIVERED', message: 'শুধু Delivered এবং Return/Cancel নয়—এমন অর্ডারের COD জমা নেওয়া যাবে।' };
     if (!isCod) return { ok: false, error: 'NOT_COD', message: 'এটি Cash on Delivery অর্ডার নয়।' };
     var ledgerSheet = admCourierSettlementSheet_();
@@ -1285,4 +1285,24 @@ function adminCouponCheck_(e) {
   if (!v.ok) return v;
   var res = validateCouponCode_(param_(e, 'Code'), parseFloat(param_(e, 'Subtotal')) || 0);
   return res.ok ? { ok: true, discount: res.discount, message: res.message } : { ok: false, error: res.error, message: res.message };
+}
+
+/** Cash the courier collects for an order (0 when fully paid online). Old rows may write COD as "COD". */
+function admCourierCashDue_(o) {
+  var payment = String(o.payment || '').trim();
+  var due = Math.max(0, Number(o.due) || 0); // total minus the recorded advance
+  if (!payment || /cash\s*on\s*delivery|\bcod\b/i.test(payment)) return due;
+  return (Number(o.advance) || 0) > 0 ? due : 0;
+}
+
+/**
+ * Cash the courier must collect. COD orders: total minus any advance already recorded.
+ * Online-paid orders with a recorded advance (partial plans): the rest. Online-paid orders
+ * with no advance recorded (older full-payment orders): 0, as before.
+ */
+function courierCodAmount_(payment, total, advance) {
+  var t = Math.max(0, parseFloat(total) || 0);
+  var a = Math.max(0, parseFloat(advance) || 0);
+  if (/cash\s*on\s*delivery/i.test(String(payment || 'Cash On Delivery'))) return Math.max(0, t - a);
+  return a > 0 ? Math.max(0, t - a) : 0;
 }

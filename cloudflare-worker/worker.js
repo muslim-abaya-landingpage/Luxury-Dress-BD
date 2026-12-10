@@ -113,10 +113,13 @@ function isLikelyPixelId(v) {
   // wrong input (HTML, scripts, empty) out of a value that gets spliced into served JavaScript.
   return typeof v === 'string' && /^\d{6,40}$/.test(v);
 }
+const PAYMENT_PLAN_CHANGED_MESSAGE = 'পেমেন্টের এই অপশনটি এখন বন্ধ আছে। পেজটি রিফ্রেশ করে অন্য অপশন বেছে অর্ডার করুন।';
 const ORDER_SETTINGS_DEFAULTS = Object.freeze({
   mobileVerification: true, confirmationSms: false, locationFields: true,
   vpnProtection: true, duplicateBlock: true, duplicateWindowMinutes: 10,
-  courierProtection: true, courierSuccessRatio: 50
+  courierProtection: true, courierSuccessRatio: 50,
+  // Checkout "এখন কত দেবেন": which choices the customer sees. cod = everything on delivery.
+  codAllowed: true, advanceDelivery: true, advancePercentEnabled: true, advancePercent: 30, advanceFull: true
 });
 export function sanitizeOrderSettings(input) {
   const v = input && typeof input === 'object' ? input : {};
@@ -128,17 +131,49 @@ export function sanitizeOrderSettings(input) {
     duplicateBlock: v.duplicateBlock !== false,
     duplicateWindowMinutes: Number(v.duplicateWindowMinutes == null ? 10 : v.duplicateWindowMinutes),
     courierProtection: v.courierProtection !== false,
-    courierSuccessRatio: Number(v.courierSuccessRatio == null ? 50 : v.courierSuccessRatio)
+    courierSuccessRatio: Number(v.courierSuccessRatio == null ? 50 : v.courierSuccessRatio),
+    codAllowed: v.codAllowed !== false,
+    advanceDelivery: v.advanceDelivery !== false,
+    advancePercentEnabled: v.advancePercentEnabled !== false,
+    advancePercent: Number(v.advancePercent == null ? 30 : v.advancePercent),
+    advanceFull: v.advanceFull !== false
   };
   if (!Number.isInteger(out.duplicateWindowMinutes) || out.duplicateWindowMinutes < 1 || out.duplicateWindowMinutes > 1440) return null;
   if (!Number.isInteger(out.courierSuccessRatio) || out.courierSuccessRatio < 0 || out.courierSuccessRatio > 100) return null;
+  if (!Number.isInteger(out.advancePercent) || out.advancePercent < 5 || out.advancePercent > 90) return null;
+  // At least one way to order must stay open.
+  if (!out.codAllowed && !out.advanceDelivery && !out.advancePercentEnabled && !out.advanceFull) return null;
   return out;
+}
+/** Plan keys the checkout may send (PaymentPlan) and the settings switch that allows each. */
+export const PAYMENT_PLAN_SWITCH = Object.freeze({ cod: 'codAllowed', delivery: 'advanceDelivery', percent: 'advancePercentEnabled', full: 'advanceFull' });
+export function publicPaymentSettings(settings) {
+  return {
+    codAllowed: !!settings.codAllowed, advanceDelivery: !!settings.advanceDelivery,
+    advancePercentEnabled: !!settings.advancePercentEnabled, advancePercent: settings.advancePercent, advanceFull: !!settings.advanceFull
+  };
+}
+/** The plan this order uses; '' when the checkout sent a plan the owner has switched off.
+ *  Forms that send no plan key (quick-order popup, landing pages: COD only) are read from the
+ *  payment method and are not blocked, so turning a switch off never breaks those forms. */
+export function resolvePaymentPlan(settings, planRaw, method) {
+  const plan = String(planRaw || '').trim().toLowerCase();
+  if (!Object.prototype.hasOwnProperty.call(PAYMENT_PLAN_SWITCH, plan)) {
+    return (!method || /cash\s*on\s*delivery/i.test(String(method))) ? 'cod' : 'full';
+  }
+  return settings[PAYMENT_PLAN_SWITCH[plan]] ? plan : '';
 }
 async function readOrderSettings(env) {
   const raw = await getSiteSetting(env, 'order_settings');
   let parsed = {};
   try { parsed = raw ? JSON.parse(raw) : {}; } catch (e) {}
   return Object.assign({}, ORDER_SETTINGS_DEFAULTS, sanitizeOrderSettings(parsed) || {});
+}
+async function handlePaymentSettingsGet(env) {
+  const settings = await readOrderSettings(env);
+  return new Response(JSON.stringify({ ok: true, payment: publicPaymentSettings(settings) }), {
+    headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=60' }
+  });
 }
 async function handleOrderSettingsGet(request, env, url) {
   const admin = await verifyAdminToken(env, url.searchParams.get('token') || '');
@@ -315,6 +350,9 @@ export default {
     }
     if (path === '/_ma/view') {
       return handleLiveView(request, env, url);
+    }
+    if (path === '/_ma/payment-settings' && request.method === 'GET') {
+      return handlePaymentSettingsGet(env);
     }
     if (path === '/_ma/admin/order-settings' && request.method === 'GET') {
       return handleOrderSettingsGet(request, env, url);
@@ -677,6 +715,8 @@ async function handleOrder(request, env, ctx) {
 
   const now = Date.now();
   const orderSettings = await readOrderSettings(env);
+  const plan = resolvePaymentPlan(orderSettings, pairValue(pairs, 'PaymentPlan'), pairValue(pairs, 'PaymentMethod'));
+  if (!plan) return textOut('Error|' + PAYMENT_PLAN_CHANGED_MESSAGE);
   const device = await resolveDeviceToken(request, env, now);
   const existing = await env.DB.prepare('SELECT status, attempts, order_id, last_response FROM order_inbox WHERE event_id = ?').bind(eventId).first();
   if (existing && existing.status === 'saved') {
@@ -731,6 +771,9 @@ async function handleOrder(request, env, ctx) {
 
   // Pass owner-controlled duplicate policy to the canonical Apps Script order handler.
   pairs.push(['DuplicateBlock', orderSettings.duplicateBlock ? 'true' : 'false']);
+  // Payment plan: the owner's setting, not the browser, decides the advance percent.
+  pairs.push(['PaymentPlanChecked', plan]);
+  pairs.push(['AdvancePercentSetting', String(orderSettings.advancePercent)]);
   pairs.push(['DuplicateWindowMinutes', String(orderSettings.duplicateWindowMinutes)]);
   pairs.push(['CourierProtection', orderSettings.courierProtection ? 'true' : 'false']);
   pairs.push(['CourierSuccessRatio', String(orderSettings.courierSuccessRatio)]);

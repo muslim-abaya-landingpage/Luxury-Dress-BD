@@ -2019,6 +2019,14 @@ function handleOnlineOrderPost_(e) {
   var txn = (param_(e, 'TransactionID') || param_(e, 'SenderNumber') || '').trim();
   var notes = sanitizeCellText_(param_(e, 'SpecialNotes') || '', 1000);
   if (priceAdjustNote) notes = notes ? (notes + ' | ' + priceAdjustNote) : priceAdjustNote;
+  // অ্যাডভান্স: প্ল্যান ও % Worker-এর মালিক-সেটিং থেকে আসে; টাকা সার্ভারের যাচাই করা মোট থেকে হিসাব।
+  var payPlan = orderAdvancePlan_(param_(e, 'PaymentPlanChecked'), param_(e, 'PaymentPlan'), payment,
+    param_(e, 'AdvancePercentSetting'), verifiedTotal, charge);
+  if (payPlan.plan !== 'cod') {
+    var planNote = '💳 ' + payPlan.label + ': এখন ৳' + payPlan.advance + ' (' + payment + (txn ? ', TrxID ' + sanitizeCellText_(txn, 60) : '') +
+      ') · ডেলিভারিতে বাকি ৳' + payPlan.due + ' — পেমেন্ট মিলিয়ে নিন';
+    notes = notes ? (notes + ' | ' + planNote) : planNote;
+  }
   var district = param_(e, 'District') || validated.district || '';
   var sourceVal = sanitizeCellText_(param_(e, 'Source') || param_(e, 'UtmSource') || '', 120);
 
@@ -2078,6 +2086,7 @@ function handleOnlineOrderPost_(e) {
       sourceVal,
       trackingId
     ]]);
+    if (payPlan.advance > 0) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).setValue(payPlan.advance);
   } catch (orderCreateErr) {
     if (newRow) {
       try { sheet.getRange(newRow, 1, 1, sheet.getLastColumn()).clearContent(); } catch (clearErr) {}
@@ -2920,7 +2929,7 @@ function tryAutoCourierForOrder_(ctx) {
     }
 
     var payment = String(ctx.payment || 'Cash On Delivery');
-    var codAmount = /cash\s*on\s*delivery/i.test(payment) ? (parseFloat(ctx.total) || 0) : 0;
+    var codAmount = courierCodAmount_(payment, ctx.total, readOrderAdvanceCell_(ctx.sheet, ctx.row));
     var payload = {
       invoice: String(ctx.orderId || ('MA-ROW-' + ctx.row)).replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
       recipient_name: String(ctx.name || '').slice(0, 100),
@@ -3413,7 +3422,7 @@ function steadfastSendActiveRow() {
   if (address.length > 250) address = address.slice(0, 250);
 
   var payment = String(vals[14] || 'Cash On Delivery');
-  var codAmount = /cash\s*on\s*delivery/i.test(payment) ? total : 0;
+  var codAmount = courierCodAmount_(payment, total, readOrderAdvanceCell_(sheet, row));
   var slotItems = designTextToSlotItems_(design);
   var payload = {
     invoice: invoice.replace(/[^a-zA-Z0-9_-]/g, '-').slice(0, 40),
@@ -8592,4 +8601,36 @@ function adminCourierTracking_(e) {
   return { ok: true, version: 1, orderId: id, courierStatus: raw, tracking: String(row[10] || ''),
     consignmentId: String(row[11] || ''), fetchedAt: fetchedAt, warning: warning,
     events: readCourierTrackingEvents_(id), historyScope: 'এই সংযোগ চালুর পর পাওয়া সর্বশেষ ১০০টি ঘটনা; পুরোনো সম্পূর্ণ ইতিহাস নয়।' };
+}
+
+/**
+ * Payment plan of a checkout order. plan: cod | delivery | percent | full.
+ * planChecked comes from the Worker (owner settings already applied); when the order reached Apps
+ * Script without the Worker, the browser's plan key is used with the percent clamped to 5–90.
+ * Returns { plan, percent, advance, due, label } in whole taka; advance never exceeds the total.
+ */
+function orderAdvancePlan_(planChecked, planRaw, method, percentSetting, total, charge) {
+  var known = { cod: 1, delivery: 1, percent: 1, full: 1 };
+  var plan = String(planChecked || '').trim().toLowerCase();
+  if (!known[plan]) plan = String(planRaw || '').trim().toLowerCase();
+  if (!known[plan]) plan = /cash\s*on\s*delivery/i.test(String(method || 'Cash On Delivery')) ? 'cod' : 'full';
+  var t = Math.max(0, Math.round(Number(total) || 0));
+  var c = Math.max(0, Math.round(Number(charge) || 0));
+  var pct = parseInt(percentSetting, 10);
+  if (!(pct >= 5 && pct <= 90)) pct = 30;
+  var advance = 0, label = 'ক্যাশ অন ডেলিভারি';
+  if (plan === 'delivery') { advance = c; label = 'ডেলিভারি চার্জ অগ্রিম'; }
+  else if (plan === 'percent') { advance = Math.ceil(t * pct / 100); label = pct + '% অগ্রিম'; }
+  else if (plan === 'full') { advance = t; label = 'সম্পূর্ণ অগ্রিম'; }
+  advance = Math.min(t, advance);
+  return { plan: plan, percent: plan === 'percent' ? pct : 0, advance: advance, due: t - advance, label: label };
+}
+
+/** Advance (column 42, অগ্রিম) of an Online Order row; 0 when blank or unreadable. */
+function readOrderAdvanceCell_(sheet, row) {
+  try {
+    var v = sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).getValue();
+    var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, ''));
+    return isFinite(n) && n > 0 ? n : 0;
+  } catch (e) { return 0; }
 }
