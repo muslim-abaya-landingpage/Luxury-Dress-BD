@@ -1098,7 +1098,10 @@
         updateLinks();
         note.textContent = "মেসেজ পৌঁছেছে ✓ আমাদের টিম উত্তর দিলে এখানেই দেখবেন।";
       } catch (error) {
-        note.textContent = "মেসেজ যায়নি। আবার চেষ্টা করুন, অথবা WhatsApp-এ লিখুন।";
+        // Blocked from the support inbox by the team (database answers SUPPORT_BLOCKED).
+        note.textContent = /SUPPORT_BLOCKED/.test(String(error && (error.message || error.details) || ""))
+          ? "দুঃখিত, এই চ্যাট থেকে এখন আর মেসেজ পাঠানো যাচ্ছে না।"
+          : "মেসেজ যায়নি। আবার চেষ্টা করুন, অথবা WhatsApp-এ লিখুন।";
       } finally {
         isSendingMessage = false;
         updateLinks();

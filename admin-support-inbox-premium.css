@@ -126,7 +126,7 @@ button,input,select,textarea{font-family:inherit}
   .thread-id{flex:1 1 100%;align-items:center}
   .thread-name{font-size:14px}
   .thread-meta{font-size:11px}
-  .thread-controls{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+  .thread-controls{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
   .thread-controls select,.thread-controls button,.thread-controls a{min-width:0;height:35px;padding:0 5px;font-size:11px;justify-content:center;white-space:nowrap}
   .messages{padding:14px 11px;gap:10px}
   .message{max-width:91%;padding:10px 39px 10px 12px;border-radius:14px;font-size:13px}
