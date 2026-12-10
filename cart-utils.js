@@ -838,7 +838,7 @@
     var out = {};
     if (typeof localStorage === "undefined") return out;
     try {
-      var raw = localStorage.getItem("ma_customer");
+      var raw = localStorage.getItem("ma_customer") || localStorage.getItem("ma_meta_identity");
       if (!raw) return out;
       var parsed = JSON.parse(raw);
       if (!parsed || typeof parsed !== "object") return out;
@@ -1174,8 +1174,31 @@
 
   function saveOrderTracking(payload) {
     if (!payload) return;
+    var tracked = applyMetaTrackingFields(payload);
     try {
-      sessionStorage.setItem(ORDER_TRACKING_KEY, JSON.stringify(applyMetaTrackingFields(payload)));
+      sessionStorage.setItem(ORDER_TRACKING_KEY, JSON.stringify(tracked));
+    } catch (e) {}
+    rememberMetaIdentity(tracked);
+  }
+
+  /**
+   * After an order, keep the customer's own phone/email on this device (key "ma_meta_identity",
+   * read by the GTM Meta Pixel tag for advanced matching and by later site events), so a
+   * returning guest is matched without signing in. Meta receives it hashed.
+   */
+  function rememberMetaIdentity(t) {
+    try {
+      var phone = String(t && (t.user_phone || t.phone) || "").replace(/\D/g, "");
+      var email = String(t && (t.user_email || t.email) || "").trim().toLowerCase();
+      if (!/^8801\d{9}$|^01\d{9}$/.test(phone)) phone = "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) email = "";
+      if (!phone && !email) return;
+      var prev = {};
+      try { prev = JSON.parse(localStorage.getItem("ma_meta_identity") || "{}") || {}; } catch (e2) {}
+      var next = { phone: phone || prev.phone || "", email: email || prev.email || "" };
+      var name = String(t.user_first_name || t.first_name || "").trim().slice(0, 60);
+      if (name) next.name = name; else if (prev.name) next.name = prev.name;
+      localStorage.setItem("ma_meta_identity", JSON.stringify(next));
     } catch (e) {}
   }
 
