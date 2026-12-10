@@ -131,6 +131,20 @@ function explainLcp(report) {
   }
 }
 
+// Prints which elements moved, so a layout-shift failure can be diagnosed from the job log alone.
+function explainCls(report) {
+  try {
+    const items = report.audits['layout-shifts']?.details?.items || [];
+    for (const it of items.slice(0, 5)) {
+      const n = it.node || {};
+      console.log(`  shift ${Number(it.score || 0).toFixed(3)} ${n.selector || '?'} :: ${String(n.snippet || '').slice(0, 140)}`);
+      for (const sub of (it.subItems?.items || []).slice(0, 3)) console.log(`    cause: ${sub.cause || ''} ${sub.extra?.value || sub.extra?.url || ''}`);
+    }
+  } catch (e) {
+    console.log('  (could not explain CLS: ' + e.message + ')');
+  }
+}
+
 fs.rmSync(OUT, {recursive: true, force: true});
 fs.mkdirSync(OUT, {recursive: true});
 
@@ -162,6 +176,7 @@ for (const page of PAGES) {
     runs.push(s);
     console.log(`${page.name} run ${i}/${RUNS}: score ${s.score}, LCP ${Math.round(s.lcp)} ms, TBT ${Math.round(s.tbt)} ms, CLS ${s.cls.toFixed(3)}`);
     if (i === 1) explainLcp(report);
+    if (s.cls > 0.05) explainCls(report);
   }
 
   const m = {
