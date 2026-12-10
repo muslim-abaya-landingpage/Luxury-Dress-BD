@@ -97,7 +97,7 @@ test('advance delivery-charge request: only before shipping, with charge and no 
   assert.equal(T.canAskAdvance(o), true);
   const msg = decodeURIComponent(T.advanceUrl(o).split('text=')[1]);
   assert.match(msg, /ডেলিভারি চার্জ ৳130 অগ্রিম/);
-  assert.match(msg, /01971642683/);
+  assert.match(msg, /01551642683/);
   assert.equal(T.advanceUrl(order({ charge: 130, advance: 130 })), '');
   assert.equal(T.advanceUrl(order({ charge: 0 })), '');
   assert.equal(T.advanceUrl(order({ charge: 130, status: 'Shipped' })), '');

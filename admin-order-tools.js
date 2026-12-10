@@ -51,7 +51,7 @@
   }
 
   /* Public shop contacts used in customer messages. Override with window.MA_SHOP_CONTACT = { bkash, reviewUrl }. */
-  var SHOP_DEFAULT = { bkash: "01971642683",
+  var SHOP_DEFAULT = { bkash: "01551642683",
     reviewUrl: "https://search.google.com/local/writereview?placeid=ChIJH42n6d23VTcR5pph1yG8RUQ" };
   function shop() {
     var c = (root && root.MA_SHOP_CONTACT) || {};
