@@ -33,7 +33,7 @@
 <link rel="stylesheet" href="admin-dashboard-modern.css?v=20261126-dashboard-offset-final-v4">
 <link rel="stylesheet" href="admin-premium-unified.css?v=20261125-sidebar-hover-stable">
 <link rel="stylesheet" href="admin-dashboard-unified.css?v=20261127-forest-green-brand">
-<link rel="stylesheet" href="admin-order-new-premium.css?v=20261204-order-layout-v2">
+<link rel="stylesheet" href="admin-order-new-premium.css?v=20261211-photo-picker">
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
   <link rel="stylesheet" href="admin-dashboard-redesign.css?v=083bab88bcf0faa0">
 </head>
@@ -216,9 +216,11 @@
       <dialog id="noAddDialog" class="no-dialog">
         <div class="no-dialog-head"><h3>Add products</h3><button type="button" id="noAddClose" aria-label="বন্ধ করুন">×</button></div>
         <label class="no-label" for="noProdSearch">পণ্য খুঁজুন</label>
-        <input class="no-in" id="noProdSearch" list="noProdList" placeholder="নাম বা SKU লিখে বাছুন…"><datalist id="noProdList"></datalist>
+        <input class="no-in" id="noProdSearch" type="search" autocomplete="off" placeholder="নাম, SKU বা ক্যাটাগরি লিখুন…" aria-controls="noProdGrid"><datalist id="noProdList"></datalist>
+        <p class="no-grid-hint" id="noProdCount" aria-live="polite"></p>
+        <div class="no-prod-grid" id="noProdGrid" role="listbox" aria-label="পণ্যের তালিকা"></div>
         <div id="noProdPick" class="no-pick" hidden>
-          <b id="noProdName"></b>
+          <div class="no-pick-head"><span class="no-pick-img" id="noProdImg" aria-hidden="true"></span><div><b id="noProdName"></b><small class="no-sku" id="noProdSku"></small></div><button type="button" class="no-pick-change" id="noProdChange">অন্য পণ্য</button></div>
           <div class="no-pick-grid">
             <label id="noTypeWrap">Type<select class="no-in" id="noType"></select></label>
             <label>Size<select class="no-in" id="noSize"></select></label>
@@ -228,6 +230,7 @@
           <button type="button" class="no-btn no-btn-dark" id="noAddPicked">Add</button>
         </div>
         <details class="no-custom"><summary>তালিকায় নেই এমন পণ্য যোগ করুন</summary>
+          <p class="no-custom-note">এভাবে যোগ করলে অর্ডারের প্রিভিউতে পণ্যের ছবি দেখাবে না। পণ্যটা তালিকায় থাকলে উপর থেকে বাছুন।</p>
           <div class="no-pick-grid">
             <label class="no-wide">পণ্যের নাম<input class="no-in" id="noCustName" maxlength="150"></label>
             <label>Size<input class="no-in" id="noCustSize" maxlength="40"></label>

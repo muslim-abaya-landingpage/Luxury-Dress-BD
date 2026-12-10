@@ -154,3 +154,23 @@
   .pn-main .no-col:nth-child(2),.pn-main .no-col:nth-child(3){padding:0 0 17px!important;border:0!important;border-bottom:1px solid var(--adm-border)!important;border-radius:0;background:transparent}
   .pn-main .no-col:nth-child(3){padding-bottom:0!important;border-bottom:0!important}
 }
+
+/* Add products: photo picker (search filters the cards; a card picks the product). */
+.pn-main .no-dialog{width:min(760px,calc(100vw - 24px))}
+.no-grid-hint{margin:8px 0 6px;font-size:12.5px;color:var(--adm-muted,#646970)}
+.no-prod-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;max-height:min(46vh,420px);overflow:auto;padding:2px 2px 6px}
+.no-prod-card{display:flex;flex-direction:column;gap:4px;padding:6px;border:1px solid var(--adm-border,#dcdcde);border-radius:12px;background:var(--adm-card,#fff);color:inherit;text-align:left;font:inherit;cursor:pointer}
+.no-prod-card:hover,.no-prod-card:focus-visible{border-color:#9b1c31;box-shadow:0 0 0 3px rgba(155,28,49,.14);outline:none}
+.no-prod-img,.no-pick-img,.no-item-img{display:block;overflow:hidden;border-radius:8px;background:#efece7}
+.no-prod-img{width:100%;aspect-ratio:4/5}
+.no-prod-img img,.no-pick-img img,.no-item-img img{width:100%;height:100%;object-fit:cover;display:block}
+.no-prod-name{font-size:12.5px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.no-prod-meta{font-size:11.5px;color:var(--adm-muted,#646970);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.no-pick-head{display:flex;gap:12px;align-items:center;margin-bottom:12px}
+.no-pick-head>div{flex:1;min-width:0}.no-pick-head b{display:block}
+.no-pick-img{width:64px;height:80px;flex-shrink:0}
+.no-pick-change{min-height:36px;padding:0 12px;border:1px solid var(--adm-border,#dcdcde);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
+.no-item-img{width:40px;height:50px;float:left;margin-right:10px}
+.no-custom-note{margin:8px 0;font-size:12.5px;color:#8a5a00;background:#fdf3dc;border-radius:8px;padding:8px 10px}
+.no-prod-grid[hidden],.no-grid-hint[hidden]{display:none}
+@media(max-width:600px){.no-prod-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

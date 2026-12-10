@@ -139,7 +139,7 @@
       body.innerHTML = '<tr class="no-empty"><td colspan="5">কোনো পণ্য যোগ করা হয়নি। নিচে "Add item(s)" চাপুন।</td></tr>';
     } else {
       body.innerHTML = state.items.map(function (it, i) {
-        return '<tr><td class="no-item"><b>' + esc(it.name) + "</b>" + (it.type || it.size ? '<small>' + esc([it.type, it.size ? "Size " + it.size : ""].filter(Boolean).join(" · ")) + "</small>" : "") + (it.sku ? '<small class="no-sku">SKU: ' + esc(it.sku) + "</small>" : "") + "</td>" +
+        return '<tr><td class="no-item">' + (it.image ? '<span class="no-item-img"><img src="' + esc(it.image) + '" alt="" loading="lazy"></span>' : "") + '<b>' + esc(it.name) + "</b>" + (it.type || it.size ? '<small>' + esc([it.type, it.size ? "Size " + it.size : ""].filter(Boolean).join(" · ")) + "</small>" : "") + (it.sku ? '<small class="no-sku">SKU: ' + esc(it.sku) + "</small>" : "") + "</td>" +
           '<td><input class="no-mini" type="number" min="1" step="1" data-i="' + i + '" data-k="price" value="' + esc(it.price) + '" aria-label="দাম"></td>' +
           '<td><input class="no-mini no-qty" type="number" min="1" step="1" data-i="' + i + '" data-k="qty" value="' + esc(it.qty) + '" aria-label="পরিমাণ"></td>' +
           "<td>" + money(num(it.price) * Math.max(1, num(it.qty))) + "</td>" +
@@ -163,23 +163,49 @@
   }
 
   /* ---- Add item dialog ---- */
+  var picked = null;
+  function photoOf(p) { return (p && (p.image || (Array.isArray(p.images) && p.images[0]))) || ""; }
+  function thumb(p, cls) {
+    var src = photoOf(p);
+    return '<span class="' + cls + '">' + (src ? '<img src="' + esc(src) + '" alt="" loading="lazy" decoding="async">' : "") + "</span>";
+  }
   function loadCatalog() {
     var all = root.CATEGORY_PRODUCTS || {};
     catalog = [];
     Object.keys(all).forEach(function (cat) {
       (all[cat] || []).forEach(function (p) {
         if (!p || !p.name) return;
-        catalog.push({ p: p, cat: cat, label: p.name + " · " + (p.id || "") });
+        var hay = [p.name, p.id, p.categoryLabel, cat, p.colorLabel].concat(Array.isArray(p.tags) ? p.tags : []).join(" ").toLowerCase();
+        catalog.push({ p: p, cat: cat, label: p.name + " · " + (p.id || ""), hay: hay });
       });
     });
+    // The datalist keeps the exact "name · SKU" labels (tests and typed-in labels still work).
     $("noProdList").innerHTML = catalog.map(function (x) { return '<option value="' + esc(x.label) + '">'; }).join("");
+    paintGrid();
   }
-  function pickProduct() {
-    var v = $("noProdSearch").value, hit = catalog.filter(function (x) { return x.label === v; })[0];
+  /** Photo cards for the search box: every word typed must appear in the name, SKU, category, colour or tags. */
+  function paintGrid() {
+    var q = clean($("noProdSearch").value).toLowerCase();
+    var words = q ? q.split(" ") : [];
+    var hits = catalog.filter(function (x) { return words.every(function (w) { return x.hay.indexOf(w) !== -1; }); });
+    var shown = hits.slice(0, 60);
+    $("noProdCount").textContent = catalog.length ? (hits.length ? hits.length + "টি পণ্য" + (hits.length > shown.length ? " · প্রথম " + shown.length + "টি দেখানো হচ্ছে" : "") : "কোনো পণ্য মেলেনি") : "পণ্যের তালিকা লোড হয়নি";
+    $("noProdGrid").innerHTML = shown.map(function (x) {
+      var i = catalog.indexOf(x), p = x.p;
+      var price = p.priceByType ? Math.min.apply(null, Object.keys(p.priceByType).map(function (k) { return num(p.priceByType[k]) || Infinity; })) : num(p.price);
+      return '<button type="button" class="no-prod-card' + (picked === x ? " is-on" : "") + '" role="option" aria-selected="' + (picked === x) + '" data-pi="' + i + '">' + thumb(p, "no-prod-img") +
+        '<span class="no-prod-name">' + esc(p.name) + '</span><span class="no-prod-meta">' + (isFinite(price) && price > 0 ? money(price) : "") + (p.id ? " · " + esc(p.id) : "") + "</span></button>";
+    }).join("");
+  }
+  function choose(hit) {
+    picked = hit || null;
     var p = hit && hit.p;
     $("noProdPick").hidden = !p;
+    $("noProdGrid").hidden = !!p; $("noProdCount").hidden = !!p;
     if (!p) return;
+    $("noProdImg").innerHTML = photoOf(p) ? '<img src="' + esc(photoOf(p)) + '" alt="">' : "";
     $("noProdName").textContent = p.name;
+    $("noProdSku").textContent = p.id ? "SKU " + p.id : "";
     var types = p.priceByType ? Object.keys(p.priceByType) : [];
     $("noTypeWrap").hidden = !types.length;
     $("noType").innerHTML = types.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + " — " + money(p.priceByType[t]) + "</option>"; }).join("");
@@ -189,12 +215,16 @@
     $("noItemPrice").value = types.length ? p.priceByType[$("noType").value] : (p.price || "");
     $("noItemQty").value = 1;
   }
-  function addPicked() {
+  function pickProduct() {
     var v = $("noProdSearch").value, hit = catalog.filter(function (x) { return x.label === v; })[0];
+    if (hit) choose(hit);
+  }
+  function addPicked() {
+    var hit = picked;
     if (!hit) { toast("তালিকা থেকে একটি পণ্য বাছুন", true); return; }
     var price = num($("noItemPrice").value), qty = Math.max(1, Math.round(num($("noItemQty").value)) || 1);
     if (price <= 0) { toast("দাম দিন", true); return; }
-    state.items.push({ name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", type: $("noTypeWrap").hidden ? "" : $("noType").value, size: $("noSize").value, price: price, qty: qty });
+    state.items.push({ name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", image: photoOf(hit.p), type: $("noTypeWrap").hidden ? "" : $("noType").value, size: $("noSize").value, price: price, qty: qty });
     $("noAddDialog").close();
     paintItems();
   }
@@ -208,7 +238,8 @@
   function openAdd() {
     ["noProdSearch", "noCustName", "noCustPrice", "noCustSize"].forEach(function (id) { $(id).value = ""; });
     $("noCustQty").value = 1;
-    $("noProdPick").hidden = true;
+    choose(null);
+    paintGrid();
     $("noAddDialog").showModal();
     $("noProdSearch").focus();
   }
@@ -365,7 +396,10 @@
     $("noCouponRemove").addEventListener("click", function () { state.coupon = null; paintTotals(); });
     $("noRecalc").addEventListener("click", function () { paintItems(); toast("হিসাব আবার করা হয়েছে"); });
     $("noProdSearch").addEventListener("change", pickProduct);
-    $("noType").addEventListener("change", function () { var hit = catalog.filter(function (x) { return x.label === $("noProdSearch").value; })[0]; if (hit && hit.p.priceByType) $("noItemPrice").value = hit.p.priceByType[this.value]; });
+    $("noProdSearch").addEventListener("input", function () { if (picked) choose(null); paintGrid(); });
+    $("noProdGrid").addEventListener("click", function (e) { var c = e.target.closest("[data-pi]"); if (c) choose(catalog[+c.getAttribute("data-pi")]); });
+    $("noProdChange").addEventListener("click", function () { choose(null); paintGrid(); $("noProdSearch").focus(); });
+    $("noType").addEventListener("change", function () { if (picked && picked.p.priceByType) $("noItemPrice").value = picked.p.priceByType[this.value]; });
     $("noAddPicked").addEventListener("click", addPicked);
     $("noAddCustom").addEventListener("click", addCustom);
     $("noAddClose").addEventListener("click", function () { $("noAddDialog").close(); });
