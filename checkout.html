@@ -1060,6 +1060,7 @@
         }
         .pm-badge-bkash { background-image: url("images/pay/bkash-mark.webp"); }
         .pm-badge-nagad { background-image: url("images/pay/nagad-mark.webp"); }
+        .pm-badge-ucb { background: #fff url("images/pay/ucb-mark.webp") center / 78% auto no-repeat; border: 1px solid #eceff3; box-sizing: border-box; }
         .pay-chart-logo {
             height: 22px;
             width: auto;
@@ -1304,15 +1305,17 @@
             vertical-align: middle;
         }
         .pay-chart td:first-child {
-            width: 38%;
+            width: 30%;
             color: var(--muted);
             font-weight: 600;
         }
         .pay-chart td:last-child {
             color: var(--ink);
             font-weight: 600;
-            word-break: break-all;
+            word-break: normal;
+            overflow-wrap: anywhere;
         }
+        .pay-copy-row > span { white-space: nowrap; letter-spacing: -0.01em; }
         .pay-copy-row {
             display: flex;
             align-items: center;
@@ -1985,7 +1988,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 <div class="pay-plan-logos" aria-label="bKash, Nagad, Bank">
                     <span class="pm-badge pm-badge-bkash" aria-hidden="true">b</span><span>bKash</span>
                     <span class="pm-badge pm-badge-nagad" aria-hidden="true">N</span><span>Nagad</span>
-                    <span class="pm-badge pm-badge-card" aria-hidden="true">৳</span><span>Bank</span>
+                    <span class="pm-badge pm-badge-ucb" aria-hidden="true"></span><span>UCB Bank</span>
                 </div>
             </div>
             <div class="gb-panel gb-panel-payment" id="paymentMethodPanel">
@@ -2015,14 +2018,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                         <label class="pm-option" data-pm="bank">
                             <input type="radio" name="paymentMethod" value="Bank Transfer">
                             <span class="pm-body">
-                                <span class="pm-icon pm-badge pm-badge-card" aria-hidden="true">
-                                    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
-                                        <rect x="2" y="6" width="20" height="13" rx="2.2" stroke="#ffffff" stroke-width="1.7"/>
-                                        <rect x="2" y="9.4" width="20" height="2.8" fill="#ffffff"/>
-                                        <rect x="5" y="14.6" width="5.5" height="1.8" rx="0.9" fill="#ffffff"/>
-                                    </svg>
-                                </span>
-                                <span class="pm-label">Online Payment</span>
+                                <span class="pm-icon pm-badge pm-badge-ucb" aria-hidden="true"></span>
+                                <span class="pm-label">Bank Transfer</span>
                             </span>
                             <span class="pm-check" aria-hidden="true"><svg viewBox="0 0 12 10" fill="none"><path d="M1 5.2L4.2 8.5L11 1.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
                         </label>
@@ -2095,15 +2092,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                             <div class="pay-detail-card-head"><span class="dot dot-bank"></span> Bank transfer</div>
                             <table class="pay-chart" role="presentation">
                                 <tbody>
-                                    <tr><td>Bank</td><td>United Commercial Bank PLC</td></tr>
+                                    <tr><td>Bank</td><td>United Commercial Bank PLC (UCB)</td></tr>
                                     <tr><td>Account name</td><td>MUSLIM ABAYA</td></tr>
-                                    <tr><td>Branch</td><td>Kamrangirchar Branch</td></tr>
+                                    <tr><td>Account type</td><td>Current</td></tr>
+                                    <tr><td>Branch</td><td>Kamrangirchar Branch, Dhaka</td></tr>
                                     <tr>
                                         <td>Account no.</td>
                                         <td>
                                             <div class="pay-copy-row">
                                                 <span>7862141000038155</span>
                                                 <button type="button" class="pay-copy-btn" data-copy="7862141000038155" aria-label="Copy account number">Copy</button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>Routing no.</td>
+                                        <td>
+                                            <div class="pay-copy-row">
+                                                <span>245273584</span>
+                                                <button type="button" class="pay-copy-btn" data-copy="245273584" aria-label="Copy routing number">Copy</button>
                                             </div>
                                         </td>
                                     </tr>
@@ -3861,7 +3868,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             'Cash On Delivery': 'Payment mode: Cash on Delivery — pay when you receive your order.',
             'bKash': 'bKash Personal: 01551642683 — enter Transaction ID after payment (required to place order).',
             'Nagad': 'Nagad Personal: 01551642683 — enter Transaction ID after payment (required to place order).',
-            'Bank Transfer': 'UCB PLC, A/C: 7862141000038155 — enter slip/reference number (required to place order).'
+            'Bank Transfer': 'UCB PLC, A/C: 7862141000038155 (Routing 245273584) — from another bank use BEFTN/NPSB, then enter the reference number (required to place order).'
         };
         function highlightPayCards(pmKey) {
             document.querySelectorAll('.pay-detail-card').forEach(function(card) {
