@@ -172,13 +172,18 @@ test('owner save goes live at once; catalog-only copy, R2 URLs, new product page
   assert.match(html, /<title>New \| Muslim Abaya Bangladesh<\/title>/);
   assert.match(html, /src="\/config\.js"/);
 
-  // The deploy containing the save is live: static files again, with no long browser cache.
+  // The deploy containing the save is live: static files again, with only a few seconds of browser cache.
   live._resetDeployedMemo();
   env.ASSETS = assetsFor(SAVED, { sha: SHA, commitTime: NOW / 1000 - 5, history: [SHA, OLD] });
   const after = await live.serveLiveFile(get('category-products.js?v=124'), env, 'category-products.js', deps);
   assert.equal(after.headers.get('X-MA-Live'), null);
-  assert.equal(after.headers.get('Cache-Control'), 'no-cache');
+  assert.equal(after.headers.get('Cache-Control'), 'public, max-age=15, must-revalidate');
   assert.equal(await after.text(), SAVED['category-products.js']);
+  // Verbatim reads (admin, order price check) and the validation file are never kept by the browser.
+  const check = await live.serveLiveFile(get('category-products.js?catalog_check=1'), env, 'category-products.js', deps);
+  assert.equal(check.headers.get('Cache-Control'), 'no-cache');
+  const valid = await live.serveLiveFile(get('catalog-validation.json'), env, 'catalog-validation.json', deps);
+  assert.equal(valid.headers.get('Cache-Control'), 'no-cache');
 });
 
 test('no D1 / broken D1 / nothing saved: the site behaves exactly as before', async () => {

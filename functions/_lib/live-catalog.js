@@ -18,7 +18,11 @@ export const ASSET_PATH = /^images\/(?:uploads|gallery|main(?:\/cards)?)\/[a-z0-
 export const MAX_ASSET_BYTES = 1900000; // D1 row limit is 2 MB; larger photos simply wait for the deploy.
 import { CARRIER_FILE, loadStorefrontSizeConfig, sizeConfigScript, fingerprint } from './size-carrier.js';
 
-const STATE_TTL_SECONDS = 1; // short edge-state TTL limits stale product data after an owner save
+const STATE_TTL_SECONDS = 10; // edge-state TTL: an owner save reaches every visitor within ~10 s, and most
+// storefront requests skip the D1 read (the slow, occasionally 0.6-1 s part of serving these files).
+// Storefront copies may sit in the visitor's browser for a few seconds, so moving between pages in one visit
+// does not fetch the catalog again. Verbatim reads (admin, order price check) and the validation file never do.
+const STOREFRONT_CACHE = 'public, max-age=15, must-revalidate';
 // Requests that check the exact committed text (admin panel, order price check) get it verbatim.
 const VERBATIM_PARAMS = ['catalog', 'catalog_check', 'live', 'publish'];
 
@@ -119,11 +123,16 @@ function typeFor(path) {
   return path.endsWith('.json') ? 'application/json; charset=utf-8' : 'application/javascript; charset=utf-8';
 }
 
+function storefrontCache(request) {
+  const url = new URL(request.url);
+  return !wantsVerbatim(url) && !url.pathname.endsWith('/' + VALIDATION_FILE);
+}
+
 async function passThrough(request, env) {
   const res = await env.ASSETS.fetch(request);
-  // No long browser cache for catalog files: a returning visitor re-checks (cheap 304) and sees changes at once.
+  // No long browser cache for catalog files: at most a few seconds, then a cheap 304 re-check.
   const out = new Response(res.body, res);
-  out.headers.set('Cache-Control', 'no-cache');
+  out.headers.set('Cache-Control', storefrontCache(request) ? STOREFRONT_CACHE : 'no-cache');
   return out;
 }
 
@@ -148,7 +157,7 @@ async function withSizeConfig(request, env, path, deps, sizeConfig) {
   const body = (await base.text()) + sizeConfigScript(sizeConfig);
   const etag = '"sz-' + fingerprint(body) + '"';
   const live = base.headers.get('X-MA-Live') === '1';
-  const out = { 'Content-Type': typeFor(path), 'Cache-Control': live ? 'no-store' : 'no-cache', ETag: etag, 'X-MA-Size': String(sizeConfig.version) };
+  const out = { 'Content-Type': typeFor(path), 'Cache-Control': live ? 'no-store' : STOREFRONT_CACHE, ETag: etag, 'X-MA-Size': String(sizeConfig.version) };
   if (live) out['X-MA-Live'] = '1';
   if (request.headers.get('If-None-Match') === etag) return new Response(null, { status: 304, headers: out });
   return new Response(request.method === 'HEAD' ? null : body, { status: 200, headers: out });

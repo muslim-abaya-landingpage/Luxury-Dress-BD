@@ -103,7 +103,7 @@ test('a category switched on: the published config rides along with product-conf
   const body = await res.text();
   assert.ok(body.startsWith(CONFIG_JS));
   assert.equal(res.headers.get('X-MA-Size'), '2');
-  assert.match(res.headers.get('Cache-Control'), /no-cache/);
+  assert.equal(res.headers.get('Cache-Control'), 'public, max-age=15, must-revalidate');
   const ctx = { window: {} };
   vm.createContext(ctx);
   vm.runInContext(body, ctx);
