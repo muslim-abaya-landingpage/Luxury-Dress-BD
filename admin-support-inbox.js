@@ -443,7 +443,7 @@
     var rows = conversations.filter(function (c) {
       if (!showEmpty && c.is_empty && c.id !== selectedId && status !== "spam") return false;
       if (status === "spam") { if (!c.is_spam) return false; }
-      else if (c.is_spam && c.id !== selectedId) return false; // Spam stays out of every other list
+      else if (c.is_spam) return false; // Spam stays out of every other list, even the open chat
       else if (status === "active" ? c.status === "closed" : (status !== "all" && c.status !== status)) return false;
       if (channel !== "all" && (c.channel || "website") !== channel) return false;
       if (owner === "mine" && c.assigned_agent_email !== (agent && agent.email)) return false;
@@ -934,6 +934,27 @@
     row.customer_name = name.trim().slice(0, 80) || null; row.customer_phone = phone || null;
     updateThreadHeader(); renderConversations();
   });
+  // After a chat goes to Spam (or is blocked) outside the Spam filter: close it so it disappears at once.
+  function closeSelectedThread() {
+    if (typingChannel) { requireClient().removeChannel(typingChannel); typingChannel = null; }
+    selectedId = ""; threadRows = []; threadHasOlder = false;
+    closeActionMenu(false); clearReplyContext();
+    var box = $("messages"); box.textContent = "";
+    var welcome = make("div", "welcome-thread");
+    welcome.append(make("strong", "", "স্বাগতম"), document.createTextNode("বাম পাশ থেকে একটি চ্যাট বেছে নিন।"));
+    box.appendChild(welcome);
+    $("threadMeta").textContent = "ওয়েবসাইটের ভিজিটর নাম/ফোন দিলে এখানে দেখাবে।";
+    ["threadStatus", "assignBtn", "contactBtn", "replyInput", "sendBtn", "attachBtn"].forEach(function (id) { $(id).disabled = true; });
+    $("replyInput").value = ""; $("replyInput").placeholder = "উত্তর লিখতে আগে একটি চ্যাট বেছে নিন…";
+    $("orderBtn").classList.add("hidden");
+    updateThreadHeader();
+    showThreadOnMobile(false);
+  }
+  function leaveSpamChat(text) {
+    if ($("statusFilter").value === "spam") { updateThreadHeader(); renderConversations(); actionNotice(text); return; }
+    closeSelectedThread(); renderConversations(); actionNotice(text);
+  }
+
   $("spamBtn").addEventListener("click", async function () {
     var row = selectedRow(); if (!row || !hasSpamColumn) return;
     var next = !row.is_spam;
@@ -942,8 +963,9 @@
     this.disabled = false;
     if (result.error) { alert("স্প্যাম চিহ্ন বদলানো যায়নি।"); return; }
     row.is_spam = next;
-    updateThreadHeader(); renderConversations(); refreshConversations();
-    actionNotice(next ? "স্প্যাম ফোল্ডারে সরানো হয়েছে। এই চ্যাটের নতুন মেসেজে আর নোটিফিকেশন আসবে না।" : "স্প্যাম থেকে সরানো হয়েছে।");
+    refreshConversations();
+    if (next) leaveSpamChat("স্প্যাম ফোল্ডারে সরানো হয়েছে। দেখতে স্ট্যাটাস ফিল্টারে “স্প্যাম” বেছে নিন।");
+    else { updateThreadHeader(); renderConversations(); actionNotice("স্প্যাম থেকে সরানো হয়েছে।"); }
   });
   $("blockBtn").addEventListener("click", async function () {
     var row = selectedRow(); if (!row || !hasSpamColumn) return;
@@ -963,8 +985,8 @@
     this.disabled = false;
     if (result.error) { alert("ব্লক করা যায়নি। আবার চেষ্টা করুন।"); return; }
     row.is_spam = true; row.status = "closed";
-    await loadBlocks(); updateThreadHeader(); renderConversations(); refreshConversations();
-    actionNotice("ব্লক করা হয়েছে। চ্যাটটি “স্প্যাম” ফিল্টারে পাবেন; ব্লক তালিকা থেকে আনব্লক করা যাবে।");
+    await loadBlocks(); refreshConversations();
+    leaveSpamChat("ব্লক করা হয়েছে। চ্যাটটি “স্প্যাম” ফিল্টারে পাবেন; ব্লক তালিকা থেকে আনব্লক করা যাবে।");
   });
   $("blockListBtn").addEventListener("click", async function () {
     await loadBlocks(); renderBlockList(); $("blockListDialog").showModal();
