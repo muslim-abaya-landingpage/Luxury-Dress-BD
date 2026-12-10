@@ -9,9 +9,11 @@
    ============================================================================ */
 
 /* Prevent unstyled flash before category JS renders */
+/* Reserve a full screen until the list is drawn, so anything below it (FAQ, footer) starts off-screen
+   and is not pushed down in view when the products appear (layout shift / CLS). */
 html:not(.category-ready) #list {
   visibility: hidden;
-  min-height: 55vh;
+  min-height: 100vh;
 }
 
 html.category-ready #list {

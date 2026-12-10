@@ -1,7 +1,9 @@
 /* Shared layout for category / shop pages (not homepage) */
+/* Reserve a full screen until the list is drawn, so anything below it (FAQ, footer) starts off-screen
+   and is not pushed down in view when the products appear (layout shift / CLS). */
 html:not(.category-ready) #list {
   visibility: hidden;
-  min-height: 55vh;
+  min-height: 100vh;
 }
 
 /* With scripts disabled, render the SEO fallback instead of leaving the loading skeleton blank.
