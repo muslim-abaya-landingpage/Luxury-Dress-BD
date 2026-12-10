@@ -68,3 +68,22 @@ test('sold-out product page: cannot be bought; Related Products follow live stoc
   await setStock(true);
   await expect(card).toHaveCount(1);
 });
+
+test('category grid keeps sold-out cards in the page (hidden), so a live restock shows them at once', async ({ page }) => {
+  await block(page);
+  await page.goto('/premium-two-piece.html');
+  await expect(page.locator('.product-grid > .premium-card').first()).toBeAttached();
+  const idx = await page.evaluate(() => {
+    const c = document.querySelector('.product-grid > .premium-card.is-oos');
+    return c ? c.getAttribute('data-product-idx') : null;
+  });
+  expect(idx).not.toBeNull();
+  const card = page.locator(`.product-grid > .premium-card[data-product-idx="${idx}"]`);
+  await expect(card).toBeHidden();
+  // The live stock refresh (category-renderer refreshVisibleShopStockCards) toggles is-oos on the card.
+  const flip = (oos) => page.evaluate(([idx, oos]) => document.querySelector(`.product-grid > .premium-card[data-product-idx="${idx}"]`).classList.toggle('is-oos', oos), [idx, oos]);
+  await flip(false);
+  await expect(card).toBeVisible();
+  await flip(true);
+  await expect(card).toBeHidden();
+});

@@ -122,3 +122,9 @@ test('Apps Script order intake refuses catalog sold-out products unless the live
   live = {};
   assert.doesNotThrow(order('OFF'), 'catalog unreadable: the price check handles it');
 });
+
+test('category grid asks with ignoreStock: keeps sold-out cards for CSS hiding, still obeys Catalog visibility', () => {
+  const w = load(products, true);
+  assert.equal(w.maCatalog.listable(byId(w, 'OFF'), 'shop', { ignoreStock: true }), true);
+  assert.equal(w.maCatalog.listable(byId(w, 'HIDDEN-IN'), 'shop', { ignoreStock: true }), false);
+});

@@ -628,7 +628,7 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
    * WooCommerce "Catalog visibility": where a product is listed. where = "shop" (category pages, home, related)
    * or "search". Hidden products still open from a direct link and can still be ordered.
    */
-  function listable(product, where) {
+  function listable(product, where, opts) {
     if (!product || product.isImageView === true) return false;
     var v = product.catalogVisibility;
     if (v === "hidden") return false;
@@ -636,7 +636,9 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     // Store setting "Hide out-of-stock products": a sold-out product is left out of shop lists, search,
     // related products and sliders, and comes back by itself when it is in stock again. The owner's own
     // Catalog visibility above is checked first and is never changed by this.
-    return !hiddenBecauseSoldOut(product);
+    // opts.ignoreStock: the category grid keeps sold-out cards and hides them with CSS (html.ma-hide-oos),
+    // so a live stock change shows or hides them at once without redrawing the page.
+    return !!(opts && opts.ignoreStock) || !hiddenBecauseSoldOut(product);
   }
 
   /** True when the "Hide out-of-stock products" switch is on and the product cannot be bought in any option. */

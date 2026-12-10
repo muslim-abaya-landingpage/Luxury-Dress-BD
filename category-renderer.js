@@ -4586,7 +4586,7 @@ function collectCategoryViewData(categoryKey) {
   if (window.maCatalog && typeof window.maCatalog.listable === "function") {
     var listWhere = (searchQ || tagQ) ? "search" : "shop";
     var pageProductId = document.documentElement.getAttribute("data-product-id") || "";
-    products = products.filter(function (p) { return window.maCatalog.listable(p, listWhere) || (pageProductId && String(p.id) === pageProductId); });
+    products = products.filter(function (p) { return window.maCatalog.listable(p, listWhere, { ignoreStock: true }) || (pageProductId && String(p.id) === pageProductId); });
   }
   var title = tagQ
     ? 'Tag: ' + tagQ
