@@ -209,7 +209,7 @@
       </details>
 
       <p id="ordersTableHint" class="wo-table-hint">↔ অর্ডার নম্বর স্থির থাকে। ডেস্কটপে অন্যান্য তথ্য দেখতে পাশে স্ক্রল করুন; মোবাইলে অর্ডার কার্ডে তথ্য সাজানো থাকবে। বিস্তারিত 👁 প্রিভিউতে।</p>
-      <dialog id="ordQuickPreview" class="wo-quick-preview" aria-labelledby="ordPreviewTitle"><div class="wo-preview-head"><h2 id="ordPreviewTitle">Order Quick Preview</h2><button type="button" class="pn-btn" id="ordPreviewClose">Close</button></div><div id="ordPreviewContent"></div><div class="wo-preview-foot"><a id="ordPreviewOpen" class="pn-btn pn-btn-primary" href="#">Open Order</a></div></dialog>
+      <dialog id="ordQuickPreview" class="qp-modal" aria-labelledby="ordPreviewTitle"><div id="ordPreviewContent"></div><div class="qp-foot"><button type="button" class="qp-btn qp-btn-ghost" id="ordPreviewClose">বন্ধ করুন</button><a id="ordPreviewOpen" class="qp-btn qp-btn-primary" href="#">পুরো অর্ডার খুলুন<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></dialog>
       <div class="pn-table-wrap wc-table-wrap" role="region" tabindex="0" aria-label="Full order list" aria-describedby="ordersTableHint">
         <table class="pn-table wc-orders-table" id="ordTable">
           <thead>
@@ -764,20 +764,80 @@
         renderRows();
       });
 
+      var QP_ICON={
+        close:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+        copy:'<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>',
+        warn:'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18h.01"/></svg>',
+        phone:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg>',
+        wa:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg>'
+      };
+      // Big short number (the last part of MA-YYYYMMDD-NNNN); the full ID stays visible and is what gets copied,
+      // because the short part alone can repeat on another day.
+      function qpShortId(id){var m=/^MA-\d{8}-(\d+)$/i.exec(String(id||"").trim());return m?m[1]:String(id||"—");}
+      function qpNum(v){if(v==null||String(v).trim()==="")return null;var n=Number(String(v).replace(/[^\d.\-]/g,""));return Number.isFinite(n)?n:null;}
+      function qpWaNumber(phone){var d=String(phone||"").replace(/\D/g,"");if(/^01\d{9}$/.test(d))return "88"+d;if(/^8801\d{9}$/.test(d))return d;return "";}
+      function qpInitial(name){var t=String(name||"").trim();return t?Array.from(t)[0]:"?";}
+      function qpTone(key){return key==="delivered"?"is-good":key==="cancelled"?"is-bad":key==="confirmed"?"is-info":"is-wait";}
       function openQuickPreview(o) {
         if(!o)return;
         var box=document.getElementById("ordQuickPreview"), status=MaOrderStatus.describe(o);
-        var flags=(issueRows.get(o)||[]).map(function(k){return MaOrderInsights.labels[k]||k;}).join(", ");
-        var rows=[["অর্ডার নম্বর",o.orderId],["তারিখ",o.time],["কাস্টমার",o.name],["ফোন",o.phone],["জেলা",o.district],["ঠিকানা",o.address],["সাইজ",o.size],["মোট মূল্য",MaPanel.money(o.total)],["পেমেন্ট",o.payment],["অর্ডারের স্ট্যাটাস",statusBn(status.orderRaw)],["কুরিয়ারের স্ট্যাটাস",status.hasCourier?statusBn(status.courierLabel):"পাঠানো হয়নি"],["ট্র্যাকিং",status.hasCourier?((o.tracking||o.consignmentId||"তথ্য নেই")+(o.courier?" · "+o.courier:"")):""],["দায়িত্বপ্রাপ্ত কর্মী",o.assignedTo],["অর্ডারের উৎস",o.source],["যাচাইয়ের কারণ",flags||"নেই"]];
-        document.getElementById("ordPreviewContent").innerHTML='<section class="ma-product-section"><h3>অর্ডারকৃত পণ্য</h3>'+previewItems(o)+'</section>'+'<dl class="wo-preview-grid">'+rows.map(function(pair){return '<div><dt>'+esc(pair[0])+'</dt><dd>'+esc(pair[1]==null||pair[1]===""?"—":pair[1])+'</dd></div>';}).join("")+'</dl><p class="wo-preview-note">কুরিয়ারের স্ট্যাটাস সর্বশেষ সংরক্ষিত তথ্য; এটি সরাসরি লাইভ অবস্থান নয়।</p>';
-        var tr=o.orderId?document.querySelector('#ordBody tr[data-oid="'+(window.CSS&&CSS.escape?CSS.escape(String(o.orderId)):String(o.orderId))+'"]'):null;
-        var wa=tr&&tr.querySelector(".ot-wa-slot");
-        if(wa&&wa.innerHTML.trim())document.getElementById("ordPreviewContent").insertAdjacentHTML("afterbegin",'<p class="wc-preview-wa">'+wa.innerHTML+'</p>');
+        var flags=(issueRows.get(o)||[]).map(function(k){return MaOrderInsights.labels[k]||k;});
+        var tone=qpTone(status.badgeKey);
+        var statusText=status.hasCourier?statusBn(status.courierLabel):statusBn(status.orderRaw);
+        var fullId=String(o.orderId||"");
+        var total=qpNum(o.total), sub=qpNum(o.subtotal), charge=qpNum(o.charge), discount=qpNum(o.discount), advance=qpNum(o.advance);
+        var due=qpNum(o.due); if(due==null&&total!=null)due=Math.max(0,total-(advance||0));
+        var money=function(n){return n==null?"—":MaPanel.money(n);};
+        var wa=qpWaNumber(o.phone), tel=String(o.phone||"").replace(/[^\d+]/g,"");
+        var items=detailItems(o).map(function(v){
+          var meta=[["সাইজ",v.size],["কালার",v.color],["ডিজাইন",v.design!==v.name?v.design:null],["পরিমাণ",v.qty]].filter(function(p){return p[1]!=null&&String(p[1]).trim()!=="";})
+            .map(function(p){return '<span>'+esc(p[0])+': '+esc(p[1])+'</span>';}).join("");
+          return '<div class="qp-item"><div class="qp-item-thumb" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
+        }).join("");
+        var sumRows=[];
+        if(sub!=null)sumRows.push(["সাবটোটাল",money(sub)]);
+        if(charge!=null)sumRows.push(["ডেলিভারি চার্জ",money(charge)]);
+        if(discount)sumRows.push(["ছাড়","− "+money(discount)]);
+        if(advance)sumRows.push(["অগ্রিম পরিশোধ","− "+money(advance)]);
+        var track=status.hasCourier?(o.tracking||o.consignmentId||""):"";
+        var html=
+          '<header class="qp-head"><div class="qp-head-top"><div class="qp-chips"><span class="qp-chip qp-chip-status '+tone+'"><i></i>'+esc(statusText)+'</span>'+
+            (o.source?'<span class="qp-chip">'+esc(o.source)+'</span>':'')+(o.payment?'<span class="qp-chip">'+esc(o.payment)+'</span>':'')+'</div>'+
+            '<button type="button" class="qp-x" data-qp-close aria-label="বন্ধ করুন">'+QP_ICON.close+'</button></div>'+
+          '<div class="qp-head-main"><div><p class="qp-muted">অর্ডার</p><h2 id="ordPreviewTitle" class="qp-id">#'+esc(qpShortId(fullId))+'</h2>'+
+            '<div class="qp-subid"><span>'+esc(fullId||"অর্ডার নম্বর নেই")+'</span>'+(fullId?'<button type="button" class="qp-copy" data-qp-copy="'+esc(fullId)+'" aria-label="পুরো অর্ডার নম্বর কপি">'+QP_ICON.copy+'</button>':'')+(o.time?'<em></em><span>'+esc(o.time)+'</span>':'')+'</div></div>'+
+            '<div class="qp-total"><p class="qp-muted">মোট মূল্য</p><strong>'+money(total)+'</strong></div></div></header>'+
+          (flags.length?'<div class="qp-alert">'+QP_ICON.warn+'<p><b>যাচাই দরকার</b> — '+esc(flags.join(", "))+'</p></div>':'')+
+          '<div class="qp-body"><div class="qp-grid">'+
+            '<section class="qp-card"><p class="qp-cap">কাস্টমার</p><div class="qp-cust"><span class="qp-avatar" aria-hidden="true">'+esc(qpInitial(o.name))+'</span><div><strong>'+esc(o.name||"নাম নেই")+'</strong><span class="qp-phone">'+esc(o.phone||"—")+'</span></div></div>'+
+              (customerBadge(o)?'<div class="qp-badges">'+customerBadge(o)+'</div>':'')+
+              '<div class="qp-actions">'+(tel?'<a class="qp-act" href="tel:'+esc(tel)+'">'+QP_ICON.phone+'কল</a>':'')+(wa?'<a class="qp-act qp-act-wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+QP_ICON.wa+'WhatsApp</a>':'')+'</div>'+
+              '<div class="qp-addr"><span class="qp-muted">'+esc(o.district||"জেলা নেই")+'</span><p>'+esc(o.address||"ঠিকানা নেই")+'</p></div></section>'+
+            '<section class="qp-card qp-courier"><p class="qp-cap">কুরিয়ার'+(o.courier?' · '+esc(o.courier):'')+'</p>'+
+              '<div class="qp-cstatus '+tone+'"><span class="qp-dot"></span><div><span class="qp-muted">'+(status.hasCourier?'কুরিয়ারের স্ট্যাটাস':'অর্ডারের স্ট্যাটাস')+'</span><strong>'+esc(status.hasCourier?statusBn(status.courierLabel):"কুরিয়ারে পাঠানো হয়নি")+'</strong></div></div>'+
+              '<dl class="qp-dl"><div><dt>অর্ডারের স্ট্যাটাস</dt><dd>'+esc(statusBn(status.orderRaw))+'</dd></div><div><dt>দায়িত্বপ্রাপ্ত কর্মী</dt><dd>'+esc(o.assignedTo||"—")+'</dd></div></dl>'+
+              (track?'<div class="qp-track"><div><span class="qp-muted">ট্র্যাকিং</span><strong>'+esc(track)+'</strong></div><button type="button" class="qp-copy qp-copy-light" data-qp-copy="'+esc(track)+'" aria-label="ট্র্যাকিং কোড কপি">'+QP_ICON.copy+'</button></div>':'')+
+              '<p class="qp-note">কুরিয়ারের স্ট্যাটাস সর্বশেষ সংরক্ষিত তথ্য; এটি সরাসরি লাইভ অবস্থান নয়।</p></section>'+
+          '</div>'+
+          '<section class="qp-card"><p class="qp-cap">অর্ডারকৃত পণ্য</p>'+items+
+            '<div class="qp-sum">'+sumRows.map(function(r){return '<div><span>'+esc(r[0])+'</span><span>'+esc(r[1])+'</span></div>';}).join("")+
+            '<div class="qp-sum-total"><span>'+(advance?'বাকি আদায়যোগ্য':'মোট আদায়যোগ্য')+'</span><strong>'+money(advance?due:total)+'</strong></div></div></section>'+
+          '</div>';
+        var content=document.getElementById("ordPreviewContent");
+        content.innerHTML=html;
         var link=document.getElementById("ordPreviewOpen");
         link.hidden=!o.orderId||(issueRows.get(o)||[]).indexOf("duplicate_id")!==-1;
         if(!link.hidden)link.href="admin-order.html?id="+encodeURIComponent(o.orderId);
         if(box.showModal)box.showModal();else box.setAttribute("open","");
       }
+      document.getElementById("ordPreviewContent").addEventListener("click",function(e){
+        if(e.target.closest("[data-qp-close]")){document.getElementById("ordQuickPreview").close();return;}
+        var c=e.target.closest("[data-qp-copy]");if(!c)return;
+        var text=c.getAttribute("data-qp-copy");
+        var done=function(){c.classList.add("is-copied");setTimeout(function(){c.classList.remove("is-copied");},1200);};
+        if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(text).then(done,function(){});
+      });
+      document.getElementById("ordQuickPreview").addEventListener("click",function(e){if(e.target===this)this.close();});
       document.getElementById("ordPreviewClose").addEventListener("click",function(){document.getElementById("ordQuickPreview").close();});
       document.getElementById("ordBody").addEventListener("click", function (e) {
         var btn=e.target.closest("[data-preview-id]");
@@ -862,7 +922,69 @@
 .ma-product-section{margin-bottom:16px}.ma-product-section h3{font-size:1rem;margin:0 0 10px}
 .ma-product-detail{border:1px solid #e1e6ef;border-radius:12px;padding:12px;margin:8px 0;background:#f8fafc;overflow-wrap:anywhere}
 .ma-product-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px;font-size:.9rem}
-.wo-quick-preview{width:min(94vw,680px);max-height:90vh;overflow:auto}
+/* Order Quick Preview (premium): dark header, warm off-white body, crimson action. */
+.qp-modal{width:min(720px,calc(100vw - 24px));max-height:90vh;overflow:auto;padding:0;border:0;border-radius:20px;background:#fbfaf8;color:#1a1a1c;box-shadow:0 40px 80px -30px rgba(10,10,12,.6);font-family:inherit}
+.qp-modal::backdrop{background:rgba(12,12,14,.62);backdrop-filter:blur(2px)}
+.qp-modal p,.qp-modal h2{margin:0}
+.qp-muted{font-size:12.5px;color:#6b6760}
+.qp-head{background:#141417;color:#fff;padding:20px 24px 22px;display:flex;flex-direction:column;gap:16px}
+.qp-head .qp-muted{color:#a8a49c}
+.qp-head-top,.qp-head-main{display:flex;justify-content:space-between;gap:16px}
+.qp-head-top{align-items:center}.qp-head-main{align-items:flex-end;flex-wrap:wrap}
+.qp-chips{display:flex;flex-wrap:wrap;gap:6px}
+.qp-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border-radius:999px;background:rgba(255,255,255,.08);color:#d6d3cd;font-size:12.5px;font-weight:500}
+.qp-chip i{width:7px;height:7px;border-radius:50%;background:currentColor}
+.qp-chip-status{font-weight:600}
+.qp-chip-status.is-good{background:rgba(74,222,128,.14);color:#86efac}.qp-chip-status.is-bad{background:rgba(248,113,113,.16);color:#fca5a5}
+.qp-chip-status.is-info{background:rgba(96,165,250,.16);color:#93c5fd}.qp-chip-status.is-wait{background:rgba(251,191,36,.15);color:#fcd34d}
+.qp-x{width:40px;height:40px;flex-shrink:0;border:1px solid rgba(255,255,255,.16);border-radius:12px;background:transparent;color:#e7e5e0;display:grid;place-items:center;cursor:pointer}
+.qp-x:hover{background:rgba(255,255,255,.08)}
+.qp-id{font-size:44px!important;line-height:1;font-weight:800;letter-spacing:-.03em;color:#fff;font-variant-numeric:tabular-nums;margin-top:4px!important}
+.qp-subid{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:#a8a49c;font-variant-numeric:tabular-nums}
+.qp-subid em{width:3px;height:3px;border-radius:50%;background:#6b6760}
+.qp-copy{width:28px;height:28px;border:0;border-radius:7px;background:rgba(255,255,255,.1);color:#e7e5e0;display:grid;place-items:center;cursor:pointer;padding:0}
+.qp-copy.is-copied{background:#16a34a;color:#fff}
+.qp-copy-light{width:34px;height:34px;flex-shrink:0;background:#fff;color:#55524c;border:1px solid #e3e0da}
+.qp-total{text-align:right}.qp-total strong{display:block;margin-top:4px;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.qp-alert{display:flex;gap:10px;align-items:center;padding:11px 24px;background:#fdf3dc;border-bottom:1px solid #efdcab;color:#8a5a00}
+.qp-alert p{font-size:13.5px;color:#6b4500}
+.qp-body{padding:20px 24px 4px;display:flex;flex-direction:column;gap:16px}
+.qp-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.qp-card{background:#fff;border:1px solid #ebe8e3;border-radius:14px;padding:16px 18px;min-width:0}
+.qp-cap{margin:0 0 12px!important;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#6b6760}
+.qp-cust{display:flex;gap:12px;align-items:center}.qp-cust strong{display:block;font-size:17px}
+.qp-avatar{width:46px;height:46px;flex-shrink:0;border-radius:50%;background:#141417;color:#fff;display:grid;place-items:center;font-size:17px;font-weight:600}
+.qp-phone{display:block;margin-top:2px;font-size:14px;color:#55524c;font-variant-numeric:tabular-nums}
+.qp-badges{margin-top:10px}
+.qp-actions{display:flex;gap:8px;margin-top:14px}
+.qp-act{flex:1;min-height:40px;border:1px solid #e3e0da;border-radius:10px;color:#1a1a1c!important;text-decoration:none;font-size:13.5px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px}
+.qp-act:hover{background:#f6f4f0}.qp-act-wa{border-color:#cdebd8;background:#effaf3;color:#14532d!important}
+.qp-addr{margin-top:14px;padding-top:14px;border-top:1px solid #f0ede8}.qp-addr p{margin-top:2px!important;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+.qp-courier{display:flex;flex-direction:column;gap:12px}.qp-courier .qp-cap{margin-bottom:0!important}
+.qp-cstatus{display:flex;gap:12px;align-items:center;padding:12px;border-radius:12px;background:#f6f4f0}
+.qp-cstatus strong{display:block;font-size:16px}
+.qp-dot{width:12px;height:12px;flex-shrink:0;border-radius:50%;background:#d97706;box-shadow:0 0 0 4px #fef3c7}
+.qp-cstatus.is-good .qp-dot{background:#16a34a;box-shadow:0 0 0 4px #dcfce7}.qp-cstatus.is-good strong{color:#14532d}
+.qp-cstatus.is-bad .qp-dot{background:#dc2626;box-shadow:0 0 0 4px #fee2e2}.qp-cstatus.is-bad strong{color:#991b1b}
+.qp-cstatus.is-info .qp-dot{background:#2563eb;box-shadow:0 0 0 4px #dbeafe}
+.qp-dl{margin:0;display:flex;flex-direction:column;gap:6px;font-size:13.5px}
+.qp-dl div{display:flex;justify-content:space-between;gap:10px}.qp-dl dt{color:#6b6760}.qp-dl dd{margin:0;text-align:right}
+.qp-track{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 12px;border-radius:10px;background:#f6f4f0}
+.qp-track strong{display:block;font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.qp-note{font-size:12px;color:#6b6760;margin-top:auto!important}
+.qp-item{display:flex;gap:14px;align-items:center;padding:10px 0}.qp-item+.qp-item{border-top:1px solid #f0ede8}
+.qp-item-thumb{width:48px;height:56px;flex-shrink:0;border-radius:10px;background:#efece7;color:#8a857d;display:grid;place-items:center}
+.qp-item-body{min-width:0}.qp-item-body strong{display:block;font-size:15.5px;overflow-wrap:anywhere}
+.qp-item-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:#6b6760}
+.qp-sum{margin:12px 0 0 62px;padding-top:12px;border-top:1px solid #f0ede8;display:flex;flex-direction:column;gap:6px;font-size:14px;color:#55524c}
+.qp-sum div{display:flex;justify-content:space-between;gap:12px;font-variant-numeric:tabular-nums}
+.qp-sum-total{margin-top:4px;align-items:baseline;color:#1a1a1c;font-weight:700}.qp-sum-total strong{font-size:20px;font-weight:800;color:#9b1c31}
+.qp-foot{position:sticky;bottom:0;display:flex;justify-content:flex-end;gap:10px;margin-top:16px;padding:14px 24px;border-top:1px solid #ebe8e3;background:#fbfaf8}
+.qp-btn{min-height:46px;padding:0 20px;border-radius:12px;font:inherit;font-size:14px;font-weight:700;display:inline-flex;align-items:center;gap:10px;cursor:pointer;text-decoration:none}
+.qp-btn-ghost{border:1px solid #d9d5ce;background:transparent;color:#1a1a1c}.qp-btn-ghost:hover{background:#f1efeb}
+.qp-btn-primary{border:0;background:#9b1c31;color:#fff!important;box-shadow:0 8px 18px -8px rgba(155,28,49,.7)}.qp-btn-primary:hover{background:#7f1628}
+.qp-btn[hidden]{display:none}
+@media(max-width:640px){.qp-grid{grid-template-columns:1fr}.qp-id{font-size:36px!important}.qp-total{text-align:left}.qp-head,.qp-body{padding-left:16px;padding-right:16px}.qp-alert{padding:10px 16px}.qp-sum{margin-left:0}.qp-foot{padding:12px 16px}.qp-btn{flex:1;justify-content:center}}
 .pn-table-wrap{max-width:100%;overflow-x:auto}
 .pn-table th,.pn-table td{vertical-align:middle;overflow-wrap:anywhere}
 @media(max-width:600px){.ma-product-fields{grid-template-columns:1fr}}
