@@ -1,0 +1,26 @@
+name: Diag catalog check
+on:
+  push:
+    branches: [diag/catalog-check]
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for s in build-catalog-validation build-meta-product-feed build-google-product-feed build-product-seo build-home-prerender build-catalog-asset-versions; do node scripts/$s.mjs >/dev/null 2>&1 || echo "ERR $s"; done
+          cat > /tmp/diag.cjs <<'JS'
+          const fs=require('fs'),c=require('crypto');
+          const files=['product-config.js','product-utils.js','category-products.js','product-links-data.js','product-catalog-sync.js'];
+          const h=s=>c.createHash('sha256').update(s,'utf8').digest('hex').slice(0,16);
+          (async()=>{for(const f of files){
+            const local=fs.readFileSync(f,'utf8');
+            const r=await fetch('https://muslimabaya.com/'+f+'?catalog_check='+Date.now(),{headers:{'Cache-Control':'no-cache','User-Agent':'MuslimAbaya-HealthCheck'}});
+            const t=await r.text();
+            console.log(f,'status',r.status,'live',t.length,h(t),'build',local.length,h(local),t===local?'SAME':'DIFF','ct',r.headers.get('content-type'),'cf-cache',r.headers.get('cf-cache-status'),'x-ma-live',r.headers.get('x-ma-live'),'x-ma-size',r.headers.get('x-ma-size'));
+            if(t!==local){let i=0;while(i<t.length&&t[i]===local[i])i++;console.log('  first diff at',i);console.log('  live :',JSON.stringify(t.slice(Math.max(0,i-120),i+200)));console.log('  build:',JSON.stringify(local.slice(Math.max(0,i-120),i+200)));}
+          }})();
+          JS
+          node /tmp/diag.cjs
