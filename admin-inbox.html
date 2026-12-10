@@ -70,6 +70,28 @@
     .ibx-compose .adm-btn { flex:0 0 auto; align-self:flex-end; }
     .ibx-manage .adm-btn { align-self:end; }
     .ibx-prod-btn { flex:0 0 auto; align-self:flex-end; border:1px solid var(--adm-border-strong); background:var(--adm-card-2); border-radius:10px; padding:0 12px; min-height:44px; font:inherit; font-size:.85rem; cursor:pointer; color:var(--adm-text); }
+    .ibx-window-row { margin-top:3px; }
+    .ibx-window { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; padding:2px 8px; border-radius:99px; background:var(--adm-ok-wash); color:var(--adm-ok); font-weight:600; }
+    .ibx-window.warn { background:#fff4e5; color:#9a5b00; }
+    .ibx-window.over { background:#fdecec; color:#b42318; }
+    .ibx-window a { color:inherit; }
+    .ibx-tag.spam { background:#fdecec; color:#b42318; }
+    .ibx-tag.urgent { background:#fff4e5; color:#9a5b00; }
+    .ibx-tool-btn { flex:0 0 auto; align-self:center; border:0; background:transparent; width:36px; height:36px; border-radius:50%; font-size:1.15rem; cursor:pointer; line-height:1; }
+    .ibx-tool-btn:hover { background:var(--adm-bg-alt); }
+    .ibx-tool-btn:disabled { opacity:.5; cursor:wait; }
+    .ibx-emoji { display:flex; flex-wrap:wrap; gap:2px; margin:0 14px 8px; padding:6px; border:1px solid var(--adm-border); border-radius:12px; background:var(--adm-card); }
+    .ibx-emoji[hidden] { display:none; }
+    .ibx-emoji button { border:0; background:transparent; font-size:1.25rem; width:36px; height:36px; border-radius:8px; cursor:pointer; }
+    .ibx-emoji button:hover { background:var(--adm-bg-alt); }
+    .ibx-quick .ibx-quick-edit { font-weight:700; }
+    .ibx-head-btn { border:1px solid var(--adm-border-strong); background:var(--adm-card-2); color:var(--adm-text); border-radius:99px; padding:5px 10px; font:inherit; font-size:.78rem; cursor:pointer; white-space:nowrap; }
+    .ibx-head-btn.on { background:#fdecec; color:#b42318; border-color:#f5c2c0; }
+    .ibx-order-link { display:inline-flex; align-items:center; justify-content:center; gap:6px; grid-column:1/-1; text-decoration:none; }
+    .ibx-qdialog { border:1px solid var(--adm-border); border-radius:14px; padding:18px; max-width:560px; width:calc(100% - 32px); background:var(--adm-card); color:var(--adm-text); }
+    .ibx-qdialog::backdrop { background:rgba(15,23,42,.45); }
+    .ibx-qdialog textarea { width:100%; box-sizing:border-box; min-height:260px; font:inherit; padding:10px; border:1px solid var(--adm-border); border-radius:10px; background:var(--adm-card); color:var(--adm-text); }
+    .ibx-qdialog .ibx-qactions { display:flex; gap:8px; justify-content:flex-end; margin-top:10px; }
     .ibx-picker { margin:0 14px 10px; border:1px solid var(--adm-border); border-radius:12px; background:var(--adm-card); overflow:hidden; }
     .ibx-picker[hidden] { display:none; }
     .ibx-picker input { width:100%; box-sizing:border-box; border:0; border-bottom:1px solid var(--adm-border); padding:10px 12px; font:inherit; background:var(--adm-card); color:var(--adm-text); }
@@ -410,7 +432,9 @@
       function esc(s) {
         return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
       }
+      var serverQuick = null; // team list from Apps Script (InboxQuickGet); null until loaded
       function quickReplies() {
+        if (serverQuick && serverQuick.length) return serverQuick;
         try {
           var saved = JSON.parse(localStorage.getItem(QUICK_KEY) || 'null');
           if (Array.isArray(saved) && saved.length) return saved;
@@ -440,6 +464,7 @@
           return esc(p.name) + ': ' + p.total + ' কথোপকথন, ' + p.confirmed + ' অর্ডার';
         });
         var notConnected = meta.pages.filter(function (p) { return !p.connected; }).map(function (p) { return esc(p.name); });
+        if (st.spam) parts.push('স্প্যাম (গণনার বাইরে): ' + st.spam);
         $('ibxPages').innerHTML = parts.join(' · ') +
           (notConnected.length ? '<br><span style="color:var(--adm-danger)">Token সেট হয়নি (উত্তর পাঠানো যাবে না): ' + notConnected.join(', ') + '</span>' : '');
       }
@@ -515,13 +540,67 @@
           });
         });
       }
+      var SPAM_STATUS = 'স্প্যাম';
+      var REPLY_WINDOW_MS = 24 * 3600 * 1000;
+      function bnNum(n) { return String(n).replace(/\d/g, function (d) { return '০১২৩৪৫৬৭৮৯'[d]; }); }
+      /** Meta's 24-hour reply window from the customer's last message. null when unknown. */
+      function replyWindow(c) {
+        var last = c && Number(c.lastInMs) || 0;
+        if (!last) return null;
+        var left = last + REPLY_WINDOW_MS - Date.now();
+        return { left: left, hours: Math.floor(left / 3600000), minutes: Math.max(0, Math.floor(left / 60000) % 60) };
+      }
+      function windowHtml(c) {
+        var w = replyWindow(c);
+        if (!w) return '';
+        if (w.left <= 0) {
+          return c.pageId === 'whatsapp'
+            ? '<span class="ibx-window over">⏱ ২৪ ঘণ্টা পার — এখন শুধু অনুমোদিত WhatsApp template যাবে</span>'
+            : '<span class="ibx-window over">⏱ ২৪ ঘণ্টা পার — <a href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener">Business Suite থেকে উত্তর দিন</a></span>';
+        }
+        var txt = w.hours >= 1 ? 'আর ' + bnNum(w.hours) + ' ঘণ্টা' + (w.hours < 4 ? ' ' + bnNum(w.minutes) + ' মিনিট' : '') : 'আর ' + bnNum(w.minutes) + ' মিনিট';
+        return '<span class="ibx-window' + (w.hours < 4 ? ' warn' : '') + '" title="Meta নিয়মে কাস্টমারের শেষ মেসেজের ২৪ ঘণ্টার মধ্যে উত্তর দিতে হয়">⏱ ' + txt + ' উত্তর দেওয়া যাবে</span>';
+      }
+      /** List badge: the customer wrote last and fewer than 4 hours of the window are left. */
+      function urgentTag(c) {
+        if (c.lastDirection !== 'in' || c.spam) return '';
+        var w = replyWindow(c);
+        if (!w || w.left <= 0 || w.hours >= 4) return '';
+        return '<span class="ibx-tag urgent">⏱ ' + (w.hours ? bnNum(w.hours) + ' ঘ. ' : '') + bnNum(w.minutes) + ' মি. বাকি</span>';
+      }
+      var EMOJIS = ['😊', '🙂', '😍', '🥰', '🤲', '🙏', '❤️', '💕', '👍', '👌', '✅', '🎉', '🌸', '✨', '🔥', '📦', '🚚', '💳', '📷', '📞', '⏳', '😢', '🤝', '☺️'];
+
+      // ---- New-message alert: soft beep + "(N)" in the tab title when unread conversations grow ----
+      var baseTitle = document.title, lastUnreadTotal = null, audioCtx = null;
+      document.addEventListener('pointerdown', function () {
+        try { if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+      }, { once: true });
+      function beep() {
+        try {
+          if (!audioCtx) return;
+          var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+          o.type = 'sine'; o.frequency.value = 880;
+          g.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+          g.gain.exponentialRampToValueAtTime(0.18, audioCtx.currentTime + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+          o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.36);
+        } catch (e) {}
+      }
+      function noticeUnread(st) {
+        var n = st && st.unread != null ? Number(st.unread) || 0 : null;
+        if (n == null) return;
+        document.title = (n ? '(' + n + ') ' : '') + baseTitle;
+        if (lastUnreadTotal != null && n > lastUnreadTotal) beep();
+        lastUnreadTotal = n;
+      }
+
       function renderList() {
         var el = $('ibxList');
         if (!contacts.length) { el.innerHTML = '<div class="ibx-empty">কোনো কথোপকথন পাওয়া যায়নি।</div>'; return; }
         el.innerHTML = contacts.map(function (c) {
           var isActive = active && active.pageId === c.pageId && active.psid === c.psid;
-          var tags = (c.status && c.status !== 'নতুন' ? '<span class="ibx-tag' + (isWon(c.status) ? ' won' : '') + '">' + esc(c.status) + '</span>' : '') +
-            (c.fromAd ? '<span class="ibx-tag ad">বিজ্ঞাপন</span>' : '') + (c.assignedTo ? '<span class="ibx-tag">👤 ' + esc(c.assignedTo) + '</span>' : '');
+          var tags = (c.status && c.status !== 'নতুন' ? '<span class="ibx-tag' + (isWon(c.status) ? ' won' : (c.status === SPAM_STATUS ? ' spam' : '')) + '">' + esc(c.status) + '</span>' : '') +
+            (c.fromAd ? '<span class="ibx-tag ad">বিজ্ঞাপন</span>' : '') + (c.assignedTo ? '<span class="ibx-tag">👤 ' + esc(c.assignedTo) + '</span>' : '') + urgentTag(c);
           return '<button type="button" class="ibx-item' + (isActive ? ' is-active' : '') + (c.unread ? ' is-unread' : '') + '" data-page="' + esc(c.pageId) + '" data-psid="' + esc(c.psid) + '">' +
             '<div class="ibx-row">' + rowAvatar(c) + '<div class="ibx-row-main">' +
             '<div class="ibx-row-top"><span class="ibx-name">' + esc(customerName(c)) + '</span><span class="ibx-time">' + esc(listTime(c)) + '</span></div>' +
@@ -547,6 +626,7 @@
           fillSelect($('fStatus'), meta.statuses.map(function (s) { return { value: s, label: s }; }), 1);
           contacts = res.contacts || [];
           renderStats(res.stats || {});
+          noticeUnread(res.stats || {});
           renderList();
           if (!$('fPage').value) rememberPageCounts(contacts, res.stats || {});
           renderChannels();
@@ -699,8 +779,8 @@
         $('ibxThread').innerHTML =
           '<div class="ibx-thread-head"><div class="ibx-thread-who"><button type="button" class="ibx-icon-btn ibx-back" id="ibxBack" aria-label="তালিকায় ফিরুন">' + ICON.back + '</button>' +
           '<span id="ibxThreadAvatar">' + (mediaUrl(c.profilePic) ? avatar(c) : letterAvatar(c, 'ibx-avatar ibx-ava-letter')) + '</span><div style="min-width:0"><strong id="ibxThreadName">' + esc(customerName(c)) + '</strong>' +
-          '<div class="ibx-thread-sub">' + pageTag(c) + (c.fromAd ? '<span class="ibx-tag ad">বিজ্ঞাপন</span>' : '') + '<span>প্রথম মেসেজ: ' + esc(c.firstSeen || '') + '</span></div></div></div>' +
-          '<div class="ibx-head-actions"><a class="ibx-icon-btn" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener" title="Meta Business Suite-এ খুলুন" aria-label="Meta Business Suite-এ খুলুন">' + ICON.ext + '</a>' +
+          '<div class="ibx-thread-sub">' + pageTag(c) + (c.fromAd ? '<span class="ibx-tag ad">বিজ্ঞাপন</span>' : '') + '<span>প্রথম মেসেজ: ' + esc(c.firstSeen || '') + '</span></div>' + (c.spam ? '' : '<div class="ibx-window-row" id="ibxWindow">' + windowHtml(c) + '</div>') + '</div></div>' +
+          '<div class="ibx-head-actions"><button type="button" class="ibx-head-btn' + (c.spam ? ' on' : '') + '" id="ibxSpamBtn" title="' + (c.spam ? 'স্প্যাম থেকে ফেরত আনুন' : 'স্প্যাম/প্রচার — তালিকা ও গণনা থেকে সরান') + '">' + (c.spam ? '↩ স্প্যাম নয়' : '🚫 স্প্যাম') + '</button><a class="ibx-icon-btn" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener" title="Meta Business Suite-এ খুলুন" aria-label="Meta Business Suite-এ খুলুন">' + ICON.ext + '</a>' +
           '<button type="button" class="ibx-icon-btn' + (detailsOpen ? ' is-on' : '') + '" id="ibxDetailsBtn" title="স্ট্যাটাস, অর্ডার ও নোট" aria-label="স্ট্যাটাস, অর্ডার ও নোট" aria-expanded="' + (detailsOpen ? 'true' : 'false') + '">' + ICON.info + '</button></div></div>' +
           '<div class="ibx-profile-why" id="ibxProfileWhy" hidden></div>' +
           '<div class="ibx-msgs" id="ibxMsgs">' +
@@ -725,13 +805,17 @@
           '<label>অর্ডার মূল্য (৳)<input id="mOrderValue" inputmode="numeric" value="' + esc(c.orderValue || '') + '"></label>' +
           '<label style="grid-column:1/-1">নোট<input id="mNotes" value="' + esc(c.notes || '') + '" placeholder="সাইজ, রং, ফলো-আপ…"></label>' +
           '<button type="button" class="adm-btn adm-btn-secondary" id="mSave">সেভ করুন</button>' +
+          (c.orderId ? '' : '<a class="adm-btn adm-btn-primary ibx-order-link" id="ibxOrderLink" href="' + esc(orderLink(c)) + '">➕ এই চ্যাট থেকে অর্ডার তৈরি করুন</a>') +
           '</div>' + courierCardHtml() + '</div>' +
           '<div class="ibx-note' + (note && note.err ? ' err' : ' ok') + '" id="ibxNote">' + esc(note ? note.text : (c.purchaseSent ? 'এই অর্ডার Meta-তে Purchase হিসেবে পাঠানো হয়েছে।' : '')) + '</div>' +
-          '<div class="ibx-quick" id="ibxQuick">' + quickReplies().map(function (q, i) {
+          '<div class="ibx-quick" id="ibxQuick"><button type="button" class="ibx-quick-edit" id="ibxQuickEdit" title="Quick reply বদলান (পুরো টিমের জন্য)">✏️</button>' + quickReplies().map(function (q, i) {
             return '<button type="button" data-q="' + i + '" title="' + esc(q) + '">' + esc(q.slice(0, 28)) + (q.length > 28 ? '…' : '') + '</button>';
           }).join('') + '</div>' +
+          '<div class="ibx-emoji" id="ibxEmoji" hidden>' + EMOJIS.map(function (em) { return '<button type="button" data-emoji="' + em + '">' + em + '</button>'; }).join('') + '</div>' +
           '<div class="ibx-picker ibx-pill" id="ibxPicker" hidden><input type="search" id="ibxProdQ" placeholder="পণ্যের নাম বা কোড খুঁজুন…" aria-label="পণ্য খুঁজুন"><div class="ibx-picker-list" id="ibxProdList"></div></div>' +
-          '<form class="ibx-compose ibx-pill" id="ibxCompose">' + (c.pageId === 'whatsapp' ? '' : '<button type="button" class="ibx-prod-btn" id="ibxProdBtn" title="পণ্যের কার্ড পাঠান (ছবি, দাম, অর্ডার বাটন)">🛍 পণ্য</button>') + '<textarea id="ibxText" placeholder="উত্তর লিখুন… (Enter = পাঠান, Shift+Enter = নতুন লাইন)"></textarea>' +
+          '<form class="ibx-compose ibx-pill" id="ibxCompose">' + (c.pageId === 'whatsapp' ? '' : '<button type="button" class="ibx-prod-btn" id="ibxProdBtn" title="পণ্যের কার্ড পাঠান (ছবি, দাম, অর্ডার বাটন)">🛍 পণ্য</button>') + '<button type="button" class="ibx-tool-btn" id="ibxPhotoBtn" title="ছবি পাঠান" aria-label="ছবি পাঠান">📷</button><input type="file" id="ibxPhotoFile" accept="image/*" hidden>' +
+          '<button type="button" class="ibx-tool-btn" id="ibxEmojiBtn" title="ইমোজি" aria-label="ইমোজি" aria-expanded="false">😊</button>' +
+          '<textarea id="ibxText" placeholder="উত্তর লিখুন… (Enter = পাঠান, Shift+Enter = নতুন লাইন)"></textarea>' +
           '<button type="submit" class="ibx-send" id="ibxSend" aria-label="পাঠান" title="পাঠান">' + ICON.send + '</button></form>';
         if (productsCache) return afterThreadRender();
         // Product cards in the chat need the photo from the shop feed: load it once, then redraw the cards.
@@ -905,6 +989,110 @@
         }).catch(function () { /* Optional profile lookup cannot block messages or replies. */ });
       }
 
+      /** New order prefilled from this chat; admin-order-new.js links the order back here after it is created. */
+      function orderLink(c) {
+        var q = new URLSearchParams();
+        q.set('inbox', c.pageId || ''); q.set('psid', c.psid || '');
+        if (c.name) q.set('name', c.name);
+        var ph = ''; try { ph = courierPhoneFor(c, currentMessages) || ''; } catch (e) {}
+        if (ph) q.set('phone', ph);
+        return 'admin-order-new.html?' + q.toString();
+      }
+
+      function toggleSpam() {
+        if (!active) return;
+        var c = findContact(active.pageId, active.psid) || {};
+        var next = c.status === SPAM_STATUS ? 'নতুন' : SPAM_STATUS;
+        if (next === SPAM_STATUS && !confirm('এই কথোপকথনটি স্প্যাম হিসেবে সরাবেন? তালিকা ও গণনায় আর দেখাবে না (ফিল্টারে "স্প্যাম" বেছে দেখা যাবে)।')) return;
+        var target = active;
+        MaAdmin.inboxCall('InboxUpdate', { PageId: target.pageId, PSID: target.psid, Status: next }).then(function () {
+          if (next === SPAM_STATUS && $('fStatus').value !== SPAM_STATUS) {
+            active = null;
+            $('ibxLayout').classList.remove('show-thread');
+            $('ibxThread').innerHTML = '<div class="ibx-empty">স্প্যাম হিসেবে সরানো হয়েছে।</div>';
+          } else {
+            openThread(target.pageId, target.psid);
+          }
+          return loadList();
+        }).catch(function (err) { setNote(err.message || String(err), true); });
+      }
+
+      /** Shrink a photo to a JPEG (longest side 1280px) small enough for Messenger and the upload limit. */
+      function photoToJpeg(file) {
+        return new Promise(function (resolve, reject) {
+          var url = URL.createObjectURL(file);
+          var img = new Image();
+          img.onload = function () {
+            URL.revokeObjectURL(url);
+            var max = 1280, w = img.naturalWidth, h = img.naturalHeight;
+            if (!w || !h) return reject(new Error('ছবিটি পড়া যায়নি।'));
+            var scale = Math.min(1, max / Math.max(w, h));
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(w * scale); cv.height = Math.round(h * scale);
+            var ctx = cv.getContext('2d');
+            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+            ctx.drawImage(img, 0, 0, cv.width, cv.height);
+            var q = 0.85, data = cv.toDataURL('image/jpeg', q);
+            while (data.length > 1900000 && q > 0.4) { q -= 0.15; data = cv.toDataURL('image/jpeg', q); }
+            resolve(data.split(',')[1]);
+          };
+          img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('এই ফাইলটি ছবি নয় বা খোলা যায়নি।')); };
+          img.src = url;
+        });
+      }
+      function sendPhoto(file) {
+        if (!file || !active) return;
+        var target = active, btn = $('ibxPhotoBtn');
+        var s = MaAdmin.getSession && MaAdmin.getSession();
+        if (!s || !s.token) { setNote('আবার লগইন করুন।', true); return; }
+        if (btn) btn.disabled = true;
+        setNote('ছবি পাঠানো হচ্ছে…');
+        photoToJpeg(file).then(function (b64) {
+          return fetch('/api/inbox-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Token: s.token, content: b64 }) })
+            .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; }); });
+        }).then(function (up) {
+          if (!up || !up.ok || !up.url) throw new Error('ছবি আপলোড হয়নি: ' + ((up && up.error) || 'অজানা সমস্যা'));
+          return MaAdmin.inboxCall('InboxPhoto', { PageId: target.pageId, PSID: target.psid, Url: up.url });
+        }).then(function () {
+          return openThread(target.pageId, target.psid).then(function () { setNote('✅ ছবি পাঠানো হয়েছে।'); return loadList(); });
+        }).catch(function (err) {
+          setNote(err.message || String(err), true);
+        }).then(function () { var b = $('ibxPhotoBtn'); if (b) b.disabled = false; });
+      }
+
+      function insertAtCursor(ta, text) {
+        var a = ta.selectionStart || 0, b = ta.selectionEnd || 0;
+        ta.value = ta.value.slice(0, a) + text + ta.value.slice(b);
+        ta.selectionStart = ta.selectionEnd = a + text.length;
+        ta.focus();
+      }
+
+      /** Team quick replies: one reply per block, blocks separated by an empty line. */
+      function editQuickReplies() {
+        var dlg = document.getElementById('ibxQuickDialog');
+        if (!dlg) {
+          dlg = document.createElement('dialog');
+          dlg.id = 'ibxQuickDialog'; dlg.className = 'ibx-qdialog';
+          dlg.innerHTML = '<h3 style="margin:0 0 6px">Quick reply</h3><p style="margin:0 0 10px;font-size:.85rem;color:#6b7280">প্রতিটি উত্তরের মাঝে একটি খালি লাইন দিন। পুরো টিম একই তালিকা দেখবে (সর্বোচ্চ ৩০টি)।</p>' +
+            '<textarea id="ibxQuickText"></textarea><div class="ibx-qactions"><button type="button" class="adm-btn adm-btn-secondary" id="ibxQuickCancel">বাতিল</button><button type="button" class="adm-btn adm-btn-primary" id="ibxQuickSave">সেভ করুন</button></div>';
+          document.body.appendChild(dlg);
+          dlg.querySelector('#ibxQuickCancel').addEventListener('click', function () { dlg.close(); });
+          dlg.querySelector('#ibxQuickSave').addEventListener('click', function () {
+            var list = dlg.querySelector('#ibxQuickText').value.split(/\n\s*\n/).map(function (t) { return t.trim(); }).filter(Boolean).slice(0, 30);
+            var btn = dlg.querySelector('#ibxQuickSave'); btn.disabled = true;
+            MaAdmin.inboxCall('InboxQuickSave', { Replies: JSON.stringify(list) }).then(function (res) {
+              serverQuick = res.replies || list;
+              try { localStorage.setItem(QUICK_KEY, JSON.stringify(serverQuick)); } catch (e) {}
+              dlg.close();
+              if (active) { var c = findContact(active.pageId, active.psid); var draft = $('ibxText') ? $('ibxText').value : ''; renderThread(c, currentMessages); if (draft) $('ibxText').value = draft; }
+              setNote('✅ Quick reply সেভ হয়েছে।');
+            }).catch(function (err) { alert(err.message || String(err)); }).then(function () { btn.disabled = false; });
+          });
+        }
+        dlg.querySelector('#ibxQuickText').value = quickReplies().join('\n\n');
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+      }
+
       function sendReply() {
         if ($('ibxSend') && $('ibxSend').disabled) return;
         var ta = $('ibxText');
@@ -1021,6 +1209,13 @@
           return;
         }
         if (e.target.closest('#mSave')) { saveManage(); return; }
+        if (e.target.closest('#ibxSpamBtn')) { toggleSpam(); return; }
+        if (e.target.closest('#ibxPhotoBtn')) { $('ibxPhotoFile').click(); return; }
+        if (e.target.closest('#ibxQuickEdit')) { editQuickReplies(); return; }
+        var eb = e.target.closest('#ibxEmojiBtn');
+        if (eb) { var ep = $('ibxEmoji'); ep.hidden = !ep.hidden; eb.setAttribute('aria-expanded', ep.hidden ? 'false' : 'true'); return; }
+        var em = e.target.closest('[data-emoji]');
+        if (em) { insertAtCursor($('ibxText'), em.getAttribute('data-emoji')); return; }
         var db = e.target.closest('#ibxDetailsBtn');
         if (db) { detailsOpen = !detailsOpen; $('ibxDetails').hidden = !detailsOpen; db.classList.toggle('is-on', detailsOpen); db.setAttribute('aria-expanded', detailsOpen ? 'true' : 'false'); return; }
         if (e.target.closest('#ibxProdBtn')) {
@@ -1047,6 +1242,9 @@
         if (e.target.id === 'ibxCompose') { e.preventDefault(); sendReply(); }
       });
       $('ibxThread').addEventListener('input', function (e) { if (e.target.id === 'ibxProdQ') renderProducts(); });
+      $('ibxThread').addEventListener('change', function (e) {
+        if (e.target.id === 'ibxPhotoFile') { var f = e.target.files && e.target.files[0]; e.target.value = ''; sendPhoto(f); }
+      });
       $('ibxThread').addEventListener('keydown', function (e) {
         if (e.target.id === 'ibxText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) {
           e.preventDefault();
@@ -1065,8 +1263,12 @@
 
       function startPolling() {
         clearInterval(listTimer);
+        var ticks = 0;
         listTimer = setInterval(function () {
-          if (document.visibilityState === 'visible') loadList();
+          ticks++;
+          // In another tab: every 3rd tick (90 s), so the new-message beep and tab count still work.
+          if (document.visibilityState === 'visible' || ticks % 3 === 0) loadList();
+          if (active && $('ibxWindow')) { var c = findContact(active.pageId, active.psid); if (c) $('ibxWindow').innerHTML = windowHtml(c); }
         }, POLL_MS);
       }
 
@@ -1074,7 +1276,12 @@
         if (!s) return;
         session = s;
         $('admUserLabel').textContent = (s.name || 'Admin') + (s.email ? ' · ' + s.email : '');
-        loadList();
+        // Team quick replies load after the first list, so the list stays the first thing fetched.
+        loadList().then(function () {
+          return MaAdmin.inboxCall('InboxQuickGet', {}).then(function (res) {
+            if (res && Array.isArray(res.replies) && res.replies.length) serverQuick = res.replies;
+          });
+        }).catch(function () {});
         startPolling();
         loadSupportCounts();
         setInterval(function () { if (document.visibilityState === 'visible') loadSupportCounts(); }, 60000);

@@ -10,10 +10,10 @@ async function stubAdmin(page, calls) {
       if (type === 'AdminOrderList') return Promise.resolve({ orders: [{ phone: '01711111111', name: 'Rahima Akter', address: 'House 3, Road 2, Mirpur 10', district: 'ঢাকা' }] });
       if (type === 'AdminCouponCheck') return Promise.resolve({ ok: true, discount: 100 });
       if (type === 'AdminOrderCreate') return Promise.resolve({ ok: true, orderId: 'MA-20261021-1234', row: 60, status: 'Confirmed' });
-      if (type === 'AdminOrderGet') return Promise.resolve({ ok: true, order: { orderId: 'MA-20261021-1234' } });
+      if (type === 'AdminOrderGet') return Promise.resolve({ ok: true, order: { orderId: 'MA-20261021-1234', total: 1080 } });
       if (type === 'AdminSendCourier') return Promise.resolve({ ok: true });
       return Promise.resolve({ ok: true });
-    } }; window.__calls = [];` }));
+    } }; window.MaAdmin.inboxCall = window.MaAdmin.call; window.__calls = [];` }));
 }
 
 test('new order page: customer lookup, add item, coupon, create + send to courier', async ({ page }) => {
@@ -102,4 +102,23 @@ test('new order date field stays usable across desktop and mobile layouts', asyn
   const narrowScrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(narrowDateWidth).toBeGreaterThanOrEqual(120);
   expect(narrowScrollWidth).toBeLessThanOrEqual(320);
+});
+
+test('order opened from an inbox chat: name and phone prefilled, and the chat is marked confirmed with the order', async ({ page }) => {
+  await stubAdmin(page);
+  await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.goto('/admin-order-new.html?inbox=381729145014885&psid=abc123&name=Ayesha%20Rahman&phone=01711111111');
+  await expect(page.locator('#noPhone')).toHaveValue('01711111111');
+  await expect(page.locator('#noName')).not.toHaveValue('');
+  await page.click('#noAddBtn');
+  const label = await page.locator('#noProdList option').first().getAttribute('value');
+  await page.fill('#noProdSearch', label);
+  await page.locator('#noProdSearch').dispatchEvent('change');
+  await page.locator('#noSize').selectOption({ index: 1 });
+  await page.fill('#noItemPrice', '1000');
+  await page.click('#noAddPicked');
+  await page.click('#noCreate');
+  await expect(page.locator('#noStatusMsg')).toContainText('চ্যাটে অর্ডারটি যুক্ত হয়েছে');
+  const upd = await page.evaluate(() => window.__calls.find((c) => c[0] === 'InboxUpdate')[1]);
+  expect(upd).toMatchObject({ PageId: '381729145014885', PSID: 'abc123', Status: 'অর্ডার কনফার্ম', OrderId: 'MA-20261021-1234', OrderValue: '1080' });
 });

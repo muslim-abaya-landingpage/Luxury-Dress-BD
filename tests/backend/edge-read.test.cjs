@@ -51,7 +51,8 @@ function fixture() {
   orders[2][36] = 'Facebook';
   const msgr = [['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic'],
     ['111', 'Ayesha', new Date(NOW - 9e7), new Date(NOW - 600000), 'yes', '', 'New', '', 'দাম কত?', 'in', 2, '', '', '', '', ''],
-    ['222', 'Karim', new Date(NOW - 9e7), new Date(NOW - 9e6), '', '', 'New', '', 'ok', 'out', 0, '', '', '', '', '']];
+    ['222', 'Karim', new Date(NOW - 9e7), new Date(NOW - 9e6), '', '', 'New', '', 'ok', 'out', 0, '', '', '', '', ''],
+    ['333', 'Follower Seller', new Date(NOW - 9e7), new Date(NOW - 5e6), '', '', 'স্প্যাম', '', 'ফলোয়ার কিনুন', 'in', 1, '', '', '', '', '']];
   const msgs = [['Time', 'PageId', 'PSID', 'Direction', 'Text', 'MID', 'By', 'Attachments'],
     [new Date(NOW - 700000), '964928770039259', '222', 'in', 'hi', 'm1', '', ''],
     [new Date(NOW - 600000), '964928770039259', '222', 'out', 'hello', '', 'Owner', ''],
@@ -170,6 +171,21 @@ test('dashboard, verify, fraud, staff and customer reads match Apps Script exact
     assert.equal(JSON.stringify(b), JSON.stringify(a));
   }
   assert.equal(withNow(() => edge.listAdminOrders_({ parameter: { Token: 'tok-admin' } })).orders[0].time.length > 0, true);
+  // Spam chats: out of the normal list and every count; shown only with their own filter.
+  const all = withNow(() => truth.inboxList_({ parameter: { Token: 'tok-admin' } }));
+  assert.equal(all.contacts.some((c) => c.psid === '333'), false);
+  assert.equal(all.stats.spam, 1);
+  assert.equal(all.stats.total, 2);
+  assert.equal(all.stats.unread, 1);
+  const spamOnly = withNow(() => truth.inboxList_({ parameter: { Token: 'tok-admin', Status: 'স্প্যাম' } }));
+  assert.deepEqual(spamOnly.contacts.map((c) => c.psid), ['333']);
+  assert.equal(spamOnly.contacts[0].spam, true);
+  // 24-hour reply window: the customer's last message time (from the thread when the sheet has no column yet).
+  const ayesha = all.contacts.find((c) => c.psid === '111');
+  assert.equal(ayesha.lastInMs, NOW - 600000);
+  const karim = withNow(() => truth.inboxThread_({ parameter: { Token: 'tok-admin', PageId: '964928770039259', PSID: '222' } }));
+  assert.equal(karim.contact.lastInMs, NOW - 700000);
+  assert.equal(karim.replyWindowMs, 24 * 3600 * 1000);
   assert.throws(() => withNow(() => edge.inboxThread_({ parameter: { PageId: '964928770039259', PSID: '111' } })), /READ_ONLY/, 'unread chat needs a write');
   const growth = withNow(() => edge.getAdminGrowthData_({ parameter: { Token: 'tok-admin' } }));
   assert.equal(growth.abandonedCarts.length, 1);

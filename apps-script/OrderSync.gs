@@ -316,6 +316,34 @@ function sendWhatsAppText_(to, text) {
   }
 }
 
+/** WhatsApp image by link (Cloud API). Same 24-hour rule as text. */
+function sendWhatsAppImage_(to, imageUrl) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
+  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  var recipient = String(to || '').trim();
+  if (!token || !phoneNumberId) return { ok: false, code: 'MISSING_CONFIG', message: 'WhatsApp access token বা Phone Number ID সেট করা নেই।' };
+  if (!/^[A-Za-z0-9._:+-]{3,128}$/.test(recipient) || !/^https:\/\//.test(String(imageUrl || ''))) return { ok: false, code: 'INVALID_INPUT', message: 'WhatsApp গ্রাহক বা ছবির তথ্য ঠিক নয়।' };
+  try {
+    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'image', image: { link: String(imageUrl) } }),
+      muteHttpExceptions: true
+    });
+    var code = response.getResponseCode(), body = {};
+    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+    var sentId = body.messages && body.messages[0] && body.messages[0].id;
+    if (code >= 200 && code < 300 && sentId) return { ok: true, messageId: String(sentId) };
+    var apiError = body.error || {};
+    var detail = String(apiError.message || ('HTTP ' + code));
+    if (Number(apiError.code) === 131047) detail = '২৪ ঘণ্টার customer-service window পেরিয়েছে; এখন অনুমোদিত WhatsApp template পাঠাতে হবে।';
+    return { ok: false, code: 'GRAPH_API_ERROR', message: detail.slice(0, 220) };
+  } catch (err) {
+    return { ok: false, code: 'NETWORK_ERROR', message: String(err && err.message || err).slice(0, 180) };
+  }
+}
+
 function logWhatsAppDeliveryStatus_(messageId, status, recipient) {
   recordAutomationLog_('WHATSAPP_DELIVERY', true, 0, 0,
     JSON.stringify({ messageId: messageId, status: status, recipient: recipient }));

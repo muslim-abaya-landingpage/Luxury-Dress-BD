@@ -6076,16 +6076,20 @@ var MSGR_PAGES = {
   '1373328422533938': 'Luluatun Noor',
   '1343804848819482': 'Muslimabaya.com'
 };
-var MSGR_STATUSES = ['নতুন', 'দাম জিজ্ঞেস', 'অর্ডার কনফার্ম', 'ডেলিভারি হয়েছে', 'বাতিল'];
+var MSGR_STATUSES = ['নতুন', 'দাম জিজ্ঞেস', 'অর্ডার কনফার্ম', 'ডেলিভারি হয়েছে', 'বাতিল', 'স্প্যাম'];
+// Spam/promotion chats: hidden from the normal list and left out of every count.
+var MSGR_SPAM_STATUS = 'স্প্যাম';
+// Meta lets a Page reply only within 24 hours of the customer's last message.
+var MSGR_REPLY_WINDOW_MS = 24 * 60 * 60 * 1000;
 var MSGR_CONFIRMED_STATUS = 'অর্ডার কনফার্ম';
 var MSGR_DELIVERED_STATUS = 'ডেলিভারি হয়েছে';
 // Contacts sheet columns (1-based)
 var MC = { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8,
   LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16,
-  SEEN: 17, DELIVERED: 18 };
+  SEEN: 17, DELIVERED: 18, LAST_IN: 19 };
 var MC_HEADERS = ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo',
   'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic',
-  'SeenUpTo', 'DeliveredUpTo'];
+  'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'];
 
 function msgrPageToken_(pageId) {
   var props = PropertiesService.getScriptProperties();
@@ -6108,6 +6112,7 @@ function msgrContactsSheet_() {
   if (!head[MC.PROFILE - 1]) sh.getRange(1, MC.PROFILE).setValue('ProfilePic');
   // Header only; the fast read-only copy (Cloudflare edge) cannot write and does not need it.
   if (!head[MC.SEEN - 1]) { try { sh.getRange(1, MC.SEEN, 1, 2).setValues([['SeenUpTo', 'DeliveredUpTo']]); } catch (hdrErr) {} }
+  if (!head[MC.LAST_IN - 1]) { try { sh.getRange(1, MC.LAST_IN).setValue('LastIncoming'); } catch (hdrErr2) {} }
   return sh;
 }
 
@@ -6211,6 +6216,7 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
       row[MC.LAST_MSG - 1] = preview;
       row[MC.LAST_DIR - 1] = direction;
       row[MC.UNREAD - 1] = direction === 'in' ? 1 : 0;
+      if (direction === 'in') row[MC.LAST_IN - 1] = now;
       sh.appendRow(row);
       return true;
     }
@@ -6220,6 +6226,8 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
     cur[MC.LAST_MSG - 1] = preview;
     cur[MC.LAST_DIR - 1] = direction;
     cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
+    while (cur.length < MC_HEADERS.length) cur.push('');
+    if (direction === 'in') cur[MC.LAST_IN - 1] = now;
     if (fromAd) cur[MC.FROM_AD - 1] = 'yes';
     if (!cur[MC.STATUS - 1]) cur[MC.STATUS - 1] = MSGR_STATUSES[0];
     if (!cur[MC.NAME - 1]) cur[MC.NAME - 1] = pageId === WA_CHANNEL_ID_ ? String(contactName || '') : getMessengerName_(psid, pageId);
@@ -6338,6 +6346,9 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxProductCard') return inboxProductCard_(e, v);
   if (type === 'InboxUpdate') return inboxUpdate_(e, v);
   if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
+  if (type === 'InboxPhoto') return inboxPhoto_(e, v);
+  if (type === 'InboxQuickGet') return inboxQuickGet_();
+  if (type === 'InboxQuickSave') return inboxQuickSave_(e);
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 
@@ -6405,7 +6416,10 @@ function msgrContactFromRow_(r) {
     purchaseSent: !!r[MC.PURCHASE_SENT - 1],
     notes: String(r[MC.NOTES - 1] || ''),
     seenAtMs: msgrCellMs_(r[MC.SEEN - 1]),
-    deliveredAtMs: msgrCellMs_(r[MC.DELIVERED - 1])
+    deliveredAtMs: msgrCellMs_(r[MC.DELIVERED - 1]),
+    // Last customer message; older rows (before this column) fall back to LastSeen when the last message was theirs.
+    lastInMs: msgrCellMs_(r[MC.LAST_IN - 1]) || (String(r[MC.LAST_DIR - 1] || '') === 'in' ? msgrCellMs_(r[MC.LAST - 1]) : 0),
+    spam: String(r[MC.STATUS - 1] || '') === MSGR_SPAM_STATUS
   };
 }
 
@@ -6423,8 +6437,9 @@ function inboxList_(e) {
     all.push(msgrContactFromRow_(values[i]));
   }
   // Conversion stats cover every conversation, per Page and overall.
-  var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, byPage: {} };
+  var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, spam: 0, byPage: {} };
   all.forEach(function (c) {
+    if (c.spam) { stats.spam++; return; }
     var ps = stats.byPage[c.pageId] || (stats.byPage[c.pageId] = { name: c.pageName, total: 0, confirmed: 0, unread: 0 });
     var won = c.status === MSGR_CONFIRMED_STATUS || c.status === MSGR_DELIVERED_STATUS;
     stats.total++; ps.total++;
@@ -6436,6 +6451,7 @@ function inboxList_(e) {
   var list = all.filter(function (c) {
     if (pageFilter && c.pageId !== pageFilter) return false;
     if (statusFilter && c.status !== statusFilter) return false;
+    if (!statusFilter && c.spam) return false; // spam shows only when its own filter is picked
     if (assignedFilter === '__none__' && c.assignedTo) return false;
     if (assignedFilter && assignedFilter !== '__none__' && c.assignedTo !== assignedFilter) return false;
     if (unreadOnly && !c.unread) return false;
@@ -6482,7 +6498,12 @@ function inboxThread_(e) {
     // Message reads must never wait for the external profile API.
     contact = msgrContactFromRow_(cValues[rowNum - 1]);
   }
-  return { ok: true, messages: msgs, contact: contact };
+  if (contact) {
+    for (var mi = msgs.length - 1; mi >= 0; mi--) {
+      if (msgs[mi].direction === 'in') { contact.lastInMs = Math.max(contact.lastInMs || 0, msgs[mi].timeMs || 0); break; }
+    }
+  }
+  return { ok: true, messages: msgs, contact: contact, replyWindowMs: MSGR_REPLY_WINDOW_MS };
 }
 
 function inboxProfile_(e) {
@@ -8640,6 +8661,76 @@ function readOrderAdvanceCell_(sheet, row) {
     var n = parseFloat(String(v == null ? '' : v).replace(/[^\d.]/g, ''));
     return isFinite(n) && n > 0 ? n : 0;
   } catch (e) { return 0; }
+}
+
+/** Photos the inbox may send: only files this shop uploaded for the inbox (functions/api/inbox-photo.js). */
+function inboxPhotoUrl_(value) {
+  var v = String(value || '').trim();
+  return /^https:\/\/images\.muslimabaya\.com\/inbox\/\d{6}\/[a-f0-9]{24}\.jpg$/.test(v) ? v : '';
+}
+
+/** Admin inbox → send a photo (Messenger image attachment, or a WhatsApp image). */
+function inboxPhoto_(e, session) {
+  var pageId = param_(e, 'PageId');
+  var psid = param_(e, 'PSID');
+  var url = inboxPhotoUrl_(param_(e, 'Url'));
+  if (!pageId || !psid) return { ok: false, error: 'MISSING_FIELDS' };
+  if (!url) return { ok: false, error: 'BAD_URL', message: 'ছবির লিংক ঠিক নয়। আবার আপলোড করুন।' };
+  var by = session.name || session.email || 'Admin';
+  if (pageId === WA_CHANNEL_ID_) {
+    var waSent = sendWhatsAppImage_(psid, url);
+    if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent && waSent.message) || 'WhatsApp-এ ছবি পাঠানো যায়নি।').slice(0, 240) };
+    var waLock = LockService.getScriptLock();
+    waLock.waitLock(20000);
+    try { msgrRecordMessage_(pageId, psid, 'out', '', waSent.messageId || '', by, '', [{ type: 'image', url: url }]); }
+    finally { waLock.releaseLock(); }
+    return { ok: true, messageId: waSent.messageId || '' };
+  }
+  var token = msgrPageToken_(pageId);
+  if (!token) return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই।' };
+  var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
+    method: 'post',
+    contentType: 'application/json',
+    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { attachment: { type: 'image', payload: { url: url, is_reusable: true } } } }),
+    muteHttpExceptions: true
+  });
+  var body = {};
+  try { body = JSON.parse(res.getContentText()) || {}; } catch (err) {}
+  if (res.getResponseCode() !== 200 || !body.message_id) {
+    var fbErr = body.error || {};
+    var msg = fbErr.message || ('HTTP ' + res.getResponseCode());
+    if (fbErr.error_subcode === 2018278 || fbErr.code === 10) msg = 'শেষ মেসেজের ২৪ ঘণ্টা পার হয়ে গেছে — Meta নিয়মে এখন এখান থেকে পাঠানো যাবে না।';
+    return { ok: false, error: 'SEND_FAILED', message: msg };
+  }
+  CacheService.getScriptCache().put('msgr_mid_' + body.message_id, '1', 21600);
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try { msgrRecordMessage_(pageId, psid, 'out', '', body.message_id, by, '', [{ type: 'image', url: url }]); }
+  finally { lock.releaseLock(); }
+  return { ok: true, messageId: body.message_id };
+}
+
+var INBOX_QUICK_KEY_ = 'INBOX_QUICK_REPLIES';
+
+/** Quick replies shared by the whole team (Script Properties); [] until someone saves a list. */
+function inboxQuickGet_() {
+  var list = [];
+  try { list = JSON.parse(PropertiesService.getScriptProperties().getProperty(INBOX_QUICK_KEY_) || '[]'); } catch (e) { list = []; }
+  return { ok: true, replies: inboxQuickClean_(list) };
+}
+
+function inboxQuickClean_(list) {
+  return (Array.isArray(list) ? list : []).map(function (t) { return String(t == null ? '' : t).trim().slice(0, 1000); })
+    .filter(function (t) { return !!t; }).slice(0, 30);
+}
+
+function inboxQuickSave_(e) {
+  var list;
+  try { list = JSON.parse(String(param_(e, 'Replies') || '[]')); } catch (err) { return { ok: false, error: 'BAD_JSON' }; }
+  if (!Array.isArray(list)) return { ok: false, error: 'BAD_JSON' };
+  var clean = inboxQuickClean_(list);
+  PropertiesService.getScriptProperties().setProperty(INBOX_QUICK_KEY_, JSON.stringify(clean));
+  return { ok: true, replies: clean };
 }
 
 // ── apps-script/AdminOrders.gs ──

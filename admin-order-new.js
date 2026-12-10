@@ -246,6 +246,23 @@
     $("noShipping").value = chargeFor(d, districts);
   }
 
+  /* ---- opened from the inbox (?inbox=<page>&psid=<id>&name=&phone=) ---- */
+  function inboxSource() {
+    try {
+      var q = new URLSearchParams(location.search);
+      var page = (q.get("inbox") || "").trim(), psid = (q.get("psid") || "").trim();
+      if (!/^[\w.-]{1,40}$/.test(page) || !/^[\w.:+-]{1,128}$/.test(psid)) return null;
+      return { page: page, psid: psid, name: (q.get("name") || "").trim().slice(0, 80) };
+    } catch (e) { return null; }
+  }
+  /** Marks the chat "অর্ডার কনফার্ম" with this order's ID and value (the inbox's conversion count). */
+  function linkInbox(src, orderId, order) {
+    var total = order && (order.total || order.grandTotal || order.totalAmount);
+    var fields = { PageId: src.page, PSID: src.psid, Status: "অর্ডার কনফার্ম", OrderId: orderId };
+    if (total) fields.OrderValue = String(total);
+    return root.MaAdmin.inboxCall("InboxUpdate", fields).then(function () { return true; }, function () { return false; });
+  }
+
   /* ---- create ---- */
   function create() {
     if (busy) return;
@@ -268,9 +285,15 @@
       if (action === "courier") return root.MaAdmin.call("AdminSendCourier", { OrderId: orderId }).then(function () { return res; });
       return res;
     }).then(function (res) {
+      var src = inboxSource();
+      if (!src) return { res: res, inbox: null };
+      return linkInbox(src, orderId, res && res.order).then(function (ok) { return { res: res, inbox: { ok: ok, src: src } }; });
+    }).then(function (out) {
+      var res = out.res, inbox = out.inbox;
       if (action === "print" && root.MaInvoice && res && res.order) root.MaInvoice.print(res.order);
       msg.className = "no-msg is-ok";
-      msg.innerHTML = "✅ অর্ডার <b>" + esc(orderId) + "</b> তৈরি হয়েছে" + (action === "courier" ? " ও Steadfast-এ পাঠানো হয়েছে" : "") + '। <a href="admin-order.html?id=' + encodeURIComponent(orderId) + '">অর্ডারটি খুলুন →</a> · <a href="admin-order-new.html">আরেকটি নতুন অর্ডার</a>';
+      msg.innerHTML = "✅ অর্ডার <b>" + esc(orderId) + "</b> তৈরি হয়েছে" + (action === "courier" ? " ও Steadfast-এ পাঠানো হয়েছে" : "") + '। <a href="admin-order.html?id=' + encodeURIComponent(orderId) + '">অর্ডারটি খুলুন →</a> · <a href="admin-order-new.html">আরেকটি নতুন অর্ডার</a>' +
+        (inbox ? (inbox.ok ? ' · ✅ চ্যাটে অর্ডারটি যুক্ত হয়েছে — <a href="admin-inbox.html">ইনবক্সে ফিরুন</a>' : ' · ⚠️ চ্যাটে অর্ডার যুক্ত করা যায়নি; ইনবক্সের ডান প্যানেলে অর্ডার ID লিখে দিন।') : '');
       $("noCreate").textContent = "তৈরি হয়েছে";
       toast("অর্ডার " + orderId + " তৈরি হয়েছে");
     }).catch(function (err) {
@@ -308,6 +331,8 @@
       // Opened from the customer profile (?phone=01…): fill that customer's last name and address.
       var askPhone = "";
       try { askPhone = (new URLSearchParams(location.search).get("phone") || "").replace(/\D/g, "").slice(-11); } catch (qErr) {}
+      var fromInbox = inboxSource();
+      if (fromInbox && fromInbox.name && !$("noName").value) $("noName").value = fromInbox.name;
       if (/^01\d{9}$/.test(askPhone) && !$("noPhone").value) {
         $("noCustomer").value = askPhone;
         fillCustomer();
