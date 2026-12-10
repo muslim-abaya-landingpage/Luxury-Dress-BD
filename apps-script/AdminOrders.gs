@@ -132,8 +132,29 @@ function admRowToOrder_(r, rowNumber) {
     courierNote: String(r[ADM_COL_COURIER_NOTE - 1] || ''),
     assignedTo: String(r[ADM_COL_ASSIGNED - 1] || ''),
     source: String(r[ADM_COL_SOURCE - 1] || r[36] || '') || 'Website',
-    courier: String(r[ADM_COL_COURIER - 1] || '') || 'Steadfast'
+    courier: String(r[ADM_COL_COURIER - 1] || '') || 'Steadfast',
+    // Product IDs from the saved cart (column 33), so the panel can show each product's photo.
+    cartItems: admCartItems_(r[32])
   };
+}
+
+// Website/landing orders save their cart as JSON; manual and Facebook orders have none.
+function admCartItems_(cell) {
+  var raw = String(cell == null ? '' : cell).trim();
+  if (!raw || raw.charAt(0) !== '[') return [];
+  var list;
+  try { list = JSON.parse(raw); } catch (err) { return []; }
+  if (!Array.isArray(list)) return [];
+  return list.slice(0, 20).map(function (it) {
+    it = it || {};
+    return {
+      id: String(it.id || '').trim().slice(0, 120),
+      name: String(it.name || '').trim().slice(0, 160),
+      qty: Number(it.qty) || 0,
+      size: String(it.size || it.selectedSize || '').trim().slice(0, 80),
+      color: String(it.color || '').trim().slice(0, 80)
+    };
+  }).filter(function (it) { return it.id || it.name; });
 }
 
 function admReadAll_(sheet) {

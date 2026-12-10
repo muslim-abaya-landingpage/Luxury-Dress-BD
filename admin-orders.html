@@ -778,6 +778,48 @@
       function qpWaNumber(phone){var d=String(phone||"").replace(/\D/g,"");if(/^01\d{9}$/.test(d))return "88"+d;if(/^8801\d{9}$/.test(d))return d;return "";}
       function qpInitial(name){var t=String(name||"").trim();return t?Array.from(t)[0]:"?";}
       function qpTone(key){return key==="delivered"?"is-good":key==="cancelled"?"is-bad":key==="confirmed"?"is-info":"is-wait";}
+      // Product photos come from the site catalog (category-products.js), loaded once on first preview.
+      // Website/landing orders carry product IDs (cartItems); other orders match only on an exact product name.
+      var qpCatalog=null;
+      function qpLoadCatalog(){
+        if(qpCatalog)return qpCatalog;
+        qpCatalog=new Promise(function(resolve){
+          if(window.CATEGORY_PRODUCTS){resolve(window.CATEGORY_PRODUCTS);return;}
+          var sc=document.createElement("script");
+          sc.src="/category-products.js?v="+Math.floor(Date.now()/3600000);
+          sc.onload=function(){resolve(window.CATEGORY_PRODUCTS||{});};
+          sc.onerror=function(){qpCatalog=null;resolve({});};
+          document.head.appendChild(sc);
+        }).then(function(cat){
+          var byId={},byName={};
+          Object.keys(cat||{}).forEach(function(k){(Array.isArray(cat[k])?cat[k]:[]).forEach(function(p){
+            var img=p&&(p.image||(Array.isArray(p.images)&&p.images[0]));if(!img)return;
+            if(p.id&&!byId[String(p.id)])byId[String(p.id)]=img;
+            var n=qpNameKey(p.name);if(n&&!byName[n])byName[n]=img;
+          });});
+          return {byId:byId,byName:byName};
+        });
+        return qpCatalog;
+      }
+      function qpNameKey(name){return String(name||"").replace(/^\s*\d+\.\s*/,"").replace(/\s*[×x]\s*\d+.*$/i,"").replace(/\s+/g," ").trim().toLowerCase();}
+      function qpFindPhoto(idx,id,name){
+        id=String(id||"");
+        if(id){if(idx.byId[id])return idx.byId[id];var base=id.split(/::|\||#/)[0];if(idx.byId[base])return idx.byId[base];}
+        var n=qpNameKey(name);if(!n)return "";
+        return idx.byName[n]||idx.byName[n.replace(/\s*\([^)]*\)\s*$/,"")]||"";
+      }
+      function qpFillPhotos(root){
+        var thumbs=root.querySelectorAll(".qp-item-thumb");if(!thumbs.length)return;
+        qpLoadCatalog().then(function(idx){
+          Array.prototype.forEach.call(thumbs,function(t){
+            var src=qpFindPhoto(idx,t.getAttribute("data-qp-pid"),t.getAttribute("data-qp-pname"));
+            if(!src)return;
+            var im=new Image();im.alt="";im.decoding="async";
+            im.onload=function(){t.innerHTML="";t.appendChild(im);t.classList.add("has-photo");};
+            im.src=src;
+          });
+        });
+      }
       function openQuickPreview(o) {
         if(!o)return;
         var box=document.getElementById("ordQuickPreview"), status=MaOrderStatus.describe(o);
@@ -789,10 +831,12 @@
         var due=qpNum(o.due); if(due==null&&total!=null)due=Math.max(0,total-(advance||0));
         var money=function(n){return n==null?"—":MaPanel.money(n);};
         var wa=qpWaNumber(o.phone), tel=String(o.phone||"").replace(/[^\d+]/g,"");
-        var items=detailItems(o).map(function(v){
+        var cart=Array.isArray(o.cartItems)?o.cartItems.filter(function(c){return c&&(c.id||c.name);}):[];
+        var lines=cart.length?cart.map(function(c){return {id:c.id,name:c.name||c.id,size:c.size||o.size||null,color:c.color||null,design:null,qty:c.qty||null};}):detailItems(o);
+        var items=lines.map(function(v){
           var meta=[["সাইজ",v.size],["কালার",v.color],["ডিজাইন",v.design!==v.name?v.design:null],["পরিমাণ",v.qty]].filter(function(p){return p[1]!=null&&String(p[1]).trim()!=="";})
             .map(function(p){return '<span>'+esc(p[0])+': '+esc(p[1])+'</span>';}).join("");
-          return '<div class="qp-item"><div class="qp-item-thumb" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
+          return '<div class="qp-item"><div class="qp-item-thumb" data-qp-pid="'+esc(v.id||"")+'" data-qp-pname="'+esc(v.name||"")+'"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
         }).join("");
         var sumRows=[];
         if(sub!=null)sumRows.push(["সাবটোটাল",money(sub)]);
@@ -825,6 +869,7 @@
           '</div>';
         var content=document.getElementById("ordPreviewContent");
         content.innerHTML=html;
+        qpFillPhotos(content);
         var link=document.getElementById("ordPreviewOpen");
         link.hidden=!o.orderId||(issueRows.get(o)||[]).indexOf("duplicate_id")!==-1;
         if(!link.hidden)link.href="admin-order.html?id="+encodeURIComponent(o.orderId);
@@ -973,7 +1018,8 @@
 .qp-track strong{display:block;font-size:13px;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .qp-note{font-size:12px;color:#6b6760;margin-top:auto!important}
 .qp-item{display:flex;gap:14px;align-items:center;padding:10px 0}.qp-item+.qp-item{border-top:1px solid #f0ede8}
-.qp-item-thumb{width:48px;height:56px;flex-shrink:0;border-radius:10px;background:#efece7;color:#8a857d;display:grid;place-items:center}
+.qp-item-thumb{width:56px;height:70px;flex-shrink:0;border-radius:10px;background:#efece7;color:#8a857d;display:grid;place-items:center;overflow:hidden}
+.qp-item-thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .qp-item-body{min-width:0}.qp-item-body strong{display:block;font-size:15.5px;overflow-wrap:anywhere}
 .qp-item-meta{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px;font-size:13px;color:#6b6760}
 .qp-sum{margin:12px 0 0 62px;padding-top:12px;border-top:1px solid #f0ede8;display:flex;flex-direction:column;gap:6px;font-size:14px;color:#55524c}
