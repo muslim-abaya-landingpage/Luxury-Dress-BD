@@ -95,14 +95,16 @@ test('mark as spam: chat leaves the normal list and shows only under the Spam fi
   await page.locator('#conversationList .conversation', { hasText: 'bad words' }).click();
   await expect(page.locator('#spamBtn')).toHaveText('স্প্যাম');
   await page.click('#spamBtn');
-  await expect(page.locator('#spamBtn')).toHaveText('স্প্যাম নয়');
-  // Still visible while it is open; after choosing another chat it leaves the normal list.
-  await page.locator('#conversationList .conversation', { hasText: 'Ayesha' }).click();
+  // Leaves the list at once and the open chat closes.
   await expect(page.locator('#conversationList .conversation')).toHaveCount(2);
+  await expect(page.locator('#conversationList')).not.toContainText('bad words');
+  await expect(page.locator('#threadTitle')).toHaveText('একটি কথোপকথন বেছে নিন');
+  await expect(page.locator('#replyInput')).toBeDisabled();
   await page.selectOption('#statusFilter', 'spam');
   await expect(page.locator('#conversationList .conversation')).toHaveCount(1);
   await expect(page.locator('#conversationList .conversation')).toContainText('স্প্যাম');
   await page.locator('#conversationList .conversation').click();
+  await expect(page.locator('#spamBtn')).toHaveText('স্প্যাম নয়');
   await page.click('#spamBtn');
   await expect.poll(() => page.evaluate(() => window.__db.support_conversations.find((c) => c.id === 'c-bad').is_spam)).toBe(false);
   await page.selectOption('#statusFilter', 'active');
@@ -114,6 +116,10 @@ test('block: asks for a reason, closes the chat into Spam, lists it in the block
   await page.locator('#conversationList .conversation', { hasText: 'bad words' }).click();
   page.once('dialog', (d) => d.accept('গালাগালি'));
   await page.click('#blockBtn');
+  // Blocked chat leaves the list at once; it is under the Spam filter, marked as blocked.
+  await expect(page.locator('#conversationList .conversation')).toHaveCount(2);
+  await page.selectOption('#statusFilter', 'spam');
+  await page.locator('#conversationList .conversation', { hasText: 'bad words' }).click();
   await expect(page.locator('#blockBtn')).toHaveText('আনব্লক');
   await expect(page.locator('#threadMeta')).toContainText('ব্লক করা (গালাগালি)');
   const rpc = await page.evaluate(() => window.__rpc);
@@ -141,8 +147,12 @@ test('block cancelled at the reason prompt does nothing; Telegram chats can be b
   await page.locator('#conversationList .conversation', { hasText: 'TG user' }).click();
   page.once('dialog', (d) => d.accept(''));
   await page.click('#blockBtn');
-  await expect(page.locator('#blockBtn')).toHaveText('আনব্লক');
+  await expect(page.locator('#conversationList')).not.toContainText('TG user');
   expect(await page.evaluate(() => window.__db.support_blocks[0].telegram_chat_id)).toBe(777);
+  // In the Spam filter, marking a chat stays open there (nothing to hide).
+  await page.selectOption('#statusFilter', 'spam');
+  await page.locator('#conversationList .conversation', { hasText: 'TG user' }).click();
+  await expect(page.locator('#blockBtn')).toHaveText('আনব্লক');
 });
 
 test('phone: thread buttons fit without sideways scroll', async ({ page }) => {
