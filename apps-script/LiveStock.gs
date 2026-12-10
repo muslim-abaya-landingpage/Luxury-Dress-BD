@@ -45,10 +45,21 @@ function adminLiveStockHandle_(type, e) {
 
 function assertLiveStockAvailable_(cartItems) {
   var map = liveStockOverrides_();
+  // Out of stock in the published catalog (catalog-validation.json soldOut) also stops a new order,
+  // unless the admin's live "In stock" switch is on for that product. If the catalog cannot be read
+  // here, the price check (opsVerifiedPricing_) still refuses the order on its own.
+  var soldOut = {};
+  try {
+    if (typeof opsCatalog_ === 'function') {
+      (opsCatalog_().products || []).forEach(function(p) { if (p && p.soldOut === true) soldOut[String(p.id)] = String(p.name || p.id); });
+    }
+  } catch (catalogErr) {}
   (cartItems || []).forEach(function(item) {
     var id = String((item && (item.id || item.productId)) || '').trim();
-    if (id && Object.prototype.hasOwnProperty.call(map, id) && map[id] === false) {
-      var err = new Error('OUT_OF_STOCK:' + id);
+    if (!id) return;
+    var live = Object.prototype.hasOwnProperty.call(map, id) ? map[id] : null;
+    if (live === false || (live !== true && Object.prototype.hasOwnProperty.call(soldOut, id))) {
+      var err = new Error('OUT_OF_STOCK:' + (soldOut[id] || (item && item.name) || id));
       err.isStockError = true;
       throw err;
     }

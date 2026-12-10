@@ -1441,6 +1441,8 @@ function buildPqvRelatedHtml(p, idx, allProducts, categoryKey) {
   // Like the homepage rows: extra "- Back" / "- Side" photo entries are not separate products.
   function isPrimaryRelated(rp) {
     var s = String(rp && rp.name || "").toLowerCase();
+    // Catalog visibility (Hidden / Search only) and the "Hide out-of-stock products" setting, as everywhere else.
+    if (window.maCatalog && window.maCatalog.listable && !window.maCatalog.listable(rp, "shop")) return false;
     return s.indexOf("- back") === -1 && s.indexOf("- side") === -1;
   }
   allProducts.forEach(function (rp, ri) {
@@ -4584,7 +4586,7 @@ function collectCategoryViewData(categoryKey) {
   if (window.maCatalog && typeof window.maCatalog.listable === "function") {
     var listWhere = (searchQ || tagQ) ? "search" : "shop";
     var pageProductId = document.documentElement.getAttribute("data-product-id") || "";
-    products = products.filter(function (p) { return window.maCatalog.listable(p, listWhere) || (pageProductId && String(p.id) === pageProductId); });
+    products = products.filter(function (p) { return window.maCatalog.listable(p, listWhere, { ignoreStock: true }) || (pageProductId && String(p.id) === pageProductId); });
   }
   var title = tagQ
     ? 'Tag: ' + tagQ

@@ -870,6 +870,13 @@
   function renderRelated(list) {
     var current = state.product;
     var items = selectRelatedProducts(list, current);
+    // A stock update redraws the row only when the products in it actually change (no image flicker).
+    var relRow = $("pdRelatedRow");
+    if (relRow && typeof relRow.getAttribute === "function") {
+      var relKey = items.map(function (p) { return String(p.id); }).join("|");
+      if (relRow.getAttribute("data-rel-key") === relKey && relRow.children && relRow.children.length) return;
+      relRow.setAttribute("data-rel-key", relKey);
+    }
 
     var secs = window.CATALOG_SECTIONS || [];
     var meta = null;
@@ -1041,7 +1048,20 @@
       updateSendMessageLink();
     }
     applyStockUi();
+    // Related Products and "You may also like": a product that went out of stock (or came back) is
+    // left out or shown again by the "Hide out-of-stock products" store setting, without a reload.
+    if (state.product && $("pdRelatedRow")) renderRelated((window.CATEGORY_PRODUCTS || {})[state.category] || []);
+    refreshListedCards();
   });
+
+  function refreshListedCards() {
+    var cats = window.CATEGORY_PRODUCTS || {};
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ma-list-pid]"), function (card) {
+      var id = card.getAttribute("data-ma-list-pid"), hit = null;
+      Object.keys(cats).some(function (k) { return (cats[k] || []).some(function (x) { if (x && String(x.id) === id) { hit = x; return true; } return false; }); });
+      card.hidden = !!(hit && window.maCatalog && window.maCatalog.listable && !window.maCatalog.listable(hit, "shop"));
+    });
+  }
 
   /** False (and the missing measurement is shown) while the Size Manager fields are not filled in correctly. */
   function sizeChoiceReady() {
@@ -1421,10 +1441,12 @@
       Object.keys(cats).some(function (k) { return (cats[k] || []).some(function (x) { if (x && String(x.id) === String(id) && !x._extraCategory) { hit = x; return true; } return false; }); });
       return hit;
     }
-    function miniCards(ids) {
+    function miniCards(ids, listed) {
       return ids.map(findById).filter(Boolean).map(function (x) {
         var img = resolveImg(x.imageCard || x.image || "");
-        return "<a class='pd-woo-card' href='" + escapeHtml(href("/product/" + encodeURIComponent(x.id))) + "'>" +
+        // listed: a shop list (upsells) — data-ma-list-pid lets a stock change hide or show the card again.
+        return "<a class='pd-woo-card' href='" + escapeHtml(href("/product/" + encodeURIComponent(x.id))) + "'" +
+          (listed ? " data-ma-list-pid='" + escapeHtml(x.id) + "'" + (window.maCatalog && window.maCatalog.listable && !window.maCatalog.listable(x, "shop") ? " hidden" : "") : "") + ">" +
           (img ? "<img src='" + escapeHtml(img) + "' alt='" + escapeHtml(x.name) + "' loading='lazy'>" : "") +
           "<span>" + escapeHtml(x.name) + "</span><b>৳" + escapeHtml(x.price) + "</b></a>";
       }).join("");
@@ -1438,7 +1460,7 @@
       }
     }
     if (Array.isArray(p.upsells) && p.upsells.length) {
-      var up = miniCards(p.upsells);
+      var up = miniCards(p.upsells, true);
       var related = document.querySelector(".pd-related");
       if (up && related) related.insertAdjacentHTML("beforebegin", "<section class='pd-related pd-upsells'><div class='pd-related-head'><h2>You may also like…</h2></div><div class='pd-woo-row'>" + up + "</div></section>");
     }
@@ -1449,7 +1471,7 @@
     if (!document.getElementById("pdWooCss")) {
       var st = document.createElement("style");
       st.id = "pdWooCss";
-      st.textContent = ".pd-woo-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.pd-woo-card{display:block;color:inherit;text-decoration:none;font-size:14px}" +
+      st.textContent = ".pd-woo-row{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}.pd-woo-card{display:block;color:inherit;text-decoration:none;font-size:14px}.pd-woo-card[hidden]{display:none}" +
         ".pd-woo-card img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:6px;margin-bottom:6px}.pd-woo-card span{display:block}.pd-woo-card b{display:block;margin-top:2px}" +
         ".pd-desc-html img{max-width:100%;height:auto}.pd-desc-html blockquote{margin:0 0 1em;padding-left:12px;border-left:3px solid #ddd}.pd-shortnote p{margin:0 0 .5em}";
       document.head.appendChild(st);

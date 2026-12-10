@@ -628,12 +628,23 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
    * WooCommerce "Catalog visibility": where a product is listed. where = "shop" (category pages, home, related)
    * or "search". Hidden products still open from a direct link and can still be ordered.
    */
-  function listable(product, where) {
+  function listable(product, where, opts) {
     if (!product || product.isImageView === true) return false;
     var v = product.catalogVisibility;
     if (v === "hidden") return false;
-    if (where === "search") return v !== "catalog";
-    return v !== "search";
+    if (where === "search" ? v === "catalog" : v === "search") return false;
+    // Store setting "Hide out-of-stock products": a sold-out product is left out of shop lists, search,
+    // related products and sliders, and comes back by itself when it is in stock again. The owner's own
+    // Catalog visibility above is checked first and is never changed by this.
+    // opts.ignoreStock: the category grid keeps sold-out cards and hides them with CSS (html.ma-hide-oos),
+    // so a live stock change shows or hides them at once without redrawing the page.
+    return !!(opts && opts.ignoreStock) || !hiddenBecauseSoldOut(product);
+  }
+
+  /** True when the "Hide out-of-stock products" switch is on and the product cannot be bought in any option. */
+  function hiddenBecauseSoldOut(product) {
+    if (!product || !(g.SITE_LINKS && g.SITE_LINKS.hideOutOfStock === true)) return false;
+    return !isInStock(product);
   }
 
   /** Storefront view of one category: published products only, featured ones first (stable order). */
@@ -972,7 +983,18 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     return product.stockStatus === "onbackorder" || ((product.backorders === "yes" || product.backorders === "notify") && product.stock != null && product.stock !== "" && !(parseInt(product.stock, 10) > 0));
   }
 
+  /**
+   * Variable product (Product Manager variations): when every variation is switched off or marked
+   * "Out of stock", the product as a whole cannot be bought, like WooCommerce.
+   */
+  function allVariationsUnavailable(product) {
+    var vs = product && Array.isArray(product.variations) ? product.variations : null;
+    if (!vs || !vs.length) return false;
+    return vs.every(function (v) { return !v || v.enabled === false || v.stockStatus === "outofstock"; });
+  }
+
   function isInStock(product, variant, color) {
+    if (product && !String(variant || "").trim() && !String(color || "").trim() && allVariationsUnavailable(product)) return false;
     if (onBackorder(product)) return true;
     var qty = getStockQty(product, variant, color);
     if (qty === null) return true;
@@ -1580,6 +1602,8 @@ g.getCartLineBaseName = getCartLineBaseName;
     cleanVariations: cleanVariations,
     saleWindow: saleWindow,
     listable: listable,
+    hiddenBecauseSoldOut: hiddenBecauseSoldOut,
+    allVariationsUnavailable: allVariationsUnavailable,
     isScheduledProduct: isScheduledProduct,
     onBackorder: onBackorder,
     safeHtml: safeHtml,
@@ -1607,8 +1631,10 @@ g.getCartLineBaseName = getCartLineBaseName;
   // The product's own page still opens from an old link or an ad.
   function applyHideOutOfStock() {
     var doc = g.document;
-    if (!doc || !doc.documentElement) return;
-    if (!doc.getElementById("ma-hide-oos-css") && doc.head) {
+    // The homepage prerender (scripts/build-home-prerender.mjs) runs this with a small fake document.
+    var cl = doc && doc.documentElement && doc.documentElement.classList;
+    if (!cl || typeof cl.toggle !== "function" || typeof doc.createElement !== "function") return;
+    if (typeof doc.getElementById === "function" && !doc.getElementById("ma-hide-oos-css") && doc.head && doc.head.appendChild) {
       var css = doc.createElement("style");
       css.id = "ma-hide-oos-css";
       css.textContent =
@@ -1617,7 +1643,7 @@ g.getCartLineBaseName = getCartLineBaseName;
         "html.ma-hide-oos .availability-filter-option:has(input[value='out-of-stock']){display:none!important}";
       doc.head.appendChild(css);
     }
-    doc.documentElement.classList.toggle("ma-hide-oos", !!(g.SITE_LINKS && g.SITE_LINKS.hideOutOfStock === true));
+    cl.toggle("ma-hide-oos", !!(g.SITE_LINKS && g.SITE_LINKS.hideOutOfStock === true));
   }
   g.maApplyHideOutOfStock = applyHideOutOfStock;
   applyHideOutOfStock();
