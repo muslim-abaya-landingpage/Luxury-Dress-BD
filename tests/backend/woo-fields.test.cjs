@@ -114,14 +114,14 @@ test('catalog validation enforces unique product and variation SKUs case-insensi
   }));
   assert.throws(() => w.MaProductPublishUtils.validateCatalog({
     abaya: [valid('SKU-A', { sku: 'MA-001' }), valid('SKU-B', { sku: 'ma-001' })]
-  }), /SKU আলাদা/);
+  }), /needs its own SKU/);
   assert.throws(() => w.MaProductPublishUtils.validateCatalog({
     abaya: [valid('SKU-A', { variations: [{ sku: 'MA-V-1' }, { sku: 'ma-v-1' }] })]
-  }), /SKU আলাদা/);
+  }), /needs its own SKU/);
   assert.throws(() => w.MaProductPublishUtils.validateCatalog({
     abaya: [valid('SKU-A', { sku: 'MA-001' }), valid('SKU-B', { variations: [{ sku: 'MA-001' }] })]
-  }), /SKU আলাদা/);
+  }), /needs its own SKU/);
   assert.throws(() => w.MaProductPublishUtils.validateCatalog({
     abaya: [valid('SKU-A', { sku: '   ' }), valid('SKU-B', { sku: 'SKU-A' })]
-  }), /SKU আলাদা/);
+  }), /needs its own SKU/);
 });
