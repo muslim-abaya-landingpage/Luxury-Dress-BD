@@ -1049,14 +1049,17 @@
             background: linear-gradient(135deg, #1f2937 0%, #0d0d0d 100%);
             box-shadow: 0 2px 6px rgba(17, 17, 17, 0.22);
         }
-        .pm-badge-bkash {
-            background: linear-gradient(135deg, #e2136e 0%, #920e4d 100%);
-            box-shadow: 0 2px 6px rgba(226, 19, 110, 0.26);
+        /* Official bKash / Nagad marks (supplied by the owner), ~3 KB each; the letter stays for screen readers' fallback only. */
+        .pm-badge-bkash, .pm-badge-nagad {
+            background: #fff center / 86% auto no-repeat;
+            border: 1px solid #eceff3;
+            box-sizing: border-box;
+            color: transparent;
+            font-size: 0;
+            box-shadow: none;
         }
-        .pm-badge-nagad {
-            background: linear-gradient(135deg, #f7941d 0%, #e2211c 100%);
-            box-shadow: 0 2px 6px rgba(226, 33, 28, 0.26);
-        }
+        .pm-badge-bkash { background-image: url("images/pay/bkash-mark.webp"); }
+        .pm-badge-nagad { background-image: url("images/pay/nagad-mark.webp"); }
         .pay-chart-logo {
             height: 22px;
             width: auto;
@@ -1259,8 +1262,10 @@
         }
         .pay-detail-card:not(.is-highlight) { display: none; }
         .pay-chart-badge {
-            width: 22px;
-            height: 22px;
+            display: inline-block;
+            vertical-align: middle;
+            width: 28px;
+            height: 28px;
             border-radius: 6px;
             font-size: 11px;
         }
