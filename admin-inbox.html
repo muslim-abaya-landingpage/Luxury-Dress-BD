@@ -177,6 +177,13 @@
     .ibx-icon-btn.ibx-back { display:none; }
     @media (max-width:820px) { .ibx-icon-btn.ibx-back { display:grid; } }
     .ibx-msgs { flex:1; min-height:0; max-height:none; background:#fff; padding:16px 18px; gap:10px; }
+    /* Messages keep room even with the product list, emoji or a notice open; the pane scrolls instead of squeezing them. */
+    .ibx-layout .ibx-thread { overflow-y:auto; overscroll-behavior:contain; }
+    .ibx-layout .ibx-msgs { min-height:180px; }
+    .ibx-layout .ibx-picker-list { max-height:190px; }
+    .ibx-profile-why details summary { cursor:pointer; font-weight:600; list-style:none; }
+    .ibx-profile-why details summary::-webkit-details-marker { display:none; }
+    .ibx-profile-why details p { margin:6px 0 0; word-break:break-word; }
     .ibx-msg { border-radius:16px; padding:9px 13px; max-width:72%; box-shadow:none; }
     .ibx-msg.in { background:#f1f3f7; border:0; border-bottom-left-radius:4px; color:#1f2937; }
     .ibx-msg.out { background:#2563eb; color:#fff; border-bottom-right-radius:4px; }
@@ -982,7 +989,8 @@
           var why = $('ibxProfileWhy');
           if (why) {
             why.hidden = !(!c.name && res.profileError);
-            why.textContent = 'Facebook এই কাস্টমারের নাম/ছবি দিচ্ছে না: ' + (res.profileError || '') + ' — Setup পেজে “Messenger: কাস্টমারের নাম/ছবি পরীক্ষা” দেখুন।';
+            why.innerHTML = '<details><summary>ⓘ Facebook এই কাস্টমারের নাম/ছবি দিচ্ছে না — বিস্তারিত</summary><p>' + esc(res.profileError || '') +
+              ' — Setup পেজে “Messenger: কাস্টমারের নাম/ছবি পরীক্ষা” দেখুন।</p></details>';
           }
           $('ibxThreadAvatar').innerHTML = mediaUrl(c.profilePic) ? avatar(c) : letterAvatar(c, 'ibx-avatar ibx-ava-letter');
           mediaFallbacks($('ibxThreadAvatar'));
@@ -1213,13 +1221,13 @@
         if (e.target.closest('#ibxPhotoBtn')) { $('ibxPhotoFile').click(); return; }
         if (e.target.closest('#ibxQuickEdit')) { editQuickReplies(); return; }
         var eb = e.target.closest('#ibxEmojiBtn');
-        if (eb) { var ep = $('ibxEmoji'); ep.hidden = !ep.hidden; eb.setAttribute('aria-expanded', ep.hidden ? 'false' : 'true'); return; }
+        if (eb) { var ep = $('ibxEmoji'); ep.hidden = !ep.hidden; if (!ep.hidden && $('ibxPicker')) $('ibxPicker').hidden = true; eb.setAttribute('aria-expanded', ep.hidden ? 'false' : 'true'); return; }
         var em = e.target.closest('[data-emoji]');
         if (em) { insertAtCursor($('ibxText'), em.getAttribute('data-emoji')); return; }
         var db = e.target.closest('#ibxDetailsBtn');
         if (db) { detailsOpen = !detailsOpen; $('ibxDetails').hidden = !detailsOpen; db.classList.toggle('is-on', detailsOpen); db.setAttribute('aria-expanded', detailsOpen ? 'true' : 'false'); return; }
         if (e.target.closest('#ibxProdBtn')) {
-          var pk = $('ibxPicker'); pk.hidden = !pk.hidden;
+          var pk = $('ibxPicker'); pk.hidden = !pk.hidden; if (!pk.hidden && $('ibxEmoji')) $('ibxEmoji').hidden = true;
           if (!pk.hidden) { renderProducts(); $('ibxProdQ').focus(); }
           return;
         }
