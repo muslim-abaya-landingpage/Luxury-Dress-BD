@@ -82,6 +82,7 @@ function runLighthouse(url, outBase) {
     '--output=html',
     `--output-path=${outBase}`,
     '--quiet',
+    '--save-assets',
     ...BLOCKED.map((p) => `--blocked-url-patterns=${p}`),
   ];
   execFileSync(cmd, lhArgs, {stdio: ['ignore', 'inherit', 'inherit'], timeout: 180_000});
@@ -132,7 +133,24 @@ function explainLcp(report) {
 }
 
 // Prints which elements moved, so a layout-shift failure can be diagnosed from the job log alone.
-function explainCls(report) {
+function explainCls(report, outBase) {
+  try {
+    // Exact before/after boxes from the saved trace (--save-assets): which element moved, from where to where.
+    const tracePath = `${outBase}-0.trace.json`;
+    if (fs.existsSync(tracePath)) {
+      const trace = JSON.parse(fs.readFileSync(tracePath, 'utf8'));
+      const events = (trace.traceEvents || trace).filter((e) => e.name === 'LayoutShift' && e.args && e.args.data);
+      const t0 = Math.min(...(trace.traceEvents || trace).filter((e) => e.name === 'navigationStart').map((e) => e.ts));
+      for (const e of events) {
+        const d = e.args.data;
+        if ((d.weighted_score_delta || d.score || 0) < Number(process.env.CLS_EXPLAIN_EVENT_MIN || 0.02)) continue;
+        const nodes = (d.impacted_nodes || []).map((n) => `node${n.node_id} [${(n.old_rect || []).join(',')}] -> [${(n.new_rect || []).join(',')}]`).join(' ; ');
+        console.log(`  trace shift ${Number(d.score || 0).toFixed(3)} at ${Math.round((e.ts - t0) / 1000)} ms: ${nodes}`);
+      }
+    }
+  } catch (e) {
+    console.log('  (could not read trace: ' + e.message + ')');
+  }
   try {
     const items = report.audits['layout-shifts']?.details?.items || [];
     for (const it of items.slice(0, 5)) {
@@ -176,7 +194,7 @@ for (const page of PAGES) {
     runs.push(s);
     console.log(`${page.name} run ${i}/${RUNS}: score ${s.score}, LCP ${Math.round(s.lcp)} ms, TBT ${Math.round(s.tbt)} ms, CLS ${s.cls.toFixed(3)}`);
     if (i === 1) explainLcp(report);
-    if (s.cls > 0.05) explainCls(report);
+    if (s.cls > Number(process.env.CLS_EXPLAIN_MIN || 0.05)) explainCls(report, outBase);
   }
 
   const m = {

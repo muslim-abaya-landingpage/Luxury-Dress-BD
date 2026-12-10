@@ -1280,3 +1280,11 @@ body.site-search-open .site-search-drawer {
   .top-bar-content a { margin: 0 2px; }
   .announcement-slider .ann-slide { font-size: 11.5px; letter-spacing: 0; }
 }
+
+/* Keep the logo slot the same height whether the logo picture loads or the text fallback is shown
+   (and while the store logo is swapped in), so the header — and the whole page below it — does not move. */
+.brand-logo-link { min-height: 46px; }
+@media (min-width: 1024px) { .brand-logo-link { min-height: 44px; } }
+@media (max-width: 1023px) { .brand-logo-link { min-height: 38px; } }
+@media (max-width: 380px) { .brand-logo-link { min-height: 30px; } }
+.brand-logo-link.brand-logo-failed { display: inline-flex; align-items: center; }

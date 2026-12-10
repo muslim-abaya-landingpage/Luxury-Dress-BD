@@ -473,3 +473,12 @@ body.shop-page .card-actions-muslim-abaya .ma-qty-stepper__btn:disabled {
 .cat-chip.is-active { background: #111; color: #fff; }
 .cat-chip-filter { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px; margin-right: 8px; border: 0; border-left: 1px solid #eee; background: #fff; color: #111; font: 700 12px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; cursor: pointer; }
 @media (min-width: 769px) { .cat-banner { height: 380px; } .cat-banner-img { width: 34%; right: 8%; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 20%, #000 80%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 20%, #000 80%, transparent 100%); } .cat-banner-title { left: 48px; bottom: 44px; } .cat-banner-tag { left: 48px; top: 36px; } .cat-chips-row { justify-content: center; } }
+
+/* site-footer.css (loaded late, without blocking) sets main { margin-top: 20px; padding-top: 0 } on every page.
+   Apply the same spacing here from the start, so the page does not jump 10px down when that file arrives
+   (that jump was counted as a 0.2 layout shift on category pages). */
+body.shop-page > main.wrap,
+body.shop-page .wrap {
+  margin-top: 20px !important;
+  padding-top: 0 !important;
+}
