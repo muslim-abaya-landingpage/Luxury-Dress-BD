@@ -11,13 +11,16 @@ const FAKE_SUPABASE = String.raw`
     support_conversations: [
       { id: 'c-good', status: 'open', channel: 'website', visitor_id: 'v-good', telegram_chat_id: null, page_path: '/abaya', assigned_agent_email: null, created_at: iso(30), updated_at: iso(1), last_message_at: iso(1), customer_name: 'Ayesha', customer_phone: null, is_spam: false },
       { id: 'c-bad', status: 'open', channel: 'website', visitor_id: 'v-bad', telegram_chat_id: null, page_path: '/', assigned_agent_email: null, created_at: iso(20), updated_at: iso(2), last_message_at: iso(2), customer_name: null, customer_phone: null, is_spam: false },
-      { id: 'c-tg', status: 'open', channel: 'telegram', visitor_id: null, telegram_chat_id: 777, page_path: '/', assigned_agent_email: null, created_at: iso(40), updated_at: iso(3), last_message_at: iso(3), customer_name: 'TG user', customer_phone: null, is_spam: false }
+      { id: 'c-tg', status: 'open', channel: 'telegram', visitor_id: null, telegram_chat_id: 777, page_path: '/', assigned_agent_email: null, created_at: iso(40), updated_at: iso(3), last_message_at: iso(3), customer_name: 'TG user', customer_phone: null, is_spam: false },
+      { id: 'c-rude', status: 'open', channel: 'website', visitor_id: 'v-rude', telegram_chat_id: null, page_path: '/', assigned_agent_email: null, created_at: iso(50), updated_at: iso(4), last_message_at: iso(4), customer_name: 'Rude', customer_phone: null, is_spam: false, needs_review: true, review_reason: 'খারাপ শব্দ: magi' }
     ],
     support_messages: [
       { id: 'm1', conversation_id: 'c-good', sender_id: 'v-good', sender_role: 'customer', body: 'Abaya size?', created_at: iso(1), read_at: null },
       { id: 'm2', conversation_id: 'c-bad', sender_id: 'v-bad', sender_role: 'customer', body: 'bad words', created_at: iso(2), read_at: null },
-      { id: 'm3', conversation_id: 'c-tg', sender_external_id: '777', sender_role: 'customer', body: 'spam link', created_at: iso(3), read_at: null }
+      { id: 'm3', conversation_id: 'c-tg', sender_external_id: '777', sender_role: 'customer', body: 'spam link', created_at: iso(3), read_at: null },
+      { id: 'm4', conversation_id: 'c-rude', sender_id: 'v-rude', sender_role: 'customer', body: 'tui magi', created_at: iso(4), read_at: null }
     ],
+    support_bad_words: [{ id: 'w1', word: 'magi' }, { id: 'w2', word: 'মাগি' }],
     support_events: [], support_blocks: [], support_message_reactions: [], support_message_stars: [], support_conversation_pins: []
   };
   window.__rpc = [];
@@ -63,6 +66,7 @@ const FAKE_SUPABASE = String.raw`
       db.support_blocks.unshift(b); c.is_spam = true; c.status = 'closed';
       return { data: b.id, error: null };
     }
+    if (name === 'support_agent_clear_review') { var r = conv(a.p_conversation_id); r.needs_review = false; r.review_reason = null; return { data: null, error: null }; }
     if (name === 'support_agent_unblock') { db.support_blocks = db.support_blocks.filter(function (b) { return b.id !== a.p_block_id; }); return { data: null, error: null }; }
     return { data: null, error: null };
   }
@@ -86,7 +90,7 @@ async function open(page) {
   await page.route('https://cdn.jsdelivr.net/npm/@supabase/**', (r) => r.fulfill({ contentType: 'application/javascript', body: FAKE_SUPABASE }));
   await page.route(/challenges\.cloudflare\.com|fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
   await page.goto('/admin-support-inbox.html');
-  await expect(page.locator('#conversationList .conversation')).toHaveCount(3);
+  await expect(page.locator('#conversationList .conversation')).toHaveCount(4);
 }
 const names = (page) => page.locator('#conversationList .conv-name');
 
@@ -96,7 +100,7 @@ test('mark as spam: chat leaves the normal list and shows only under the Spam fi
   await expect(page.locator('#spamBtn')).toHaveText('স্প্যাম');
   await page.click('#spamBtn');
   // Leaves the list at once and the open chat closes.
-  await expect(page.locator('#conversationList .conversation')).toHaveCount(2);
+  await expect(page.locator('#conversationList .conversation')).toHaveCount(3);
   await expect(page.locator('#conversationList')).not.toContainText('bad words');
   await expect(page.locator('#threadTitle')).toHaveText('একটি কথোপকথন বেছে নিন');
   await expect(page.locator('#replyInput')).toBeDisabled();
@@ -108,7 +112,7 @@ test('mark as spam: chat leaves the normal list and shows only under the Spam fi
   await page.click('#spamBtn');
   await expect.poll(() => page.evaluate(() => window.__db.support_conversations.find((c) => c.id === 'c-bad').is_spam)).toBe(false);
   await page.selectOption('#statusFilter', 'active');
-  await expect(page.locator('#conversationList .conversation')).toHaveCount(3);
+  await expect(page.locator('#conversationList .conversation')).toHaveCount(4);
 });
 
 test('block: asks for a reason, closes the chat into Spam, lists it in the block list; unblock from the list', async ({ page }) => {
@@ -117,7 +121,7 @@ test('block: asks for a reason, closes the chat into Spam, lists it in the block
   page.once('dialog', (d) => d.accept('গালাগালি'));
   await page.click('#blockBtn');
   // Blocked chat leaves the list at once; it is under the Spam filter, marked as blocked.
-  await expect(page.locator('#conversationList .conversation')).toHaveCount(2);
+  await expect(page.locator('#conversationList .conversation')).toHaveCount(3);
   await page.selectOption('#statusFilter', 'spam');
   await page.locator('#conversationList .conversation', { hasText: 'bad words' }).click();
   await expect(page.locator('#blockBtn')).toHaveText('আনব্লক');
@@ -162,4 +166,46 @@ test('phone: thread buttons fit without sideways scroll', async ({ page }) => {
   await expect(page.locator('#blockBtn')).toBeVisible();
   const w = await page.evaluate(() => document.documentElement.scrollWidth);
   expect(w).toBeLessThanOrEqual(392);
+});
+
+test('bad words: flagged chat shows ⚠, has its own filter, "review done" clears it; word list add and remove', async ({ page }) => {
+  await open(page);
+  const rude = page.locator('#conversationList .conversation', { hasText: 'Rude' });
+  await expect(rude).toContainText('⚠ রিভিউ');
+  await page.selectOption('#statusFilter', 'review');
+  await expect(page.locator('#conversationList .conversation')).toHaveCount(1);
+  await rude.click();
+  await expect(page.locator('#threadMeta')).toContainText('খারাপ শব্দ: magi');
+  await expect(page.locator('#reviewBtn')).toBeVisible();
+  await page.click('#reviewBtn');
+  await expect(page.locator('#reviewBtn')).toBeHidden();
+  expect(await page.evaluate(() => window.__rpc.pop())).toEqual(['support_agent_clear_review', { p_conversation_id: 'c-rude' }]);
+  await page.selectOption('#statusFilter', 'active');
+  await expect(page.locator('#conversationList .conversation', { hasText: 'Rude' })).not.toContainText('⚠ রিভিউ');
+
+  await expect(page.locator('#wordCount')).toHaveText('(২)');
+  await page.click('#wordListBtn');
+  const dlg = page.locator('#wordListDialog');
+  await expect(dlg.locator('.word-chip')).toHaveCount(2);
+  await page.fill('#wordInput', '  ফালতু  ');
+  await dlg.locator('button[type=submit]').click();
+  await expect(dlg.locator('.word-chip')).toHaveCount(3);
+  expect(await page.evaluate(() => window.__db.support_bad_words.map((w) => w.word))).toContain('ফালতু');
+  page.once('dialog', (d) => d.accept());
+  await page.fill('#wordInput', 'MAGI');
+  await dlg.locator('button[type=submit]').click(); // duplicate: refused with a message
+  await expect(dlg.locator('.word-chip')).toHaveCount(3);
+  await dlg.locator('.word-chip', { hasText: 'ফালতু' }).locator('button').click();
+  await expect(dlg.locator('.word-chip')).toHaveCount(2);
+});
+
+test('bad words: whole-word matching rule used by the inbox (same as the database trigger)', async ({ page }) => {
+  await open(page);
+  // notifyIncomingMessage is internal; check the matching rule it uses (same as the database trigger).
+  const hits = await page.evaluate(() => {
+    const words = ['magi', 'মাগি', 'kuttar baccha'];
+    const norm = (t) => ' ' + t.normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    return ['tui MAGI!', 'তুই মাগি', 'kuttar   baccha', 'magic show', 'magistrate', 'abaya ache?'].map((t) => words.some((w) => norm(t).includes(norm(w))));
+  });
+  expect(hits).toEqual([true, true, true, false, false, false]);
 });

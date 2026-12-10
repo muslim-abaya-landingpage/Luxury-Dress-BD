@@ -250,6 +250,8 @@ async function notifyTeam(req: Request) {
   if (!conv || conv.channel !== 'website') return json(req, { ok: false, skipped: 'not_website' });
   // Chats the team marked as Spam (or blocked) do not alert the team.
   if (conv.is_spam === true) return json(req, { ok: false, skipped: 'spam' });
+  // Bad-word filter flagged this chat (support_bad_words): no alert until an agent reviews it.
+  if (conv.needs_review === true) return json(req, { ok: false, skipped: 'needs_review' });
 
   const { error: ledgerError } = await db.from('telegram_support_notification_deliveries')
     .insert({ message_id: message.id, status: 'sending' });
