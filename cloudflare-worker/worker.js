@@ -83,6 +83,17 @@ async function setSiteSetting(env, key, value, who) {
 // Only applied to events from a browser marked as the owner's own device (cookie ma_own_device=1),
 // so customers' events always stay real.
 export const META_TEST_CODE_MS = 2 * 60 * 60 * 1000;
+// First-party visitor ID (cart-utils.js visitorId(): "v." + 24 hex). Used as Meta/TikTok external_id when the
+// page sent none (e.g. the first PageView, which fires before the site scripts create the ID).
+export function validVisitorId(v) {
+  const id = String(v || '').trim();
+  return /^v\.[a-z0-9]{8,40}$/.test(id) ? id : '';
+}
+export function newVisitorId() {
+  const a = new Uint8Array(12);
+  crypto.getRandomValues(a);
+  return 'v.' + Array.from(a, (b) => b.toString(16).padStart(2, '0')).join('');
+}
 export function parseMetaTestCode(raw, nowMs = Date.now()) {
   try {
     const v = JSON.parse(String(raw || ''));
@@ -424,6 +435,9 @@ export default {
     const fbcMaxAgeSeconds = 90 * 24 * 60 * 60;
     const cookieDomain = ALLOWED_HOSTS.includes(url.hostname.toLowerCase()) ? '; Domain=.muslimabaya.com' : '';
     function ensureCookie(name, value) { setCookies.push(name + '=' + value + '; Max-Age=' + twoYears + '; Path=/' + cookieDomain + '; Secure; SameSite=Lax'); }
+    if (path === '/gtm.js' && !validVisitorId(cookies['_ma_vid'])) {
+      setCookies.push('_ma_vid=' + newVisitorId() + '; Max-Age=31536000; Path=/' + cookieDomain + '; Secure; SameSite=Lax');
+    }
     let fbp = cookies['_fbp'];
     if (!fbp) { fbp = 'fb.1.' + Date.now() + '.' + Math.floor(Math.random() * 10000000000); }
     ensureCookie('_fbp', fbp);
@@ -1779,7 +1793,7 @@ async function handleEvent(request, env, ctx, url) {
   const ph = await hashField(u.ph || u.phone, normalizePhone);
   const fn = await hashField(u.fn || u.first_name, normalizeName);
   const ln = await hashField(u.ln || u.last_name, normalizeName);
-  const ext = await hashField(u.external_id, (v) => String(v).trim().toLowerCase());
+  const ext = await hashField(u.external_id || validVisitorId(cookies._ma_vid), (v) => String(v).trim().toLowerCase());
   if (em) userData.em = [em];
   if (ph) userData.ph = [ph];
   if (fn) userData.fn = [fn];
@@ -1936,7 +1950,7 @@ async function buildTikTok(request, env, body, u, cookies, customData, sourceUrl
   if (ttclid) user.ttclid = cleanStr(ttclid, 500);
   const email = await hashField(u.em || u.email);
   const phone = await hashField(u.ph || u.phone, normalizePhoneE164);
-  const ext = await hashField(u.external_id, (v) => String(v).trim().toLowerCase());
+  const ext = await hashField(u.external_id || validVisitorId(cookies._ma_vid), (v) => String(v).trim().toLowerCase());
   if (email) user.email = email;
   if (phone) user.phone = phone;
   if (ext) user.external_id = ext;

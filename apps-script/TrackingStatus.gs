@@ -34,6 +34,7 @@ function trackingStats_() {
   var last = lastOnlineOrderDataRow_(sheet);
   if (last < 2) return out;
   var rows = readOnlineOrderRows_(sheet, 2, last - 1, 17);
+  var logMap = trackingPurchaseLogMap_();
   for (var i = rows.length - 1; i >= 0; i--) {
     var r = rows[i];
     var orderId = String(r[8] || '').trim();
@@ -47,7 +48,9 @@ function trackingStats_() {
     else { out.last30.metaPending++; out.pendingIds.push(orderId); }
     if (trackingRowTiktokState_(r[16]) === 'sent') out.last30.tiktokSent++;
     if (out.recent.length < 12) {
-      out.recent.push({ orderId: orderId, status: String(r[9] || ''), meta: st.state, code: st.code || '', tiktok: trackingRowTiktokState_(r[16]) });
+      var lg = logMap[orderId] || {};
+      out.recent.push({ orderId: orderId, status: String(r[9] || ''), meta: st.state, code: st.code || '', tiktok: trackingRowTiktokState_(r[16]),
+        via: lg.via || '', sentAt: lg.at || '', trace: lg.trace || '', test: !!lg.test });
     }
   }
   return out;
@@ -264,4 +267,48 @@ function trackingHealthCheck() {
 function trackingNotify_(subject, body) {
   if (typeof monitorNotify_ === 'function') return monitorNotify_(subject, body);
   if (typeof sendAdminAndTelegramNotification_ === 'function') return sendAdminAndTelegramNotification_(subject, subject + '\n\n' + body);
+}
+
+// ---------------- Receipt of every Purchase sent to Meta ----------------
+// One row per send in the sheet "Meta Purchase Log": what Meta answered (events_received, fbtrace_id —
+// the ID Meta support asks for), which pixel, and how it was sent (website / WhatsApp ad / other),
+// so "sent but not in Events Manager" can be traced instead of guessed.
+var TRACKING_PURCHASE_LOG_ = 'Meta Purchase Log';
+
+function trackingLogMetaPurchase_(orderId, eventId, total, res) {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(TRACKING_PURCHASE_LOG_);
+    if (!sh) {
+      sh = ss.insertSheet(TRACKING_PURCHASE_LOG_);
+      sh.getRange(1, 1, 1, 10).setValues([['Time', 'Order ID', 'Event ID', 'Pixel', 'Sent as', 'Value', 'Result', 'Events received', 'Meta fbtrace_id', 'Test']]);
+      sh.setFrozenRows(1);
+    }
+    res = res || {};
+    sh.appendRow([
+      Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH:mm:ss'),
+      String(orderId || ''), String(eventId || ''), "'" + String(res.pixelId || ''),
+      String(res.actionSource || ''), String(total || ''), res.ok ? 'OK' : String(res.code || 'FAILED'),
+      String(res.eventsReceived == null ? '' : res.eventsReceived), String(res.fbtraceId || ''), res.test ? 'TEST' : ''
+    ]);
+    var extra = sh.getLastRow() - 1 - 2000;   // keep the newest 2000 sends
+    if (extra > 0) sh.deleteRows(2, extra);
+  } catch (err) {}
+}
+
+/** Latest log row per order ID: {at, via, result, trace, test}. */
+function trackingPurchaseLogMap_() {
+  var out = {};
+  try {
+    var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(TRACKING_PURCHASE_LOG_);
+    if (!sh || sh.getLastRow() < 2) return out;
+    var n = Math.min(500, sh.getLastRow() - 1);
+    var rows = sh.getRange(sh.getLastRow() - n + 1, 1, n, 10).getValues();
+    rows.forEach(function (r) {
+      var id = String(r[1] || '').trim();
+      if (!id) return;
+      out[id] = { at: String(r[0] || ''), via: String(r[4] || ''), result: String(r[6] || ''), trace: String(r[8] || ''), test: String(r[9] || '') === 'TEST' };
+    });
+  } catch (err) {}
+  return out;
 }

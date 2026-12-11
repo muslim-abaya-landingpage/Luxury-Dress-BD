@@ -55,6 +55,7 @@
   .trk-table th,.trk-table td{padding:7px 8px;border-bottom:1px solid #eef2f7;text-align:left}
   .trk-pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
   .trk-pill.sent{background:#eaf8ef;color:#18794e}.trk-pill.failed{background:#fdecec;color:#b42318}.trk-pill.pending{background:#fff7e6;color:#9a5b00}.trk-pill.own{background:#eef2f7;color:#475569}
+  .trk-receipt{margin-top:3px;font-size:11px;color:#64748b;word-break:break-all}
   .trk-kv{font-size:13px;color:#334155;line-height:1.8;margin:0 0 10px}
   .trk-phones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
   .trk-phones input{min-width:260px;flex:1;padding:9px 10px;border:1px solid #d7deea;border-radius:8px;font:inherit}
@@ -320,6 +321,7 @@
       var savedMetaPixel = "", sheetMetaPixel = "";
       function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
       function bn(n) { return String(n).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); }
+      var VIA_TEXT = { website: "ওয়েবসাইট", business_messaging: "WhatsApp বিজ্ঞাপন", other: "অন্য (ম্যানুয়াল অর্ডার)" };
       var STATE_TEXT = { sent: "পৌঁছেছে", failed: "ব্যর্থ", pending: "এখনো যায়নি", own: "নিজের নম্বর (বাদ)" };
       function checkPixelMatch() {
         var box = document.getElementById("trkPixelMismatch");
@@ -394,7 +396,9 @@
         else if (!l.sales) alert = '<div class="trk-alert warn">গত ৩০ দিনে Confirmed বা তার পরের কোনো অর্ডার নেই — তাই Meta-তে কোনো Purchase যায়নি। অর্ডার Confirmed করলেই যাবে।</div>';
         var stat = function (cls, n, label) { return '<div class="trk-stat ' + cls + '"><b>' + bn(n || 0) + '</b><span>' + label + '</span></div>'; };
         var rows = (r.recent || []).map(function (o) {
-          return "<tr><td>" + esc(o.orderId) + "</td><td>" + esc(o.status) + '</td><td><span class="trk-pill ' + esc(o.meta) + '">' + esc(STATE_TEXT[o.meta] || o.meta) + (o.code ? " · " + esc(o.code) : "") + "</span></td></tr>";
+          var via = VIA_TEXT[o.via] || (o.via ? o.via : "—");
+          var receipt = o.trace ? '<div class="trk-receipt" title="Meta-র রসিদ (fbtrace_id) — Meta সাপোর্ট এটা চায়">রসিদ: ' + esc(o.trace) + (o.sentAt ? " · " + esc(o.sentAt) : "") + "</div>" : "";
+          return "<tr><td>" + esc(o.orderId) + "</td><td>" + esc(o.status) + '</td><td><span class="trk-pill ' + esc(o.meta) + '">' + esc(STATE_TEXT[o.meta] || o.meta) + (o.code ? " · " + esc(o.code) : "") + "</span>" + receipt + "</td><td>" + esc(via) + "</td></tr>";
         }).join("");
         health.innerHTML = alert +
           '<div class="trk-stats">' + stat("", l.sales, "বিক্রি (৩০ দিন)") + stat("good", l.metaSent, "Meta-তে পৌঁছেছে") + stat(l.metaFailed ? "bad" : "", l.metaFailed, "ব্যর্থ") +
@@ -405,7 +409,7 @@
           '<div class="trk-row"><button type="button" class="adm-btn adm-btn-secondary" id="trkTokenCheck">টোকেন পরীক্ষা</button>' +
           '<button type="button" class="adm-btn adm-btn-secondary" id="trkRetry"' + (l.metaFailed ? "" : " disabled") + '>ব্যর্থ বিক্রি আবার পাঠান (৬ দিনের)</button>' +
           '<button type="button" class="adm-btn adm-btn-secondary" id="trkHealthRefresh">রিফ্রেশ</button><span class="trk-msg" id="trkHealthMsg"></span></div>' +
-          (rows ? '<table class="trk-table"><thead><tr><th>অর্ডার</th><th>স্ট্যাটাস</th><th>Meta</th></tr></thead><tbody>' + rows + "</tbody></table>" : "");
+          (rows ? '<table class="trk-table"><thead><tr><th>অর্ডার</th><th>স্ট্যাটাস</th><th>Meta</th><th>কোন পথে গেছে</th></tr></thead><tbody>' + rows + "</tbody></table>" : "");
         if (r.test && r.test.until > Date.now()) { testUntil = r.test.until; if (!testInput.value) testInput.value = r.test.code; }
         renderTest();
         var phones = document.getElementById("trkOwnPhones");

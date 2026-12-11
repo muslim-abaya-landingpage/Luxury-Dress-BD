@@ -3362,6 +3362,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
         ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout', TestEventCode: ownTestCode
       }, 'purchase_test_' + String(vals[8] || row) + '_' + Date.now());
       var testOk = !!(testRes && testRes.ok);
+      if (typeof trackingLogMetaPurchase_ === 'function') trackingLogMetaPurchase_(String(vals[8] || ''), 'test', vals[7], testRes);
       appendAutoCourierNote_(sheet, row, testOk ? 'META_TEST_SENT' : 'META_TEST_FAIL:' + ((testRes && testRes.code) || 'UNKNOWN'));
       return { ok: false, code: 'SKIP_OWN_PHONE', test: testOk ? 'SENT' : 'FAILED' };
     }
@@ -3410,6 +3411,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
         metaSent = !!(meta && meta.ok);
         metaCode = (meta && meta.code) || 'UNKNOWN';
         if (metaSent) { appendAutoCourierNote_(sheet, row, 'CAPI_OK'); appendAutoCourierNote_(sheet, row, 'META_PURCHASE_SENT'); }
+        if (typeof trackingLogMetaPurchase_ === 'function') trackingLogMetaPurchase_(orderId, eventID, data.Total, meta);
         else appendAutoCourierNote_(sheet, row, 'CAPI_FAIL:' + metaCode);
       } catch (metaErr) { metaCode = 'EXCEPTION'; appendAutoCourierNote_(sheet, row, 'CAPI_ERR:EXCEPTION'); }
     }
@@ -3794,7 +3796,11 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   return {
     ok: true,
     code: 'OK',
-    eventsReceived: parsed && parsed.events_received != null ? parsed.events_received : ''
+    eventsReceived: parsed && parsed.events_received != null ? parsed.events_received : '',
+    fbtraceId: String((parsed && parsed.fbtrace_id) || ''),
+    actionSource: actionSource,
+    pixelId: cfg.pixelId,
+    test: !!testEventCode
   };
 }
 

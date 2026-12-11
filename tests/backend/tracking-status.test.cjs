@@ -119,3 +119,23 @@ test('alert trigger is switched on once by default and can be turned off for goo
   assert.equal(triggers.length, 0, 'opening the page does not turn it back on');
   assert.equal(plain(ctx.adminTrackingAlert_({ parameter: { Token: 't', On: '1' } })).alert.on, true);
 });
+
+test('every Purchase send leaves a receipt row (how it was sent + Meta fbtrace_id) that the status page shows', () => {
+  const rows = [];
+  const sheet = {
+    getRange: (r, c, nr, nc) => ({ setValues: () => {}, getValues: () => rows.slice(r - 2, r - 2 + nr) }),
+    setFrozenRows: () => {}, appendRow: (row) => rows.push(row), getLastRow: () => rows.length + 1, deleteRows: () => {},
+  };
+  let made = false;
+  const ctx = {
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => (made ? sheet : null), insertSheet: () => { made = true; return sheet; } }) },
+    Utilities: { formatDate: () => '2026-12-11 18:00:00' },
+  };
+  vm.runInNewContext(src, ctx);
+  ctx.trackingLogMetaPurchase_('MA-20261211-1', 'purchase_MA-20261211-1', '2450', { ok: true, pixelId: '1141629002088045', actionSource: 'business_messaging', eventsReceived: 1, fbtraceId: 'AbC123xyz' });
+  assert.deepEqual(plain(rows[0].slice(1, 9)), ['MA-20261211-1', 'purchase_MA-20261211-1', "'1141629002088045", 'business_messaging', '2450', 'OK', '1', 'AbC123xyz']);
+  const map = plain(ctx.trackingPurchaseLogMap_());
+  assert.deepEqual(map['MA-20261211-1'], { at: '2026-12-11 18:00:00', via: 'business_messaging', result: 'OK', trace: 'AbC123xyz', test: false });
+  assert.match(code, /trackingLogMetaPurchase_\(orderId, eventID, data\.Total, meta\)/);
+  assert.match(code, /fbtraceId: String\(\(parsed && parsed\.fbtrace_id\) \|\| ''\)/);
+});

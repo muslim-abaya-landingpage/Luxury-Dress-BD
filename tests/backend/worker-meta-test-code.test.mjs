@@ -23,3 +23,18 @@ test('the code switches itself off after 2 hours and rejects bad values', async 
 test('the worker env code still wins for everyone (old manual way)', async () => {
   assert.equal(await metaTestEventCodeFor(req(''), env('', { META_TEST_EVENT_CODE: 'ENV1' }), now), 'ENV1');
 });
+
+import { validVisitorId, newVisitorId } from '../../cloudflare-worker/worker.js';
+import { readFileSync } from 'node:fs';
+
+test('visitor ID: same format as the site (cart-utils visitorId), used as external_id when the page sent none', () => {
+  const id = newVisitorId();
+  assert.match(id, /^v\.[0-9a-f]{24}$/);
+  assert.equal(validVisitorId(id), id);
+  assert.equal(validVisitorId('v.BAD!'), '');
+  const src = readFileSync(new URL('../../cloudflare-worker/worker.js', import.meta.url), 'utf8');
+  assert.equal((src.match(/hashField\(u\.external_id \|\| validVisitorId\(cookies\._ma_vid\)/g) || []).length, 2, 'Meta and TikTok both fall back');
+  assert.match(src, /path === '\/gtm\.js' && !validVisitorId\(cookies\['_ma_vid'\]\)/, 'cookie is created before any tag fires');
+  const cart = readFileSync(new URL('../../cart-utils.js', import.meta.url), 'utf8');
+  assert.match(cart, /_ma_vid=\(\[A-Za-z0-9\.\]\{8,64\}\)/, 'the site adopts the cookie the worker made');
+});

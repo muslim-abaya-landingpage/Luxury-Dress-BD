@@ -19,13 +19,15 @@ async function open(page, status, settings) {
 
 const failing = { ok: true, meta: { pixelId: '1141629002088045', tokenSet: true, tokenMask: 'EAAB…wxyz' }, tiktok: { pixelCode: 'D6FK9GBC77UC649NNCP0', tokenSet: false },
   ownPhones: ['01971642683', '01551642683'], alert: { on: true, to: ['owner@example.com'], lastCheck: '' }, last30: { sales: 4, metaSent: 1, metaFailed: 2, metaPending: 0, own: 1, lastError: '190' },
-  recent: [{ orderId: 'MA-20261210-1001', status: 'Confirmed', meta: 'failed', code: '190' }, { orderId: 'MA-20261209-1000', status: 'Delivered', meta: 'sent' }] };
+  recent: [{ orderId: 'MA-20261210-1001', status: 'Confirmed', meta: 'failed', code: '190' }, { orderId: 'MA-20261209-1000', status: 'Delivered', meta: 'sent', via: 'business_messaging', trace: 'AbC123xyz', sentAt: '2026-12-09 14:00:00' }] };
 
 test('shows refused sales with the reason, tests the token, and warns when site and sales pixels differ', async ({ page }) => {
   await open(page, failing, { ok: true, meta_pixel_id: '999999999999999', tiktok_pixel_id: 'D6FK9GBC77UC649NNCP0' });
   await expect(page.locator('#trkHealthBody .trk-alert.bad')).toContainText('২টি বিক্রি Meta নেয়নি');
   await expect(page.locator('#trkHealthBody .trk-alert.bad')).toContainText('190');
   await expect(page.locator('#trkHealthBody .trk-table')).toContainText('MA-20261210-1001');
+  await expect(page.locator('#trkHealthBody .trk-table')).toContainText('WhatsApp বিজ্ঞাপন');
+  await expect(page.locator('#trkHealthBody .trk-table')).toContainText('রসিদ: AbC123xyz');
   await expect(page.locator('#trkPixelMismatch')).toBeVisible();
   await expect(page.locator('#trkPixelMismatch')).toContainText('999999999999999');
   await page.locator('#trkTokenCheck').click();
