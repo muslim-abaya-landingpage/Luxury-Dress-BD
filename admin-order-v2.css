@@ -80,6 +80,8 @@ body.ov2 #oGrid .wo-history-kpis>*{background:#f6f4f0!important;border:0!importa
   body.ov2 .ov2-total{text-align:left}
   body.ov2 #oGrid.pn-grid{padding:16px 12px 32px}
   body.ov2 #oError,body.ov2 #oHold{margin:12px 12px 0}
+  /* 16px inputs on phones: iOS zooms the page into any field smaller than that */
+  body.ov2 #oGrid .pn-in,body.ov2 #oGrid .pn-sel,body.ov2 #oGrid .pn-ta{font-size:16px!important}
   /* customer, items and notes first on a phone; IP / email blocks after them */
   body.ov2 #oGrid .wo-ip-card{order:30!important}
   body.ov2 #oGrid .wo-customer-history{order:31!important}
