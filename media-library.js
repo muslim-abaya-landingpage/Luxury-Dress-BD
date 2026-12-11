@@ -4,7 +4,7 @@
      "Media Library" (every photo, newest first)
    - click to select; several at once when adding gallery images (Ctrl/Shift not needed: click toggles)
    - "Attachment details" panel on the right: name, date, size, dimensions, which products use it, copy URL,
-     "Delete permanently" (only for panel uploads, and never while a product uses the photo)
+     "Delete permanently" (never while a product uses the photo: the button then explains why and what to do)
    Sources: /media-manifest.json (photos in the website folder, built at deploy) and
             /api/media-library (photos uploaded from the panel to R2, with date and size).
    API: MaMediaLibrary.open({title, button, multiple, max, fileBase, usedBy(value) → [names], onSelect(items)})
@@ -172,7 +172,7 @@
 
   function removeItem(it) {
     var users = usedBy(it);
-    if (users.length) { note("This photo is used by: " + users.join(", ") + ". Remove it from the product first.", true); return; }
+    if (users.length) { note("Can't delete: this photo is used by " + users.join(", ") + ". Remove it from that product's images and click Update first.", true); return; }
     if (!global.confirm("Delete this photo permanently?\n" + it.name + "\n\nThis cannot be undone.")) return;
     var job;
     if (it.source === "upload") job = api({ action: "delete", key: it.key });
@@ -227,7 +227,7 @@
     ".mam-used{clear:both;padding-top:8px;font-size:12px}" +
     ".mam-url{clear:both;width:100%;margin-top:8px;box-sizing:border-box;font-size:11px;border:1px solid #dcdcde;padding:4px}" +
     ".mam-link{background:none;border:0;padding:0;color:#2271b1;text-decoration:underline;cursor:pointer;font-size:12px;margin-top:6px;display:inline-block}" +
-    ".mam-del{color:#b32d2e}.mam-del[disabled]{color:#a7aaad;cursor:not-allowed;text-decoration:none}" +
+    ".mam-del{color:#b32d2e}.mam-del.is-blocked{color:#a7aaad;text-decoration:none}.mam-del-why{margin:6px 0 0;padding:8px 10px;background:#fcf0f1;border-left:3px solid #d63638;color:#50575e;font-size:12px;line-height:1.5}" +
     ".mam-foot{border-top:1px solid #dcdcde;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}" +
     ".mam-count{color:#646970}" +
     ".mam-go{background:#2271b1;border:1px solid #2271b1;color:#fff;border-radius:3px;padding:0 14px;min-height:36px;font-size:13px;cursor:pointer}" +
@@ -356,7 +356,8 @@
       '<div class="mam-used">' + (users.length ? "<b>Used by:</b> " + esc(users.join(", ")) : "Not used by any product") + "</div>" +
       '<input class="mam-url" readonly aria-label="File URL" value="' + esc(/^https?:/.test(it.url) ? it.url : location.origin + it.url) + '">' +
       '<button type="button" class="mam-link" data-mam="copy">Copy URL to clipboard</button><br>' +
-      '<button type="button" class="mam-link mam-del" data-mam="delete"' + (deletable ? "" : ' disabled title="Used by a product — remove it there first"') + ">Delete permanently</button>" +
+      '<button type="button" class="mam-link mam-del' + (deletable ? "" : " is-blocked") + '" data-mam="delete">Delete permanently</button>' +
+      (deletable ? "" : '<p class="mam-del-why">Can\'t delete yet: this photo is on ' + esc(users.join(", ")) + ". Open that product, remove the photo from its images/gallery and click Update — then you can delete it here.</p>") +
       "</div>";
   }
 

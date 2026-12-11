@@ -95,9 +95,13 @@ test('delete: blocked for a photo in use, allowed (after confirm) for an unused 
   await page.click('#pmImgEdit');
   await modal.locator('.mam-item').first().click();
   await expect(modal.locator('.mam-side')).toContainText('Used by: Maroon Abaya Set');
-  await expect(modal.locator('.mam-del')).toBeDisabled();
+  // In use: the reason is shown on screen (phones have no hover tooltip) and clicking deletes nothing.
+  await expect(modal.locator('.mam-del-why')).toContainText('Maroon Abaya Set');
+  await modal.locator('.mam-del').click();
+  await expect(modal.locator('.mam-note')).toContainText("Can't delete");
+  expect(calls.some((c) => c.action === 'delete')).toBe(false);
   await modal.locator('.mam-item').nth(1).click();
-  await expect(modal.locator('.mam-del')).toBeEnabled();
+  await expect(modal.locator('.mam-del-why')).toHaveCount(0);
   await modal.locator('.mam-del').click();
   await expect(modal.locator('.mam-item')).toHaveCount(2);
   expect(calls.some((c) => c.action === 'delete' && c.key === 'images/uploads/old-' + H('a') + '.webp')).toBe(true);
