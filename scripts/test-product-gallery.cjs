@@ -26,7 +26,7 @@ assert.match(manager,/product\.colorVariants=variants/);
 assert.match(manager,/A colour's photo is optional/);
 assert.doesNotMatch(manager,/matching gallery photo for every color variation before publishing/);
 assert.match(manager,/With several colours, the first photo is the main photo/);
-assert.match(fs.readFileSync('product-manager-wp.css','utf8'),/\.pm-color-variation-row select/);
+assert.match(fs.readFileSync('product-manager.css','utf8'),/\.pm-color-variation-row select/);
 assert.match(manager,/page = "category\.html"/);
 assert.match(manager,/path = "\/category\?category=" \+ encodeURIComponent\(key\)/);
 assert.match(manager,/Category link \(generated automatically\)/);

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 const html = readFileSync(new URL("../../product-manager.html", import.meta.url), "utf8");
-const css = readFileSync(new URL("../../product-manager-woo-native.css", import.meta.url), "utf8");
+const css = readFileSync(new URL("../../product-manager.css", import.meta.url), "utf8");
 
 test("Product editor defaults to the WooCommerce classic two-column layout", () => {
   assert.ok(html.includes('new URLSearchParams(location.search).get("layout") !== "guided"'));
@@ -40,7 +40,7 @@ test("The four-step guided editor remains available only by explicit opt-in", ()
 
 
 test("Bangla onboarding guidance stays visible in the redesigned Product Manager", () => {
-  const redesign = readFileSync(new URL("../../product-manager-redesign.css", import.meta.url), "utf8");
+  const redesign = readFileSync(new URL("../../product-manager.css", import.meta.url), "utf8");
   assert.ok(html.includes('class="pm-guide"'), "missing Bangla onboarding guidance");
   assert.match(redesign, /\.pm-wp-admin \.pm-guide\s*\{[^}]*display:\s*flex\s*!important/s);
   assert.match(redesign, /Keep the Bangla onboarding hint visible/);
@@ -85,17 +85,15 @@ test("The action=new route opens the product editor after publisher catalog init
   assert.ok(!html.includes('want = new URLSearchParams(location.search).get("action") === "new"'), "action=new must not use the legacy delayed route handler");
 });
 
-test("Product Manager stylesheet links close the document head with valid HTML whitespace", () => {
-  assert.ok(html.includes('product-manager-phase4-table.css?v=20261125-phase4-table'));
-  const phase4Link = html.indexOf(`product-manager-phase4-table.css?v=20261125-phase4-table">`);
+test("Product Manager's own stylesheet (product-manager.css) is linked inside the document head", () => {
+  const link = html.indexOf('href="product-manager.css?v=');
   const headClose = html.indexOf("</head>");
-  assert.ok(phase4Link >= 0 && headClose > phase4Link, "phase 4 stylesheet must be inside the document head");
-  assert.ok(!html.includes('product-manager-phase4-table.css?v=20261125-phase4-table">\\n</head>'));
+  assert.ok(link >= 0 && headClose > link, "product-manager.css must be inside the document head");
 });
 
 test("Product Manager product table remains horizontally scrollable on narrow screens", () => {
-  const phase3 = readFileSync(new URL("../../product-manager-phase3-filters.css", import.meta.url), "utf8");
-  const phase4 = readFileSync(new URL("../../product-manager-phase4-table.css", import.meta.url), "utf8");
+  const phase3 = readFileSync(new URL("../../product-manager.css", import.meta.url), "utf8");
+  const phase4 = readFileSync(new URL("../../product-manager.css", import.meta.url), "utf8");
   assert.match(phase3, /\.pm-overview-wrap\s*\{[^}]*overflow:\s*auto\s*!important/s);
   assert.match(phase3, /overscroll-behavior-x:\s*contain\s*!important/);
   assert.match(phase4, /@media\s*\(max-width:\s*600px\)/);
