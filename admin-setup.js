@@ -309,13 +309,14 @@
     btn.disabled = true;
     btn.textContent = "চলছে…";
     var inTests = !!btn.closest(".st-tests");
-    var out = inTests ? byId("stResult") : byId("stJobResult");
+    var outId = btn.getAttribute("data-out");
+    var out = outId ? byId(outId) : (inTests ? byId("stResult") : byId("stJobResult"));
     out.className = "st-result";
     out.textContent = "";
     MaAdmin.runSetupAction(action).then(function (res) {
       out.textContent = "✓ " + (res.message || "হয়ে গেছে।");
       out.className = "st-result is-ok";
-      if (!inTests) load();
+      if (!inTests && !outId) load();
     }).catch(function (err) {
       out.textContent = "× " + String(err && err.message || err);
       out.className = "st-result is-bad";

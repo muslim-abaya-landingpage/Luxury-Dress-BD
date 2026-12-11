@@ -103,6 +103,12 @@
           <div><h2 id="stHeadline">যাচাই হচ্ছে…</h2><p id="stSub">সংযোগ ও অটোমেটিক কাজগুলো সার্ভার থেকে দেখা হচ্ছে।</p></div>
         </section>
         <div class="adm-feature-error" id="stError" role="alert" hidden></div>
+        <section class="adm-panel" id="stMessenger">
+          <h2>Messenger ইনবক্সে পেজের রিপ্লাই দেখান</h2>
+          <p class="st-hint">Meta Business Suite বা Messenger অ্যাপ থেকে দেওয়া রিপ্লাই অ্যাডমিন ইনবক্সে আনতে একবার নিচের বাটনে চাপুন। এতে “দেখেছে” চিহ্নও চালু হয়।</p>
+          <button type="button" class="adm-btn adm-btn-primary" data-action="messengerReceipts" data-out="stMsgrResult">চালু করুন</button>
+          <p class="st-result" id="stMsgrResult" role="status" aria-live="polite"></p>
+        </section>
         <section class="adm-panel">
           <h2>এই ডিভাইস</h2>
           <p class="st-hint">ফোন বা কম্পিউটারে অ্যাডমিনকে অ্যাপের মতো চালান, আর নতুন অর্ডার এলে নোটিফিকেশন পান (কোনো অ্যাডমিন পেজ খোলা থাকলে, পেছনে থাকলেও)। অ্যাপ বন্ধ থাকলেও জানতে চাইলে Telegram চালু রাখুন।</p>
@@ -308,7 +314,6 @@
             <button type="button" class="adm-btn adm-btn-secondary" data-action="testWhatsApp">WhatsApp test template পাঠান</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="testPathao">Pathao API token পরীক্ষা করুন</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="sendDailySummaryNow">গতকালের সারাংশ এখনই পাঠান</button>
-            <button type="button" class="adm-btn adm-btn-secondary" data-action="messengerReceipts">Messenger: “দেখেছে” ও পেজের রিপ্লাই চালু করুন</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="messengerProfileCheck">Messenger: কাস্টমারের নাম/ছবি পরীক্ষা</button>
             <button type="button" class="adm-btn adm-btn-secondary" data-action="messengerRefreshTokens">Messenger: System User থেকে Page token নতুন করে আনুন</button>
           </div>
