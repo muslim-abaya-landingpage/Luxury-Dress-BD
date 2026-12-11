@@ -170,7 +170,9 @@ function serverConversionsRefundSweep_() {
   var ss = SpreadsheetApp.getActiveSpreadsheet();
   var sheet = ss && ss.getSheetByName('Online Order');
   if (!sheet) return { ok: false, code: 'NO_SHEET' };
-  var last = sheet.getLastRow();
+  // getLastRow() counts formatted empty rows (the sheet reports 966 for 68 orders), so the last 400 rows
+  // were all empty and no real order was ever checked. Use the last row that holds an order.
+  var last = typeof lastOnlineOrderDataRow_ === 'function' ? lastOnlineOrderDataRow_(sheet) : sheet.getLastRow();
   if (last < 2) return { ok: true, sent: 0 };
   var first = Math.max(2, last - SC_REFUND_SWEEP_ROWS + 1);
   var rows = readOnlineOrderRows_(sheet, first, last - first + 1, 17);

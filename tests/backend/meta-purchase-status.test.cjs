@@ -68,3 +68,7 @@ test("the shop's own phone numbers are never reported as a Purchase", () => {
   assert.equal(isOwn('8801811111111'), true);
   assert.match(code, /if \(isOwnTestPhone_\(vals\[2\]\)\) return \{ ok: false, code: 'SKIP_OWN_PHONE' \}/);
 });
+
+test('the 15-minute job reads up to the last row holding an order, not the formatted sheet end', () => {
+  assert.match(sc, /var last = typeof lastOnlineOrderDataRow_ === 'function' \? lastOnlineOrderDataRow_\(sheet\) : sheet\.getLastRow\(\);/);
+});
