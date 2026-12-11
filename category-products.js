@@ -682,7 +682,7 @@ window.CATEGORY_PRODUCTS = {
       name: "প্রিমিয়াম কাফ হাতা লং শার্ট",
       image: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-card-a5f57e4789d193355ebb.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019633266-0-39652a9928b378e942c5.webp"],
+      images: ["https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019633266-0-39652a9928b378e942c5.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019846856-0-d852e22981f8fdb11780.webp"],
       price: 990,
       color: "pink-silver-white",
       colorLabel: "Pink, Silver, White",
