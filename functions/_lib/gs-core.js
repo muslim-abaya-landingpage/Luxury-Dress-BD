@@ -3629,11 +3629,18 @@ function setMetaCapiTokenFromMenu() {
     retried.sent + 'টি পৌঁছেছে, ' + retried.failed + 'টি এখনো ব্যর্থ।');
 }
 
-/** Reads the pixel with the token: 200 means the token can reach this dataset; a permission error
- *  (code 100 subcode 33, or 190 for an expired token) means it cannot. */
+/** Checks the token the way it will be used: one test PageView posted to the pixel's events endpoint with a
+ *  test_event_code, so it shows only under Events Manager → Test events and never counts as real data.
+ *  A dataset (Conversions API) token cannot read the pixel object itself, so a plain GET is not a valid test. */
 function metaCapiTokenCheck_(token, pixel) {
-  var resp = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/' + encodeURIComponent(pixel) + '?fields=id&access_token=' + encodeURIComponent(token),
-    { muteHttpExceptions: true });
+  var body = {
+    data: JSON.stringify([{ event_name: 'PageView', event_time: Math.floor(Date.now() / 1000), action_source: 'system_generated',
+      event_id: 'token_check_' + Date.now(), user_data: { external_id: [SHA256_Hash('token-check')] } }]),
+    test_event_code: 'TOKENCHECK',
+    access_token: token
+  };
+  var resp = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/' + encodeURIComponent(pixel) + '/events',
+    { method: 'post', payload: body, muteHttpExceptions: true });
   var code = resp.getResponseCode();
   if (code === 200) return { ok: true };
   var msg = '';
