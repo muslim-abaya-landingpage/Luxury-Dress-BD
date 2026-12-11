@@ -118,10 +118,17 @@ assert.equal(browser.window.isTwoPieceProduct(titleAbayaTwoPiece,'premium-two-pi
 const normalizedTp6=browser.window.maCatalog.normalizeProductEntry(titleAbayaTwoPiece,'premium-two-piece',0);
 const tp6Gallery=pd.buildGallery(normalizedTp6,browser.window.CATEGORY_PRODUCTS['premium-two-piece']);
 const tp6Colors=pd.getProductColorVariants(normalizedTp6);
-assert.equal(tp6Gallery.length,7,'TP-6 gallery includes its primary photo and all six uploaded gallery photos');
+// TP-6 is real catalog data the owner edits from the panel (photos and colors come and go), so check the
+// rules, not today's counts: the gallery holds the primary photo and every uploaded photo, and every color has a photo.
+const tp6Expected=[...new Set([normalizedTp6.image,...(normalizedTp6.images||[])].filter(Boolean))];
+assert(tp6Expected.length>=2,'TP-6 still has a primary photo and gallery photos');
+for(const img of tp6Expected)assert(tp6Gallery.includes(img),'TP-6 gallery includes '+img);
+assert.equal(tp6Gallery[0],normalizedTp6.image,'TP-6 gallery starts with its primary photo');
+assert.equal(new Set(tp6Gallery).size,tp6Gallery.length,'TP-6 gallery has no duplicate photos');
 const tp6ColorsWithImages=tp6Colors.filter(color=>color.image);
-assert.equal(tp6ColorsWithImages.length,7,'all seven TP-6 color choices have mapped photos');
-for(const color of tp6ColorsWithImages){assert(!color.image.startsWith('blob:'),color.colorLabel+' has a durable image');assert(tp6Gallery.includes(color.image),color.colorLabel+' image is present in the gallery');assert(fs.existsSync(path.join(root,color.image)),color.colorLabel+' image asset exists');pd.state.galleryImages=tp6Gallery.slice();pd.state.activeImage=0;assert.equal(pd.applyColorVariant(color),true);assert.equal(pd.state.selectedColor,color.color);assert.equal(pd.state.galleryImages[pd.state.activeImage],color.image);}
+assert(tp6Colors.length>=2,'TP-6 still offers several colors');
+assert.equal(tp6ColorsWithImages.length,tp6Colors.length,'every TP-6 color choice has a mapped photo');
+for(const color of tp6ColorsWithImages){assert(!color.image.startsWith('blob:'),color.colorLabel+' has a durable image');assert(tp6Gallery.includes(color.image),color.colorLabel+' image is present in the gallery');if(!/^https?:\/\//.test(color.image))assert(fs.existsSync(path.join(root,color.image)),color.colorLabel+' image asset exists');else assert(/^https:\/\/images\.muslimabaya\.com\//.test(color.image),color.colorLabel+' image is on the site image host');pd.state.galleryImages=tp6Gallery.slice();pd.state.activeImage=0;assert.equal(pd.applyColorVariant(color),true);assert.equal(pd.state.selectedColor,color.color);assert.equal(pd.state.galleryImages[pd.state.activeImage],color.image);}
 const customColorProduct=browser.window.maCatalog.normalizeProductEntry({id:'CUSTOM-COLOR',name:'Custom color test',image:'/images/uploads/custom-black.webp',images:['/images/uploads/custom-plum.webp'],colorLabel:'Black, Deep Plum',colorVariants:[{color:'black',colorLabel:'Black',image:'/images/uploads/custom-black.webp'},{color:'deep-plum',colorLabel:'Deep Plum',image:'/images/uploads/custom-plum.webp'}]},'test',0);
 const customColorRows=pd.getProductColorVariants(customColorProduct);
 assert.equal(customColorRows.length,2,'arbitrary future color labels remain separate variants');
