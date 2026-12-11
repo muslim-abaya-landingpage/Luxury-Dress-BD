@@ -3895,7 +3895,7 @@
       return (
         '<div class="pm-gallery-thumb' + (i === 0 ? ' is-main-image' : '') + '" draggable="true" data-gi="' + i + '">' +
         '<img src="' + escapeAttr(resolveImgForPreview(url)) + '" alt="" loading="lazy">' +
-        (i === 0 ? '<span class="pm-gallery-main-badge">প্রধান ছবি</span>' : '') +
+        (i === 0 ? '<span class="pm-gallery-main-badge">প্রধান ছবি</span>' : '<button type="button" class="pm-gallery-set-main" data-gi="' + i + '">প্রধান ছবি করুন</button>') +
         '<div class="pm-gallery-thumb-actions">' +
         '<button type="button" class="pm-gallery-move" data-dir="-1" data-gi="' + i + '"' +
         (i === 0 ? ' disabled' : '') + ' aria-label="বামে সরান">←</button>' +
@@ -3985,6 +3985,19 @@
       wrap.replaceWith(newWrap);
       wireGalleryUploader(card, p);
     }
+
+    wrap.querySelectorAll(".pm-gallery-set-main").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var i = parseInt(btn.getAttribute("data-gi"), 10);
+        var all = getOrderedImages();
+        if (isNaN(i) || i <= 0 || i >= all.length) return;
+        var chosen = all.splice(i, 1)[0];
+        all.unshift(chosen);
+        applyImageOrder(all);
+        rerender();
+        toast("মূল Product Image পরিবর্তন হয়েছে। Publish changes চাপুন।");
+      });
+    });
 
     wrap.querySelectorAll(".pm-gallery-remove").forEach(function (btn) {
       btn.addEventListener("click", function () {
