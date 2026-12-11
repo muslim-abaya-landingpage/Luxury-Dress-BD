@@ -1315,19 +1315,20 @@
       delete p.color;
     }
   }
-  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261207-auto-rows";
+  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261212-garment";
   /** Automatic colour rows, same rule in every category: each photo's colour is read from its pixels; a colour
    *  this product does not have yet becomes a new colour row with that photo, a colour it already has stays an
    *  extra view (see MaColorDetect.planRows). Names can be wrong for prints / models, so the rows stay editable
    *  and nothing is published until Save. Resolves the number of colour rows added. */
-  function autoColorRows(p, list) {
+  function autoColorRows(p, list, redo) {
     if (!p) return Promise.resolve(0);
     return loadScriptOnce(COLOR_DETECT_SRC).then(function () {
       var C = window.MaColorDetect;
       if (!C || typeof C.planRows !== "function" || typeof C.detectUrl !== "function") return 0;
       var photos = [p.image].concat(Array.isArray(p.images) ? p.images : []).map(function (u) { return String(u || "").trim(); })
         .filter(function (u, i, a) { return u && !/^blob:/i.test(u) && a.indexOf(u) === i; });
-      var current = initialColorRows(p).filter(function (r) { return r && r.colorLabel; });
+      // redo = read every photo again and rebuild the colour rows from scratch (fixes wrong old names).
+      var current = redo ? [] : initialColorRows(p).filter(function (r) { return r && r.colorLabel; });
       var linked = {};
       current.forEach(function (r) { if (r.image) linked[r.image] = true; });
       var found = {};
@@ -1336,6 +1337,8 @@
         return C.detectUrl(resolveImgForPreview(u)).then(function (d) { if (d) found[u] = d; });
       })).then(function () {
         var rows = C.planRows(current, photos, found);
+        // Redo on a one-colour product: one row named from the main photo.
+        if (!rows && redo && found[photos[0]]) rows = [{ colorLabel: found[photos[0]].name, image: photos[0] }];
         if (!rows) return 0;
         var added = rows.length - current.length;
         rows = rows.map(function (r, i) { return { color: colorKeyFromLabel(r.colorLabel, i), colorLabel: r.colorLabel, image: r.image }; });
@@ -1512,7 +1515,7 @@
               '<summary><span>More details</span><small>Colour photos, fabric, size chart &amp; own measurements (optional)</small></summary>' +
               '<div class="pm-wp-form-row pm-color-variation-field"><label>Color variations</label><div><div id="pmColorVariationList">' + colorRowsMarkup(colorRows, p) + '</div>' +
                 '<button type="button" class="pm-wp-button" id="pmColorAdd">+ Add color</button> ' +
-                '<button type="button" class="pm-wp-button" id="pmColorAuto" title="Reads each photo’s colour and adds the colours this product does not have yet">🎨 Set colours from photos</button>' +
+                '<button type="button" class="pm-wp-button" id="pmColorAuto" title="Reads every photo’s colour again and rebuilds the colour list">🎨 ছবি থেকে রং ঠিক করুন</button>' +
                 '<small>Add any color name, then tap the photo that shows that color (photos come from this product’s gallery). Color keys are generated automatically. Add the photo to the gallery first if it is not shown.</small></div></div>' +
               efield("fabric", "Fabric", p.fabric) +
               measuresCardHtml(p) +
@@ -1913,10 +1916,12 @@
     }
     var colorAuto = root.querySelector("#pmColorAuto");
     if (colorAuto && colorList) colorAuto.addEventListener("click", function () {
+      var hasRows = colorRowsFromDom().some(function (r) { return r && r.colorLabel; });
+      if (hasRows && !window.confirm("এই পণ্যের রঙের নামগুলো ছবি দেখে নতুন করে বসানো হবে (হাতে লেখা নাম বদলে যেতে পারে)। Save না করা পর্যন্ত কিছু প্রকাশ হবে না। চালাবেন?")) return;
       colorAuto.disabled = true;
       var label = colorAuto.textContent;
       colorAuto.textContent = "Reading colours…";
-      autoColorRows(p, colorList).then(function (n) {
+      autoColorRows(p, colorList, true).then(function (n) {
         colorAuto.disabled = false;
         colorAuto.textContent = label;
         if (n) changed(autoColorNote(n));

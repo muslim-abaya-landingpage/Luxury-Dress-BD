@@ -2773,16 +2773,22 @@ function pqvSwatchHex(label) {
 }
 /* Round colour swatch background: the colour itself; a multi-colour wheel for "Multicolor" /
    "12 Colors"; otherwise the colour's own photo. "" = no swatch (plain text button). */
-function pqvSwatchBg(label, image) {
-  var hex = pqvSwatchHex(label);
-  if (hex) return hex;
-  if (/multi|\d+\s*colou?rs?|colou?rful|patchwork/i.test(String(label || ""))) {
-    return "conic-gradient(#c81e28,#f08228,#fadc3c,#288c3c,#2864c8,#6e328c,#c81e28)";
-  }
+function pqvSwatchPhoto(image) {
   var img = String(image || "").trim();
   if (img && !/^(https?:)?\//.test(img)) img = "/" + img.replace(/^\.?\//, ""); // product pages live under /product/
-  if (img && !/["'()\s]/.test(img)) return "url(" + img + ") center 18%/cover no-repeat";
+  // Zoom into the middle of the garment so the swatch shows the fabric, not the room or the model's face.
+  if (img && !/["'()\s]/.test(img)) return "url(" + img + ") center 55%/360% no-repeat";
   return "";
+}
+function pqvSwatchBg(label, image) {
+  var text = String(label || "");
+  var patterned = /print|floral|flower|patchwork|multi|\d+\s*colou?rs?|colou?rful|check|stripe|polka|dots?\b|tie.?dye|batik|block/i.test(text);
+  // A print looks like its fabric, so its own photo is the swatch (a plain colour would mislead).
+  if (patterned && pqvSwatchPhoto(image)) return pqvSwatchPhoto(image);
+  var hex = pqvSwatchHex(label);
+  if (hex && !patterned) return hex;
+  if (patterned) return "conic-gradient(#c81e28,#f08228,#fadc3c,#288c3c,#2864c8,#6e328c,#c81e28)";
+  return pqvSwatchPhoto(image);
 }
 function pqvFitStage(img) {
   var stage = img && img.closest && img.closest(".pqv-main");

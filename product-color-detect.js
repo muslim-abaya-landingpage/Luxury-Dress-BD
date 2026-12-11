@@ -8,14 +8,14 @@
   'use strict';
 
   var PALETTE = [
-    ['Black', 20, 20, 20], ['Charcoal', 54, 69, 79], ['Grey', 128, 128, 128], ['Silver', 192, 192, 192],
-    ['White', 245, 245, 245], ['Cream', 255, 250, 215], ['Beige', 222, 196, 160], ['Camel', 193, 154, 107],
+    ['Black', 20, 20, 20], ['Black', 35, 36, 46], ['Charcoal', 58, 61, 66], ['Grey', 128, 128, 128], ['Silver', 185, 185, 188],
+    ['White', 245, 245, 245], ['White', 214, 212, 212], ['Cream', 255, 250, 215], ['Beige', 222, 196, 160], ['Camel', 193, 154, 107],
     ['Brown', 110, 72, 40], ['Chocolate', 82, 45, 30], ['Coffee', 120, 85, 60],
     ['Maroon', 110, 15, 35], ['Red', 200, 30, 40], ['Rust', 183, 65, 14], ['Orange', 240, 130, 40],
     ['Mustard', 225, 173, 1], ['Yellow', 250, 220, 60],
     ['Olive', 85, 95, 40], ['Green', 40, 140, 60], ['Emerald', 20, 120, 90], ['Mint', 170, 225, 200], ['Teal', 0, 128, 128],
-    ['Sky Blue', 135, 206, 235], ['Blue', 40, 100, 200], ['Royal Blue', 40, 60, 170], ['Navy', 20, 30, 80],
-    ['Purple', 110, 50, 140], ['Lavender', 190, 170, 225], ['Mauve', 150, 110, 130],
+    ['Sky Blue', 135, 206, 235], ['Blue', 40, 100, 200], ['Royal Blue', 40, 60, 170], ['Navy', 20, 30, 80], ['Navy', 32, 44, 76],
+    ['Purple', 110, 50, 140], ['Lavender', 190, 170, 225], ['Mauve', 150, 110, 130], ['Magenta', 190, 30, 100], ['Wine', 114, 47, 55],
     ['Pink', 245, 150, 180], ['Baby Pink', 248, 200, 215], ['Rose', 190, 90, 110], ['Peach', 255, 210, 180]
   ];
 
@@ -40,37 +40,100 @@
 
   function hex(r, gg, b) { return '#' + [r, gg, b].map(function (v) { return ('0' + Math.round(v).toString(16)).slice(-2); }).join(''); }
 
+  function labDist(a, b) { return Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
+  function nearestIndex(c) {
+    var best = 0, bestD = Infinity;
+    for (var i = 0; i < PALETTE_LAB.length; i++) {
+      var p = PALETTE_LAB[i], d = (p[0] - c[0]) * (p[0] - c[0]) + (p[1] - c[1]) * (p[1] - c[1]) + (p[2] - c[2]) * (p[2] - c[2]);
+      if (d < bestD) { bestD = d; best = i; }
+    }
+    return best;
+  }
+  // Skin (a model's face, hands, feet): the usual RGB skin rule.
+  function isSkin(r, gg, b) {
+    var max = Math.max(r, gg, b), min = Math.min(r, gg, b);
+    return r > 95 && gg > 40 && b > 20 && max - min > 15 && Math.abs(r - gg) > 15 && r > gg && r > b && gg > b * 0.9 && r - b < 140 && b < 200;
+  }
+
   /**
-   * data = RGBA bytes of width × height. Returns {name, hex, share} or null when nothing usable is in the picture.
-   * share = how much of the looked-at area has this colour (0–1); a low share means a busy print, so be careful.
+   * data = RGBA bytes of width × height. Returns {name, hex, share, print, colors} or null.
+   * How the garment is found in a shop photo:
+   *  • it is usually in the middle, so the centre column (below the head) counts most;
+   *  • the room / studio shows at the left and right edges, so colours common there are discounted;
+   *  • skin is skipped (unless the garment itself is skin-coloured, e.g. peach / beige);
+   *  • colours are grouped by name; a garment with two or more strong, clearly different colours is a print
+   *    and is named after its main colour, e.g. "Cream Print" (the shop shows the photo as its swatch).
    */
   function dominant(data, width, height) {
-    var x0 = Math.floor(width * 0.2), x1 = Math.ceil(width * 0.8), y0 = Math.floor(height * 0.08), y1 = Math.ceil(height * 0.92);
-    function scan(skipBackground) {
-      var buckets = {}, total = 0, key, i, x, y, r, gg, b, max, min;
-      for (y = y0; y < y1; y++) {
-        for (x = x0; x < x1; x++) {
-          i = (y * width + x) * 4;
-          if (data[i + 3] < 200) continue;
-          r = data[i]; gg = data[i + 1]; b = data[i + 2];
-          max = Math.max(r, gg, b); min = Math.min(r, gg, b);
-          if (skipBackground && min > 215 && max - min < 22) continue; // white / light grey studio background
-          total++;
-          key = (r >> 4) * 256 + (gg >> 4) * 16 + (b >> 4);
-          var o = buckets[key] || (buckets[key] = { n: 0, r: 0, g: 0, b: 0 });
-          o.n++; o.r += r; o.g += gg; o.b += b;
+    var n = PALETTE.length, center = [], border = [], i, x, y;
+    for (i = 0; i < n; i++) { center.push({ w: 0, r: 0, g: 0, b: 0 }); border.push(0); }
+    var cx0 = width * 0.22, cx1 = width * 0.78, cy0 = height * 0.2, cy1 = height * 0.93, mid = width / 2, half = (cx1 - cx0) / 2;
+    var bx0 = width * 0.12, bx1 = width * 0.88;
+    var cTotal = 0, bTotal = 0, skinW = 0, centreAll = [];
+    for (y = 0; y < height; y++) {
+      for (x = 0; x < width; x++) {
+        var k = (y * width + x) * 4;
+        if (data[k + 3] < 200) continue;
+        var r = data[k], gg = data[k + 1], b = data[k + 2];
+        var inBorder = x < bx0 || x >= bx1;
+        var inCentre = x >= cx0 && x < cx1 && y >= cy0 && y < cy1;
+        if (!inBorder && !inCentre) continue;
+        var idx = nearestIndex(lab(r, gg, b));
+        if (inBorder) { border[idx]++; bTotal++; }
+        if (inCentre) {
+          var w = 1 - 0.6 * Math.abs(x + 0.5 - mid) / half; // the middle of the body counts most
+          var skin = isSkin(r, gg, b);
+          centreAll.push([idx, w, r, gg, b, skin]);
+          if (skin) skinW += w;
+          cTotal += w;
         }
       }
-      return { buckets: buckets, total: total };
     }
-    var all = scan(false), s = scan(true);
-    // A white garment on a white background leaves almost nothing once the background is skipped.
-    var use = s.total >= all.total * 0.08 ? s : all;
-    if (!use.total) return null;
-    var top = null;
-    Object.keys(use.buckets).forEach(function (k) { var o = use.buckets[k]; if (!top || o.n > top.n) top = o; });
-    var r2 = top.r / top.n, g2 = top.g / top.n, b2 = top.b / top.n;
-    return { name: nameFromRgb(r2, g2, b2), hex: hex(r2, g2, b2), share: top.n / use.total };
+    if (!cTotal) return null;
+    var skipSkin = skinW < cTotal * 0.55; // mostly "skin" = the garment is peach / beige itself
+    var used = 0;
+    centreAll.forEach(function (p) {
+      if (skipSkin && p[5]) return;
+      var c = center[p[0]]; c.w += p[1]; c.r += p[2] * p[1]; c.g += p[3] * p[1]; c.b += p[4] * p[1]; used += p[1];
+    });
+    if (!used) return null;
+    var scores = [];
+    for (i = 0; i < n; i++) {
+      var cs = center[i].w / used, bs = bTotal ? border[i] / bTotal : 0;
+      var sc = cs - 0.85 * bs; // colours that fill the edges too are probably the room
+      if (cs > 0.01) scores.push({ i: i, share: cs, score: sc });
+    }
+    if (!scores.length) return null;
+    scores.sort(function (a, b) { return b.score - a.score || b.share - a.share; });
+    // If everything is discounted (garment same colour as the walls), fall back to the plain centre colour.
+    if (scores[0].score <= 0.02) scores.sort(function (a, b) { return b.share - a.share; });
+    // Merge near-identical names (black/charcoal, pink/baby pink…) into the stronger one.
+    var groups = [];
+    scores.forEach(function (s) {
+      var g0 = null;
+      for (var j = 0; j < groups.length; j++) if (labDist(PALETTE_LAB[groups[j].i], PALETTE_LAB[s.i]) < 26) { g0 = groups[j]; break; }
+      if (g0) { g0.share += s.share; g0.score += Math.max(0, s.score); g0.members.push(s.i); }
+      else groups.push({ i: s.i, share: s.share, score: Math.max(0, s.score), members: [s.i] });
+    });
+    groups.sort(function (a, b) { return b.score - a.score || b.share - a.share; });
+    var top = groups[0], second = groups[1];
+    // Shares are of the garment only: colours that belong to the room/background (negative score) are left out.
+    var garment = groups.reduce(function (t, g1) { return t + (g1.score > 0 ? g1.share : 0); }, 0);
+    if (garment > 0 && top.score > 0) groups.forEach(function (g1) { g1.share = g1.score > 0 ? g1.share / garment : 0; });
+    var acc = { w: 0, r: 0, g: 0, b: 0 };
+    top.members.forEach(function (m) { var c = center[m]; acc.w += c.w; acc.r += c.r; acc.g += c.g; acc.b += c.b; });
+    var hr = acc.r / acc.w, hg = acc.g / acc.w, hb = acc.b / acc.w;
+    var name = PALETTE[top.i][0];
+    // A print: a second, clearly different colour that is strong in the garment but not in the room, or no
+    // colour covering even a quarter of the garment (many small motifs).
+    var print = !!(second && ((second.score >= top.score * 0.6 && second.share >= 0.2 && second.score >= second.share * 0.6 && top.share < 0.6) || top.share < 0.25));
+    return {
+      name: print ? name + ' Print' : name,
+      hex: hex(hr, hg, hb),
+      share: Math.round(top.share * 100) / 100,
+      print: print,
+      colors: groups.slice(0, 3).map(function (g1) { return PALETTE[g1.i][0]; })
+    };
   }
 
   /** Reads an image File in the browser and returns {name, hex, share}, or null if it cannot be read. */
@@ -155,5 +218,5 @@
     return changed ? rows : null;
   }
 
-  g.MaColorDetect = { palette: PALETTE.map(function (p) { return p[0]; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
+  g.MaColorDetect = { palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
 })(typeof window !== 'undefined' ? window : this);

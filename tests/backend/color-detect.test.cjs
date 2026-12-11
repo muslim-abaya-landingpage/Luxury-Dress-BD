@@ -65,3 +65,25 @@ test('automatic colour rows: a new colour becomes a row, the same colour stays a
   // Unreadable photos (no colour found) change nothing.
   assert.equal(P([{ colorLabel: 'Black', image: 'm' }], ['m', 'p'], {}), null);
 });
+
+test('a lifestyle photo: room colours at the edges are discounted, the garment in the middle wins', () => {
+  // Green plants / walls fill the sides and part of the middle; a maroon dress is in the centre.
+  const data = picture(64, 80, (x, y) => (x > 22 && x < 42 && y > 14 ? [112, 20, 40] : [60, 120, 60]));
+  assert.equal(C.dominant(data, 64, 80).name, 'Maroon');
+});
+
+test('a model\'s face and hands are not taken as the garment colour', () => {
+  const data = picture(64, 80, (x, y) => {
+    if (y < 22 && x > 24 && x < 40) return [224, 172, 140]; // face
+    if (x > 18 && x < 46) return (y > 40 && y < 46 && (x < 22 || x > 42)) ? [224, 172, 140] : [22, 30, 78]; // hands, navy dress
+    return [250, 250, 250];
+  });
+  assert.equal(C.dominant(data, 64, 80).name, 'Navy');
+});
+
+test('a garment with two strong, different colours is named as a print after its main colour', () => {
+  const data = picture(64, 80, (x, y) => (x < 10 || x > 54 ? [250, 250, 250] : ((Math.floor(x / 3) + Math.floor(y / 3)) % 5 < 3 ? [255, 250, 215] : [190, 30, 100])));
+  const r = C.dominant(data, 64, 80);
+  assert.equal(r.print, true);
+  assert.match(r.name, /^(Cream|White) Print$/);
+});
