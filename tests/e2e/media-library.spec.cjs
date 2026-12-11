@@ -69,7 +69,7 @@ test('gallery: several photos at once; search and filter', async ({ page }) => {
   const before = await page.locator('#pmGalView .pm-wp-gallery li').count();
   await page.click('#pmGalAdd');
   const modal = page.locator('#maMediaModal');
-  await expect(modal.locator('.mam-head h1')).toHaveText('Add images to product gallery');
+  await expect(modal.locator('.mam-head h1')).toHaveText('গ্যালারিতে ছবি যোগ করুন');
   await expect(modal.locator('.mam-item')).toHaveCount(3);
   await modal.locator('#mamFilter').selectOption('site');
   await expect(modal.locator('.mam-item')).toHaveCount(1);

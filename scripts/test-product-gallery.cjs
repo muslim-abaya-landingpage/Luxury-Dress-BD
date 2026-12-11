@@ -17,7 +17,9 @@ assert.deepEqual(Array.from(context.collectGalleryImages({image:'main.webp'}, []
 const manager = fs.readFileSync('product-manager.html','utf8');
 assert.match(manager,/var MAX_GALLERY_IMAGES = 6;/);
 assert.match(manager,/accept="image\/\*" multiple class="pm-gallery-file-input"/);
-assert.match(manager,/প্রথম ছবিটি ওয়েবসাইটে প্রোডাক্টের মূল ছবি হিসেবে দেখাবে/);\nassert.match(manager,/function applyImageOrder\\(all\\)/);\nassert.match(manager,/p\\.image = all\\[0\\]/);
+assert.match(manager,/প্রথম ছবিটি ওয়েবসাইটে প্রোডাক্টের মূল ছবি হিসেবে দেখাবে/);
+assert.match(manager,/function applyImageOrder\(all\)/);
+assert.match(manager,/p\.image = all\[0\]/);
 assert.match(manager,/Photo of this color<\/span>' \+\s*'<input type="hidden" data-color-field="image"/);
 assert.match(manager,/Add any color name, then tap the photo that shows that color/);
 assert.match(manager,/Upload at least one photo per color/);
