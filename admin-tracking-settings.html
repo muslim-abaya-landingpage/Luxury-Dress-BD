@@ -170,8 +170,7 @@
           <div class="trk-note">
             এখানে যে Pixel ID বসাবেন সেটা <strong>সাইটের সব পেজে</strong> (হোম, প্রোডাক্ট, চেকআউট) এবং
             <strong>ওয়েবসাইটের সার্ভার-সাইড ইভেন্টে</strong> (PageView, ViewContent, কার্ট, চেকআউট) কয়েক মিনিটের মধ্যে বসে যাবে।
-            কিন্তু <strong>অর্ডারের Purchase</strong> যায় Google Sheet থেকে, উপরের বাক্সে দেখানো Pixel-এ — Pixel বদলালে ওটাও
-            একই করতে হবে, নইলে বিক্রি পুরনো Pixel-এ যাবে।
+            <strong>অর্ডারের Purchase</strong> (Google Sheet থেকে যায়) এখন একই Pixel-এ যাবে — এখানে Save করলে দুই জায়গাতেই বসে।
           </div>
           <div class="trk-alert warn" id="trkPixelMismatch" hidden></div>
           <a class="adm-btn adm-btn-secondary" href="admin-tracking-erp.html" style="margin:0 0 16px;display:inline-flex">Open Tracking Management ERP →</a>
@@ -201,6 +200,19 @@
               <button type="button" class="adm-btn adm-btn-secondary" id="trkOwnPhonesSave">সেভ করুন</button>
               <span class="trk-msg" id="trkOwnPhonesMsg"></span>
             </div>
+          </section>
+
+          <section class="trk-health" style="margin-top:24px" id="trkTestBox">
+            <h2>Meta টেস্ট মোড (Test Event Code)</h2>
+            <p class="lead">Meta Events Manager → আপনার Pixel → <b>Test events</b> থেকে কোডটা (যেমন TEST12345) কপি করে এখানে বসান।
+              চালু থাকলে <b>শুধু আপনার নিজের ডিভাইসের</b> ইভেন্ট আর <b>নিজের নম্বরের টেস্ট অর্ডার</b> Test events-এ দেখা যাবে — কাস্টমারদের তথ্য স্বাভাবিকভাবেই যাবে।
+              ২ ঘণ্টা পর নিজে থেকে বন্ধ হয়ে যায়।</p>
+            <div class="trk-phones">
+              <input type="text" id="trkTestCode" autocomplete="off" spellcheck="false" placeholder="TEST12345" maxlength="40">
+              <button type="button" class="adm-btn adm-btn-secondary" id="trkTestOn">চালু করুন (২ ঘণ্টা)</button>
+              <button type="button" class="adm-btn adm-btn-secondary" id="trkTestOff">বন্ধ করুন</button>
+            </div>
+            <p class="trk-msg" id="trkTestMsg" style="margin-top:8px"></p>
           </section>
         </section>
       </main>
@@ -288,8 +300,11 @@
           .then(function (res) {
             saveBtn.disabled = false;
             if (res.body && res.body.ok) {
-              showMsg("✅ সেভ হয়েছে — কয়েক মিনিটের মধ্যে সব পেজে নতুন Pixel ID কাজ করবে (cache 5 মিনিট)।", true);
+              showMsg("✅ ওয়েবসাইটে সেভ হয়েছে (cache 5 মিনিট)। অর্ডারের Purchase-এও বসানো হচ্ছে…", true);
               loadCurrent();
+              if (metaVal) syncSheetPixel(metaVal, function (ok, text) {
+                showMsg(ok ? "✅ সেভ হয়েছে — ওয়েবসাইট আর অর্ডারের Purchase দুটোই এখন " + metaVal + " Pixel-এ যাবে।" : "⚠️ ওয়েবসাইটে সেভ হয়েছে, কিন্তু অর্ডারের Purchase-এ বসানো যায়নি: " + text, ok);
+              });
             } else {
               showMsg("❌ সেভ হয়নি: " + ((res.body && res.body.error) || "অজানা সমস্যা"), false);
             }
@@ -310,9 +325,64 @@
         var box = document.getElementById("trkPixelMismatch");
         if (savedMetaPixel && sheetMetaPixel && savedMetaPixel !== sheetMetaPixel) {
           box.hidden = false;
-          box.textContent = "⚠️ সাইটের Pixel (" + savedMetaPixel + ") আর অর্ডারের Purchase-এর Pixel (" + sheetMetaPixel + ") আলাদা। বিক্রির তথ্য অন্য Pixel-এ যাচ্ছে — দুটো একই করুন।";
+          box.innerHTML = "⚠️ সাইটের Pixel (" + esc(savedMetaPixel) + ") আর অর্ডারের Purchase-এর Pixel (" + esc(sheetMetaPixel) + ") আলাদা। বিক্রির তথ্য অন্য Pixel-এ যাচ্ছে। " +
+            '<button type="button" class="adm-btn adm-btn-secondary" id="trkPixelSync">Purchase-ও ' + esc(savedMetaPixel) + '-এ পাঠান</button>';
         } else box.hidden = true;
       }
+      function alertLine(a) {
+        if (!a) return "";
+        var to = (a.to || []).join(", ");
+        return '<div class="trk-kv">🔔 স্বয়ংক্রিয় সতর্কবার্তা: <b>' + (a.on ? "চালু" : "বন্ধ") + "</b>" +
+          (a.on ? " — প্রতি ৬ ঘণ্টায় চেক হয়; বিক্রি Meta-তে না গেলে বা টোকেন নষ্ট হলে ইমেইল" + (to ? " (" + esc(to) + ")" : "") + " ও Telegram-এ জানানো হবে, আর ব্যর্থ বিক্রি নিজে থেকে আবার পাঠানো হবে।" : "") +
+          (a.lastCheck ? " শেষ চেক: " + esc(new Date(a.lastCheck).toLocaleString("bn-BD")) + "।" : "") +
+          ' <button type="button" class="adm-btn adm-btn-secondary" id="trkAlertToggle" data-on="' + (a.on ? "1" : "0") + '">' + (a.on ? "বন্ধ করুন" : "চালু করুন") + "</button></div>";
+      }
+      function syncSheetPixel(pixel, done) {
+        MaAdmin.call("AdminTrackingConfigSave", { MetaPixel: pixel }).then(function (r) {
+          sheetMetaPixel = r.pixelId || pixel; checkPixelMatch(); loadHealth(); done(true, "");
+        }).catch(function (err) { done(false, err.message || String(err)); });
+      }
+      document.getElementById("trkPixelMismatch").addEventListener("click", function (ev) {
+        if (ev.target.id !== "trkPixelSync") return;
+        ev.target.disabled = true;
+        syncSheetPixel(savedMetaPixel, function (ok, text) { if (!ok) { ev.target.disabled = false; showMsg("❌ " + text, false); } else showMsg("✅ অর্ডারের Purchase-ও এখন " + savedMetaPixel + " Pixel-এ যাবে।", true); });
+      });
+
+      // ---- Test Event Code (worker: owner-device web events; Apps Script: own-number test orders) ----
+      var testInput = document.getElementById("trkTestCode");
+      var testMsg = document.getElementById("trkTestMsg");
+      var testUntil = 0;
+      function hhmm(ms) { var d = new Date(ms); return bn(("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2)); }
+      function renderTest() {
+        if (testUntil > Date.now()) { testMsg.textContent = "🧪 টেস্ট মোড চালু — " + hhmm(testUntil) + " পর্যন্ত। নিজের নম্বরে টেস্ট অর্ডার দিয়ে Confirmed করুন, আর ওয়েবসাইটের ইভেন্ট দেখতে উপরের “এই ডিভাইসে টেস্ট ট্র্যাকিং” সুইচ চালু করে সাইট ঘুরুন — Events Manager → Test events-এ দেখা যাবে।"; testMsg.className = "trk-msg ok"; }
+        else { testMsg.textContent = "টেস্ট মোড বন্ধ।"; testMsg.className = "trk-msg"; }
+      }
+      function markThisDeviceForTest() {
+        try {
+          localStorage.setItem("ma_internal_device", "1");
+          var dom = /(^|\.)muslimabaya\.com$/i.test(location.hostname) ? "; Domain=.muslimabaya.com" : "";
+          document.cookie = "ma_own_device=1; Max-Age=34560000; Path=/; SameSite=Lax" + dom + (location.protocol === "https:" ? "; Secure" : "");
+        } catch (e) {}
+      }
+      function setTest(on) {
+        var code = testInput.value.trim();
+        if (on && !/^[A-Za-z0-9_-]{3,40}$/.test(code)) { testMsg.textContent = "❌ সঠিক Test Event Code দিন (যেমন TEST12345)।"; testMsg.className = "trk-msg err"; return; }
+        testMsg.textContent = "সেভ হচ্ছে…"; testMsg.className = "trk-msg ok";
+        var web = fetch(SETTINGS_URL, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token: session.token, meta_test_event_code: on ? code : "" }) })
+          .then(function (r) { return r.json(); })
+          .then(function (j) { if (!j || !j.ok) throw new Error((j && j.error) || "SAVE_FAILED"); return j; });
+        var sheet = MaAdmin.call("AdminTrackingConfigSave", on ? { TestAction: "on", TestCode: code } : { TestAction: "off" });
+        Promise.all([web, sheet]).then(function (res) {
+          testUntil = on ? (res[0].meta_test_event_until || Date.now() + 2 * 3600 * 1000) : 0;
+          if (on) markThisDeviceForTest(); else testInput.value = "";
+          renderTest();
+        }).catch(function (err) { testMsg.textContent = "❌ সেভ হয়নি: " + (err.message || err); testMsg.className = "trk-msg err"; });
+      }
+      document.getElementById("trkTestOn").addEventListener("click", function () { setTest(true); });
+      document.getElementById("trkTestOff").addEventListener("click", function () { setTest(false); });
+      setInterval(function () { if (testUntil && testUntil <= Date.now()) { testUntil = 0; renderTest(); } }, 30000);
+
       function renderHealth(r) {
         var l = r.last30 || {};
         sheetMetaPixel = (r.meta && r.meta.pixelId) || "";
@@ -331,10 +401,13 @@
           stat(l.metaPending ? "warn" : "", l.metaPending, "এখনো যায়নি") + stat("", l.own, "নিজের টেস্ট (বাদ)") + "</div>" +
           '<div class="trk-kv">Purchase যায় যে Pixel-এ: <b>' + esc(sheetMetaPixel || "—") + "</b> · টোকেন: <b>" + (r.meta && r.meta.tokenSet ? esc(r.meta.tokenMask) : "নেই") + "</b>" +
           " · TikTok: <b>" + esc((r.tiktok && r.tiktok.pixelCode) || "—") + "</b> (" + (r.tiktok && r.tiktok.tokenSet ? "টোকেন আছে" : "টোকেন নেই") + ")</div>" +
+          alertLine(r.alert) +
           '<div class="trk-row"><button type="button" class="adm-btn adm-btn-secondary" id="trkTokenCheck">টোকেন পরীক্ষা</button>' +
           '<button type="button" class="adm-btn adm-btn-secondary" id="trkRetry"' + (l.metaFailed ? "" : " disabled") + '>ব্যর্থ বিক্রি আবার পাঠান (৬ দিনের)</button>' +
           '<button type="button" class="adm-btn adm-btn-secondary" id="trkHealthRefresh">রিফ্রেশ</button><span class="trk-msg" id="trkHealthMsg"></span></div>' +
           (rows ? '<table class="trk-table"><thead><tr><th>অর্ডার</th><th>স্ট্যাটাস</th><th>Meta</th></tr></thead><tbody>' + rows + "</tbody></table>" : "");
+        if (r.test && r.test.until > Date.now()) { testUntil = r.test.until; if (!testInput.value) testInput.value = r.test.code; }
+        renderTest();
         var phones = document.getElementById("trkOwnPhones");
         if (phones && !phones.value) phones.value = (r.ownPhones || []).join(", ");
       }
@@ -348,6 +421,11 @@
         var t = ev.target;
         var m = document.getElementById("trkHealthMsg");
         function say(text, ok) { if (m) { m.textContent = text; m.className = "trk-msg " + (ok ? "ok" : "err"); } }
+        if (t.id === "trkAlertToggle") {
+          t.disabled = true;
+          MaAdmin.call("AdminTrackingAlert", { On: t.getAttribute("data-on") === "1" ? "0" : "1" }).then(function () { loadHealth(); })
+            .catch(function (err) { say("❌ " + (err.message || err), false); t.disabled = false; });
+        }
         if (t.id === "trkHealthRefresh") { health.innerHTML = '<p class="lead">লোড হচ্ছে…</p>'; loadHealth(); }
         if (t.id === "trkTokenCheck") {
           t.disabled = true; say("পরীক্ষা হচ্ছে…", true);

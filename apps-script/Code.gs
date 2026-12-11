@@ -284,6 +284,8 @@ function doPost(e) {
     if (type === 'AdminTrackingTokenCheck') return jsonOut_(adminTrackingTokenCheck_(e));
     if (type === 'AdminTrackingRetry') return jsonOut_(adminTrackingRetry_(e));
     if (type === 'AdminTrackingOwnPhonesSave') return jsonOut_(adminTrackingOwnPhonesSave_(e));
+  if (type === 'AdminTrackingConfigSave') return jsonOut_(adminTrackingConfigSave_(e));
+  if (type === 'AdminTrackingAlert') return jsonOut_(adminTrackingAlert_(e));
     if (type === 'AdminGithubAppKeySave') {
       return jsonOut_(saveGithubAppKey_(e));
     }
@@ -3343,7 +3345,19 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     if (!isPurchaseStatus_(vals[9])) return { ok: false, code: 'NOT_CONFIRMED' };
     var notes = String(vals[16] || '');
     if (notes.indexOf('Fake') !== -1) return { ok: false, code: 'SKIP_FAKE_OR_CANCEL' };
-    if (isOwnTestPhone_(vals[2])) return { ok: false, code: 'SKIP_OWN_PHONE' }; // owner's own test orders never reach the ad pixels
+    if (isOwnTestPhone_(vals[2])) {
+      // Owner's own test orders never reach the ad pixels as real data. While the owner has a Test
+      // Event Code switched on (admin tracking page), they go to Meta Events Manager → Test events only.
+      var ownTestCode = typeof trackingActiveTestCode_ === 'function' ? trackingActiveTestCode_() : '';
+      if (!ownTestCode || notes.indexOf('META_TEST_SENT') !== -1) return { ok: false, code: 'SKIP_OWN_PHONE' };
+      var testRes = sendToFacebookCAPI({
+        Name: String(vals[1] || ''), Phone: String(vals[2] || ''), Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
+        ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout', TestEventCode: ownTestCode
+      }, 'purchase_test_' + String(vals[8] || row) + '_' + Date.now());
+      var testOk = !!(testRes && testRes.ok);
+      appendAutoCourierNote_(sheet, row, testOk ? 'META_TEST_SENT' : 'META_TEST_FAIL:' + ((testRes && testRes.code) || 'UNKNOWN'));
+      return { ok: false, code: 'SKIP_OWN_PHONE', test: testOk ? 'SENT' : 'FAILED' };
+    }
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.
     var ga4Code = 'SKIP';
     try {
@@ -3567,9 +3581,12 @@ function getFacebookCapiConfig_() {
     props.getProperty('FACEBOOK_ACCESS_TOKEN') ||
     '';
 
-  // Canonical Muslim Abaya Meta Pixel. Keep the existing access token, but
-  // migrate any legacy Script Properties pixel ID to the owner-confirmed ID.
-  var pixelId = '1141629002088045';
+  // Canonical Muslim Abaya Meta Pixel, unless the owner chose another one on the admin
+  // tracking page (TrackingStatus.gs → META_PIXEL_ID_ADMIN, the same ID the website uses).
+  // Legacy Script Properties pixel IDs are still migrated to it.
+  var pixelId = /^\d{10,20}$/.test(String(props.getProperty('META_PIXEL_ID_ADMIN') || '').trim())
+    ? String(props.getProperty('META_PIXEL_ID_ADMIN')).trim()
+    : '1141629002088045';
   var savedPixelId =
     props.getProperty('FB_PIXEL_ID') ||
     props.getProperty('META_PIXEL_ID') ||

@@ -8,13 +8,17 @@ async function open(page, status, settings) {
       if(t==='AdminTrackingStatus')return Promise.resolve(${JSON.stringify(status)});
       if(t==='AdminTrackingTokenCheck')return Promise.reject(Object.assign(new Error('Error validating access token: Session has expired'),{code:'TOKEN_REFUSED'}));
       if(t==='AdminTrackingOwnPhonesSave')return Promise.resolve({ok:true,ownPhones:['01811111111']});
+      if(t==='AdminTrackingConfigSave')return Promise.resolve({ok:true,pixelId:f.MetaPixel||'1141629002088045',test:f.TestAction==='on'?{code:f.TestCode,until:Date.now()+7200000}:null});
       return Promise.resolve({ok:true});}};` }));
-  await page.route('**/_ma/admin/settings*', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify(settings) }));
+  await page.route('**/_ma/admin/settings*', (r) => {
+    if (r.request().method() === 'POST') { page.__posts = (page.__posts || []).concat([JSON.parse(r.request().postData())]); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, meta_test_event_until: Date.now() + 7200000 }) }); }
+    return r.fulfill({ contentType: 'application/json', body: JSON.stringify(settings) });
+  });
   await page.goto('/admin-tracking-settings.html');
 }
 
 const failing = { ok: true, meta: { pixelId: '1141629002088045', tokenSet: true, tokenMask: 'EAAB…wxyz' }, tiktok: { pixelCode: 'D6FK9GBC77UC649NNCP0', tokenSet: false },
-  ownPhones: ['01971642683', '01551642683'], last30: { sales: 4, metaSent: 1, metaFailed: 2, metaPending: 0, own: 1, lastError: '190' },
+  ownPhones: ['01971642683', '01551642683'], alert: { on: true, to: ['owner@example.com'], lastCheck: '' }, last30: { sales: 4, metaSent: 1, metaFailed: 2, metaPending: 0, own: 1, lastError: '190' },
   recent: [{ orderId: 'MA-20261210-1001', status: 'Confirmed', meta: 'failed', code: '190' }, { orderId: 'MA-20261209-1000', status: 'Delivered', meta: 'sent' }] };
 
 test('shows refused sales with the reason, tests the token, and warns when site and sales pixels differ', async ({ page }) => {
@@ -40,4 +44,32 @@ test('all sales delivered and same pixel: green, no warning, retry disabled', as
   await expect(page.locator('#trkHealthBody .trk-alert.good')).toBeVisible();
   await expect(page.locator('#trkPixelMismatch')).toBeHidden();
   await expect(page.locator('#trkRetry')).toBeDisabled();
+});
+
+test('pixel mismatch can be fixed with one button; test mode and the alert switch call the right actions', async ({ page }) => {
+  await open(page, failing, { ok: true, meta_pixel_id: '999999999999999' });
+  await expect(page.locator('#trkHealthBody')).toContainText('স্বয়ংক্রিয় সতর্কবার্তা');
+  await expect(page.locator('#trkHealthBody')).toContainText('owner@example.com');
+  await page.locator('#trkPixelSync').click();
+  await expect(page.locator('#trkMsg')).toContainText('999999999999999');
+  let calls = await page.evaluate(() => window.__calls);
+  expect(calls.some(([t, f]) => t === 'AdminTrackingConfigSave' && f.MetaPixel === '999999999999999')).toBe(true);
+
+  await page.locator('#trkTestCode').fill('bad code');
+  await page.locator('#trkTestOn').click();
+  await expect(page.locator('#trkTestMsg')).toContainText('সঠিক Test Event Code');
+  await page.locator('#trkTestCode').fill('TEST12345');
+  await page.locator('#trkTestOn').click();
+  await expect(page.locator('#trkTestMsg')).toContainText('টেস্ট মোড চালু');
+  expect(page.__posts.some((b) => b.meta_test_event_code === 'TEST12345')).toBe(true);
+  calls = await page.evaluate(() => window.__calls);
+  expect(calls.some(([t, f]) => t === 'AdminTrackingConfigSave' && f.TestAction === 'on' && f.TestCode === 'TEST12345')).toBe(true);
+  expect(await page.evaluate(() => document.cookie)).toContain('ma_own_device=1');
+  await page.locator('#trkTestOff').click();
+  await expect(page.locator('#trkTestMsg')).toContainText('টেস্ট মোড বন্ধ');
+  expect(page.__posts.some((b) => b.meta_test_event_code === '')).toBe(true);
+
+  await page.locator('#trkAlertToggle').click();
+  calls = await page.evaluate(() => window.__calls);
+  expect(calls.some(([t, f]) => t === 'AdminTrackingAlert' && f.On === '0')).toBe(true);
 });

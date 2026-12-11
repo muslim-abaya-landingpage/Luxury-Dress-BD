@@ -285,6 +285,8 @@ function doPost(e) {
     if (type === 'AdminTrackingTokenCheck') return jsonOut_(adminTrackingTokenCheck_(e));
     if (type === 'AdminTrackingRetry') return jsonOut_(adminTrackingRetry_(e));
     if (type === 'AdminTrackingOwnPhonesSave') return jsonOut_(adminTrackingOwnPhonesSave_(e));
+  if (type === 'AdminTrackingConfigSave') return jsonOut_(adminTrackingConfigSave_(e));
+  if (type === 'AdminTrackingAlert') return jsonOut_(adminTrackingAlert_(e));
     if (type === 'AdminGithubAppKeySave') {
       return jsonOut_(saveGithubAppKey_(e));
     }
@@ -3344,7 +3346,19 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     if (!isPurchaseStatus_(vals[9])) return { ok: false, code: 'NOT_CONFIRMED' };
     var notes = String(vals[16] || '');
     if (notes.indexOf('Fake') !== -1) return { ok: false, code: 'SKIP_FAKE_OR_CANCEL' };
-    if (isOwnTestPhone_(vals[2])) return { ok: false, code: 'SKIP_OWN_PHONE' }; // owner's own test orders never reach the ad pixels
+    if (isOwnTestPhone_(vals[2])) {
+      // Owner's own test orders never reach the ad pixels as real data. While the owner has a Test
+      // Event Code switched on (admin tracking page), they go to Meta Events Manager → Test events only.
+      var ownTestCode = typeof trackingActiveTestCode_ === 'function' ? trackingActiveTestCode_() : '';
+      if (!ownTestCode || notes.indexOf('META_TEST_SENT') !== -1) return { ok: false, code: 'SKIP_OWN_PHONE' };
+      var testRes = sendToFacebookCAPI({
+        Name: String(vals[1] || ''), Phone: String(vals[2] || ''), Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
+        ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout', TestEventCode: ownTestCode
+      }, 'purchase_test_' + String(vals[8] || row) + '_' + Date.now());
+      var testOk = !!(testRes &amp;&amp; testRes.ok);
+      appendAutoCourierNote_(sheet, row, testOk ? 'META_TEST_SENT' : 'META_TEST_FAIL:' + ((testRes &amp;&amp; testRes.code) || 'UNKNOWN'));
+      return { ok: false, code: 'SKIP_OWN_PHONE', test: testOk ? 'SENT' : 'FAILED' };
+    }
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.
     var ga4Code = 'SKIP';
     try {
@@ -3568,9 +3582,12 @@ function getFacebookCapiConfig_() {
     props.getProperty('FACEBOOK_ACCESS_TOKEN') ||
     '';
 
-  // Canonical Muslim Abaya Meta Pixel. Keep the existing access token, but
-  // migrate any legacy Script Properties pixel ID to the owner-confirmed ID.
-  var pixelId = '1141629002088045';
+  // Canonical Muslim Abaya Meta Pixel, unless the owner chose another one on the admin
+  // tracking page (TrackingStatus.gs → META_PIXEL_ID_ADMIN, the same ID the website uses).
+  // Legacy Script Properties pixel IDs are still migrated to it.
+  var pixelId = /^\d{10,20}$/.test(String(props.getProperty('META_PIXEL_ID_ADMIN') || '').trim())
+    ? String(props.getProperty('META_PIXEL_ID_ADMIN')).trim()
+    : '1141629002088045';
   var savedPixelId =
     props.getProperty('FB_PIXEL_ID') ||
     props.getProperty('META_PIXEL_ID') ||
@@ -15392,22 +15409,9 @@ function trackingMask_(token) {
   return t.length > 8 ? t.slice(0, 4) + '…' + t.slice(-4) : (t ? '****' : '');
 }
 
-function adminTrackingStatus_(e) {
-  var v = verifyAdminSession_(param_(e, 'Token'));
-  if (!v.ok) return v;
-  var owner = requireOwnerAdmin_(v);
-  if (owner) return owner;
-
-  var meta = getFacebookCapiConfig_();
-  var tt = getTikTokCapiConfig_();
-  var out = {
-    ok: true,
-    meta: { pixelId: meta.pixelId || '', tokenSet: !!meta.accessToken, tokenMask: trackingMask_(meta.accessToken) },
-    tiktok: { pixelCode: tt.pixelCode || '', tokenSet: !!tt.accessToken },
-    ownPhones: trackingOwnPhones_(),
-    last30: { sales: 0, metaSent: 0, metaFailed: 0, metaPending: 0, own: 0, tiktokSent: 0, lastError: '' },
-    recent: []
-  };
+/** Last-30-day sale counts (Confirmed or later) and whether each Purchase reached Meta. No auth: callers check. */
+function trackingStats_() {
+  var out = { last30: { sales: 0, metaSent: 0, metaFailed: 0, metaPending: 0, own: 0, tiktokSent: 0, lastError: '' }, recent: [], failedIds: [], pendingIds: [] };
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   if (!sheet) return out;
   var last = lastOnlineOrderDataRow_(sheet);
@@ -15422,14 +15426,38 @@ function adminTrackingStatus_(e) {
     out.last30.sales++;
     if (st.state === 'sent') out.last30.metaSent++;
     else if (st.state === 'own') out.last30.own++;
-    else if (st.state === 'failed') { out.last30.metaFailed++; if (!out.last30.lastError) out.last30.lastError = st.code; }
-    else out.last30.metaPending++;
+    else if (st.state === 'failed') { out.last30.metaFailed++; out.failedIds.push(orderId); if (!out.last30.lastError) out.last30.lastError = st.code; }
+    else { out.last30.metaPending++; out.pendingIds.push(orderId); }
     if (trackingRowTiktokState_(r[16]) === 'sent') out.last30.tiktokSent++;
     if (out.recent.length &lt; 12) {
       out.recent.push({ orderId: orderId, status: String(r[9] || ''), meta: st.state, code: st.code || '', tiktok: trackingRowTiktokState_(r[16]) });
     }
   }
   return out;
+}
+
+function adminTrackingStatus_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+
+  // The alert is on by default: switch it on the first time the owner opens the page.
+  try { trackingEnsureAlertTrigger_(); } catch (err) {}
+  var meta = getFacebookCapiConfig_();
+  var tt = getTikTokCapiConfig_();
+  var stats = trackingStats_();
+  var test = trackingTestCode_();
+  return {
+    ok: true,
+    meta: { pixelId: meta.pixelId || '', tokenSet: !!meta.accessToken, tokenMask: trackingMask_(meta.accessToken) },
+    tiktok: { pixelCode: tt.pixelCode || '', tokenSet: !!tt.accessToken },
+    ownPhones: trackingOwnPhones_(),
+    test: test ? { code: test.code, until: test.until } : null,
+    alert: trackingAlertInfo_(),
+    last30: stats.last30,
+    recent: stats.recent
+  };
 }
 
 /** Sends one test event (Events Manager → Test events only) with the saved token. */
@@ -15478,6 +15506,147 @@ function adminTrackingOwnPhonesSave_(e) {
   if (!list.length) return { ok: false, error: 'EMPTY', message: 'অন্তত একটি সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।' };
   PropertiesService.getScriptProperties().setProperty('OWN_PHONES', list.join(','));
   return { ok: true, ownPhones: list };
+}
+
+// ---------------- Pixel and Test Event Code chosen on the admin page ----------------
+var TRACKING_TEST_CODE_MS_ = 2 * 60 * 60 * 1000;
+
+function trackingTestCode_() {
+  try {
+    var v = JSON.parse(String(PropertiesService.getScriptProperties().getProperty('META_TEST_CODE_ADMIN') || 'null'));
+    var code = String((v &amp;&amp; v.code) || '').trim();
+    var until = Number(v &amp;&amp; v.until) || 0;
+    return /^[A-Za-z0-9_-]{3,40}$/.test(code) &amp;&amp; until > Date.now() ? { code: code, until: until } : null;
+  } catch (e) { return null; }
+}
+/** Active owner Test Event Code, or ''. Used only for the owner's own-number test orders. */
+function trackingActiveTestCode_() {
+  var t = trackingTestCode_();
+  return t ? t.code : '';
+}
+
+/** Saves the Meta Pixel ID that order Purchases go to (same as the website's) and/or the Test Event Code. */
+function adminTrackingConfigSave_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var props = PropertiesService.getScriptProperties();
+  var pixel = String(param_(e, 'MetaPixel') || '').trim();
+  var testAction = String(param_(e, 'TestAction') || '');   // 'on' (with TestCode) | 'off' | '' = leave as is
+  if (pixel) {
+    if (!/^\d{10,20}$/.test(pixel)) return { ok: false, error: 'INVALID_PIXEL', message: 'Pixel ID শুধু ১০–২০টি সংখ্যা হবে।' };
+    props.setProperty('META_PIXEL_ID_ADMIN', pixel);
+  }
+  if (testAction === 'off') props.deleteProperty('META_TEST_CODE_ADMIN');
+  else if (testAction === 'on') {
+    var code = String(param_(e, 'TestCode') || '').trim();
+    if (!code) return { ok: false, error: 'INVALID_TEST_CODE', message: 'Test Event Code দিন (যেমন TEST12345)।' };
+    else if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, error: 'INVALID_TEST_CODE', message: 'Test Event Code সঠিক নয় (যেমন TEST12345)।' };
+    else props.setProperty('META_TEST_CODE_ADMIN', JSON.stringify({ code: code, until: Date.now() + TRACKING_TEST_CODE_MS_ }));
+  }
+  var test = trackingTestCode_();
+  return { ok: true, pixelId: getFacebookCapiConfig_().pixelId, test: test ? { code: test.code, until: test.until } : null };
+}
+
+// ---------------- Automatic alert when sales stop reaching Meta ----------------
+var TRACKING_ALERT_HANDLER_ = 'trackingHealthCheck';
+
+function trackingAlertTriggerOn_() {
+  return ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === TRACKING_ALERT_HANDLER_; });
+}
+function trackingEnsureAlertTrigger_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('TRACKING_ALERT_DISABLED') === '1' || trackingAlertTriggerOn_()) return;
+  ScriptApp.newTrigger(TRACKING_ALERT_HANDLER_).timeBased().everyHours(6).create();
+}
+function trackingAlertInfo_() {
+  var props = PropertiesService.getScriptProperties();
+  var on = false;
+  try { on = trackingAlertTriggerOn_(); } catch (e) {}
+  var to = [];
+  try {
+    var configured = props.getProperty('NOTIFICATION_ALERT_EMAIL') || '';
+    if (configured) to.push(configured);
+    if (typeof getAdminNotifyEmails_ === 'function') to = to.concat(getAdminNotifyEmails_());
+    to = to.filter(function (m, i, l) { return m &amp;&amp; l.indexOf(m) === i; });
+  } catch (e) {}
+  return { on: on, every: '6h', to: to, lastCheck: props.getProperty('TRACKING_ALERT_LAST_CHECK') || '', lastProblem: props.getProperty('TRACKING_ALERT_LAST_SIG') || '' };
+}
+
+/** Owner turns the alert on (On=1) or off (On=0), or runs a check now (Run=1). */
+function adminTrackingAlert_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var props = PropertiesService.getScriptProperties();
+  var on = String(param_(e, 'On') || '');
+  if (on === '0') {
+    props.setProperty('TRACKING_ALERT_DISABLED', '1');
+    ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === TRACKING_ALERT_HANDLER_) ScriptApp.deleteTrigger(t); });
+  } else if (on === '1') {
+    props.deleteProperty('TRACKING_ALERT_DISABLED');
+    trackingEnsureAlertTrigger_();
+  }
+  var out = { ok: true, alert: trackingAlertInfo_() };
+  if (String(param_(e, 'Run') || '') === '1') { out.check = trackingHealthCheck(); out.alert = trackingAlertInfo_(); }
+  return out;
+}
+
+/** Problems found now, as short Bangla lines; [] when all is well. Retries refused sales first. */
+function trackingFindProblems_() {
+  var problems = [];
+  var cfg = getFacebookCapiConfig_();
+  var tokenOk = false;
+  if (!cfg.accessToken) problems.push('Meta Conversions API টোকেন সেট করা নেই — কোনো বিক্রি Meta-তে যাচ্ছে না।');
+  else {
+    var check = metaCapiTokenCheck_(cfg.accessToken, cfg.pixelId);
+    tokenOk = !!check.ok;
+    if (!tokenOk) problems.push('Meta টোকেন কাজ করছে না: ' + (check.message || 'অজানা কারণ') + '। Google Sheet মেনু থেকে নতুন টোকেন বসান।');
+  }
+  var stats = trackingStats_();
+  if (tokenOk &amp;&amp; stats.last30.metaFailed) {
+    try { retryRefusedMetaPurchases_(); } catch (err) {}
+    stats = trackingStats_();
+  }
+  if (stats.last30.metaFailed) {
+    problems.push(stats.last30.metaFailed + 'টি বিক্রি Meta নেয়নি (কারণ: ' + (stats.last30.lastError || 'অজানা') + '): ' + stats.failedIds.slice(0, 10).join(', '));
+  }
+  if (stats.last30.metaPending) {
+    problems.push(stats.last30.metaPending + 'টি Confirmed বিক্রি এখনো Meta-তে যায়নি: ' + stats.pendingIds.slice(0, 10).join(', '));
+  }
+  return problems;
+}
+
+/** Time-trigger handler (every 6 hours). Emails/Telegrams the admins when a problem appears, again at most once
+ *  a day while it lasts, and once when it is fixed. */
+function trackingHealthCheck() {
+  var props = PropertiesService.getScriptProperties();
+  var problems = trackingFindProblems_();
+  var now = Date.now();
+  var sig = problems.join('\n');
+  var lastSig = props.getProperty('TRACKING_ALERT_LAST_SIG') || '';
+  var lastSent = Number(props.getProperty('TRACKING_ALERT_LAST_SENT') || 0);
+  props.setProperty('TRACKING_ALERT_LAST_CHECK', new Date(now).toISOString());
+  var sent = '';
+  var page = 'https://muslimabaya.com/admin-tracking-settings';
+  if (problems.length &amp;&amp; (sig !== lastSig || now - lastSent > 24 * 60 * 60 * 1000)) {
+    trackingNotify_('⚠️ বিক্রির তথ্য Meta-তে যাচ্ছে না — Muslim Abaya',
+      'বিজ্ঞাপনের ট্র্যাকিংয়ে সমস্যা পাওয়া গেছে:\n\n- ' + problems.join('\n- ') + '\n\nবিস্তারিত ও "টোকেন পরীক্ষা": ' + page);
+    props.setProperty('TRACKING_ALERT_LAST_SENT', String(now));
+    sent = 'PROBLEM';
+  } else if (!problems.length &amp;&amp; lastSig) {
+    trackingNotify_('✅ বিক্রির তথ্য আবার Meta-তে যাচ্ছে — Muslim Abaya', 'আগের ট্র্যাকিং সমস্যাটি আর নেই।\n\n' + page);
+    sent = 'RECOVERED';
+  }
+  if (problems.length) props.setProperty('TRACKING_ALERT_LAST_SIG', sig); else props.deleteProperty('TRACKING_ALERT_LAST_SIG');
+  return { ok: !problems.length, problems: problems, notified: sent };
+}
+
+function trackingNotify_(subject, body) {
+  if (typeof monitorNotify_ === 'function') return monitorNotify_(subject, body);
+  if (typeof sendAdminAndTelegramNotification_ === 'function') return sendAdminAndTelegramNotification_(subject, subject + '\n\n' + body);
 }
 </textarea><br>
 <button type="button" id="copyFile32">TrackingStatus.gs কপি</button>

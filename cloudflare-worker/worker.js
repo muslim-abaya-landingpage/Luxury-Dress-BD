@@ -78,6 +78,26 @@ async function setSiteSetting(env, key, value, who) {
     'ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
   ).bind(key, String(value), Math.floor(Date.now() / 1000), String(who || '')).run();
 }
+// Owner's Meta "Test Event Code" (Events Manager → Test events), set from the admin tracking page.
+// Stored as {code, until}; it switches itself off at `until` so it can never be left on by mistake.
+// Only applied to events from a browser marked as the owner's own device (cookie ma_own_device=1),
+// so customers' events always stay real.
+export const META_TEST_CODE_MS = 2 * 60 * 60 * 1000;
+export function parseMetaTestCode(raw, nowMs = Date.now()) {
+  try {
+    const v = JSON.parse(String(raw || ''));
+    const code = String((v && v.code) || '').trim();
+    const until = Number(v && v.until) || 0;
+    return /^[A-Za-z0-9_-]{3,40}$/.test(code) && until > nowMs ? { code, until } : null;
+  } catch (e) { return null; }
+}
+export async function metaTestEventCodeFor(request, env, nowMs = Date.now()) {
+  if (env.META_TEST_EVENT_CODE) return env.META_TEST_EVENT_CODE;
+  const cookies = parseCookies(request.headers.get('Cookie'));
+  if (cookies.ma_own_device !== '1') return '';
+  const t = parseMetaTestCode(await getSiteSetting(env, 'meta_test_event_code'), nowMs);
+  return t ? t.code : '';
+}
 // Confirms the admin session token with the same Apps Script backend admin-login.html already
 // trusts (RecordType AdminVerify — the exact call admin-api.js's verifySession() makes), so this
 // worker never has to know the admin password or keep its own login system.
@@ -197,11 +217,14 @@ async function handleAdminSettingsGet(request, env, url) {
   const token = url.searchParams.get('token') || '';
   const admin = await verifyAdminToken(env, token);
   { const denied = adminDenied(admin); if (denied) return denied; }
-  const [meta, tiktok] = await Promise.all([
+  const [meta, tiktok, testRaw] = await Promise.all([
     getSiteSetting(env, 'meta_pixel_id'),
-    getSiteSetting(env, 'tiktok_pixel_id')
+    getSiteSetting(env, 'tiktok_pixel_id'),
+    getSiteSetting(env, 'meta_test_event_code')
   ]);
-  return json({ ok: true, meta_pixel_id: meta || META_PIXEL_ID, tiktok_pixel_id: tiktok || TIKTOK_PIXEL_ID, meta_pixel_is_default: !meta, tiktok_pixel_is_default: !tiktok });
+  const test = parseMetaTestCode(testRaw);
+  return json({ ok: true, meta_pixel_id: meta || META_PIXEL_ID, tiktok_pixel_id: tiktok || TIKTOK_PIXEL_ID, meta_pixel_is_default: !meta, tiktok_pixel_is_default: !tiktok,
+    meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
 }
 async function handleAdminSettingsPost(request, env) {
   let body;
@@ -220,9 +243,15 @@ async function handleAdminSettingsPost(request, env) {
     if (!isLikelyPixelId(v)) return json({ ok: false, error: 'INVALID_TIKTOK_PIXEL_ID' }, 400);
     updates.tiktok_pixel_id = v;
   }
+  if (body.meta_test_event_code != null) {
+    const v = String(body.meta_test_event_code).trim();
+    if (v && !/^[A-Za-z0-9_-]{3,40}$/.test(v)) return json({ ok: false, error: 'INVALID_TEST_EVENT_CODE' }, 400);
+    updates.meta_test_event_code = v ? JSON.stringify({ code: v, until: Date.now() + META_TEST_CODE_MS }) : '';
+  }
   if (!Object.keys(updates).length) return json({ ok: false, error: 'NOTHING_TO_SAVE' }, 400);
   for (const k of Object.keys(updates)) await setSiteSetting(env, k, updates[k], who);
-  return json({ ok: true, saved: updates });
+  const test = parseMetaTestCode(updates.meta_test_event_code);
+  return json({ ok: true, saved: updates, meta_test_event_until: test ? test.until : 0 });
 }
 
 export async function processTrackingRetryQueue(env) {
@@ -1630,7 +1659,8 @@ async function handleProfileEvent(request, env, ctx, url, body, profile, hostnam
       };
       if (Object.keys(customData).length) event.custom_data = customData;
       const payload = { data: [event] };
-      if (env.META_TEST_EVENT_CODE) payload.test_event_code = env.META_TEST_EVENT_CODE;
+      const testCode = await metaTestEventCodeFor(request, env);
+      if (testCode) payload.test_event_code = testCode;
       const endpoint = 'https://graph.facebook.com/' + META_API_VERSION + '/' + encodeURIComponent(profile.metaPixelId) + '/events?access_token=' + encodeURIComponent(metaToken);
       const send = fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
         .then(async (response) => {
@@ -1785,7 +1815,8 @@ async function handleEvent(request, env, ctx, url) {
   if (Object.keys(customData).length) event.custom_data = customData;
 
   const payload = { data: [event] };
-  if (env.META_TEST_EVENT_CODE) payload.test_event_code = env.META_TEST_EVENT_CODE;
+  const testCode = await metaTestEventCodeFor(request, env);
+  if (testCode) payload.test_event_code = testCode;
 
   const pixelId = (await getSiteSetting(env, 'meta_pixel_id')) || env.META_PIXEL_ID || META_PIXEL_ID;
   const endpoint = 'https://graph.facebook.com/' + META_API_VERSION + '/' + pixelId + '/events?access_token=' + encodeURIComponent(env.META_CAPI_TOKEN);
@@ -1814,7 +1845,7 @@ async function handleEvent(request, env, ctx, url) {
   ctx.waitUntil(send.then((r) => r.text().then((t) => {
     if (!r.ok) return console.log('meta_capi_error', r.status, t.slice(0, 500));
     let b = {}; try { b = JSON.parse(t) || {}; } catch (e) {}
-    console.log('meta_capi_ok', JSON.stringify({ event_name: eventName, event_id: eventId, events_received: b.events_received, fbtrace_id: b.fbtrace_id, test: !!env.META_TEST_EVENT_CODE }));
+    console.log('meta_capi_ok', JSON.stringify({ event_name: eventName, event_id: eventId, events_received: b.events_received, fbtrace_id: b.fbtrace_id, test: !!payload.test_event_code }));
   })).catch((e) => console.log('meta_capi_fetch_error', String(e))));
   if (ttSend) {
     ctx.waitUntil(ttSend.then((r) => r.text().then((t) => {
