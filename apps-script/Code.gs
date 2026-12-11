@@ -6940,7 +6940,16 @@ function markCartConverted_(phone) {
     if (!p) return;
     var sheet = ensureAbandonedCartsSheet_();
     var row = findAbandonedCartRow_(sheet, p);
-    if (row !== -1) sheet.getRange(row, 7).setValue('converted');
+    if (row === -1) return;
+    // A cart that turns into an order during the same checkout is just 'converted'. It counts as
+    // 'recovered' only if the order came after a follow-up (contacted / alerted) or an hour later.
+    var cur = sheet.getRange(row, 1, 1, 8).getValues()[0];
+    var lastAt = cur[5] instanceof Date ? cur[5].getTime() : Date.parse(cur[5]);
+    var followed = String(cur[6] || '') === 'contacted' || String(cur[7] || '') !== '';
+    var late = isFinite(lastAt) && Date.now() - lastAt >= 60 * 60 * 1000;
+    if (sheet.getLastColumn() < 9) sheet.getRange(1, 9).setValue('ConvertedAt');
+    sheet.getRange(row, 7).setValue(followed || late ? 'recovered' : 'converted');
+    sheet.getRange(row, 9).setValue(new Date());
   } catch (err) {}
 }
 
@@ -7025,18 +7034,28 @@ function getAdminGrowthData_(e) {
   var token = param_(e, 'Token');
   var v = verifyAdminSession_(token);
   if (!v.ok) return v;
-  var out = { ok: true, abandonedCarts: [], stockWaitlist: [], reorderOffers: [] };
+  var out = { ok: true, abandonedCarts: [], stockWaitlist: [], reorderOffers: [], cartStats: { open: 0, contacted: 0, recovered30: 0, recoveredValue30: 0 } };
   try {
     var cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    var cutoff30 = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     var cSheet = ensureAbandonedCartsSheet_();
     var cData = cSheet.getDataRange().getValues();
     for (var i = 1; i < cData.length; i++) {
       var r = cData[i];
-      if (String(r[6] || '') !== 'open') continue;
+      var cStatus = String(r[6] || '');
       var updated = r[5] instanceof Date ? r[5] : new Date(r[5]);
+      // Recovered = ordered after a follow-up or an hour later (markCartConverted_), within 30 days.
+      if (cStatus === 'recovered') {
+        var convAt = r[8] instanceof Date ? r[8] : (r[8] ? new Date(r[8]) : updated);
+        if (convAt >= cutoff30) { out.cartStats.recovered30++; out.cartStats.recoveredValue30 += Number(r[3]) || 0; }
+        continue;
+      }
+      if (cStatus !== 'open' && cStatus !== 'contacted') continue;
       if (updated < cutoff) continue;
-      out.abandonedCarts.push({ phone: String(r[0] || ''), name: String(r[1] || ''), summary: String(r[2] || ''), value: Number(r[3]) || 0, updatedAt: updated.toISOString() });
+      out.cartStats[cStatus]++;
+      out.abandonedCarts.push({ phone: String(r[0] || ''), name: String(r[1] || ''), summary: String(r[2] || ''), value: Number(r[3]) || 0, updatedAt: updated.toISOString(), status: cStatus });
     }
+    out.cartStats.recoveredValue30 = Math.round(out.cartStats.recoveredValue30);
   } catch (err1) {}
   try {
     var wSheet = ensureStockWaitlistSheet_();
@@ -7071,6 +7090,11 @@ function markGrowthItemDone_(e) {
       var cSheet = ensureAbandonedCartsSheet_();
       var row = findAbandonedCartRow_(cSheet, key);
       if (row !== -1) cSheet.getRange(row, 7).setValue('dismissed');
+    } else if (kind === 'cartContacted') {
+      // Followed up by phone/WhatsApp: stays in the list (and still counts as recovered if they order).
+      var ccSheet = ensureAbandonedCartsSheet_();
+      var ccRow = findAbandonedCartRow_(ccSheet, key);
+      if (ccRow !== -1) ccSheet.getRange(ccRow, 7).setValue('contacted');
     } else if (kind === 'waitlist') {
       var wSheet = ensureStockWaitlistSheet_();
       var wData = wSheet.getDataRange().getValues();

@@ -103,6 +103,10 @@
             <div class="adm-stat-label">Abandoned Cart (৭ দিন)</div>
           </div>
           <div class="adm-stat-card">
+            <div class="adm-stat-value" id="admStatRecovered">—</div>
+            <div class="adm-stat-label">উদ্ধার হওয়া অর্ডার (৩০ দিন)</div>
+          </div>
+          <div class="adm-stat-card">
             <div class="adm-stat-value" id="admStatWaitlist">—</div>
             <div class="adm-stat-label">Back-in-stock অপেক্ষমান</div>
           </div>
@@ -209,6 +213,22 @@
         });
       }
 
+      function telLink(phone) {
+        var d = String(phone || "").replace(/\D/g, "");
+        if (d.indexOf("880") === 0) d = "0" + d.slice(3);
+        return d.length >= 10 ? "tel:" + d : "";
+      }
+      function renderCartStats(st) {
+        st = st || {};
+        var el = document.getElementById("admStatRecovered");
+        if (el) el.textContent = (st.recovered30 || 0) + (st.recoveredValue30 ? " · ৳" + st.recoveredValue30 : "");
+      }
+      window.__contactCart = function (btn, phone) {
+        btn.disabled = true; btn.textContent = "…";
+        MaAdmin.dismissGrowthItem("cartContacted", phone).then(load).catch(function (err) {
+          btn.disabled = false; btn.textContent = "যোগাযোগ করেছি"; alert("Error: " + (err.message || err));
+        });
+      };
       function renderCarts(list) {
         var body = document.getElementById("admCartsBody");
         document.getElementById("admStatCarts").textContent = list.length;
@@ -218,13 +238,15 @@
           var followUp = waLink(c.phone, msg);
           return "<tr>" +
             "<td>" + escapeHtml(fmtTime(c.updatedAt)) + "</td>" +
-            "<td>" + escapeHtml(c.name || "—") + "</td>" +
+            "<td>" + escapeHtml(c.name || "—") + (c.status === "contacted" ? ' <span style="font-size:0.72rem;padding:2px 7px;border-radius:999px;background:#e7f4ec;color:#1d6b3a;white-space:nowrap">✓ যোগাযোগ হয়েছে</span>' : "") + "</td>" +
             "<td>" + escapeHtml(c.phone) + "</td>" +
             "<td>" + escapeHtml((c.summary || "").slice(0, 50)) + "</td>" +
             "<td>৳" + escapeHtml(c.value || 0) + "</td>" +
             '<td>' + (followUp
               ? '<a class="adm-btn adm-btn-secondary" style="padding:4px 10px;font-size:0.8rem" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp-এ ফলো-আপ বার্তা খুলুন" href="' + followUp + '">WhatsApp ফলো-আপ ↗</a>'
               : '<span title="ফোন নম্বরটি WhatsApp-এ ব্যবহারের উপযোগী নয়" style="font-size:0.8rem;color:var(--adm-muted)">ফোন নম্বর যাচাই দরকার</span>') + ' ' +
+            (telLink(c.phone) ? '<a class="adm-btn adm-btn-secondary" style="padding:4px 10px;font-size:0.8rem" href="' + telLink(c.phone) + '">📞 কল</a> ' : "") +
+            (c.status !== "contacted" ? '<button type="button" class="adm-btn adm-btn-secondary" style="padding:4px 10px;font-size:0.8rem" onclick="window.__contactCart(this,\'' + escapeHtml(c.phone).replace(/'/g, "") + '\')">যোগাযোগ করেছি</button> ' : "") +
             '<button type="button" class="adm-btn adm-btn-secondary" style="padding:4px 10px;font-size:0.8rem" onclick="window.__dismissCart(this,\'' + escapeHtml(c.phone).replace(/'/g, "") + '\')">মুছুন</button></td>' +
             "</tr>";
         }).join("");
@@ -275,6 +297,7 @@
       function load() {
         MaAdmin.getGrowthData().then(function (res) {
           renderCarts(res.abandonedCarts || []);
+          renderCartStats(res.cartStats);
           renderWaitlist(res.stockWaitlist || []);
           renderOffers(res.reorderOffers || []);
         }).catch(function (err) {
