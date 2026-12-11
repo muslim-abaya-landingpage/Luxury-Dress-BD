@@ -2,7 +2,7 @@
    Turn on from Setup ও স্ট্যাটাস → "এই ডিভাইস" or the dashboard's desktop-alert button (same setting). */
 (function () {
   "use strict";
-  var OPT_KEY = "ma_admin_desktop_alerts", SEEN_KEY = "ma_order_seen", LEAD_KEY = "ma_order_poll_at", SOUND_KEY = "ma_admin_order_sound";
+  var OPT_KEY = "ma_admin_desktop_alerts", SEEN_KEY = "ma_order_seen", LEAD_KEY = "ma_order_poll_at", SOUND_KEY = "ma_admin_order_sound", ALERT_KEY = "ma_order_alert";
   var POLL_MS = 60 * 1000;
   var deferredPrompt = null;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -16,13 +16,14 @@
   }
 
   function notify(title, body, url) {
-    var opts = { body: body, tag: "ma-new-order", renotify: true, icon: "/images/admin/admin-icon-192.png", badge: "/images/admin/admin-icon-192.png", data: { url: url } };
+    var opts = { body: body, tag: "ma-new-order", renotify: true, requireInteraction: true, silent: false, icon: "/images/admin/admin-icon-192.png", badge: "/images/admin/admin-icon-192.png", data: { url: url } };
     var fallback = function () { try { var n = new Notification(title, opts); n.onclick = function () { window.focus(); location.href = url; }; } catch (e) {} };
     if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) {
       navigator.serviceWorker.getRegistration("/admin").then(function (reg) { if (reg && reg.showNotification) reg.showNotification(title, opts); else fallback(); }).catch(fallback);
     } else fallback();
   }
-  function enabled() { return get(OPT_KEY) === "1" && "Notification" in window && Notification.permission === "granted"; }
+  // Notifications are on once the browser allows them, unless someone turned them off here.
+  function enabled() { return get(OPT_KEY) !== "0" && "Notification" in window && Notification.permission === "granted"; }
   function soundOn() { return get(SOUND_KEY) !== "0"; } // on unless turned off
 
   // Browsers only let a page play sound after the person has clicked or typed on it once, so the
@@ -33,7 +34,47 @@
     if (!Ctx) return;
     try { if (!audioCtx) audioCtx = new Ctx(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {}
   }
-  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, unlockAudio, { passive: true }); });
+  function audioReady() { return !!(audioCtx && audioCtx.state === "running"); }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
+    window.addEventListener(ev, function () { unlockAudio(); setTimeout(paintSoundPill, 300); }, { passive: true });
+  });
+
+  // Auto setup: try to start sound straight away (installed app / often-used site may allow it). If the
+  // browser still needs one tap, show a small button; that one tap turns on sound and notifications.
+  function paintSoundPill() {
+    var pill = document.getElementById("maSoundPill");
+    var need = soundOn() && !audioReady();
+    if (!need) { if (pill) pill.remove(); return; }
+    if (pill || !document.body) return;
+    pill = document.createElement("button");
+    pill.type = "button"; pill.id = "maSoundPill";
+    pill.textContent = "🔔 অর্ডারের সাউন্ড চালু করতে একবার চাপুন";
+    pill.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;background:#7a1f2b;color:#fff;border:0;padding:11px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:600 14px/1.3 inherit;cursor:pointer";
+    pill.addEventListener("click", function () {
+      unlockAudio();
+      setTimeout(function () { chime(); paintSoundPill(); }, 120);
+      if ("Notification" in window && Notification.permission === "default" && get(OPT_KEY) !== "0") {
+        try { Notification.requestPermission(); } catch (e) {}
+      }
+    });
+    document.body.appendChild(pill);
+  }
+  function autoSetup() {
+    unlockAudio();
+    setTimeout(paintSoundPill, 1200);
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoSetup); else autoSetup();
+
+  // If sound is still blocked when an order comes in, the tab title blinks so it is noticed.
+  var titleTimer = null;
+  function flashTitle(text) {
+    if (titleTimer) return;
+    var original = document.title, on = false, n = 0;
+    titleTimer = setInterval(function () {
+      document.title = (on = !on) ? text : original;
+      if (++n > 40 || (document.hasFocus() && n > 6)) { clearInterval(titleTimer); titleTimer = null; document.title = original; }
+    }, 1000);
+  }
   function chime() {
     unlockAudio();
     if (!audioCtx || audioCtx.state !== "running") return false;
@@ -61,11 +102,21 @@
     el.hidden = false;
     clearTimeout(el._t); el._t = setTimeout(function () { el.hidden = true; }, 20000);
   }
-  function alertNewOrder(title, body, url) {
-    if (enabled()) notify(title, body, url);
-    if (soundOn()) chime();
+  function localAlert(title, url) {
+    var played = soundOn() ? chime() : true;
+    if (!played) { flashTitle("🔔 " + title); paintSoundPill(); }
     if (document.body) toast(title, url);
   }
+  function alertNewOrder(title, body, url) {
+    if (enabled()) notify(title, body, url);
+    localAlert(title, url);
+    // Tell the other open admin tabs too: one of them may already have sound unlocked.
+    set(ALERT_KEY, JSON.stringify({ t: Date.now(), title: title, url: url }));
+  }
+  window.addEventListener("storage", function (e) {
+    if (e.key !== ALERT_KEY || !e.newValue) return;
+    try { var a = JSON.parse(e.newValue); if (Date.now() - a.t < 30000) localAlert(a.title, a.url); } catch (err) {}
+  });
 
   function poll() {
     if ((!enabled() && !soundOn()) || !window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession() || !MaAdmin.getAnalyticsV2) return;
@@ -126,6 +177,7 @@
     },
     disableAlerts: function () { set(OPT_KEY, "0"); },
     soundOn: soundOn,
+    soundReady: audioReady,
     setSound: function (on) { set(SOUND_KEY, on ? "1" : "0"); if (on) { unlockAudio(); chime(); } },
     test: function () { alertNewOrder("🛍 টেস্ট নোটিফিকেশন", "নতুন অর্ডার এলে এভাবে জানানো হবে।", "/admin-orders"); }
   };
