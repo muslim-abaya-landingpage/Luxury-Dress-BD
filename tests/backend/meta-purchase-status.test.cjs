@@ -33,3 +33,14 @@ test('the admin status change and the 15-minute job both send a missed Purchase'
   assert.match(sc, /maybeSendConfirmedPurchaseCapiForRow_\(sheet, first \+ p\)/);
   assert.match(code, /if \(!isPurchaseStatus_\(vals\[9\]\)\) return \{ ok: false, code: 'NOT_CONFIRMED' \}/);
 });
+
+test('staff-typed sales (no browser user agent) go to Meta as "other", website sales stay "website"', () => {
+  assert.match(code, /var actionSource = cleanCtwaClid \? 'business_messaging' : \(userAgent \? 'website' : 'other'\);/);
+  assert.match(code, /if \(actionSource === 'business_messaging'\) eventEntry\.messaging_channel = 'whatsapp';\s*else if \(actionSource === 'website'\) eventEntry\.event_source_url = sourceUrl;/);
+});
+
+test('a sale Meta refused with HTTP 400 is retried once, then left alone', () => {
+  assert.match(sc, /var retry400 = pNotes\.indexOf\('CAPI_FAIL:META_HTTP_400'\) !== -1 && pNotes\.indexOf\('CAPI_RETRY'\) === -1;/);
+  assert.match(sc, /if \(pNotes\.indexOf\('CAPI_'\) !== -1 && !retry400\) continue;/);
+  assert.match(sc, /if \(retry400\) appendAutoCourierNote_\(sheet, first \+ p, 'CAPI_RETRY'\);/);
+});

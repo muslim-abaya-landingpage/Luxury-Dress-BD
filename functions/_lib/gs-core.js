@@ -3644,7 +3644,9 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   if (cleanFbp) userData.fbp = cleanFbp;
   if (cleanExternalId) userData.external_id = [SHA256_Hash(cleanExternalId)];
   if (cleanCtwaClid) userData.ctwa_clid = cleanCtwaClid;
-  var actionSource = cleanCtwaClid ? 'business_messaging' : 'website';
+  // Meta refuses (HTTP 400) a "website" event without the shopper's browser user agent. Orders typed in by
+  // staff (Facebook page, Messenger, phone) have none, so they are reported as an offline sale ("other").
+  var actionSource = cleanCtwaClid ? 'business_messaging' : (userAgent ? 'website' : 'other');
   var sourceUrl = '';
   if (actionSource === 'website') {
     sourceUrl = String(data.EventSourceUrl || '').trim();
@@ -3670,7 +3672,7 @@ function sendToFacebookCAPI(data, eventID, eventName) {
     }
   };
   if (actionSource === 'business_messaging') eventEntry.messaging_channel = 'whatsapp';
-  else eventEntry.event_source_url = sourceUrl;
+  else if (actionSource === 'website') eventEntry.event_source_url = sourceUrl;
   var payload = { data: [eventEntry] };
   if (metaContents.length) {
     eventEntry.custom_data.contents = metaContents;

@@ -3638,7 +3638,9 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   if (cleanFbp) userData.fbp = cleanFbp;
   if (cleanExternalId) userData.external_id = [SHA256_Hash(cleanExternalId)];
   if (cleanCtwaClid) userData.ctwa_clid = cleanCtwaClid;
-  var actionSource = cleanCtwaClid ? 'business_messaging' : 'website';
+  // Meta refuses (HTTP 400) a "website" event without the shopper's browser user agent. Orders typed in by
+  // staff (Facebook page, Messenger, phone) have none, so they are reported as an offline sale ("other").
+  var actionSource = cleanCtwaClid ? 'business_messaging' : (userAgent ? 'website' : 'other');
   var sourceUrl = '';
   if (actionSource === 'website') {
     sourceUrl = String(data.EventSourceUrl || '').trim();
@@ -3664,7 +3666,7 @@ function sendToFacebookCAPI(data, eventID, eventName) {
     }
   };
   if (actionSource === 'business_messaging') eventEntry.messaging_channel = 'whatsapp';
-  else eventEntry.event_source_url = sourceUrl;
+  else if (actionSource === 'website') eventEntry.event_source_url = sourceUrl;
   var payload = { data: [eventEntry] };
   if (metaContents.length) {
     eventEntry.custom_data.contents = metaContents;
@@ -14061,10 +14063,15 @@ function serverConversionsRefundSweep_() {
     var pCourier = String(rows[p][12] || '').toLowerCase().trim();
     if (!isPurchaseStatus_(pStatus) &amp;&amp; pCourier !== 'delivered') continue;
     var pNotes = String(rows[p][16] || '');
-    if (pNotes.indexOf('META_PURCHASE_SENT') !== -1 || pNotes.indexOf('CAPI_') !== -1 || pNotes.indexOf('Fake') !== -1) continue;
+    // One more try for a sale Meta refused with HTTP 400 before staff-typed orders were sent as "other"
+    // (CAPI_RETRY marks it, so a sale that still fails is not sent again and again).
+    var retry400 = pNotes.indexOf('CAPI_FAIL:META_HTTP_400') !== -1 &amp;&amp; pNotes.indexOf('CAPI_RETRY') === -1;
+    if (pNotes.indexOf('META_PURCHASE_SENT') !== -1 || pNotes.indexOf('Fake') !== -1) continue;
+    if (pNotes.indexOf('CAPI_') !== -1 &amp;&amp; !retry400) continue;
     if (!scOrderIsRecent_(rows[p][0], 6)) continue;
     if (!isPurchaseStatus_(pStatus)) continue; // courier says delivered but the order status was never moved: leave it to staff
     try {
+      if (retry400) appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY');
       var pr = maybeSendConfirmedPurchaseCapiForRow_(sheet, first + p);
       if (pr &amp;&amp; (pr.metaCode === 'OK' || pr.code === 'SENT' || pr.code === 'PARTIAL_FAILURE')) purchases++;
     } catch (pErr) { failed++; }

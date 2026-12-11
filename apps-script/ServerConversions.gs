@@ -223,10 +223,15 @@ function serverConversionsRefundSweep_() {
     var pCourier = String(rows[p][12] || '').toLowerCase().trim();
     if (!isPurchaseStatus_(pStatus) && pCourier !== 'delivered') continue;
     var pNotes = String(rows[p][16] || '');
-    if (pNotes.indexOf('META_PURCHASE_SENT') !== -1 || pNotes.indexOf('CAPI_') !== -1 || pNotes.indexOf('Fake') !== -1) continue;
+    // One more try for a sale Meta refused with HTTP 400 before staff-typed orders were sent as "other"
+    // (CAPI_RETRY marks it, so a sale that still fails is not sent again and again).
+    var retry400 = pNotes.indexOf('CAPI_FAIL:META_HTTP_400') !== -1 && pNotes.indexOf('CAPI_RETRY') === -1;
+    if (pNotes.indexOf('META_PURCHASE_SENT') !== -1 || pNotes.indexOf('Fake') !== -1) continue;
+    if (pNotes.indexOf('CAPI_') !== -1 && !retry400) continue;
     if (!scOrderIsRecent_(rows[p][0], 6)) continue;
     if (!isPurchaseStatus_(pStatus)) continue; // courier says delivered but the order status was never moved: leave it to staff
     try {
+      if (retry400) appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY');
       var pr = maybeSendConfirmedPurchaseCapiForRow_(sheet, first + p);
       if (pr && (pr.metaCode === 'OK' || pr.code === 'SENT' || pr.code === 'PARTIAL_FAILURE')) purchases++;
     } catch (pErr) { failed++; }
