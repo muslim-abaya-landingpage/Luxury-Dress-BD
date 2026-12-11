@@ -409,3 +409,10 @@ button,input,select,textarea{font-family:inherit}
 .canned button{height:32px;display:inline-flex;align-items:center}
 .canned .add{border-style:dashed;color:#8a6a30;font-weight:600}
 .canned .add:hover{background:#fff9ed;border-color:var(--gold)}
+
+/* Conversation list: the first letter of the name sits in a round avatar beside the text
+   (it had no style, so it showed as a stray letter such as "ভ" above the name). */
+.conversation{display:flex;align-items:flex-start;gap:10px}
+.conv-avatar{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#f1ead9;color:#7a5a24;font-weight:700;font-size:15px;line-height:1;margin-top:2px}
+.conversation.selected .conv-avatar{background:#b58a48;color:#fff}
+.conversation-content{flex:1 1 auto;min-width:0;display:block}

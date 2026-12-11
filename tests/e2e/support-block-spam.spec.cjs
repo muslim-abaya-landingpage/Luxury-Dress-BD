@@ -209,3 +209,15 @@ test('bad words: whole-word matching rule used by the inbox (same as the databas
   });
   expect(hits).toEqual([true, true, true, false, false, false]);
 });
+
+test('conversation list: the name letter is a round avatar beside the text, not a stray line above the name', async ({ page }) => {
+  await open(page);
+  const item = page.locator('#conversationList .conversation').first();
+  const av = await item.locator('.conv-avatar').boundingBox();
+  const name = await item.locator('.conv-name').boundingBox();
+  expect(Math.round(av.width)).toBe(36);
+  expect(Math.round(av.height)).toBe(36);
+  expect(av.x + av.width).toBeLessThanOrEqual(name.x);
+  expect(av.y).toBeLessThan(name.y + name.height);
+  await page.screenshot({ path: test.info().outputPath('support-list.png'), clip: { x: 0, y: 0, width: 1280, height: 700 } });
+});
