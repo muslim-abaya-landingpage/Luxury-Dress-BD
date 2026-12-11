@@ -565,3 +565,10 @@
 .pm-gallery-main-badge{position:absolute;top:4px;left:4px;z-index:2;padding:3px 6px;border-radius:5px;background:#1f6b4a;color:#fff;font-size:9px;font-weight:700;line-height:1.2;pointer-events:none}
 .pm-gallery-thumb.is-main-image{border:2px solid #1f6b4a;box-shadow:0 0 0 2px rgba(31,107,74,.12)}
 .pm-gallery-caption{margin:-3px 0 9px;color:var(--adm-muted,#726d63);font-size:11px;line-height:1.5}
+
+/* Accessible one-tap main-image action for gallery thumbnails */
+.pm-gallery-set-main{position:absolute;left:3px;right:3px;bottom:3px;z-index:4;width:calc(100% - 6px);padding:4px 2px;border:0;border-radius:5px;background:#176b4b;color:#fff;font-size:9px;font-weight:700;line-height:1.25;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.18)}
+.pm-gallery-set-main:hover,.pm-gallery-set-main:focus{background:#10563c;color:#fff;outline:2px solid #fff;outline-offset:-2px}
+.pm-gallery-thumb.is-main-image .pm-gallery-main-badge{max-width:calc(100% - 8px)}
+.pm-gallery-thumb-actions{position:absolute;left:2px;right:2px;top:2px;z-index:5;display:flex;justify-content:space-between;gap:2px;pointer-events:none}
+.pm-gallery-thumb-actions button{pointer-events:auto}
