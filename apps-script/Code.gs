@@ -2182,6 +2182,7 @@ function onOpen() {
       .addItem('Steadfast — status sync now', 'steadfastSyncCourierStatusesNow')
       .addItem('Steadfast — auto status sync ON (15m)', 'setupSteadfastStatusSyncTrigger')
       .addItem('Steadfast — auto status sync OFF', 'disableSteadfastStatusSyncTrigger')
+      .addItem('Meta Conversions API — নতুন টোকেন বসান', 'setMetaCapiTokenFromMenu')
       .addItem('Safety Backup — run now', 'runSafetyBackupNowFromMenu')
       .addItem('Safety Backup — daily ON', 'setupDailySafetyBackupTrigger')
       .addItem('Safety Backup — daily OFF', 'disableDailySafetyBackupTrigger')
@@ -3595,6 +3596,64 @@ function setMetaCapiConfigForOps_(accessToken, pixelId) {
     pixelId: pixel,
     tokenMask: token.length > 8 ? (token.slice(0, 4) + '...' + token.slice(-4)) : '****'
   };
+}
+
+/**
+ * Sheet menu: paste a new Meta Conversions API token (the Script Properties page is read-only past 50
+ * properties). The token is checked against the pixel first and only saved when Meta accepts it; then
+ * sales from the last 6 days that Meta refused are sent again. The token is never shown or logged.
+ */
+function setMetaCapiTokenFromMenu() {
+  var ui = SpreadsheetApp.getUi();
+  var props = PropertiesService.getScriptProperties();
+  var pixel = String(props.getProperty('FB_PIXEL_ID') || '').trim();
+  if (!pixel) { ui.alert('FB_PIXEL_ID সেট করা নেই।'); return; }
+  var res = ui.prompt('Meta Conversions API টোকেন',
+    'Events Manager → ডেটাসেট ' + pixel + ' → Settings → Conversions API → Generate access token। টোকেনটা এখানে পেস্ট করুন:',
+    ui.ButtonSet.OK_CANCEL);
+  if (res.getSelectedButton() !== ui.Button.OK) return;
+  var token = String(res.getResponseText() || '').replace(/\s+/g, '');
+  if (token.length < 50) { ui.alert('টোকেনটা পুরো আসেনি। আবার কপি করে চেষ্টা করুন।'); return; }
+  var check = metaCapiTokenCheck_(token, pixel);
+  if (!check.ok) { ui.alert('Meta টোকেনটা গ্রহণ করেনি, কিছু সেভ হয়নি।\n\n' + check.message); return; }
+  props.setProperty('FB_ACCESS_TOKEN', token);
+  var retried = retryRefusedMetaPurchases_();
+  ui.alert('টোকেন সেভ হয়েছে (' + token.slice(0, 4) + '…' + token.slice(-4) + ')।\n\nগত ৬ দিনের আটকে থাকা বিক্রি আবার পাঠানো হয়েছে: ' +
+    retried.sent + 'টি পৌঁছেছে, ' + retried.failed + 'টি এখনো ব্যর্থ।');
+}
+
+/** Reads the pixel with the token: 200 means the token can reach this dataset; a permission error
+ *  (code 100 subcode 33, or 190 for an expired token) means it cannot. */
+function metaCapiTokenCheck_(token, pixel) {
+  var resp = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/' + encodeURIComponent(pixel) + '?fields=id&access_token=' + encodeURIComponent(token),
+    { muteHttpExceptions: true });
+  var code = resp.getResponseCode();
+  if (code === 200) return { ok: true };
+  var msg = '';
+  try { msg = JSON.parse(resp.getContentText()).error.message || ''; } catch (e) { msg = 'HTTP ' + code; }
+  return { ok: false, message: String(msg).slice(0, 300) };
+}
+
+/** Sales in a purchase status whose Meta Purchase was refused (CAPI_FAIL) and whose order ID day is within
+ *  6 days are sent again once. Used right after a new token is saved. */
+function retryRefusedMetaPurchases_() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
+  var out = { sent: 0, failed: 0 };
+  if (!sheet) return out;
+  var last = lastOnlineOrderDataRow_(sheet);
+  if (last < 2) return out;
+  var rows = readOnlineOrderRows_(sheet, 2, last - 1, 17);
+  for (var i = 0; i < rows.length; i++) {
+    var notes = String(rows[i][16] || '');
+    if (notes.indexOf('CAPI_FAIL') === -1 || notes.indexOf('META_PURCHASE_SENT') !== -1) continue;
+    if (!isPurchaseStatus_(String(rows[i][9] || '').toLowerCase().trim())) continue;
+    if (!scOrderIdIsRecent_(rows[i][8], 6)) continue;
+    try {
+      var r = maybeSendConfirmedPurchaseCapiForRow_(sheet, i + 2);
+      if (r && r.metaCode === 'OK') out.sent++; else out.failed++;
+    } catch (err) { out.failed++; }
+  }
+  return out;
 }
 
 function getMetaCapiConfigForOps_() {

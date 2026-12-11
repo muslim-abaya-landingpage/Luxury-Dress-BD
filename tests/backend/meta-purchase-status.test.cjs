@@ -72,3 +72,11 @@ test("the shop's own phone numbers are never reported as a Purchase", () => {
 test('the 15-minute job reads up to the last row holding an order, not the formatted sheet end', () => {
   assert.match(sc, /var last = typeof lastOnlineOrderDataRow_ === 'function' \? lastOnlineOrderDataRow_\(sheet\) : sheet\.getLastRow\(\);/);
 });
+
+test('sheet menu can save a new Meta token only after Meta accepts it, then resends refused sales', () => {
+  assert.match(code, /\.addItem\('Meta Conversions API — নতুন টোকেন বসান', 'setMetaCapiTokenFromMenu'\)/);
+  const fn = grab(code, 'setMetaCapiTokenFromMenu');
+  assert.ok(fn.indexOf('metaCapiTokenCheck_(token, pixel)') < fn.indexOf("props.setProperty('FB_ACCESS_TOKEN', token)"));
+  assert.doesNotMatch(fn, /console\.log|Logger\.log/);
+  assert.match(grab(code, 'retryRefusedMetaPurchases_'), /scOrderIdIsRecent_\(rows\[i\]\[8\], 6\)/);
+});
