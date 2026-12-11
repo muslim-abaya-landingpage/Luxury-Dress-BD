@@ -148,7 +148,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);

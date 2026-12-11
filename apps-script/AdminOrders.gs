@@ -958,6 +958,51 @@ function admCourierSettlementSave_(e) {
   }
 }
 
+// ── Returned parcels: has the courier actually handed the parcel back? ──
+
+// Marker written into the admin note when a returned parcel is received (also used by Scan to Return).
+var ADM_RETURN_RECEIVED_MARKERS = ['ফেরত বুঝে পাওয়া গেছে', 'কুরিয়ার থেকে প্যাকেজ ফেরত এসেছে'];
+
+function admReturnReceived_(note) {
+  var n = String(note || '');
+  for (var i = 0; i < ADM_RETURN_RECEIVED_MARKERS.length; i++) if (n.indexOf(ADM_RETURN_RECEIVED_MARKERS[i]) !== -1) return true;
+  return false;
+}
+
+// 'full' = the whole parcel comes back, 'partial' = some items come back, '' = nothing to receive.
+function admReturnKind_(o) {
+  var shipped = !!(o.tracking || o.consignmentId);
+  if (!shipped) return '';
+  var cs = String(o.courierStatus || '').toLowerCase();
+  var st = String(o.status || '').toLowerCase();
+  if (cs.indexOf('partial') !== -1) return 'partial';
+  if (cs.indexOf('return') !== -1 || cs.indexOf('cancel') !== -1) return 'full';
+  if (st === 'cancelled') return 'full';
+  return '';
+}
+
+function admReturnList_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var rows = admReadAll_(admGetSheet_());
+  var pending = [], received = [];
+  rows.forEach(function (r, i) {
+    if (!r[1] && !r[2]) return;
+    var o = admRowToOrder_(r, i + 2);
+    var kind = admReturnKind_(o);
+    if (!kind || !o.orderId) return;
+    var item = {
+      orderId: o.orderId, date: o.time, customer: o.name, phone: o.phone, courier: o.courier,
+      tracking: o.tracking, consignmentId: o.consignmentId, status: o.status, courierStatus: o.courierStatus,
+      kind: kind, total: o.total, items: o.items.slice(0, 4), adminNote: o.adminNote
+    };
+    (admReturnReceived_(o.adminNote) ? received : pending).push(item);
+  });
+  pending.reverse();
+  received.reverse();
+  return { ok: true, pending: pending, received: received.slice(0, 50), summary: { pending: pending.length, received: received.length } };
+}
+
 // ── Staff ──
 
 function adminStaffList_(e) {
@@ -984,6 +1029,7 @@ function handleAdminOrderRequest_(type, e) {
     switch (type) {
       case 'AdminCourierTracking': return adminCourierTracking_(e);
       case 'AdminCourierSettlementList': return admCourierSettlementList_(e);
+      case 'AdminReturnList': return admReturnList_(e);
       case 'AdminCourierSettlementSave': return admCourierSettlementSave_(e);
       case 'AdminOrderList': return adminOrderList_(e);
       case 'AdminOrderGet': return adminOrderGet_(e);

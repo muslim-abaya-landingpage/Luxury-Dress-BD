@@ -503,6 +503,51 @@
       $('cmSettlementSave').disabled = false;
     });
   }
+  // ── Returned parcels ──
+  function returnKindLabel(k) { return k === 'partial' ? 'আংশিক ফেরত' : 'পুরো ফেরত'; }
+  function loadReturns() {
+    $('cmReturnRows').innerHTML = '<tr><td colspan="7" class="cm-empty">ফেরত পার্সেল লোড হচ্ছে…</td></tr>';
+    return MaAdmin.call('AdminReturnList', {}, { maxAgeMs: 0 }).then(function (res) {
+      var sum = res.summary || {};
+      $('cmRetPending').textContent = String(sum.pending || 0);
+      $('cmRetReceived').textContent = String(sum.received || 0);
+      state.returnOrders = Array.isArray(res.pending) ? res.pending : [];
+      $('cmReturnRows').innerHTML = state.returnOrders.length ? state.returnOrders.map(function (o) {
+        return '<tr><td><strong>' + esc(o.orderId) + '</strong><small>' + esc(o.date || '') + '</small></td>' +
+          '<td><strong>' + esc(o.customer || '') + '</strong><small>' + esc(o.phone || '') + '</small></td>' +
+          '<td>' + esc(o.courier || '—') + '<small>' + esc(o.consignmentId || o.tracking || '') + '</small></td>' +
+          '<td><span class="cm-badge ' + (o.kind === 'partial' ? 'shipped' : 'pending') + '">' + returnKindLabel(o.kind) + '</span></td>' +
+          '<td>' + esc(o.courierStatus || o.status || '—') + '</td>' +
+          '<td><select class="cm-ret-cond" data-ret-cond="' + esc(o.orderId) + '" aria-label="পার্সেলের অবস্থা"><option>ভালো</option><option>ড্যামেজ</option><option>কিছু পণ্য মিসিং</option></select></td>' +
+          '<td><button class="cm-action cm-settle" type="button" data-ret="' + esc(o.orderId) + '">বুঝে পেয়েছি</button></td></tr>';
+      }).join('') : '<tr><td colspan="7" class="cm-empty">বুঝে পাওয়া বাকি এমন কোনো ফেরত পার্সেল নেই।</td></tr>';
+      var rec = Array.isArray(res.received) ? res.received : [];
+      $('cmReturnRecent').innerHTML = rec.length ? rec.map(function (o) {
+        var note = String(o.adminNote || '').split(' | ').filter(function (x) { return /ফেরত বুঝে|প্যাকেজ ফেরত এসেছে/.test(x); }).pop() || '';
+        return '<tr><td><strong>' + esc(o.orderId) + '</strong></td><td>' + esc(o.customer || '') + '</td><td>' + esc(o.courier || '—') + '</td>' +
+          '<td>' + returnKindLabel(o.kind) + '</td><td>' + esc(note) + '</td></tr>';
+      }).join('') : '<tr><td colspan="5" class="cm-empty">এখনো কোনো ফেরত বুঝে পাওয়া হয়নি।</td></tr>';
+    }).catch(function (err) {
+      $('cmReturnRows').innerHTML = '<tr><td colspan="7" class="cm-empty">লোড হয়নি: ' + esc(err.message) + '</td></tr>';
+    });
+  }
+  function receiveReturn(btn) {
+    var id = btn.getAttribute('data-ret');
+    var o = (state.returnOrders || []).find(function (x) { return String(x.orderId) === id; });
+    if (!o) return;
+    var condEl = document.querySelector('[data-ret-cond="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
+    var cond = condEl ? condEl.value : 'ভালো';
+    var note = (o.adminNote ? o.adminNote + ' | ' : '') + 'ফেরত বুঝে পাওয়া গেছে (' + returnKindLabel(o.kind) + ', অবস্থা: ' + cond + ') ' + localDate();
+    var payload = { OrderId: o.orderId, AdminNote: note };
+    if (o.kind === 'full' && /^shipped$/i.test(o.status || '')) payload.Status = 'Cancelled';
+    btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
+    MaAdmin.call('AdminOrderUpdate', payload).then(function () {
+      return loadReturns();
+    }).catch(function (err) {
+      btn.disabled = false; btn.textContent = 'বুঝে পেয়েছি';
+      window.alert('সেভ হয়নি: ' + err.message);
+    });
+  }
   // ── Scan to Shipping / Scan to Return ──
   function nowClock() {
     var d = new Date();
@@ -602,8 +647,10 @@
     });
   }
   function bind() {
-    $('cmRefresh').addEventListener('click', function () { load(false); loadPerformance(); loadSettlements(); });
+    $('cmRefresh').addEventListener('click', function () { load(false); loadPerformance(); loadSettlements(); loadReturns(); });
     $('cmSettlementRefresh').addEventListener('click', loadSettlements);
+    $('cmReturnRefresh').addEventListener('click', loadReturns);
+    $('cmReturnRows').addEventListener('click', function (e) { var b = e.target.closest('[data-ret]'); if (b && !b.disabled) receiveReturn(b); });
     $('cmSettlementRows').addEventListener('click', function (e) { var b = e.target.closest('[data-settle]'); if (!b) return; var o = state.settlementOrders.find(function (x) { return String(x.orderId) === b.getAttribute('data-settle'); }); if (o && Number(o.remaining) > 0) openSettlement(o); });
     $('cmSettlementForm').addEventListener('submit', saveSettlement);
     $('cmSettlementClose').addEventListener('click', function () { $('cmSettlementDialog').close(); });
@@ -678,7 +725,7 @@
     bind();
     MaAdminGuard.require().then(function (session) {
       if (!session) return;
-      load(false); loadRates(); loadZones(); loadPerformance(); loadSettlements();
+      load(false); loadRates(); loadZones(); loadPerformance(); loadSettlements(); loadReturns();
     }).catch(function () { $('cmLoadState').textContent = 'Admin login প্রয়োজন।'; });
   });
 })();

@@ -179,6 +179,31 @@
       <p class="cm-note">বাল্ক পাঠানো একে একে (sequential) হয় যাতে কোনো request miss না হয়; মাঝে কোনো একটায় সমস্যা হলে বাকিগুলো চলতে থাকবে, শেষে কোনটায় সমস্যা হয়েছে তা জানানো হবে।</p>
     </section>
 
+    <section class="cm-panel cm-settlement-panel" id="cmReturnPanel" aria-labelledby="cmReturnTitle">
+      <div class="cm-panel-head">
+        <div><h2 id="cmReturnTitle">↩ ফেরত পার্সেল · বুঝে পেয়েছেন কি?</h2><p>কুরিয়ার যেসব অর্ডার ফেরত/বাতিল বা আংশিক ডেলিভারি দেখিয়েছে, তার পার্সেল হাতে পেলে এখানে “বুঝে পেয়েছি” চাপুন।</p></div>
+        <button class="adm-btn adm-btn-secondary" type="button" id="cmReturnRefresh">আপডেট</button>
+      </div>
+      <div class="cm-settlement-stats">
+        <article><span>বুঝে পাওয়া বাকি</span><strong id="cmRetPending">—</strong></article>
+        <article><span>বুঝে পাওয়া গেছে</span><strong id="cmRetReceived">—</strong></article>
+      </div>
+      <div class="cm-table-wrap">
+        <table class="cm-table cm-settlement-table">
+          <thead><tr><th>অর্ডার</th><th>কাস্টমার</th><th>কুরিয়ার</th><th>ধরন</th><th>কুরিয়ার স্ট্যাটাস</th><th>পার্সেলের অবস্থা</th><th>কাজ</th></tr></thead>
+          <tbody id="cmReturnRows"><tr><td colspan="7" class="cm-empty">ফেরত পার্সেল লোড হচ্ছে…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="cm-panel-head cm-recent-head"><div><h3>সম্প্রতি বুঝে পাওয়া</h3><p>শেষ ৫০টি</p></div></div>
+      <div class="cm-table-wrap">
+        <table class="cm-table cm-recent-table">
+          <thead><tr><th>অর্ডার</th><th>কাস্টমার</th><th>কুরিয়ার</th><th>ধরন</th><th>নোট</th></tr></thead>
+          <tbody id="cmReturnRecent"><tr><td colspan="5" class="cm-empty">কোনো রেকর্ড নেই।</td></tr></tbody>
+        </table>
+      </div>
+      <p class="cm-note">“বুঝে পেয়েছি” চাপলে অর্ডারের Admin Note-এ তারিখ ও পার্সেলের অবস্থা লেখা থাকে। পুরো ফেরত হওয়া Shipped অর্ডার Cancelled হয়ে যায়। Scan to Return দিয়ে স্ক্যান করা অর্ডারও বুঝে পাওয়া হিসেবে গণ্য হয়।</p>
+    </section>
+
     <section class="cm-panel cm-settlement-panel" aria-labelledby="cmSettlementTitle">
       <div class="cm-panel-head">
         <div><h2 id="cmSettlementTitle">COD Settlement · কুরিয়ার থেকে টাকা বুঝে পাওয়া</h2><p>Delivered COD অর্ডারের বিপরীতে কুরিয়ার থেকে পাওয়া টাকা আংশিক বা সম্পূর্ণ জমা হিসেবে লিখুন।</p></div>
