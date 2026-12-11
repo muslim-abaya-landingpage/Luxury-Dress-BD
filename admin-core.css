@@ -4143,3 +4143,9 @@ html[data-admin-theme="dark"] .wo-edit-page .wo-history-row:hover{background:#1c
 html[data-admin-theme="dark"] .wo-edit-page .wo-history-row b{color:#7fd0a6!important;}
 html[data-admin-theme="dark"] .wo-edit-page .wo-history-more{background:#192a21!important;color:#7fd0a6!important;border-color:#3c434a!important;}
 @media (min-width: 761px) { .wo-orders-page .wo-table-hint { display: none; } }
+
+/* Phones: the sync status pill clips its text; the text itself must not run past the pill (or the screen). */
+@media (max-width: 760px){
+  .adm-sync{display:inline-flex;align-items:center;min-width:0}
+  .adm-sync #admSyncText{min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
