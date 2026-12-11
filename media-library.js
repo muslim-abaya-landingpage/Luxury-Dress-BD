@@ -172,8 +172,30 @@
 
   function removeItem(it) {
     var users = usedBy(it);
-    if (users.length) { note("Can't delete: this photo is used by " + users.join(", ") + ". Remove it from that product's images and click Update first.", true); return; }
+    if (users.length) { note("Can't delete: this photo is used by " + users.join(", ") + ". Use “Remove from product & delete”, or remove it from that product's images and click Update first.", true); return; }
     if (!global.confirm("Delete this photo permanently?\n" + it.name + "\n\nThis cannot be undone.")) return;
+    deleteFile(it);
+  }
+
+  // One click for a photo in use: the host page (Product Manager) removes it from every product that uses it
+  // and publishes; only when that publish succeeded and nothing uses it any more is the file deleted.
+  function detachAndDelete(it) {
+    var fn = state.opts && state.opts.detach;
+    var users = usedBy(it);
+    if (typeof fn !== "function" || !users.length) return;
+    if (!global.confirm("Remove this photo from " + users.join(", ") + " and delete it permanently?\n\n" +
+        "• If it is a product's main photo, the next photo in its gallery becomes the main photo.\n" +
+        "• The catalog is published now (your other unsaved product changes are published too).\n" +
+        "• The photo file is deleted after that. This cannot be undone.")) return;
+    note("Removing from " + users.join(", ") + " and publishing…");
+    Promise.resolve().then(function () { return fn(it.value, it.card || ""); }).then(function (res) {
+      if (!res || !res.ok) { note((res && res.message) || "Could not remove the photo from the product. Nothing was deleted.", true); return; }
+      if (usedBy(it).length) { note("The photo is still used by " + usedBy(it).join(", ") + ". Nothing was deleted.", true); return; }
+      deleteFile(it, "Removed from " + users.join(", ") + " (published) and deleted.");
+    }, function (e) { note("Not done: " + (e && e.message || e) + " — nothing was deleted.", true); });
+  }
+
+  function deleteFile(it, doneText) {
     var job;
     if (it.source === "upload") job = api({ action: "delete", key: it.key });
     else if (global.MaAdmin && global.MaAdmin.deleteImage) job = global.MaAdmin.deleteImage(it.value);
@@ -185,7 +207,7 @@
       state.uploads = state.uploads.filter(function (x) { return x.id !== it.id; });
       state.selected = state.selected.filter(function (id) { return id !== it.id; });
       if (state.focus === it.id) state.focus = state.selected[0] || null;
-      note("Photo deleted.");
+      note(doneText || "Photo deleted.");
       render();
     }, function (e) { note("Could not delete the photo: " + (e && e.message || e), true); });
   }
@@ -227,7 +249,7 @@
     ".mam-used{clear:both;padding-top:8px;font-size:12px}" +
     ".mam-url{clear:both;width:100%;margin-top:8px;box-sizing:border-box;font-size:11px;border:1px solid #dcdcde;padding:4px}" +
     ".mam-link{background:none;border:0;padding:0;color:#2271b1;text-decoration:underline;cursor:pointer;font-size:12px;margin-top:6px;display:inline-block}" +
-    ".mam-del{color:#b32d2e}.mam-del.is-blocked{color:#a7aaad;text-decoration:none}.mam-del-why{margin:6px 0 0;padding:8px 10px;background:#fcf0f1;border-left:3px solid #d63638;color:#50575e;font-size:12px;line-height:1.5}" +
+    ".mam-del{color:#b32d2e}.mam-del.is-blocked{color:#a7aaad;text-decoration:none}.mam-detach{display:block;margin-top:8px;background:#d63638;border:1px solid #b32d2e;color:#fff;border-radius:3px;padding:5px 10px;font:inherit;font-weight:600;cursor:pointer}.mam-del-why{margin:6px 0 0;padding:8px 10px;background:#fcf0f1;border-left:3px solid #d63638;color:#50575e;font-size:12px;line-height:1.5}" +
     ".mam-foot{border-top:1px solid #dcdcde;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px}" +
     ".mam-count{color:#646970}" +
     ".mam-go{background:#2271b1;border:1px solid #2271b1;color:#fff;border-radius:3px;padding:0 14px;min-height:36px;font-size:13px;cursor:pointer}" +
@@ -275,6 +297,7 @@
     else if (a === "item") toggle(t.getAttribute("data-id"));
     else if (a === "go") confirmSelection();
     else if (a === "delete") { var it = byId(state.focus); if (it) removeItem(it); }
+    else if (a === "detach") { var it2 = byId(state.focus); if (it2) detachAndDelete(it2); }
     else if (a === "copy") {
       var inp = modal.querySelector(".mam-url");
       if (inp) { inp.select(); try { document.execCommand("copy"); note("URL copied."); } catch (err) {} }
@@ -357,7 +380,9 @@
       '<input class="mam-url" readonly aria-label="File URL" value="' + esc(/^https?:/.test(it.url) ? it.url : location.origin + it.url) + '">' +
       '<button type="button" class="mam-link" data-mam="copy">Copy URL to clipboard</button><br>' +
       '<button type="button" class="mam-link mam-del' + (deletable ? "" : " is-blocked") + '" data-mam="delete">Delete permanently</button>' +
-      (deletable ? "" : '<p class="mam-del-why">Can\'t delete yet: this photo is on ' + esc(users.join(", ")) + ". Open that product, remove the photo from its images/gallery and click Update — then you can delete it here.</p>") +
+      (deletable ? "" : '<p class="mam-del-why">Can\'t delete yet: this photo is on ' + esc(users.join(", ")) + "." +
+        (typeof (state.opts && state.opts.detach) === "function" ? ' <button type="button" class="mam-detach" data-mam="detach">Remove from product &amp; delete</button>'
+          : " Open that product, remove the photo from its images/gallery and click Update — then you can delete it here.") + "</p>") +
       "</div>";
   }
 

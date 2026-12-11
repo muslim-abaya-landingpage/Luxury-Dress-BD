@@ -4511,6 +4511,57 @@
     });
     return names;
   }
+  // Media Library "Remove from product & delete": take a photo out of every product that uses it (main photo,
+  // gallery, colour/variation photos, card crop), then publish. A product's only photo is never removed.
+  function mediaPhotoKey(v) {
+    return String(v || "").trim().replace(/^https?:\/\/images\.muslimabaya\.com/i, "").replace(/^https?:\/\/(www\.)?muslimabaya\.com/i, "").replace(/^\/+/, "").split("?")[0];
+  }
+  function detachMediaPhoto(value, card) {
+    var keys = [value, card].map(mediaPhotoKey).filter(Boolean);
+    var hit = function (x) { return typeof x === "string" && keys.indexOf(mediaPhotoKey(x)) !== -1; };
+    var scrub = function (node) {
+      if (Array.isArray(node)) {
+        for (var i = node.length - 1; i >= 0; i--) { if (hit(node[i])) node.splice(i, 1); else if (node[i] && typeof node[i] === "object") scrub(node[i]); }
+      } else if (node && typeof node === "object") {
+        Object.keys(node).forEach(function (k) { if (hit(node[k])) delete node[k]; else if (node[k] && typeof node[k] === "object") scrub(node[k]); });
+      }
+    };
+    var users = [], only = [];
+    Object.keys(products).forEach(function (cat) {
+      (products[cat] || []).forEach(function (p) {
+        if (!p || !keys.some(function (k) { return JSON.stringify(p).indexOf(k) !== -1; })) return;
+        var left = [p.image].concat(p.images || []).filter(function (x) { return x && !hit(x); });
+        if (!left.length && (hit(p.image) || (p.images || []).some(hit))) { only.push(String(p.name || p.id)); return; }
+        users.push({ p: p, left: left });
+      });
+    });
+    if (only.length) return Promise.resolve({ ok: false, message: "This is the only photo of " + only.join(", ") + ". Add another photo to that product first, then delete this one." });
+    if (!users.length) return Promise.resolve({ ok: true, products: [] });
+    var before = users.map(function (u) { return JSON.stringify(u.p); });
+    users.forEach(function (u) {
+      if (hit(u.p.image) || (u.p.images || []).some(hit)) {
+        var oldMain = u.p.image;
+        u.p.image = u.left[0];
+        if (oldMain !== u.p.image) delete u.p.imageCard; // a card crop belongs to the old main photo
+        u.p.images = u.left.slice(1);
+        if (!u.p.images.length) delete u.p.images;
+      }
+      var main = u.p.image, gallery = u.p.images;
+      delete u.p.image; delete u.p.images;
+      scrub(u.p);
+      u.p.image = main; if (gallery) u.p.images = gallery;
+    });
+    var undo = function () { users.forEach(function (u, i) { var old = JSON.parse(before[i]); Object.keys(u.p).forEach(function (k) { delete u.p[k]; }); Object.assign(u.p, old); }); };
+    return saveAll().then(function () {
+      try { renderMain(); } catch (e) {}
+      return { ok: true, products: users.map(function (u) { return String(u.p.name || u.p.id); }) };
+    }, function (err) {
+      undo();
+      try { renderMain(); } catch (e) {}
+      return { ok: false, message: "Not published: " + (err && err.message || err) + ". The product was left as it was and the photo was not deleted." };
+    });
+  }
+
   function openMediaLibrary(onSelect, opts) {
     if (!window.MaAdmin || !window.MaAdmin.isLoggedIn || !window.MaAdmin.isLoggedIn()) {
       toast("Admin login required for the media library");
@@ -4528,6 +4579,7 @@
         productPhotos: opts.productPhotos,
         preview: resolveImgForPreview,
         usedBy: mediaUsedBy,
+        detach: detachMediaPhoto,
         onSelect: function (items) {
           if (typeof opts.onSelectMany === "function") { opts.onSelectMany(items); return; }
           items.forEach(function (it) { if (typeof onSelect === "function") onSelect(it.value, it); });

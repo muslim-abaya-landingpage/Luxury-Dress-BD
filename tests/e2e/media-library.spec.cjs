@@ -131,3 +131,64 @@ test('upload files tab: photos go to R2 and come back selected in the library', 
   await modal.locator('.mam-go').click();
   await expect(page.locator('#pmImgView img')).toHaveAttribute('src', /aby-maroon-1-\d+-0-d{20}\.webp$/);
 });
+
+async function addNewPhotoToGallery(page) {
+  const modal = page.locator('#maMediaModal');
+  await page.click('#pmGalAdd');
+  await modal.locator('.mam-item').first().click();   // the newest upload (new-bbb…)
+  await modal.locator('.mam-go').click();
+  await page.click('#pmGalAdd');
+  await modal.locator('.mam-item').first().click();
+  await expect(modal.locator('.mam-side')).toContainText('Used by: Maroon Abaya Set');
+  return modal;
+}
+
+test('remove from product & delete: takes the photo off the product, publishes, then deletes the file', async ({ page }) => {
+  const calls = await open(page);
+  await page.evaluate(() => {
+    window.__published = [];
+    window.MaCatalogPublisher = { isReady: () => true, publish: (files) => { window.__published.push(files); return Promise.resolve({}); } };
+  });
+  page.on('dialog', (d) => d.accept());
+  const modal = await addNewPhotoToGallery(page);
+  await modal.locator('.mam-detach').click();
+  await expect(modal.locator('.mam-note')).toContainText('(published) and deleted');
+  const published = await page.evaluate(() => window.__published);
+  expect(published.length).toBe(1);
+  const productsFile = published[0].find((f) => f.path === 'category-products.js').content;
+  expect(productsFile).not.toContain('new-' + 'b'.repeat(20));
+  expect(productsFile).toContain('Maroon Abaya Set...jpeg'); // the main photo stays
+  expect(calls.some((c) => c.action === 'delete' && c.key === 'images/uploads/new-' + 'b'.repeat(20) + '.webp')).toBe(true);
+});
+
+test('remove from product & delete: a failed publish deletes nothing and puts the photo back', async ({ page }) => {
+  const calls = await open(page);
+  await page.evaluate(() => { window.MaCatalogPublisher = { isReady: () => true, publish: () => Promise.reject(new Error('GitHub busy')) }; });
+  page.on('dialog', (d) => d.accept());
+  const modal = await addNewPhotoToGallery(page);
+  await modal.locator('.mam-detach').click();
+  await expect(modal.locator('.mam-note')).toContainText('GitHub busy');
+  expect(calls.some((c) => c.action === 'delete')).toBe(false);
+  await page.keyboard.press('Escape');
+  if (await modal.isVisible()) await modal.locator('[data-mam="close"]').first().click();
+  await page.click('#pmGalAdd');
+  await modal.locator('.mam-item').first().click();
+  await expect(modal.locator('.mam-side')).toContainText('Used by: Maroon Abaya Set');
+});
+
+test('remove from product & delete: a product\'s only photo is never removed', async ({ page }) => {
+  const calls = await open(page);
+  await page.evaluate(() => { window.__published = 0; window.MaCatalogPublisher = { isReady: () => true, publish: () => { window.__published++; return Promise.resolve({}); } }; });
+  page.on('dialog', (d) => d.accept());
+  const modal = page.locator('#maMediaModal');
+  // Replace the main photo with the new one; the product then has no other photo.
+  await page.click('#pmImgEdit');
+  await modal.locator('.mam-item').first().click();
+  await modal.locator('.mam-go').click();
+  await page.click('#pmImgEdit');
+  await modal.locator('.mam-item').first().click();
+  await modal.locator('.mam-detach').click();
+  await expect(modal.locator('.mam-note')).toContainText('only photo');
+  expect(await page.evaluate(() => window.__published)).toBe(0);
+  expect(calls.some((c) => c.action === 'delete')).toBe(false);
+});
