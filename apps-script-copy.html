@@ -12634,6 +12634,23 @@ function sendNewOrderAlertOnce_(orderId, message) {
 // Script properties allow at most 9 KB per value. Keep only the newest
 // entries that fit (well under the limit) so setProperty never throws.
 var ORDERSYNC_ALERTED_MAX_CHARS_ = 7000;
+
+/**
+ * Only real new orders raise a "new order" alert. An old row that only now got an order ID (an ID
+ * backfill, MA-LEGACY-…) or whose order time is more than two days ago is copied silently.
+ */
+function orderSyncIsFreshOrder_(row, orderIdColumn, now) {
+  var id = String(row[orderIdColumn] || '').trim();
+  if (/^MA-LEGACY-/i.test(id)) return false;
+  var cell = row[0], when = NaN;
+  if (cell instanceof Date) when = cell.getTime();
+  else {
+    var m = /^(\d{1,2})-(\d{1,2})-(\d{4})(?:\s+(\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(String(cell || '').trim());
+    if (m) when = Date.UTC(+m[3], +m[2] - 1, +m[1], +(m[4] || 0) - 6, +(m[5] || 0), +(m[6] || 0)); // Dhaka time
+  }
+  if (!isFinite(when)) return true; // unknown time: still alert, a missed order is worse
+  return now - when &lt;= 2 * 24 * 60 * 60 * 1000;
+}
 function serializeAlertedOrderIds_(sent) {
   var keys = Object.keys(sent || {}).sort(function (a, b) {
     return String(sent[a]).localeCompare(String(sent[b]));
@@ -12922,7 +12939,7 @@ function runOrderSyncAttempt_() {
         body.push(row);
         mirrorRowsById[orderId] = body.length - 1;
         added++;
-        if (!isInitialFill) newOrders.push(row);
+        if (!isInitialFill &amp;&amp; orderSyncIsFreshOrder_(row, orderIdColumn, Date.now())) newOrders.push(row);
       }
     }
 
