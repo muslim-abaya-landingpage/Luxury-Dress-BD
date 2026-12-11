@@ -11,6 +11,7 @@
  */
 import { isOwnerCached } from '../_lib/owner-auth.js';
 import { isOwnerViaAppsScript } from '../_lib/admin-verify.js';
+import { loadDeployed, isPending } from '../_lib/live-catalog.js';
 
 const CDN_BASE = 'https://images.muslimabaya.com/';
 const UPLOAD_KEY = /^images\/uploads\/[a-z0-9_-]+-[0-9a-f]{20}\.webp$/;
@@ -52,13 +53,28 @@ export async function listUploads(bucket) {
     .sort((a, b) => b.uploaded - a.uploaded);
 }
 
-/** Every catalog text we can read now; throws when none can be read (then nothing may be deleted). */
-export async function catalogTexts(env, origin) {
-  const texts = [];
+/**
+ * Every catalog text we can read now; throws when none can be read (then nothing may be deleted).
+ * Right after an owner publish the instant live copy in D1 is newer than the deployed files (the
+ * Cloudflare build takes a few minutes): then the live copy alone is the current catalog, otherwise a
+ * photo just removed from a product could not be deleted until the deploy finished.
+ */
+export async function catalogTexts(env, origin, deps = {}) {
+  let rowText = '';
+  let state = null;
   try {
     const row = env.STOCK_DB && await env.STOCK_DB.prepare('SELECT v FROM live_catalog WHERE k = ?').bind('state').first();
-    if (row && row.v) texts.push(String(row.v));
+    if (row && row.v) { rowText = String(row.v); try { state = JSON.parse(rowText); } catch (e) { state = null; } }
   } catch (e) { /* table may not exist yet */ }
+  try {
+    const deployed = deps.deployed !== undefined ? deps.deployed : await loadDeployed(env, origin);
+    if (state && isPending(state, deployed)) {
+      const live = Object.values(state.files || {}).filter((t) => typeof t === 'string' && t);
+      if (live.some((t) => /CATEGORY_PRODUCTS/.test(t))) return live;
+    }
+  } catch (e) { /* fall back to reading everything */ }
+  const texts = [];
+  if (rowText) texts.push(rowText);
   try {
     if (env.ASSETS) {
       const res = await env.ASSETS.fetch(new Request(origin + '/category-products.js'));
@@ -102,7 +118,7 @@ export async function handleMediaLibrary(request, env, deps = {}) {
     const key = String(payload.key || '');
     if (!UPLOAD_KEY.test(key) || isCardCopy(key)) return json({ ok: false, error: 'NOT_DELETABLE', message: 'শুধু প্যানেল থেকে আপলোড করা ছবি এখানে মোছা যায়।' }, 400);
     let texts;
-    try { texts = await catalogTexts(env, site); }
+    try { texts = await catalogTexts(env, site, deps); }
     catch (e) { return json({ ok: false, error: 'CATALOG_UNREADABLE', message: 'পণ্যের তালিকা পড়া যায়নি, তাই কিছু মোছা হয়নি। পরে আবার চেষ্টা করুন।' }, 503); }
     if (usedIn(texts, key)) return json({ ok: false, error: 'IN_USE', message: 'এই ছবি এখনো কোনো পণ্যে ব্যবহার হচ্ছে, তাই মোছা হয়নি।' }, 409);
     try {

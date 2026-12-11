@@ -202,6 +202,11 @@
     else { note("Deleting is not available here.", true); return; }
     note("Deleting…");
     job.then(function (res) {
+      if (res && res.error === "IN_USE" && !usedBy(it).length) {
+        // Removed from the product here, but that change is not published yet: the website still uses the photo.
+        note("এই ছবিটা প্রোডাক্ট থেকে সরানো হয়েছে, কিন্তু এখনো Publish হয়নি — ওয়েবসাইটে এখনো ছবিটা আছে। আগে প্রোডাক্টের Update / Publish changes চাপুন, তারপর আবার Delete permanently চাপুন।", true);
+        return;
+      }
       if (!res || !res.ok) { note((res && (res.message || res.error)) || "Could not delete the photo.", true); return; }
       state.items = state.items.filter(function (x) { return x.id !== it.id; });
       state.uploads = state.uploads.filter(function (x) { return x.id !== it.id; });

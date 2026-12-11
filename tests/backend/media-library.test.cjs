@@ -98,3 +98,30 @@ test('manifest keeps product photos and leaves out the speed copies', async () =
   assert.equal(isLibraryPhoto('images/uploads/dr-01-1793126083919.webp'), true);
   for (const p of ['images/card/x.webp', 'images/card-avif/x.avif', 'images/m900/x.webp', 'images/opt/x.webp', 'images/uploads/dr-01-card.webp', 'images/x.avif', 'images/two-piece-dress/README.md']) assert.equal(isLibraryPhoto(p), false, p);
 });
+
+test('delete right after a publish: the newer live catalog decides, not the deployed file that is still old', async () => {
+  const { handleMediaLibrary } = await mod();
+  const key = 'images/uploads/kamiz-' + H('e') + '.webp';
+  const sha = 'a'.repeat(40);
+  const oldDeployed = 'window.CATEGORY_PRODUCTS = {"x":[{"image":"https://images.muslimabaya.com/' + key + '"}]};';
+  const freshLive = 'window.CATEGORY_PRODUCTS = {"x":[{"image":"/images/other.webp"}]};';
+  const mk = (stateObj) => ({
+    GOOGLE_SA_JSON: 'x', PRODUCT_IMAGES: fakeBucket([obj(key, '2026-12-12', 'images/uploads/kamiz.webp')]),
+    STOCK_DB: { prepare: () => ({ bind: () => ({ first: async () => ({ v: JSON.stringify(stateObj) }) }) }) },
+    ASSETS: { fetch: async () => new Response(oldDeployed, { status: 200 }) },
+  });
+  // Pending publish (its commit is not deployed yet): the photo is no longer used → deleted.
+  const pendingEnv = mk({ sha, savedAt: Date.now(), files: { 'category-products.js': freshLive } });
+  let r = await handleMediaLibrary(req({ Token: 'tok-owner', action: 'delete', key }), pendingEnv, { ...owner, deployed: { sha: 'b'.repeat(40), commitTime: 1, history: [] } });
+  assert.equal(r.status, 200);
+  assert.deepEqual(pendingEnv.PRODUCT_IMAGES.deleted, [key]);
+  // Same live copy but already deployed (not pending): the deployed catalog still uses it → refused.
+  const deployedEnv = mk({ sha, savedAt: 1, files: { 'category-products.js': freshLive } });
+  r = await handleMediaLibrary(req({ Token: 'tok-owner', action: 'delete', key }), deployedEnv, { ...owner, deployed: { sha, commitTime: 2, history: [] } });
+  assert.equal((await r.json()).error, 'IN_USE');
+  assert.deepEqual(deployedEnv.PRODUCT_IMAGES.deleted, []);
+  // The pending live copy itself still uses it → refused.
+  const stillUsed = mk({ sha, savedAt: Date.now(), files: { 'category-products.js': oldDeployed } });
+  r = await handleMediaLibrary(req({ Token: 'tok-owner', action: 'delete', key }), stillUsed, { ...owner, deployed: { sha: 'b'.repeat(40), commitTime: 1, history: [] } });
+  assert.equal((await r.json()).error, 'IN_USE');
+});

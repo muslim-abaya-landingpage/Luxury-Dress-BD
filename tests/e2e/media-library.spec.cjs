@@ -192,3 +192,19 @@ test('remove from product & delete: a product\'s only photo is never removed', a
   expect(await page.evaluate(() => window.__published)).toBe(0);
   expect(calls.some((c) => c.action === 'delete')).toBe(false);
 });
+
+test('delete refused by the server because the removal is not published yet: says to publish first', async ({ page }) => {
+  await open(page);
+  await page.route('**/api/media-library', async (r) => {
+    const body = JSON.parse(r.request().postData());
+    if (body.action === 'list') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, items: [{ key: 'images/uploads/old-' + 'a'.repeat(20) + '.webp', url: OLD_URL, size: 90000, uploaded: Date.UTC(2026, 9, 1) }] }) });
+    return r.fulfill({ status: 409, contentType: 'application/json', body: JSON.stringify({ ok: false, error: 'IN_USE', message: 'এই ছবি এখনো কোনো পণ্যে ব্যবহার হচ্ছে, তাই মোছা হয়নি।' }) });
+  });
+  page.on('dialog', (d) => d.accept());
+  await page.click('#pmGalAdd');
+  const modal = page.locator('#maMediaModal');
+  await modal.locator('.mam-item').first().click();
+  await expect(modal.locator('.mam-side')).toContainText('Not used by any product');
+  await modal.locator('.mam-del').click();
+  await expect(modal.locator('.mam-note')).toContainText('Publish');
+});
