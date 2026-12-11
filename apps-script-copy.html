@@ -14068,7 +14068,9 @@ function serverConversionsRefundSweep_() {
     var retry400 = pNotes.indexOf('CAPI_FAIL:META_HTTP_400') !== -1 &amp;&amp; pNotes.indexOf('CAPI_RETRY') === -1;
     if (pNotes.indexOf('META_PURCHASE_SENT') !== -1 || pNotes.indexOf('Fake') !== -1) continue;
     if (pNotes.indexOf('CAPI_') !== -1 &amp;&amp; !retry400) continue;
-    if (!scOrderIsRecent_(rows[p][0], 6)) continue;
+    // The order ID (MA-YYYYMMDD-NNNN) carries the real order day; some date cells were saved with day and
+    // month swapped (e.g. 6 Dec shown as 12 Jun), so either one being recent is enough.
+    if (!scOrderIsRecent_(rows[p][0], 6) &amp;&amp; !scOrderIdIsRecent_(rows[p][8], 6)) continue;
     if (!isPurchaseStatus_(pStatus)) continue; // courier says delivered but the order status was never moved: leave it to staff
     try {
       if (retry400) appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY');
@@ -14101,6 +14103,16 @@ function scOrderIsRecent_(cell, days) {
   if (!t || isNaN(t)) return false;
   var age = Date.now() - t;
   return age >= 0 &amp;&amp; age &lt;= days * 86400000;
+}
+
+/** True when an order ID of the form MA-YYYYMMDD-NNNN was created within the last `days` days (Bangladesh day). */
+function scOrderIdIsRecent_(orderId, days) {
+  var m = /^MA-(\d{4})(\d{2})(\d{2})-\d+$/i.exec(String(orderId || '').trim());
+  if (!m) return false;
+  var t = Date.UTC(+m[1], +m[2] - 1, +m[3], -6, 0, 0); // start of that day in GMT+6
+  if (isNaN(t)) return false;
+  var age = Date.now() - t;
+  return age >= 0 &amp;&amp; age &lt;= (days + 1) * 86400000;
 }
 
 function scParseTrackingInfo_(raw) {

@@ -44,3 +44,14 @@ test('a sale Meta refused with HTTP 400 is retried once, then left alone', () =>
   assert.match(sc, /if \(pNotes\.indexOf\('CAPI_'\) !== -1 && !retry400\) continue;/);
   assert.match(sc, /if \(retry400\) appendAutoCourierNote_\(sheet, first \+ p, 'CAPI_RETRY'\);/);
 });
+
+test('catch-up also trusts the day inside the order ID when the date cell is wrong', () => {
+  const idRecent = new Function(grab(sc, 'scOrderIdIsRecent_') + '; return scOrderIdIsRecent_;')();
+  const day = (msAgo) => { const d = new Date(Date.now() + 6 * 3600e3 - msAgo); return d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0'); };
+  assert.equal(idRecent('MA-' + day(0) + '-7359', 6), true);
+  assert.equal(idRecent('MA-' + day(5 * 86400e3) + '-1234', 6), true);
+  assert.equal(idRecent('MA-' + day(9 * 86400e3) + '-1234', 6), false);
+  assert.equal(idRecent('', 6), false);
+  assert.equal(idRecent('MA-ROW-12', 6), false);
+  assert.match(sc, /if \(!scOrderIsRecent_\(rows\[p\]\[0\], 6\) && !scOrderIdIsRecent_\(rows\[p\]\[8\], 6\)\) continue;/);
+});
