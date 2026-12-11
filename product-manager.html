@@ -3885,67 +3885,43 @@
   }
 
   // ── গ্যালারি: একই প্রোডাক্টের অতিরিক্ত ডিজাইন/অ্যাঙ্গল ছবি (কার্ড হোভার + কুইক-ভিউ গ্যালারিতে দেখায়) ──
+  // Product gallery order is shared with the storefront: the first photo is p.image,
+  // while the remaining photos stay in p.images (up to six).
   function buildGalleryUploader(p) {
-    var imgs = [];
-    var seenGalleryImages = {};
-    (Array.isArray(p.images) ? p.images : []).forEach(function (url) {
-      var cleanUrl = String(url || "").trim();
-      if (!cleanUrl || /^blob:/i.test(cleanUrl) || seenGalleryImages[cleanUrl]) return;
-      seenGalleryImages[cleanUrl] = true;
-      imgs.push(cleanUrl);
-    });
-    if (Array.isArray(p.images) && imgs.length !== p.images.length) {
-      p.images = imgs;
-      if (!imgs.length) delete p.images;
-    }
-    var thumbs = imgs
-      .map(function (url, i) {
-        return (
-          '<div class="pm-gallery-thumb" draggable="true" data-gi="' +
-          i +
-          '"><img src="' +
-          escapeAttr(resolveImgForPreview(url)) +
-          '" alt="" loading="lazy">' +
-          '<div class="pm-gallery-thumb-actions">' +
-          '<button type="button" class="pm-gallery-move" data-dir="-1" data-gi="' +
-          i +
-          '"' +
-          (i === 0 ? " disabled" : "") +
-          ' aria-label="Move left">←</button>' +
-          '<button type="button" class="pm-gallery-remove" data-gi="' +
-          i +
-          '" aria-label="Delete">×</button>' +
-          '<button type="button" class="pm-gallery-move" data-dir="1" data-gi="' +
-          i +
-          '"' +
-          (i === imgs.length - 1 ? " disabled" : "") +
-          ' aria-label="Move right">→</button>' +
-          "</div></div>"
-        );
-      })
-      .join("");
-    var canAdd = imgs.length < MAX_GALLERY_IMAGES;
+    var main = String(p.image || "").trim();
+    var extras = Array.isArray(p.images) ? p.images : [];
+    var imgs = (main ? [main] : []).concat(extras);
+    var thumbs = imgs.map(function (url, i) {
+      return (
+        '<div class="pm-gallery-thumb' + (i === 0 ? ' is-main-image' : '') + '" draggable="true" data-gi="' + i + '">' +
+        '<img src="' + escapeAttr(resolveImgForPreview(url)) + '" alt="" loading="lazy">' +
+        (i === 0 ? '<span class="pm-gallery-main-badge">প্রধান ছবি</span>' : '') +
+        '<div class="pm-gallery-thumb-actions">' +
+        '<button type="button" class="pm-gallery-move" data-dir="-1" data-gi="' + i + '"' +
+        (i === 0 ? ' disabled' : '') + ' aria-label="বামে সরান">←</button>' +
+        (i > 0 ? '<button type="button" class="pm-gallery-remove" data-gi="' + i + '" aria-label="মুছুন">×</button>' : '') +
+        '<button type="button" class="pm-gallery-move" data-dir="1" data-gi="' + i + '"' +
+        (i === imgs.length - 1 ? ' disabled' : '') + ' aria-label="ডানে সরান">→</button>' +
+        '</div></div>'
+      );
+    }).join("");
+    var canAdd = extras.length < MAX_GALLERY_IMAGES;
     var addTile = canAdd
       ? '<div class="pm-gallery-add">' +
-        '<div class="pm-gallery-add-txt">+ Add photos</div><small class="pm-gallery-add-hint">Select multiple files (up to ' + MAX_GALLERY_IMAGES + ')</small>' +
+        '<div class="pm-gallery-add-txt">+ ছবি যোগ</div><small class="pm-gallery-add-hint">একসাথে একাধিক (সর্বোচ্চ ' + MAX_GALLERY_IMAGES + 'টি অতিরিক্ত)</small>' +
         '<input type="file" accept="image/*" multiple class="pm-gallery-file-input" hidden>' +
-        "</div>"
+        '</div>'
       : "";
     var libAddTile = canAdd
-      ? '<div class="pm-gallery-add pm-gallery-lib-add">' +
-        '<div class="pm-gallery-add-txt">🖼 From library</div>' +
-        "</div>"
+      ? '<div class="pm-gallery-add pm-gallery-lib-add"><div class="pm-gallery-add-txt">🖼 লাইব্রেরি থেকে</div></div>'
       : "";
     return (
       '<div class="pm-field pm-field-wide pm-uploader pm-gallery-uploader">' +
-      '<label>Product gallery images <span class="pm-field-hint">up to ' + MAX_GALLERY_IMAGES + '</span></label><div class="pm-gallery-caption">Select several photos at once; shown in the product gallery and quick view</div>' +
-      '<div class="pm-gallery-grid">' +
-      thumbs +
-      addTile +
-      libAddTile +
-      "</div>" +
+      '<label>Product gallery images <span class="pm-field-hint">প্রথম ছবিটি মূল Product Image</span></label>' +
+      '<div class="pm-gallery-caption">ছবি Drag &amp; Drop করে সাজান। প্রথম ছবিটি ওয়েবসাইটে প্রোডাক্টের মূল ছবি হিসেবে দেখাবে।</div>' +
+      '<div class="pm-gallery-grid">' + thumbs + addTile + libAddTile + '</div>' +
       '<div class="pm-gallery-status" hidden></div>' +
-      "</div>"
+      '</div>'
     );
   }
 
@@ -3956,16 +3932,51 @@
 
     function setStatus(msg, isErr) {
       if (!statusEl) return;
-      if (!msg) {
-        statusEl.hidden = true;
-        return;
+      statusEl.hidden = !msg;
+      if (msg) {
+        statusEl.textContent = msg;
+        statusEl.style.color = isErr ? "#b32d2e" : "#646970";
       }
-      statusEl.hidden = false;
-      statusEl.textContent = msg;
-      statusEl.style.color = isErr ? "#b32d2e" : "#646970";
     }
 
-    wrap.querySelectorAll(".pm-gallery-thumb img").forEach(function (im) { watchImg(im, im.closest(".pm-gallery-thumb")); });
+    function getOrderedImages() {
+      var all = [];
+      var main = String(p.image || "").trim();
+      if (main) all.push(main);
+      (Array.isArray(p.images) ? p.images : []).forEach(function (url) {
+        var clean = String(url || "").trim();
+        if (clean && all.indexOf(clean) === -1) all.push(clean);
+      });
+      return all;
+    }
+
+    function applyImageOrder(all) {
+      all = (all || []).filter(Boolean);
+      if (!all.length) {
+        p.image = "";
+        delete p.images;
+      } else {
+        p.image = all[0];
+        if (p.imageCard) delete p.imageCard; // do not keep a card crop from the previous main photo
+        p.images = all.slice(1);
+        if (!p.images.length) delete p.images;
+      }
+      var preview = card.querySelector(".pm-dropzone-preview");
+      var urlInput = card.querySelector('[data-f="image"]');
+      if (preview) {
+        preview.style.backgroundImage = p.image ? "url('" + resolveImgForPreview(p.image).replace(/'/g, "%27") + "')" : "";
+        preview.innerHTML = p.image ? "" : '<span class="pm-dropzone-empty">ছবি নেই</span>';
+        preview.classList.remove("is-broken");
+      }
+      if (urlInput) {
+        urlInput.value = p.image || "";
+        urlInput.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+    }
+
+    wrap.querySelectorAll(".pm-gallery-thumb img").forEach(function (im) {
+      watchImg(im, im.closest(".pm-gallery-thumb"));
+    });
 
     function rerender() {
       var holder = document.createElement("div");
@@ -3978,11 +3989,13 @@
     wrap.querySelectorAll(".pm-gallery-remove").forEach(function (btn) {
       btn.addEventListener("click", function () {
         var i = parseInt(btn.getAttribute("data-gi"), 10);
-        if (!confirm("Remove this gallery image?")) return;
-        p.images.splice(i, 1);
-        if (!p.images.length) delete p.images;
+        var all = getOrderedImages();
+        if (i <= 0 || i >= all.length) return;
+        if (!confirm("এই গ্যালারি ছবিটা সরাবেন?")) return;
+        all.splice(i, 1);
+        applyImageOrder(all);
         rerender();
-        toast("Gallery image removed (click Save)");
+        toast("গ্যালারি ছবি সরানো হয়েছে (Save চাপুন)");
       });
     });
 
@@ -3990,12 +4003,13 @@
       btn.addEventListener("click", function () {
         var i = parseInt(btn.getAttribute("data-gi"), 10);
         var dir = parseInt(btn.getAttribute("data-dir"), 10);
+        var all = getOrderedImages();
         var j = i + dir;
-        if (j < 0 || j >= p.images.length) return;
-        var tmp = p.images[i];
-        p.images[i] = p.images[j];
-        p.images[j] = tmp;
+        if (j < 0 || j >= all.length) return;
+        var tmp = all[i]; all[i] = all[j]; all[j] = tmp;
+        applyImageOrder(all);
         rerender();
+        toast(i + dir === 0 ? "প্রধান ছবি পরিবর্তন হয়েছে (Save চাপুন)" : "ছবির ক্রম পরিবর্তন হয়েছে (Save চাপুন)");
       });
     });
 
@@ -4006,16 +4020,12 @@
         thumb.classList.add("is-dragging");
         if (e.dataTransfer) {
           e.dataTransfer.effectAllowed = "move";
-          try {
-            e.dataTransfer.setData("text/plain", String(dragSrcIdx));
-          } catch (err) {}
+          try { e.dataTransfer.setData("text/plain", String(dragSrcIdx)); } catch (err) {}
         }
       });
       thumb.addEventListener("dragend", function () {
         thumb.classList.remove("is-dragging");
-        wrap.querySelectorAll(".pm-gallery-thumb").forEach(function (t) {
-          t.classList.remove("is-drag-over");
-        });
+        wrap.querySelectorAll(".pm-gallery-thumb").forEach(function (t) { t.classList.remove("is-drag-over"); });
         dragSrcIdx = null;
       });
       thumb.addEventListener("dragover", function (e) {
@@ -4023,36 +4033,31 @@
         if (e.dataTransfer) e.dataTransfer.dropEffect = "move";
         thumb.classList.add("is-drag-over");
       });
-      thumb.addEventListener("dragleave", function () {
-        thumb.classList.remove("is-drag-over");
-      });
+      thumb.addEventListener("dragleave", function () { thumb.classList.remove("is-drag-over"); });
       thumb.addEventListener("drop", function (e) {
         e.preventDefault();
         thumb.classList.remove("is-drag-over");
         var targetIdx = parseInt(thumb.getAttribute("data-gi"), 10);
         if (dragSrcIdx === null || isNaN(targetIdx) || dragSrcIdx === targetIdx) return;
-        var moved = p.images.splice(dragSrcIdx, 1)[0];
-        p.images.splice(targetIdx, 0, moved);
+        var all = getOrderedImages();
+        var moved = all.splice(dragSrcIdx, 1)[0];
+        all.splice(targetIdx, 0, moved);
+        applyImageOrder(all);
         dragSrcIdx = null;
         rerender();
-        toast("Gallery order changed (click Save)");
+        toast(targetIdx === 0 ? "নতুন প্রধান ছবি নির্বাচন হয়েছে (Save চাপুন)" : "গ্যালারির ক্রম পরিবর্তন হয়েছে (Save চাপুন)");
       });
     });
 
     var addTile = wrap.querySelector(".pm-gallery-add:not(.pm-gallery-lib-add)");
     if (addTile) {
       var input = addTile.querySelector(".pm-gallery-file-input");
-
       function uploadGalleryFile(file, n) {
         var base = slugifyFileBase(p) + "-g" + n;
         var localBlob = null;
         return window.MaImageTools.resizeToWebp(file, IMG_GALLERY_MAX_W, IMG_QUALITY)
-          .then(function (blob) {
-            localBlob = blob;
-            return blobToBase64(blob);
-          })
+          .then(function (blob) { localBlob = blob; return blobToBase64(blob); })
           .then(function (base64) {
-            // Queued, not committed now: it goes up with the details on Save (see queuePhotos).
             var savedPath = "images/uploads/" + base + ".webp";
             queuePhotos([{ path: savedPath, content: base64 }]);
             if (!Array.isArray(p.images)) p.images = [];
@@ -4060,63 +4065,45 @@
             p.images.push(savedPath);
           });
       }
-
       function handleGalleryFiles(fileList) {
         var files = Array.prototype.slice.call(fileList || []).filter(function (f) { return f && f.type.indexOf("image/") === 0; });
-        if (!files.length) {
-          setStatus("Images only (JPG/PNG/WebP)", true);
-          return;
-        }
+        if (!files.length) { setStatus("শুধু ছবি ফাইল দিন (JPG/PNG/WebP)", true); return; }
         if (!window.MaAdmin || !window.MaAdmin.isLoggedIn || !window.MaAdmin.isLoggedIn()) {
-          setStatus("Admin login required to upload", true);
-          return;
+          setStatus("আপলোডের জন্য Admin লগইন প্রয়োজন", true); return;
         }
         var have = Array.isArray(p.images) ? p.images.length : 0;
         var room = MAX_GALLERY_IMAGES - have;
         var skipped = files.length - room;
-        if (room <= 0) {
-          setStatus("At most " + MAX_GALLERY_IMAGES + " gallery images allowed", true);
-          return;
-        }
+        if (room <= 0) { setStatus("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত ছবি রাখা যায়", true); return; }
         files = files.slice(0, room);
         var done = 0, failed = 0, lastErr = "";
         var chain = Promise.resolve();
-        files.forEach(function (f, i) {
+        files.forEach(function (file, i) {
           chain = chain.then(function () {
-            setStatus("Preparing " + (i + 1) + "/" + files.length + " …");
-            return uploadGalleryFile(f, have + i + 1).then(function () { done++; }, function (err) {
-              failed++;
-              lastErr = err && err.message ? err.message : String(err);
+            setStatus("আপলোড হচ্ছে " + (i + 1) + "/" + files.length + " …");
+            return uploadGalleryFile(file, have + i + 1).then(function () { done++; }, function (err) {
+              failed++; lastErr = err && err.message ? err.message : String(err);
             });
           });
         });
         chain.then(function () {
           rerender();
-          var msg = done + " gallery images added";
-          if (skipped > 0) msg += " (" + skipped + " skipped — max " + MAX_GALLERY_IMAGES + ")";
-          if (failed) msg += " · " + failed + " failed: " + lastErr;
-          toast(done ? msg + " (click Save)" : msg);
+          var msg = done + "টি গ্যালারি ছবি যোগ হয়েছে";
+          if (skipped > 0) msg += " (" + skipped + "টি বাদ — সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত)";
+          if (failed) msg += " · " + failed + "টি ব্যর্থ: " + lastErr;
+          toast(done ? msg + " (Save চাপুন)" : msg);
           if (done) autoColorRows(p, card.querySelector("#pmColorVariationList")).then(function (n) { if (n) toast(autoColorNote(n)); });
         });
       }
-
-      addTile.addEventListener("click", function () {
-        input.click();
-      });
+      addTile.addEventListener("click", function () { input.click(); });
       input.addEventListener("change", function () {
         if (input.files && input.files.length) handleGalleryFiles(input.files);
         input.value = "";
       });
-      addTile.addEventListener("dragover", function (e) {
-        e.preventDefault();
-        addTile.classList.add("is-drag");
-      });
-      addTile.addEventListener("dragleave", function () {
-        addTile.classList.remove("is-drag");
-      });
+      addTile.addEventListener("dragover", function (e) { e.preventDefault(); addTile.classList.add("is-drag"); });
+      addTile.addEventListener("dragleave", function () { addTile.classList.remove("is-drag"); });
       addTile.addEventListener("drop", function (e) {
-        e.preventDefault();
-        addTile.classList.remove("is-drag");
+        e.preventDefault(); addTile.classList.remove("is-drag");
         if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleGalleryFiles(e.dataTransfer.files);
       });
     }
@@ -4125,9 +4112,9 @@
     if (libAddTile) {
       libAddTile.addEventListener("click", function () {
         var room = MAX_GALLERY_IMAGES - (Array.isArray(p.images) ? p.images.length : 0);
-        if (room <= 0) { toast("At most " + MAX_GALLERY_IMAGES + " gallery images allowed"); return; }
+        if (room <= 0) { toast("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত ছবি রাখা যায়"); return; }
         window.openMediaLibrary(null, {
-          title: "Add images to product gallery", button: "Add to gallery", multiple: true, max: room, fileBase: String(p.id || p.name || "product"),
+          title: "গ্যালারিতে ছবি যোগ করুন", button: "গ্যালারিতে যোগ", multiple: true, max: room, fileBase: String(p.id || p.name || "product"),
           onSelectMany: function (items) {
             if (!Array.isArray(p.images)) p.images = [];
             var added = 0;
@@ -4137,7 +4124,7 @@
             });
             setStatus("");
             rerender();
-            toast(added ? added + " gallery image" + (added > 1 ? "s" : "") + " added (click Save)" : "Those photos are already in this product");
+            toast(added ? added + "টি গ্যালারি ছবি যোগ হয়েছে (Save চাপুন)" : "ছবিগুলো আগে থেকেই এই প্রোডাক্টে আছে");
             if (added) autoColorRows(p, card.querySelector("#pmColorVariationList")).then(function (n) { if (n) toast(autoColorNote(n)); });
           }
         });
