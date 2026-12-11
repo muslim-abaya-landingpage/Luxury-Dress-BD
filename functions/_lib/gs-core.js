@@ -5774,7 +5774,7 @@ function sendMessengerText_(pageId, psid, text) {
   var payload = {
     recipient: { id: String(psid) },
     messaging_type: 'RESPONSE',
-    message: { text: String(text || '').slice(0, 2000) }
+    message: { text: String(text || '').slice(0, 2000), metadata: 'ma_bot' }
   };
   try {
     var res = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/me/messages?access_token=' + encodeURIComponent(token), {
@@ -5812,7 +5812,7 @@ function msgrSendProductCard_(pageId, psid, title, subtitle, url, imageUrl) {
     var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
       method: 'post',
       contentType: 'application/json',
-      payload: JSON.stringify({ recipient: { id: String(psid) }, messaging_type: 'RESPONSE', message: { attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
+      payload: JSON.stringify({ recipient: { id: String(psid) }, messaging_type: 'RESPONSE', message: { metadata: 'ma_bot', attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
       muteHttpExceptions: true
     });
     var body = {};
@@ -5923,9 +5923,14 @@ function messengerWebhook_(e) {
     (body.entry || []).forEach(function (entry) {
       var pageId = String(entry.id || MSGR_PAGE_ID);
       (entry.messaging || []).forEach(function (ev) {
+        // Echo = a message the Page itself sent. Replies typed in Meta Business Suite / the Messenger app
+        // only reach the admin inbox this way; our own sends are tagged (metadata) so they are not doubled.
+        if (ev.message && ev.message.is_echo) {
+          try { msgrRecordEcho_(pageId, ev); } catch (echoErr) {}
+          return;
+        }
         var psid = ev.sender && ev.sender.id;
         if (!psid || String(psid) === pageId) return;
-        if (ev.message && ev.message.is_echo) return;
         // "Seen" / "delivered" receipts (webhook fields message_reads / message_deliveries): mark, never a message.
         if (ev.read || ev.delivery) {
           try { msgrMarkReceipt_(pageId, String(psid), ev.read ? 'read' : 'delivery', Number((ev.read || ev.delivery).watermark) || Number(ev.timestamp) || Date.now()); } catch (rcErr) {}
@@ -6284,14 +6289,32 @@ function msgrHasMessageMid_(pageId, mid) {
   return false;
 }
 
+/**
+ * Records a reply the Page sent outside the admin inbox (Meta Business Suite, the Messenger app, a
+ * Page bot) so the admin inbox shows the whole conversation. Messages sent from the admin inbox carry
+ * metadata "ma_admin" and are already recorded; the site's auto-replies carry "ma_bot" and are shown
+ * as "Bot". Needs the Page's webhook field "message_echoes".
+ */
+function msgrRecordEcho_(pageId, ev) {
+  var m = ev.message || {};
+  var meta = String(m.metadata || '');
+  if (meta === 'ma_admin') return false;
+  var psid = ev.recipient && ev.recipient.id;
+  if (!psid || String(psid) === String(pageId)) return false;
+  var text = msgrEventText_(ev);
+  if (!text) return false;
+  var by = meta === 'ma_bot' ? 'Bot' : 'Facebook inbox';
+  return msgrRecordMessage_(pageId, String(psid), 'out', m.text ? text : '', m.mid ? String(m.mid) : '', by, '', m.attachments);
+}
+
 function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments, contactName) {
   var lock = null;
-  if (direction === 'in' && mid && typeof LockService !== 'undefined') {
+  if (mid && typeof LockService !== 'undefined') {
     lock = LockService.getScriptLock();
     lock.waitLock(10000);
   }
   try {
-    if (direction === 'in' && mid && msgrHasMessageMid_(pageId, mid)) return false;
+    if (mid && msgrHasMessageMid_(pageId, mid)) return false;
     var now = new Date();
     msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments))]);
     var sh = msgrContactsSheet_();
@@ -6620,7 +6643,8 @@ function inboxProfile_(e) {
 }
 
 /** Setup button: turn on "seen" / "delivered" receipts for every connected Page (adds message_reads and
- *  message_deliveries to this app's Page subscription, keeping the fields it already has). */
+ *  message_deliveries, plus message_echoes so replies sent from Meta Business Suite show in the inbox,
+ *  to this app's Page subscription, keeping the fields it already has). */
 function msgrSubscribeReceipts_() {
   var out = [];
   Object.keys(MSGR_PAGES).forEach(function (pid) {
@@ -6631,7 +6655,7 @@ function msgrSubscribeReceipts_() {
       var subs = JSON.parse(UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/subscribed_apps', { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }).getContentText() || '{}');
       var mine = ((subs && subs.data) || []).filter(function (a) { return String(a.id) === String(app.id); })[0] || {};
       var fields = (mine.subscribed_fields || ['messages', 'messaging_postbacks', 'messaging_referrals']).slice();
-      ['message_reads', 'message_deliveries'].forEach(function (f) { if (fields.indexOf(f) === -1) fields.push(f); });
+      ['message_reads', 'message_deliveries', 'message_echoes'].forEach(function (f) { if (fields.indexOf(f) === -1) fields.push(f); });
       var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/subscribed_apps', {
         method: 'post', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true,
         payload: { subscribed_fields: fields.join(',') }
@@ -6696,7 +6720,7 @@ function inboxReply_(e, session) {
   var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
     method: 'post',
     contentType: 'application/json',
-    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { text: text } }),
+    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { text: text, metadata: 'ma_admin' } }),
     muteHttpExceptions: true
   });
   var body = {};
@@ -6753,7 +6777,7 @@ function inboxProductCard_(e, session) {
   var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
     method: 'post',
     contentType: 'application/json',
-    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
+    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
     muteHttpExceptions: true
   });
   var body = {};
@@ -8788,7 +8812,7 @@ function inboxPhoto_(e, session) {
   var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
     method: 'post',
     contentType: 'application/json',
-    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { attachment: { type: 'image', payload: { url: url, is_reusable: true } } } }),
+    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'image', payload: { url: url, is_reusable: true } } } }),
     muteHttpExceptions: true
   });
   var body = {};
