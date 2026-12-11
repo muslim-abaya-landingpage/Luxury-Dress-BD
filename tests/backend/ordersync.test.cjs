@@ -116,7 +116,7 @@ test('OrderSync retries transient spreadsheet failures with backoff and logs rec
   assert.equal(result.retryAttempts, 2);
   assert.equal(result.recoveredFromTransientError, true);
   assert.equal(env.openByIdCalls, 3);
-  assert.deepEqual(env.sleepDurations, [1000, 3000]);
+  assert.deepEqual(env.sleepDurations, [3000, 10000]);
   assert.equal(env.mirror.values.length, 2);
   assert.equal(logs.filter(row => row[0] === 'SYNC' && row[1] === true).length, 1);
   assert.equal(logs.filter(row => row[0] === 'SYNC_RETRY' && row[1] === true).length, 1);
@@ -135,15 +135,15 @@ test('OrderSync does not retry permanent permission errors', () => {
 
 test('OrderSync logs one unresolved SYNC error after all transient attempts fail', () => {
   const env = setup([order(1)], null, {
-    openByIdFailures: 3,
+    openByIdFailures: 4,
     openByIdError: 'server error occurred; please try again',
   });
   const logs = [];
   env.sandbox.recordAutomationLog_ = (...args) => logs.push(args);
 
   env.sandbox.orderSyncTriggerHandler();
-  assert.equal(env.openByIdCalls, 3);
-  assert.deepEqual(env.sleepDurations, [1000, 3000]);
+  assert.equal(env.openByIdCalls, 4);
+  assert.deepEqual(env.sleepDurations, [3000, 10000, 20000]);
   assert.equal(logs.filter(row => row[0] === 'SYNC' && row[1] === false).length, 1);
   assert.equal(JSON.parse(env.props.ORDERSYNC_LAST_TRIGGER_RESULT).ok, false);
 });

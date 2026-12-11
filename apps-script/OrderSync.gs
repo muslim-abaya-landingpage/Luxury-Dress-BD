@@ -578,8 +578,10 @@ function runOrderSyncAttempt_() {
   }
 }
 
-var ORDERSYNC_MAX_ATTEMPTS_ = 3;
-var ORDERSYNC_RETRY_BACKOFF_MS_ = [1000, 3000];
+// Google's "Service Spreadsheets failed" / "server error" hiccups can last tens of seconds, so retries
+// wait longer each time (about 35 s in all, well inside the 6-minute run limit).
+var ORDERSYNC_MAX_ATTEMPTS_ = 4;
+var ORDERSYNC_RETRY_BACKOFF_MS_ = [3000, 10000, 20000];
 
 function isRetryableOrderSyncError_(err) {
   var message = String(err && err.message || err || '');
@@ -587,6 +589,21 @@ function isRetryableOrderSyncError_(err) {
 }
 
 function runOrderSyncNow() {
+  // One sync at a time: a run started while another is still writing (trigger + manual / admin run)
+  // waits for it instead of colliding with it.
+  var lock = null;
+  try { lock = LockService.getScriptLock(); } catch (lockErr) { lock = null; }
+  if (lock && !lock.tryLock(90000)) {
+    return { ok: true, skipped: true, reason: 'ANOTHER_SYNC_RUNNING' };
+  }
+  try {
+    return runOrderSyncWithRetry_();
+  } finally {
+    if (lock) { try { lock.releaseLock(); } catch (relErr) {} }
+  }
+}
+
+function runOrderSyncWithRetry_() {
   var lastError;
   for (var attempt = 1; attempt <= ORDERSYNC_MAX_ATTEMPTS_; attempt++) {
     try {
@@ -842,31 +859,45 @@ function getOrderSyncStatus_() {
   };
 }
 
-function verifyAutomationLogs() {
-  var mirror = getOrderSyncMirror_();
-  var log = getOrCreateAutomationLogSheet_(mirror);
-  var rows = log.getDataRange().getValues();
-  var cutoff = Date.now() - 24 * 60 * 60 * 1000;
-  var syncOk = 0, syncError = 0, backupOk = 0, backupError = 0;
-
+/**
+ * Health of the last 24 h from the automation log. A sync error that a later sync recovered from
+ * (Google's short outages) is counted but does not fail the check; it fails only when the latest sync
+ * failed, no sync succeeded for over an hour, or a backup failed.
+ */
+function summarizeAutomationHealth_(rows, cutoff, now) {
+  var syncOk = 0, syncError = 0, backupOk = 0, backupError = 0, lastSyncOkAt = 0, lastSyncStatus = '';
   for (var i = 1; i < rows.length; i++) {
     var when = rows[i][0] instanceof Date ? rows[i][0].getTime() : 0;
     if (when < cutoff) continue;
     var type = String(rows[i][1] || '');
     var status = String(rows[i][2] || '');
-    if (type === 'SYNC' && status === 'OK') syncOk++;
-    if (type === 'SYNC' && status !== 'OK') syncError++;
+    if (type === 'SYNC') {
+      if (status === 'OK') { syncOk++; if (when > lastSyncOkAt) lastSyncOkAt = when; }
+      else syncError++;
+      lastSyncStatus = status;
+    }
     if (type === 'BACKUP' && status === 'OK') backupOk++;
     if (type === 'BACKUP' && status !== 'OK') backupError++;
   }
-
-  var result = {
-    ok: syncError === 0 && backupError === 0,
+  var staleSync = !lastSyncOkAt || now - lastSyncOkAt > 60 * 60 * 1000;
+  var unrecovered = lastSyncStatus !== '' && lastSyncStatus !== 'OK';
+  return {
+    ok: !unrecovered && !staleSync && backupError === 0,
     syncOk: syncOk,
     syncError: syncError,
+    syncErrorRecovered: unrecovered ? Math.max(0, syncError - 1) : syncError,
+    lastSyncOkAt: lastSyncOkAt ? new Date(lastSyncOkAt).toISOString() : '',
     backupOk: backupOk,
     backupError: backupError
   };
+}
+
+function verifyAutomationLogs() {
+  var mirror = getOrderSyncMirror_();
+  var log = getOrCreateAutomationLogSheet_(mirror);
+  var rows = log.getDataRange().getValues();
+  var cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  var result = summarizeAutomationHealth_(rows, cutoff, Date.now());
   recordAutomationLog_('VERIFY', result.ok, 0, 0, JSON.stringify(result));
   return result;
 }
