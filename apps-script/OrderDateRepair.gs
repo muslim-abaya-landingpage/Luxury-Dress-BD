@@ -13,7 +13,8 @@ function odrCandidates_(sheet) {
   var last = sheet.getLastRow();
   if (last < 2) return [];
   var times = sheet.getRange(2, 1, last - 1, 1).getValues();
-  var ids = sheet.getRange(2, 9, last - 1, 1).getValues();
+  // Order ID is logical column I; on sheets with the extra size column H it sits one column further right.
+  var ids = sheet.getRange(2, onlineOrderColumn_(sheet, 9), last - 1, 1).getValues();
   var out = [];
   for (var i = 0; i < times.length; i++) {
     var c = odrCheck_(times[i][0], ids[i][0]);

@@ -34,7 +34,7 @@ test('preview changes nothing; apply writes text dates; owner only', () => {
       : [['MA-20261206-1111'], ['MA-20260219-2222'], ['MA-20261104-3333']]) }
       : { setNumberFormat: (f) => { cells[r + ':f'] = f; }, setValue: (v) => { cells[r] = v; } },
   };
-  const base = { verifyAdminSession_: () => ({ ok: true }), param_: (e, k) => e.parameter[k], admGetSheet_: () => sheet,
+  const base = { verifyAdminSession_: () => ({ ok: true }), param_: (e, k) => e.parameter[k], admGetSheet_: () => sheet, onlineOrderColumn_: (s, c) => c,
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }) } };
   let R = load('OrderDateRepair.gs', Object.assign({ requireOwnerAdmin_: () => null }, base));
   const pre = R.adminOrderDateRepair_({ parameter: {} });
@@ -70,4 +70,9 @@ test('include mode keeps only matching campaigns; saving stores the mode', () =>
   assert.equal(A.adsFilterMode_(), 'include');
   A.adminMetaAdsFilterSave_({ parameter: { Exclude: 'x', Mode: 'anything' } });
   assert.equal(A.adsFilterMode_(), 'exclude');
+});
+
+test('date repair reads the order ID through onlineOrderColumn_ (the size column H shifts it to J)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, '../../apps-script/OrderDateRepair.gs'), 'utf8');
+  require('node:assert/strict').match(src, /sheet\.getRange\(2, onlineOrderColumn_\(sheet, 9\), last - 1, 1\)/);
 });
