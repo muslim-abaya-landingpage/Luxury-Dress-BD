@@ -336,9 +336,12 @@
       : row("off", "অ্যাপ হিসেবে ইনস্টল", ios ? "iPhone: Safari-তে Share ⬆ → “Add to Home Screen”" : "ব্রাউজারের মেনু (⋮) → “Install app” / “Add to Home screen”");
     var perm = ("Notification" in window) ? Notification.permission : "unsupported";
     var alertRow = perm === "unsupported" ? row("off", "নতুন অর্ডারের নোটিফিকেশন", ios ? "iPhone-এ আগে অ্যাপ হিসেবে যোগ করুন, তারপর এখানে চালু করুন" : "এই ব্রাউজারে নোটিফিকেশন নেই")
-      : app.alertsOn() ? row("ok", "নতুন অর্ডারের নোটিফিকেশন চালু", "প্রতি ২ মিনিটে নতুন অর্ডার দেখা হয়", '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="test">টেস্ট</button><button type="button" class="adm-btn adm-btn-secondary" data-device="off">বন্ধ করুন</button></span>')
+      : app.alertsOn() ? row("ok", "নতুন অর্ডারের নোটিফিকেশন চালু", "প্রতি ১ মিনিটে নতুন অর্ডার দেখা হয়", '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="test">টেস্ট</button><button type="button" class="adm-btn adm-btn-secondary" data-device="off">বন্ধ করুন</button></span>')
       : row(perm === "denied" ? "warn" : "bad", "নতুন অর্ডারের নোটিফিকেশন বন্ধ", perm === "denied" ? "ব্রাউজারে ব্লক করা — ঠিকানার পাশের 🔒 আইকন থেকে Notifications → Allow করুন" : "চালু করলে ব্রাউজার অনুমতি চাইবে", perm === "denied" ? "" : '<button type="button" class="adm-btn adm-btn-primary" data-device="on">চালু করুন</button>');
-    node.innerHTML = installRow + alertRow;
+    var soundRow = app.soundOn && app.soundOn()
+      ? row("ok", "নতুন অর্ডারে সাউন্ড চালু", "অ্যাডমিনের যেকোনো পেজ খোলা থাকলে নতুন অর্ডারে টুং শব্দ হবে (পেজে একবার ক্লিক করা থাকতে হবে)", '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="soundtest">শুনুন</button><button type="button" class="adm-btn adm-btn-secondary" data-device="soundoff">বন্ধ করুন</button></span>')
+      : row("bad", "নতুন অর্ডারে সাউন্ড বন্ধ", "চালু করলে নতুন অর্ডার এলে প্যানেলে শব্দ হবে", '<button type="button" class="adm-btn adm-btn-primary" data-device="soundon">চালু করুন</button>');
+    node.innerHTML = installRow + alertRow + (app.soundOn ? soundRow : "");
   }
   function deviceAction(btn) {
     var kind = btn.getAttribute("data-device"), app = window.MaAdminApp, out = byId("stDeviceResult");
@@ -349,6 +352,8 @@
     else if (kind === "on") app.enableAlerts().then(function () { done("নোটিফিকেশন চালু হয়েছে।"); }).catch(fail);
     else if (kind === "off") { app.disableAlerts(); done("নোটিফিকেশন বন্ধ করা হয়েছে।"); }
     else if (kind === "test") { app.test(); done("টেস্ট নোটিফিকেশন পাঠানো হয়েছে।"); }
+    else if (kind === "soundon" || kind === "soundtest") { app.setSound(true); done("সাউন্ড চালু — এখন একটা টুং শব্দ শোনার কথা।"); }
+    else if (kind === "soundoff") { app.setSound(false); done("সাউন্ড বন্ধ করা হয়েছে।"); }
   }
   window.addEventListener("beforeinstallprompt", function () { setTimeout(paintDevice, 0); });
   window.addEventListener("load", paintDevice);

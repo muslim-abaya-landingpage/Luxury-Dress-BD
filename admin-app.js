@@ -2,8 +2,8 @@
    Turn on from Setup ও স্ট্যাটাস → "এই ডিভাইস" or the dashboard's desktop-alert button (same setting). */
 (function () {
   "use strict";
-  var OPT_KEY = "ma_admin_desktop_alerts", SEEN_KEY = "ma_order_seen", LEAD_KEY = "ma_order_poll_at";
-  var POLL_MS = 2 * 60 * 1000;
+  var OPT_KEY = "ma_admin_desktop_alerts", SEEN_KEY = "ma_order_seen", LEAD_KEY = "ma_order_poll_at", SOUND_KEY = "ma_admin_order_sound";
+  var POLL_MS = 60 * 1000;
   var deferredPrompt = null;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
@@ -23,9 +23,52 @@
     } else fallback();
   }
   function enabled() { return get(OPT_KEY) === "1" && "Notification" in window && Notification.permission === "granted"; }
+  function soundOn() { return get(SOUND_KEY) !== "0"; } // on unless turned off
+
+  // Browsers only let a page play sound after the person has clicked or typed on it once, so the
+  // audio is unlocked on the first interaction and the chime is made with Web Audio (no file to load).
+  var audioCtx = null;
+  function unlockAudio() {
+    var Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    try { if (!audioCtx) audioCtx = new Ctx(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {}
+  }
+  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) { window.addEventListener(ev, unlockAudio, { passive: true }); });
+  function chime() {
+    unlockAudio();
+    if (!audioCtx || audioCtx.state !== "running") return false;
+    var t = audioCtx.currentTime;
+    [[880, 0], [1175, 0.16], [1568, 0.32]].forEach(function (n) {
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t + n[1]);
+      g.gain.exponentialRampToValueAtTime(0.35, t + n[1] + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.45);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(t + n[1]); o.stop(t + n[1] + 0.5);
+    });
+    return true;
+  }
+  function toast(text, url) {
+    var el = document.getElementById("maOrderToast");
+    if (!el) {
+      el = document.createElement("a");
+      el.id = "maOrderToast"; el.setAttribute("role", "status");
+      el.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:99999;background:#7a1f2b;color:#fff;padding:14px 18px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);font:600 15px/1.4 inherit;text-decoration:none;max-width:320px";
+      document.body.appendChild(el);
+    }
+    el.href = url; el.textContent = text + " — দেখতে চাপুন";
+    el.hidden = false;
+    clearTimeout(el._t); el._t = setTimeout(function () { el.hidden = true; }, 20000);
+  }
+  function alertNewOrder(title, body, url) {
+    if (enabled()) notify(title, body, url);
+    if (soundOn()) chime();
+    if (document.body) toast(title, url);
+  }
 
   function poll() {
-    if (!enabled() || !window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession() || !MaAdmin.getAnalyticsV2) return;
+    if ((!enabled() && !soundOn()) || !window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession() || !MaAdmin.getAnalyticsV2) return;
     var now = Date.now(), last = Number(get(LEAD_KEY)) || 0;
     if (now - last < POLL_MS - 5000) return; // another admin tab checked moments ago
     set(LEAD_KEY, String(now));
@@ -34,7 +77,7 @@
       var day = dhakaDay(), seen = String(get(SEEN_KEY) || "").split("|");
       if (seen[0] === day && count > Number(seen[1] || 0)) {
         var added = count - Number(seen[1] || 0);
-        notify(added === 1 ? "🛍 নতুন অর্ডার এসেছে" : "🛍 " + added + "টি নতুন অর্ডার", "আজ মোট " + count + "টি অর্ডার। দেখতে চাপুন।", "/admin-orders");
+        alertNewOrder(added === 1 ? "🛍 নতুন অর্ডার এসেছে" : "🛍 " + added + "টি নতুন অর্ডার", "আজ মোট " + count + "টি অর্ডার। দেখতে চাপুন।", "/admin-orders");
       }
       set(SEEN_KEY, day + "|" + count);
     }).catch(function () {});
@@ -82,6 +125,8 @@
       });
     },
     disableAlerts: function () { set(OPT_KEY, "0"); },
-    test: function () { notify("🛍 টেস্ট নোটিফিকেশন", "নতুন অর্ডার এলে এভাবে জানানো হবে।", "/admin-orders"); }
+    soundOn: soundOn,
+    setSound: function (on) { set(SOUND_KEY, on ? "1" : "0"); if (on) { unlockAudio(); chime(); } },
+    test: function () { alertNewOrder("🛍 টেস্ট নোটিফিকেশন", "নতুন অর্ডার এলে এভাবে জানানো হবে।", "/admin-orders"); }
   };
 })();
