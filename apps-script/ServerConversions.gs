@@ -218,6 +218,11 @@ function serverConversionsRefundSweep_() {
   // and never again after a recorded failure (the note shows it to the owner instead).
   var purchases = 0, purchaseRetry = 0, purchaseTooOld = 0;
   var canSendPurchase = typeof maybeSendConfirmedPurchaseCapiForRow_ === 'function';
+  // Diagnostics for the automation log: how many rows were read and what a refused (HTTP 400) sale looks like.
+  var seen400 = [];
+  for (var q = 0; q < rows.length; q++) {
+    if (String(rows[q][16] || '').indexOf('CAPI_FAIL') !== -1) seen400.push({ row: first + q, st: String(rows[q][9] || ''), cs: String(rows[q][12] || ''), id: String(rows[q][8] || '').slice(0, 20) });
+  }
   for (var p = rows.length - 1; canSendPurchase && p >= 0 && sent + failed + delivered + purchases < 80; p--) {
     var pStatus = String(rows[p][9] || '').toLowerCase().trim();
     var pCourier = String(rows[p][12] || '').toLowerCase().trim();
@@ -238,7 +243,7 @@ function serverConversionsRefundSweep_() {
       if (pr && (pr.metaCode === 'OK' || pr.code === 'SENT' || pr.code === 'PARTIAL_FAILURE')) purchases++;
     } catch (pErr) { failed++; }
   }
-  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases, purchaseRetry: purchaseRetry, purchaseTooOld: purchaseTooOld };
+  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases, purchaseRetry: purchaseRetry, purchaseTooOld: purchaseTooOld, rowsRead: rows.length, first: first, canSend: canSendPurchase, seen400: seen400.slice(0, 3) };
 }
 
 /**

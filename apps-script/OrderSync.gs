@@ -569,7 +569,7 @@ function runOrderSyncAttempt_() {
       mirrorSheet: ORDERSYNC_SHEET_NAME_
     };
     var sweepNote = '';
-    try { sweepNote = String(PropertiesService.getScriptProperties().getProperty('SC_REFUND_SWEEP_LAST') || '').slice(0, 200); } catch (sweepErr) {}
+    try { sweepNote = String(PropertiesService.getScriptProperties().getProperty('SC_REFUND_SWEEP_LAST') || '').slice(0, 400); } catch (sweepErr) {}
     recordAutomationLog_('SYNC', true, added, updated, 'OrderSync completed' + (sweepNote ? ' | last CAPI sweep ' + sweepNote : ''));
     console.log('ORDERSYNC_OK ' + JSON.stringify(result));
     return result;
