@@ -1,3 +1,155 @@
+/* admin-order.html — the order edit page's own styles, in one file.
+   Shared admin styles (sidebar, theme, dark mode) stay in the shared stylesheets; everything that
+   only this page uses lives here, in the order it used to cascade:
+   1) hold / IP / e-mail blocks, 2) cached-copy note + header, 3) two-column layout,
+   4) older page polish, 5) premium look (dark header, cards, crimson save). */
+
+/* ===== 1) Hold notice, IP and e-mail blocks ===== */
+.wo-hold { border-left: 4px solid #c2410c; background: #fff7ed; }
+    .wo-hold h2 { margin: 0 0 6px; font-size: 16px; color: #9a3412; }
+    .wo-hold ul { margin: 0 0 6px; padding-left: 18px; }
+    .wo-hold li { margin: 2px 0; }
+    .wo-ip-row { border-top: 1px solid #eceef3; padding: 10px 0; }
+    .wo-ip-row:first-child { border-top: 0; padding-top: 0; }
+    .wo-ip-addr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-weight: 700; word-break: break-all; }
+    .wo-ip-meta { font-size: 12px; color: #5b6478; margin: 2px 0 6px; }
+    .wo-ip-phones { font-size: 12px; margin: 4px 0 6px; }
+    .wo-ip-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .wo-ip-actions select { min-height: 32px; border: 1px solid #d5d9e2; border-radius: 6px; padding: 0 6px; background: #fff; }
+    .wo-ip-blocked { color: #a11919; font-weight: 700; font-size: 12px; }
+
+/* ===== 2) Cached-copy note and header wrapping ===== */
+.wo-stale-note{margin:20px 0 12px;padding:8px 12px;border-radius:10px;background:var(--adm-accent-wash,#f2edfc);color:var(--adm-accent-ink,#6240b2);font-size:13px}.wo-stale-note[hidden]{display:none}#oGrid.wo-stale{opacity:.92}.pn-head .adm-heading{flex:1 1 260px;min-width:220px}.pn-head .adm-heading h1{overflow-wrap:anywhere}
+
+/* ===== 3) Two-column layout ===== */
+/* Order details: balance both columns while keeping actions and totals easy to reach. */
+@media (min-width: 761px) {
+ .wo-edit-page #oGrid.pn-grid{grid-template-columns:minmax(0,1fr) minmax(300px,355px);gap:18px;align-items:start}
+ .wo-edit-page #oGrid .wo-primary-column,.wo-edit-page #oGrid .wo-sidebar-column{min-width:0;display:flex;flex-direction:column;gap:16px}
+ .wo-edit-page #oGrid .pn-card{margin-bottom:0;min-width:0}
+ .wo-edit-page #oGrid #btnSave{order:20;position:static}
+}
+.wo-edit-page .pn-main{width:100%;min-width:0;max-width:none}
+.wo-edit-page .pn-field input,.wo-edit-page .pn-field textarea,.wo-edit-page .pn-field select{max-width:100%;box-sizing:border-box}
+
+/* ===== 4a) Older page polish (was admin-order-appbyte.css) ===== */
+/* AppByte-inspired Fraud Check visual layer; existing calculations remain the source of truth. */
+.pn-modal .pn-risk{border-radius:12px!important;padding:13px 16px!important;font-weight:750!important;margin-bottom:14px!important}
+.pn-modal .pn-risk.low{background:#e9f8f2!important;color:#087b5a!important;border:1px solid #c6eadc!important}
+.pn-modal .pn-risk.medium{background:#fff7e8!important;color:#9a6500!important;border:1px solid #f2dfb5!important}
+.pn-modal .pn-risk.high{background:#fff0f1!important;color:#a52236!important;border:1px solid #f1cbd1!important}
+.pn-modal .pn-risk.new,.pn-modal .pn-risk.unknown{background:#f1f4f8!important;color:#5d6b80!important;border:1px solid #e0e6ee!important}
+.pn-modal .pn-stat-grid{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:10px!important;margin:12px 0!important}
+.pn-modal .pn-stat{display:flex!important;flex-direction:column!important;gap:5px!important;padding:14px!important;background:#fff!important;border:1px solid #e5eaf1!important;border-radius:11px!important;min-width:0}
+.pn-modal .pn-stat b{font-size:23px!important;line-height:1.25!important;color:#1c2c46!important}.pn-modal .pn-stat span{font-size:11px!important;color:#748197!important}
+.pn-modal .ma-fraud-rate{display:flex;align-items:center;gap:14px;padding:14px 16px;margin:12px 0;background:#f1faf7;border:1px solid #d6eee6;border-radius:12px}
+.pn-modal .ma-fraud-ring{width:78px;height:78px;flex:0 0 78px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#31b397 calc(var(--rate,0)*1%),#e4eaf0 0);position:relative}
+.pn-modal .ma-fraud-ring:before{content:"";position:absolute;inset:8px;background:#fff;border-radius:50%}.pn-modal .ma-fraud-ring strong{position:relative;color:#168c72;font-size:17px;font-weight:850}
+.pn-modal .ma-fraud-rate b{display:block;font-size:15px;color:#146e5b}.pn-modal .ma-fraud-rate small{display:block;color:#718095;font-size:11px;margin-top:3px}
+.pn-modal .ma-fraud-source{font-size:11px;color:#7b8798;background:#f7f9fc;padding:9px 11px;border-radius:8px;margin:0 0 12px}
+@media(max-width:560px){.pn-modal .pn-stat-grid{grid-template-columns:1fr!important}.pn-modal .pn-stat{flex-direction:row!important;align-items:center!important;justify-content:space-between}}
+
+/* ===== 4b) Older page polish (was admin-order-premium.css) ===== */
+/* Premium polish for the single-order edit page (admin-order.html), modelled on the
+   clean rounded-card / pill-badge look requested by the owner, in our own forest-green
+   brand colors (matching admin-dashboard-unified.css) rather than copying anyone else's
+   palette or branding. Loaded after admin-orders-woocommerce.css and
+   admin-order-appbyte.css so these rules win. */
+
+.wo-edit-page .pn-card {
+  border-radius: 14px !important;
+  border: 1px solid #e7ece9 !important;
+  box-shadow: 0 1px 2px rgba(23, 59, 47, .04), 0 10px 24px -18px rgba(23, 59, 47, .18) !important;
+  padding: 20px !important;
+}
+.wo-edit-page .pn-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+}
+.wo-edit-page .pn-card h2 i {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  background: var(--mt-gold-wash, #eaf3ed);
+  color: var(--mt-gold, #176b4a) !important;
+  font-style: normal;
+  font-size: 14px;
+  flex: none;
+}
+
+/* Header row: pills instead of the squared-off header badges */
+.wo-edit-page .pn-head .pn-badge {
+  border-radius: 999px !important;
+  padding: 5px 14px !important;
+  font-weight: 700 !important;
+}
+.wo-edit-page .pn-head .pn-btn {
+  border-radius: 999px !important;
+}
+.wo-edit-page .pn-head .pn-btn-blue {
+  color: var(--mt-gold, #176b4a) !important;
+  background: var(--mt-gold-wash, #eaf3ed) !important;
+  border-color: #cfe6d9 !important;
+}
+.wo-edit-page .pn-head .pn-btn-ghost-red {
+  background: #fff7ed !important;
+  color: #9a4a00 !important;
+  border-color: #f3dfc0 !important;
+}
+.wo-edit-page .pn-head #btnPrev,
+.wo-edit-page .pn-head #btnNext {
+  border-radius: 999px !important;
+}
+
+/* Inputs, selects, textareas: softer corners, forest-green focus ring */
+.wo-edit-page .pn-in,
+.wo-edit-page .pn-sel,
+.wo-edit-page .pn-ta {
+  border-radius: 10px !important;
+  border-color: #dfe6e2 !important;
+}
+.wo-edit-page .pn-in:focus,
+.wo-edit-page .pn-sel:focus,
+.wo-edit-page .pn-ta:focus {
+  outline: 3px solid rgba(23, 107, 74, .18) !important;
+  border-color: var(--mt-gold, #176b4a) !important;
+}
+
+/* Totals block */
+.wo-edit-page .pn-sum.total {
+  border-top-color: #dfe6e2 !important;
+}
+.wo-edit-page .pn-sum.total b {
+  color: var(--mt-gold-ink, #14543c) !important;
+  font-size: 18px !important;
+}
+
+/* Primary actions in forest-green, matching the rest of the panel */
+.wo-edit-page #btnSave {
+  background: var(--mt-gold, #176b4a) !important;
+  border-radius: 12px !important;
+}
+.wo-edit-page #btnSave:hover { background: var(--mt-gold-ink, #14543c) !important; }
+.wo-edit-page #btnCourierSend {
+  border-radius: 12px !important;
+}
+
+/* IP address shown as a clear, clickable-looking link */
+.wo-ip-addr { color: #b3261e; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Order items table: match the rounder, airier card style */
+.wo-edit-page .wo-items-table-wrap { border-radius: 10px !important; }
+
+@media (max-width: 760px) {
+  .wo-edit-page .pn-card { border-radius: 12px !important; }
+}
+
+/* ===== 5) Premium look (was admin-order-v2.css) ===== */
 /* Order edit page (admin-order.html) — premium look, same as Order Quick Preview.
    Dark header, warm off-white page, white cards, crimson action. Loaded last; every rule is scoped
    to body.ov2 so no other admin page changes. Layout of the two columns stays as the page script
