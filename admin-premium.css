@@ -5,7 +5,7 @@
   border-bottom:1px solid rgba(212,167,44,.35);box-shadow:0 14px 30px -18px rgba(14,13,16,.6)}
 .pl-admin .pl-admin-header h1{font-family:Georgia,"Times New Roman",serif;font-size:1.65rem;letter-spacing:.01em;color:#fff;margin:6px 0 4px}
 .pl-admin .pl-admin-header h1::after{content:"";display:block;width:54px;height:3px;border-radius:3px;margin-top:8px;background:linear-gradient(90deg,#d4a72c,#f0cf6a)}
-.pl-admin .pl-admin-header p{opacity:1;color:#bdb6a4;font-size:.9rem}
+.pl-admin .pl-admin-header p{opacity:1;color:var(--adm-muted,#64736b);font-size:.9rem}
 .pl-admin .pl-admin-header p strong{color:#e2b83d}
 .pl-admin .pl-back{display:inline-flex;align-items:center;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;color:#e8dfc4;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);text-decoration:none}
 .pl-admin .pl-back:hover{background:rgba(212,167,44,.25);color:#fff}

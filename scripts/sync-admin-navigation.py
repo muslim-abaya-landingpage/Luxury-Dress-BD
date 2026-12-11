@@ -1,8 +1,8 @@
 """Generate static, accessible admin menus from admin-navigation.json; --check verifies drift.
 
 The menu follows the WordPress admin pattern: each group's top link opens its first page, the
-current group shows its submenu inline, other groups show theirs as a flyout (admin-wp.css).
-Every page also gets the shared WordPress-style shell: admin-wp.css and admin-wp.js."""
+current group shows its submenu inline, other groups show theirs as a flyout (admin-core.css).
+Every page also gets the shared WordPress-style shell: admin-core.css (which includes the old admin-wp.css) and admin-wp.js."""
 from pathlib import Path
 import html
 import json
@@ -42,7 +42,7 @@ def navigation(active):
             out.append('</div></div>')
     return '\n'.join(out + ['</nav>'])
 
-SHELL_CSS = '<link rel="stylesheet" href="admin-wp.css?v=1">'
+SHELL_CSS = '<link rel="stylesheet" href="admin-core.css?v=1">'  # admin-wp.css now lives inside admin-core.css
 SHELL_JS = '<script src="admin-wp.js?v=1" defer></script>'
 
 def with_shell(source):
@@ -50,7 +50,7 @@ def with_shell(source):
     # Class on <html> from the start, so the page never flashes the old layout before admin-wp.js runs.
     # Only the document's own <html> tag (right after the doctype); page scripts may hold other HTML templates.
     source = re.sub(r'\A(\s*<!DOCTYPE html>\s*)<html(?![^>]*\bclass=)([^>]*)>', r'\1<html class="wp-admin-shell"\2>', source, count=1, flags=re.I)
-    if 'admin-wp.css' not in source:
+    if 'admin-core.css' not in source and 'admin-wp.css' not in source:
         source = source.replace('</head>', SHELL_CSS + '\n</head>', 1)
     if 'admin-wp.js' not in source:
         # The last </body> is the page's own; earlier ones can sit inside JS strings.
