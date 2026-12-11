@@ -11,6 +11,7 @@ function contacts(now) {
 
 async function open(page, opts = {}) {
   const now = Date.now();
+  if (opts.undo != null) await page.addInitScript((n) => { window.MA_INBOX_UNDO_SECONDS = n; }, opts.undo);
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin",name:"Owner"});}};' }));
   await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: `
     window.__calls = []; window.__unread = 1;
@@ -23,6 +24,7 @@ async function open(page, opts = {}) {
         if (type === 'InboxThread' || type === 'InboxProfile') { var c = C.filter(function (x) { return x.psid === f.PSID; })[0]; return Promise.resolve({ ok: true, contact: c, messages: [{ direction: 'in', text: c.lastMessage, time: 'আজ', timeMs: c.lastInMs }] }); }
         if (type === 'InboxUpdate') { C.forEach(function (x) { if (x.psid === f.PSID) { x.status = f.Status; x.spam = f.Status === 'স্প্যাম'; } }); return Promise.resolve({ ok: true }); }
         if (type === 'InboxPhoto') return Promise.resolve({ ok: true, messageId: 'm1' });
+        if (type === 'InboxReply') return Promise.resolve({ ok: true, messageId: 'm2' });
         var list = C.filter(function (x) { return f && f.Status ? x.status === f.Status : !x.spam; });
         return Promise.resolve({ ok: true, pages: [{ id: '${PAGE_ID}', name: 'Muslim Abaya', connected: true }], statuses: ['নতুন', 'অর্ডার কনফার্ম', 'স্প্যাম'], team: [], contacts: list,
           stats: { total: list.length, unread: window.__unread, fromAd: 0, confirmed: 0, spam: C.filter(function (x) { return x.spam; }).length, byPage: {} } });
@@ -94,4 +96,42 @@ test('order from chat links to a prefilled new order; unread growth updates the 
   await page.evaluate(() => { window.__unread = 3; });
   await page.locator('#ibxRefresh').click();
   await expect(page).toHaveTitle(/^\(3\) /);
+});
+
+test('undo send: a reply waits with "বাতিল"; cancelling sends nothing and gives the text back, otherwise it goes', async ({ page }) => {
+  await open(page, { undo: 2 });
+  await page.locator('.ibx-item[data-psid="a"]').click();
+  await page.locator('#ibxText').fill('ভুল দাম ৳999');
+  await page.locator('#ibxSend').click();
+  await expect(page.locator('#ibxUndo')).toContainText('সেকেন্ডে যাবে');
+  await expect(page.locator('#ibxText')).toHaveValue('');
+  await page.locator('#ibxUndoCancel').click();
+  await expect(page.locator('#ibxUndo')).toHaveCount(0);
+  await expect(page.locator('#ibxText')).toHaveValue('ভুল দাম ৳999');
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'InboxReply').length)).toBe(0);
+
+  await page.locator('#ibxText').fill('সঠিক দাম ৳1650');
+  await page.locator('#ibxSend').click();
+  await expect(page.locator('#ibxUndo')).toBeVisible();
+  await expect.poll(() => page.evaluate(() => window.__calls.filter((c) => c[0] === 'InboxReply').length), { timeout: 5000 }).toBe(1);
+  expect(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'InboxReply')[0][1].Text)).toBe('সঠিক দাম ৳1650');
+  await expect(page.locator('#ibxUndo')).toHaveCount(0);
+});
+
+test('message menu on a sent message: correction, copy, and where to unsend (Messenger) or why not (WhatsApp)', async ({ page }) => {
+  await open(page, { undo: 0 });
+  await page.evaluate(() => {
+    const orig = window.MaAdmin.inboxCall;
+    window.MaAdmin.inboxCall = (t, f) => t === 'InboxThread'
+      ? Promise.resolve({ ok: true, contact: { pageId: '381729145014885', psid: f.PSID, name: 'Ayesha', lastInMs: Date.now() - 3600000 }, messages: [{ direction: 'in', text: 'দাম?', time: 'আজ' }, { direction: 'out', text: 'দাম ৳999', time: 'আজ', by: 'Owner' }] })
+      : orig(t, f);
+  });
+  await page.locator('.ibx-item[data-psid="a"]').click();
+  await page.locator('[data-msg-more="1"]').click();
+  await expect(page.locator('#ibxMsgMenu')).toContainText('Business Suite-এ গিয়ে Unsend');
+  await expect(page.locator('#ibxMsgMenu a[data-mm="unsend"]')).toHaveAttribute('href', /business\.facebook\.com/);
+  await page.locator('#ibxMsgMenu [data-mm="fix"]').click();
+  await expect(page.locator('#ibxText')).toHaveValue(/আগের মেসেজে ভুল ছিল.*দাম ৳999/);
+  await expect(page.locator('#ibxMsgMenu')).toHaveCount(0);
 });

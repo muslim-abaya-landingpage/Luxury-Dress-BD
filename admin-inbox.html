@@ -71,6 +71,19 @@
     .ibx-manage .adm-btn { align-self:end; }
     .ibx-prod-btn { flex:0 0 auto; align-self:flex-end; border:1px solid var(--adm-border-strong); background:var(--adm-card-2); border-radius:10px; padding:0 12px; min-height:44px; font:inherit; font-size:.85rem; cursor:pointer; color:var(--adm-text); }
     .ibx-window-row { margin-top:3px; }
+    .ibx-undo { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:2147483000; display:flex; align-items:center; gap:10px; background:#111827; color:#fff; padding:10px 12px 10px 16px; border-radius:12px; box-shadow:0 10px 30px rgba(0,0,0,.25); font-size:.92rem; max-width:calc(100vw - 24px); }
+    .ibx-undo b { font-variant-numeric:tabular-nums; }
+    .ibx-undo button { border:0; border-radius:8px; padding:6px 12px; font:inherit; font-weight:700; cursor:pointer; }
+    .ibx-undo .u-cancel { background:#fbbf24; color:#111827; }
+    .ibx-undo .u-now { background:transparent; color:#cbd5e1; text-decoration:underline; }
+    .ibx-msg.out { position:relative; }
+    .ibx-msg-more { position:absolute; top:4px; right:4px; border:0; background:rgba(255,255,255,.18); color:inherit; width:24px; height:24px; border-radius:50%; cursor:pointer; line-height:1; font-size:15px; opacity:0; transition:opacity .15s; }
+    .ibx-msg.out:hover .ibx-msg-more, .ibx-msg-more:focus { opacity:1; }
+    @media (hover:none) { .ibx-msg-more { opacity:.85; } }
+    .ibx-msg-menu { position:absolute; z-index:50; background:var(--adm-card); color:var(--adm-text); border:1px solid var(--adm-border); border-radius:12px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:6px; min-width:240px; }
+    .ibx-msg-menu button, .ibx-msg-menu a { display:block; width:100%; text-align:left; border:0; background:transparent; padding:8px 10px; border-radius:8px; font:inherit; font-size:.88rem; color:inherit; cursor:pointer; text-decoration:none; }
+    .ibx-msg-menu button:hover, .ibx-msg-menu a:hover { background:var(--adm-bg-alt); }
+    .ibx-msg-menu small { display:block; padding:4px 10px 6px; color:#6b7280; font-size:.75rem; line-height:1.35; }
     .ibx-window { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; padding:2px 8px; border-radius:99px; background:var(--adm-ok-wash); color:var(--adm-ok); font-weight:600; }
     .ibx-window.warn { background:#fff4e5; color:#9a5b00; }
     .ibx-window.over { background:#fdecec; color:#b42318; }
@@ -795,7 +808,8 @@
             var card = m.direction === 'out' ? productCardHtml(m) : '';
             var teachBtn = (!card && m.direction === 'out' && m.by === 'Bot') ?
               '<button type="button" class="ibx-teach-btn" data-teach="' + i + '">✏️ ভুল? ঠিক করুন</button>' : '';
-            return (card || '<div class="ibx-msg ibx-pill ' + (m.direction === 'out' ? 'out' : 'in') + '">' + esc(m.direction === 'out' ? m.text : friendlyText(m.text)) + attachments(m) +
+            var moreBtn = (m.direction === 'out' && !card) ? '<button type="button" class="ibx-msg-more" data-msg-more="' + i + '" aria-label="মেসেজের অপশন" title="ভুল হলে">⋮</button>' : '';
+            return (card || '<div class="ibx-msg ibx-pill ' + (m.direction === 'out' ? 'out' : 'in') + '">' + moreBtn + esc(m.direction === 'out' ? m.text : friendlyText(m.text)) + attachments(m) +
               '<div class="ibx-msg-meta">' + esc(m.time) + (m.by ? ' · ' + esc(m.by) : '') + '</div></div>') +
               teachBtn + '<div class="ibx-teach-slot" data-slot="' + i + '"></div>' +
               (i === lastOutIndex(messages) ? receiptHtml(c, m) : '');
@@ -1060,11 +1074,15 @@
             .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; }); });
         }).then(function (up) {
           if (!up || !up.ok || !up.url) throw new Error('ছবি আপলোড হয়নি: ' + ((up && up.error) || 'অজানা সমস্যা'));
-          return MaAdmin.inboxCall('InboxPhoto', { PageId: target.pageId, PSID: target.psid, Url: up.url });
+          setNote('ছবি তৈরি — পাঠানোর আগে বাতিল করতে পারবেন।');
+          return new Promise(function (resolve, reject) {
+            withUndo('ছবি', function () { setNote('ছবি পাঠানো হচ্ছে…'); MaAdmin.inboxCall('InboxPhoto', { PageId: target.pageId, PSID: target.psid, Url: up.url }).then(resolve, reject); },
+              function () { reject(Object.assign(new Error('বাতিল করা হয়েছে — ছবি কাস্টমারের কাছে যায়নি।'), { cancelled: true })); });
+          });
         }).then(function () {
           return openThread(target.pageId, target.psid).then(function () { setNote('✅ ছবি পাঠানো হয়েছে।'); return loadList(); });
         }).catch(function (err) {
-          setNote(err.message || String(err), true);
+          setNote(err.message || String(err), !(err && err.cancelled));
         }).then(function () { var b = $('ibxPhotoBtn'); if (b) b.disabled = false; });
       }
 
@@ -1101,25 +1119,85 @@
         if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
       }
 
+      /**
+       * Undo send: Meta's API cannot take back (unsend) or edit a message a Page has sent, so every
+       * send waits UNDO_SECONDS with a "বাতিল" button first. Cancelled = nothing reaches the customer.
+       */
+      var UNDO_SECONDS = typeof window.MA_INBOX_UNDO_SECONDS === 'number' ? window.MA_INBOX_UNDO_SECONDS : 5, pendingSend = null;
+      function withUndo(label, run, onCancel) {
+        if (!(UNDO_SECONDS > 0)) { run(); return; }
+        if (pendingSend) pendingSend.fire(); // one at a time: the earlier one goes now
+        var bar = document.createElement('div');
+        bar.className = 'ibx-undo'; bar.id = 'ibxUndo'; bar.setAttribute('role', 'status');
+        var left = UNDO_SECONDS;
+        bar.innerHTML = '<span>' + esc(label) + ' — <b id="ibxUndoSec">' + bnNum(left) + '</b> সেকেন্ডে যাবে</span>' +
+          '<button type="button" class="u-cancel" id="ibxUndoCancel">বাতিল</button><button type="button" class="u-now" id="ibxUndoNow">এখনই পাঠান</button>';
+        document.body.appendChild(bar);
+        var done = false;
+        var tick = setInterval(function () {
+          left--; var el = document.getElementById('ibxUndoSec'); if (el) el.textContent = bnNum(Math.max(0, left));
+          if (left <= 0) fire();
+        }, 1000);
+        function close() { done = true; clearInterval(tick); if (bar.parentNode) bar.parentNode.removeChild(bar); if (pendingSend && pendingSend.bar === bar) pendingSend = null; }
+        function fire() { if (done) return; close(); run(); }
+        function cancel() { if (done) return; close(); setNote('বাতিল করা হয়েছে — কাস্টমারের কাছে কিছু যায়নি।'); if (onCancel) onCancel(); }
+        bar.querySelector('#ibxUndoCancel').addEventListener('click', cancel);
+        bar.querySelector('#ibxUndoNow').addEventListener('click', fire);
+        pendingSend = { bar: bar, fire: fire, cancel: cancel };
+      }
+
       function sendReply() {
         if ($('ibxSend') && $('ibxSend').disabled) return;
         var ta = $('ibxText');
         var text = ta.value.trim();
         if (!text || !active) return;
-        var btn = $('ibxSend');
-        btn.disabled = true;
-        setNote('পাঠানো হচ্ছে…');
         var target = active;
-        MaAdmin.inboxCall('InboxReply', { PageId: target.pageId, PSID: target.psid, Text: text }).then(function () {
-          ta.value = '';
-          return openThread(target.pageId, target.psid).then(loadList);
-        }).catch(function (err) {
-          setNote(err.message || String(err), true);
-        }).then(function () {
-          var b = $('ibxSend');
-          if (b) b.disabled = false;
+        ta.value = '';
+        withUndo('মেসেজ', function () {
+          var btn = $('ibxSend');
+          if (btn) btn.disabled = true;
+          setNote('পাঠানো হচ্ছে…');
+          MaAdmin.inboxCall('InboxReply', { PageId: target.pageId, PSID: target.psid, Text: text }).then(function () {
+            return (active && active.psid === target.psid ? openThread(target.pageId, target.psid) : Promise.resolve()).then(loadList);
+          }).catch(function (err) {
+            setNote(err.message || String(err), true);
+            var t2 = $('ibxText'); if (t2 && !t2.value && active && active.psid === target.psid) t2.value = text; // not sent: keep the text
+          }).then(function () {
+            var b = $('ibxSend');
+            if (b) b.disabled = false;
+          });
+        }, function () {
+          var t2 = $('ibxText'); if (t2 && active && active.psid === target.psid && !t2.value) { t2.value = text; t2.focus(); } // cancelled: text back for editing
         });
       }
+
+      /** Menu on a message the shop sent: Meta gives no API to unsend or edit it. */
+      function openMsgMenu(btn, i) {
+        closeMsgMenu();
+        var m = currentMessages[i]; if (!m || !active) return;
+        var isWa = active.pageId === 'whatsapp';
+        var menu = document.createElement('div');
+        menu.className = 'ibx-msg-menu'; menu.id = 'ibxMsgMenu';
+        menu.innerHTML = '<button type="button" data-mm="fix">✏️ সংশোধন লিখে পাঠান</button>' +
+          '<button type="button" data-mm="copy">📋 লেখা কপি করুন</button>' +
+          (isWa
+            ? '<small>WhatsApp API দিয়ে পাঠানো মেসেজ মুছে ফেলা বা এডিট করা যায় না। ভুল হলে সংশোধন পাঠান।</small>'
+            : '<a data-mm="unsend" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener">🗑️ Business Suite-এ গিয়ে Unsend করুন</a>' +
+              '<small>Meta এই ইনবক্সের মতো বাইরের টুল থেকে মেসেজ মুছতে বা এডিট করতে দেয় না। মুছতে হলে Business Suite বা Messenger-এ সেই মেসেজে ⋮ → Unsend দিন (পাঠানোর অল্প সময়ের মধ্যে)।</small>');
+        document.body.appendChild(menu);
+        var r = btn.getBoundingClientRect();
+        menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 8, r.bottom + 4) + window.scrollY + 'px';
+        menu.style.left = Math.max(8, Math.min(window.innerWidth - menu.offsetWidth - 8, r.right - menu.offsetWidth)) + window.scrollX + 'px';
+        menu.addEventListener('click', function (e) {
+          var a = e.target.closest('[data-mm]'); if (!a) return;
+          var act = a.getAttribute('data-mm');
+          if (act === 'fix') { var ta = $('ibxText'); if (ta) { ta.value = 'দুঃখিত, আগের মেসেজে ভুল ছিল। সঠিক তথ্য: ' + (m.text || ''); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } }
+          if (act === 'copy') { try { navigator.clipboard.writeText(m.text || ''); setNote('কপি হয়েছে।'); } catch (err) {} }
+          closeMsgMenu();
+        });
+      }
+      function closeMsgMenu() { var mm = document.getElementById('ibxMsgMenu'); if (mm) mm.parentNode.removeChild(mm); }
+      document.addEventListener('click', function (e) { if (!e.target.closest('#ibxMsgMenu') && !e.target.closest('[data-msg-more]')) closeMsgMenu(); });
 
       // ---- Product card: photo, name, price and an "অর্ডার করুন" button, sent as a Messenger card ----
       // Products come from the shop's own product feed (published products only; prices as on the site).
@@ -1166,12 +1244,12 @@
           if (!p) return;
           if (!p.inStock && !confirm('এই পণ্যটি এখন স্টকে নেই। তবু পাঠাবেন?')) return;
           var target = active;
-          setNote('পণ্যের কার্ড পাঠানো হচ্ছে…');
           $('ibxPicker').hidden = true;
-          return MaAdmin.inboxCall('InboxProductCard', { PageId: target.pageId, PSID: target.psid, Title: p.name, Subtitle: '৳' + p.price + (p.inStock ? ' · ক্যাশ অন ডেলিভারি' : ' · এখন স্টকে নেই'), Url: p.url, ImageUrl: p.image })
+          withUndo('পণ্যের কার্ড', function () { setNote('পণ্যের কার্ড পাঠানো হচ্ছে…'); doSend(); });
+          function doSend() { return MaAdmin.inboxCall('InboxProductCard', { PageId: target.pageId, PSID: target.psid, Title: p.name, Subtitle: '৳' + p.price + (p.inStock ? ' · ক্যাশ অন ডেলিভারি' : ' · এখন স্টকে নেই'), Url: p.url, ImageUrl: p.image })
             .then(function () { return openThread(target.pageId, target.psid); })
             .then(function () { setNote('✅ পণ্যের কার্ড পাঠানো হয়েছে।'); loadList(); })
-            .catch(function (err) { setNote(err.message || String(err), true); });
+            .catch(function (err) { setNote(err.message || String(err), true); }); }
         });
       }
 
@@ -1218,6 +1296,8 @@
         }
         if (e.target.closest('#mSave')) { saveManage(); return; }
         if (e.target.closest('#ibxSpamBtn')) { toggleSpam(); return; }
+        var mb = e.target.closest('[data-msg-more]');
+        if (mb) { openMsgMenu(mb, +mb.getAttribute('data-msg-more')); return; }
         if (e.target.closest('#ibxPhotoBtn')) { $('ibxPhotoFile').click(); return; }
         if (e.target.closest('#ibxQuickEdit')) { editQuickReplies(); return; }
         var eb = e.target.closest('#ibxEmojiBtn');
