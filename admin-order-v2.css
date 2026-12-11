@@ -1,0 +1,108 @@
+/* Order edit page (admin-order.html) — premium look, same as Order Quick Preview.
+   Dark header, warm off-white page, white cards, crimson action. Loaded last; every rule is scoped
+   to body.ov2 so no other admin page changes. Layout of the two columns stays as the page script
+   arranges it; only looks change here. */
+
+body.ov2 .adm-sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+body.ov2 .pn-main{background:#f3f1ed!important;padding:0!important}
+
+/* ---- Dark header ---- */
+body.ov2 .pn-head.ov2-hero{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin:0!important;padding:18px 28px 22px!important;background:#18181b!important;color:#fff!important;border:0!important;border-radius:0!important;box-shadow:none!important;position:relative!important;min-height:0!important}
+body.ov2 .ov2-hero-top{display:flex;align-items:center;gap:10px}
+body.ov2 .ov2-back,body.ov2 .ov2-nav{display:inline-flex;align-items:center;min-height:40px;box-sizing:border-box;color:#c9c5bd!important;text-decoration:none;font-size:13.5px;padding:6px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.14)}
+body.ov2 .ov2-back{border-color:transparent;padding-left:0}
+body.ov2 .ov2-back:hover,body.ov2 .ov2-nav:hover{color:#fff!important;background:rgba(255,255,255,.08)}
+body.ov2 .ov2-nav[aria-disabled="true"],body.ov2 .ov2-nav.disabled{opacity:.35;pointer-events:none}
+body.ov2 .ov2-hero-top .pn-menu-btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.2)}
+body.ov2 .ov2-hero-main{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px}
+body.ov2 .ov2-hero-id{display:flex;flex-direction:column;gap:8px;min-width:0}
+body.ov2 .ov2-chips{display:flex;flex-wrap:wrap;gap:6px}
+body.ov2 .ov2-hero .pn-badge{border:0!important;border-radius:999px!important;padding:4px 11px!important;font-size:12.5px!important;font-weight:600;background:rgba(255,255,255,.1)!important;color:#e7e5e0!important}
+body.ov2 .ov2-hero .pn-badge.delivered,body.ov2 .ov2-hero .pn-badge.confirmed{background:rgba(74,222,128,.15)!important;color:#86efac!important}
+body.ov2 .ov2-hero .pn-badge.cancelled,body.ov2 .ov2-hero .pn-badge.returned,body.ov2 .ov2-hero .pn-badge.fake{background:rgba(248,113,113,.17)!important;color:#fca5a5!important}
+body.ov2 .ov2-hero .pn-badge.pending,body.ov2 .ov2-hero .pn-badge.hold{background:rgba(251,191,36,.16)!important;color:#fcd34d!important}
+body.ov2 .ov2-hero .pn-badge.shipped,body.ov2 .ov2-hero .pn-badge.processing{background:rgba(96,165,250,.17)!important;color:#93c5fd!important}
+body.ov2 .ov2-hero h1{margin:0!important;font-size:44px!important;line-height:1!important;font-weight:800!important;letter-spacing:-.03em;color:#fff!important;font-variant-numeric:tabular-nums}
+body.ov2 .ov2-sub{margin:0!important;display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px;color:#a8a49c!important;font-variant-numeric:tabular-nums}
+body.ov2 .ov2-sub b{font-weight:500;color:#c9c5bd!important}
+body.ov2 .ov2-sub .pn-note-muted{color:#a8a49c!important}
+body.ov2 .ov2-dot{width:3px;height:3px;border-radius:50%;background:#6b6760}
+body.ov2 .ov2-hero-side{display:flex;flex-wrap:wrap;align-items:flex-end;gap:18px}
+body.ov2 .ov2-total{text-align:right}
+body.ov2 .ov2-total span{display:block;font-size:13px;color:#a8a49c!important}
+body.ov2 .ov2-total strong{display:block;margin-top:4px;font-size:34px;line-height:1;font-weight:700;letter-spacing:-.02em;color:#fff!important;font-variant-numeric:tabular-nums}
+body.ov2 .ov2-hero-actions{display:flex;flex-wrap:wrap;gap:8px}
+body.ov2 .pn-btn.ov2-ghost{min-height:40px;background:transparent!important;color:#e7e5e0!important;border:1px solid rgba(255,255,255,.2)!important;border-radius:10px;box-shadow:none}
+body.ov2 .pn-btn.ov2-ghost:hover{background:rgba(255,255,255,.08)!important;color:#fff!important}
+
+/* ---- Body ---- */
+body.ov2 #oError,body.ov2 #oHold{margin:16px 28px 0}
+body.ov2 #oGrid.pn-grid{padding:22px 28px 40px;gap:20px}
+body.ov2 #oGrid .wo-primary-column,body.ov2 #oGrid .wo-sidebar-column{gap:20px}
+body.ov2 #oGrid .pn-card{background:#fff!important;border:1px solid #ebe8e3!important;border-radius:14px!important;box-shadow:none!important;padding:18px 20px!important}
+body.ov2 #oGrid .pn-card>h2{display:flex;align-items:center;gap:8px;margin:0 0 14px!important;padding:0 0 12px!important;border-bottom:1px solid #f0ede8!important;background:none!important;font-size:12px!important;font-weight:700!important;letter-spacing:.11em;text-transform:uppercase;color:#6b6760!important}
+body.ov2 #oGrid .pn-card>h2 i{width:auto;height:auto;background:none!important;font-style:normal;font-size:14px;letter-spacing:0;color:#9b1c31}
+body.ov2 #oGrid .wo-section-help{font-size:12.5px;color:#6b6760;margin:-6px 0 12px}
+body.ov2 #oGrid label{color:#55524c;font-size:13px;font-weight:500}
+body.ov2 #oGrid .pn-in,body.ov2 #oGrid .pn-sel,body.ov2 #oGrid .pn-ta{min-height:42px;border:1px solid #dedad3!important;border-radius:10px!important;background:#fff!important;color:#1a1a1c;font-size:14px;box-shadow:none}
+body.ov2 #oGrid .pn-ta{min-height:76px}
+body.ov2 #oGrid .pn-in:focus,body.ov2 #oGrid .pn-sel:focus,body.ov2 #oGrid .pn-ta:focus{border-color:#9b1c31!important;box-shadow:0 0 0 3px rgba(155,28,49,.14)!important;outline:none}
+body.ov2 #oGrid .pn-in[readonly]{background:#f6f4f0!important}
+body.ov2 #oGrid .pn-btn{min-height:38px;border:1px solid #d9d5ce;border-radius:10px;background:#fff;color:#1a1a1c;font-weight:600;box-shadow:none}
+body.ov2 #oGrid .pn-btn:hover{background:#f6f4f0}
+body.ov2 #oGrid .pn-btn-ghost-red{color:#991b1b;border-color:#f1c8c8}
+body.ov2 #oGrid .pn-btn-ghost-red:hover{background:#fdf1f1}
+body.ov2 #oGrid .pn-btn-blue{background:#18181b;border-color:#18181b;color:#fff}
+body.ov2 #oGrid .pn-btn-blue:hover{background:#2a2a2f}
+body.ov2 #oGrid .pn-cust-actions{border-top:1px solid #f0ede8;background:none}
+
+/* Items table */
+body.ov2 #oGrid .wo-items-card table{border:1px solid #f0ede8;border-radius:10px;overflow:hidden}
+body.ov2 #oGrid .wo-items-card th{background:#f6f4f0;color:#6b6760;font-size:11px;letter-spacing:.1em}
+
+/* Totals */
+body.ov2 #oGrid .pn-sum{color:#55524c;font-variant-numeric:tabular-nums}
+body.ov2 #oGrid .pn-sum.total{border-top:1px solid #f0ede8;padding-top:10px;color:#1a1a1c}
+body.ov2 #oGrid .pn-sum.total b{color:#9b1c31;font-size:22px}
+
+/* Save: crimson, sticks to the bottom of the window while the side column scrolls */
+body.ov2 #oGrid #btnSave{position:sticky!important;bottom:14px;z-index:5;min-height:50px;border:0!important;border-radius:12px!important;background:#9b1c31!important;color:#fff!important;font-size:15px;font-weight:700;box-shadow:0 12px 24px -12px rgba(155,28,49,.85)!important}
+body.ov2 #oGrid #btnSave:hover{background:#7f1628!important}
+body.ov2 #oGrid #btnSave.wo-save-dirty{box-shadow:0 0 0 3px rgba(251,191,36,.6),0 12px 24px -12px rgba(155,28,49,.85)!important}
+body.ov2 #oGrid #btnSave:disabled{opacity:.75}
+
+/* Customer history */
+body.ov2 #oGrid .wo-history-kpis>*{background:#f6f4f0!important;border:0!important;border-radius:10px!important}
+
+@media (max-width:760px){
+  body.ov2 .pn-head.ov2-hero{padding:14px 16px 18px!important}
+  body.ov2 .ov2-hero h1{font-size:36px}
+  body.ov2 .ov2-total{text-align:left}
+  body.ov2 #oGrid.pn-grid{padding:16px 12px 32px}
+  body.ov2 #oError,body.ov2 #oHold{margin:12px 12px 0}
+  /* customer, items and notes first on a phone; IP / email blocks after them */
+  body.ov2 #oGrid .wo-ip-card{order:30!important}
+  body.ov2 #oGrid .wo-customer-history{order:31!important}
+}
+
+/* ---- Dark mode ---- */
+html[data-admin-theme="dark"] body.ov2 .pn-main{background:#0f0f12}
+html[data-admin-theme="dark"] body.ov2 .pn-head.ov2-hero{background:#000}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-card{background:#18181b!important;border-color:#2a2a30!important;color:#e7e5e0}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-card>h2{border-color:#2a2a30!important;color:#a8a49c!important}
+html[data-admin-theme="dark"] body.ov2 #oGrid label{color:#c9c5bd}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-in,html[data-admin-theme="dark"] body.ov2 #oGrid .pn-sel,html[data-admin-theme="dark"] body.ov2 #oGrid .pn-ta{background:#0f0f12!important;border-color:#33333a!important;color:#f1efea}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-btn{background:#202025;border-color:#33333a;color:#e7e5e0}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-sum.total{color:#f1efea}
+html[data-admin-theme="dark"] body.ov2 #oGrid .wo-history-kpis>*,html[data-admin-theme="dark"] body.ov2 #oGrid .wo-items-card th{background:#202025!important}
+
+/* Other admin stylesheets centre and pad .pn-head children; the header is full width and left-aligned. */
+body.ov2 .pn-head.ov2-hero{align-items:stretch!important;justify-content:flex-start!important;text-align:left!important}
+body.ov2 .pn-head.ov2-hero>.ov2-hero-top,body.ov2 .pn-head.ov2-hero>.ov2-hero-main{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+body.ov2 .ov2-hero-top{padding-right:150px!important}
+body.ov2,body.ov2 .pn-shell,body.ov2 .pn-layout{background:#f3f1ed!important}
+html[data-admin-theme="dark"] body.ov2,html[data-admin-theme="dark"] body.ov2 .pn-main,html[data-admin-theme="dark"] body.ov2 .pn-shell,html[data-admin-theme="dark"] body.ov2 .pn-layout{background:#0f0f12!important}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-btn{color:#e7e5e0!important;border-color:#3a3a42!important;background:#202025!important}
+html[data-admin-theme="dark"] body.ov2 #oGrid .pn-btn-ghost-red{color:#fca5a5!important;border-color:#5b2a2a!important}
+html[data-admin-theme="dark"] body.ov2 #oGrid #btnSave{background:#9b1c31!important;color:#fff!important}
+body.ov2 .ov2-hero-top .pn-menu-btn{min-height:40px;min-width:40px}

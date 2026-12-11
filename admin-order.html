@@ -63,8 +63,9 @@
   <link rel="stylesheet" href="admin-order-premium.css?v=20261127-order-page-polish">
   <link rel="stylesheet" href="admin-darkmode-patch.css?v=20261128-darkmode-patch4">
   <link rel="stylesheet" href="admin-dashboard-redesign.css?v=083bab88bcf0faa0">
+  <link rel="stylesheet" href="admin-order-v2.css?v=20261211-v1">
 </head>
-<body class="pn-body wo-edit-page">
+<body class="pn-body wo-edit-page ov2">
   <div class="pn-app adm-shell">
     <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div><aside class="adm-sidebar" id="pnSide" data-shared-design="1">
       <div class="adm-sidebar-brand">
@@ -125,18 +126,31 @@
       </div>
     </aside>
     <main class="pn-main">
-      <div class="pn-head">
-        <button type="button" class="pn-btn pn-menu-btn" id="pnMenuBtn" aria-label="Menu">☰</button>
-        <a class="pn-btn" href="admin-orders.html">☰ All Orders</a>
-        <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / অর্ডার ও হিসাব</span><h1>Edit order <b id="oId">…</b></h1></div>
-        <button type="button" class="pn-btn pn-btn-blue pn-btn-sm" id="btnHistory">⟲ Order History (<span id="histCount">0</span>)</button>
-        <button type="button" class="pn-btn pn-btn-ghost-red pn-btn-sm" id="btnFraud">🛡 Fraud Check</button>
-        <span class="pn-badge pending" id="oStatusBadge">Pending</span>
-        <span class="pn-badge source" id="oSource">Website</span>
-        <span class="pn-note-muted" id="oCreated"></span>
-        <span class="pn-spacer"></span>
-        <a class="pn-btn pn-btn-sm" id="btnPrev" href="#">‹ Previous</a>
-        <a class="pn-btn pn-btn-sm" id="btnNext" href="#">Next ›</a>
+      <div class="pn-head ov2-hero">
+        <div class="ov2-hero-top">
+          <button type="button" class="pn-btn pn-menu-btn" id="pnMenuBtn" aria-label="Menu">☰</button>
+          <a class="ov2-back" href="admin-orders.html">← সব অর্ডার</a>
+          <span class="pn-spacer"></span>
+          <a class="ov2-nav" id="btnPrev" href="#">‹ আগের</a>
+          <a class="ov2-nav" id="btnNext" href="#">পরের ›</a>
+        </div>
+        <div class="ov2-hero-main">
+          <div class="ov2-hero-id">
+            <div class="ov2-chips">
+              <span class="pn-badge pending" id="oStatusBadge">Pending</span>
+              <span class="pn-badge source" id="oSource">Website</span>
+            </div>
+            <h1><span class="ov2-short" id="ov2Short">…</span><span class="adm-sr-only">Edit order</span></h1>
+            <p class="ov2-sub"><b id="oId">…</b><span class="ov2-dot" aria-hidden="true"></span><span class="pn-note-muted" id="oCreated"></span></p>
+          </div>
+          <div class="ov2-hero-side">
+            <div class="ov2-total"><span>মোট</span><strong id="ov2Total">—</strong></div>
+            <div class="ov2-hero-actions">
+              <button type="button" class="pn-btn pn-btn-sm ov2-ghost" id="btnHistory">⟲ অর্ডার ইতিহাস (<span id="histCount">0</span>)</button>
+              <button type="button" class="pn-btn pn-btn-sm ov2-ghost" id="btnFraud">🛡 ফ্রড চেক</button>
+            </div>
+          </div>
+        </div>
       </div>
 
       <div id="oError" class="pn-card" style="display:none"></div>
@@ -360,6 +374,7 @@
         var charge = num("fCharge"), discount = num("fDiscount"), advance = num("fAdvance");
         if (![charge, discount, advance].every(Number.isFinite)) {
           $("sTotal").textContent = "—";
+          $("ov2Total").textContent = "—";
           $("sDue").textContent = "—";
           return;
         }
@@ -370,6 +385,7 @@
         $("sCoupon").textContent = "−" + MaPanel.money(coupon);
         $("sSub").textContent = MaPanel.money(cur.subtotal);
         $("sTotal").textContent = MaPanel.money(total);
+        $("ov2Total").textContent = MaPanel.money(total);
         $("sDue").textContent = MaPanel.money(Math.max(0, total - advance));
       }
 
@@ -377,6 +393,8 @@
         cur = o;
         orderId = o.orderId;
         $("oId").textContent = o.orderId;
+        var shortMatch = /^MA-\d{8}-(\d+)$/i.exec(String(o.orderId || ""));
+        $("ov2Short").textContent = "#" + (shortMatch ? shortMatch[1] : o.orderId);
         document.title = "Order " + o.orderId + " | Muslim Abaya Admin";
         var b = $("oStatusBadge");
         var displayStatus = MaOrderStatus.describe(o);
@@ -386,7 +404,7 @@
         window.MaOrderCurrent = o;
         document.dispatchEvent(new CustomEvent("ma-order-rendered", { detail: o }));
         $("oSource").textContent = o.source;
-        $("oCreated").textContent = "Created : " + o.time;
+        $("oCreated").textContent = o.time || "";
         $("fName").value = o.name;
         $("fPhone").value = o.phone;
         $("fAddress").value = o.address;
