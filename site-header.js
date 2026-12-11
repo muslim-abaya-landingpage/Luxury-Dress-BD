@@ -19,14 +19,23 @@
           return !!(s && s.token && (s.role === "admin" || s.role === "staff") && (!s.expires || Date.now() < s.expires));
         } catch (e) { return false; }
       }
-      function isOwnDevice() { return get(DEVICE_KEY) === "1" || adminSession(); }
+      // A cookie for all *.muslimabaya.com sites as well, so the landing pages (shop.muslimabaya.com)
+      // know this browser too; localStorage alone is per site.
+      function ownCookie() { try { return /(?:^|;\s*)ma_own_device=1(?:;|$)/.test(document.cookie || ""); } catch (e) { return false; } }
+      function setOwnCookie(on) {
+        try {
+          var dom = /(^|\.)muslimabaya\.com$/i.test(location.hostname) ? "; Domain=.muslimabaya.com" : "";
+          document.cookie = "ma_own_device=" + (on ? "1; Max-Age=34560000" : "; Max-Age=0") + "; Path=/; SameSite=Lax" + dom + (location.protocol === "https:" ? "; Secure" : "");
+        } catch (e) {}
+      }
+      function isOwnDevice() { return get(DEVICE_KEY) === "1" || ownCookie() || adminSession(); }
       function testUntil() {
         var t = parseInt(get(TEST_KEY) || "0", 10);
         return t > Date.now() ? t : 0;
       }
       function blocked() { return isOwnDevice() && !testUntil(); }
-      function markOwnDevice() { put(DEVICE_KEY, "1"); }
-      function unmarkOwnDevice() { put(DEVICE_KEY, null); put(TEST_KEY, null); }
+      function markOwnDevice() { put(DEVICE_KEY, "1"); setOwnCookie(true); }
+      function unmarkOwnDevice() { put(DEVICE_KEY, null); put(TEST_KEY, null); setOwnCookie(false); }
       function startTest() { markOwnDevice(); put(TEST_KEY, Date.now() + TEST_MS); }
       function stopTest() { put(TEST_KEY, null); }
       // URL switches for a phone/browser without admin login:
@@ -38,7 +47,8 @@
         if (q.get("track") === "1") startTest();
         else if (q.get("track") === "0") stopTest();
       } catch (e) {}
-      if (adminSession()) markOwnDevice();
+      if (adminSession() || get(DEVICE_KEY) === "1") markOwnDevice(); // keeps the shared cookie fresh
+      else if (ownCookie()) put(DEVICE_KEY, "1");
       return {
         blocked: blocked, isOwnDevice: isOwnDevice, testUntil: testUntil,
         markOwnDevice: markOwnDevice, unmarkOwnDevice: unmarkOwnDevice,

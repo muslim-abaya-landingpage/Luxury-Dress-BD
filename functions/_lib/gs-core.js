@@ -3345,6 +3345,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     if (!isPurchaseStatus_(vals[9])) return { ok: false, code: 'NOT_CONFIRMED' };
     var notes = String(vals[16] || '');
     if (notes.indexOf('Fake') !== -1) return { ok: false, code: 'SKIP_FAKE_OR_CANCEL' };
+    if (isOwnTestPhone_(vals[2])) return { ok: false, code: 'SKIP_OWN_PHONE' }; // owner's own test orders never reach the ad pixels
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.
     var ga4Code = 'SKIP';
     try {
@@ -8734,6 +8735,20 @@ function inboxQuickSave_(e) {
   var clean = inboxQuickClean_(list);
   PropertiesService.getScriptProperties().setProperty(INBOX_QUICK_KEY_, JSON.stringify(clean));
   return { ok: true, replies: clean };
+}
+
+/**
+ * The shop's own numbers (owner/staff test orders). Script Property OWN_PHONES (comma separated)
+ * replaces the default list. Orders from these numbers are never sent to Meta/TikTok/GA4.
+ */
+function isOwnTestPhone_(phone) {
+  var digits = String(phone || '').replace(/\D/g, '');
+  if (digits.length < 10) return false;
+  var last10 = digits.slice(-10);
+  var list = '';
+  try { list = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || ''); } catch (e) {}
+  if (!list) list = '01971642683,01551642683';
+  return list.split(/[,\s]+/).some(function (p) { var d = String(p).replace(/\D/g, ''); return d.length >= 10 && d.slice(-10) === last10; });
 }
 
 // ── apps-script/AdminOrders.gs ──

@@ -55,3 +55,16 @@ test('catch-up also trusts the day inside the order ID when the date cell is wro
   assert.equal(idRecent('MA-ROW-12', 6), false);
   assert.match(sc, /if \(!scOrderIsRecent_\(rows\[p\]\[0\], 6\) && !scOrderIdIsRecent_\(rows\[p\]\[8\], 6\)\) continue;/);
 });
+
+test("the shop's own phone numbers are never reported as a Purchase", () => {
+  const props = {};
+  const isOwn = new Function('PropertiesService', grab(code, 'isOwnTestPhone_') + '; return isOwnTestPhone_;')({ getScriptProperties: () => ({ getProperty: (k) => props[k] || null }) });
+  assert.equal(isOwn('01971642683'), true);
+  assert.equal(isOwn('+8801551642683'), true);
+  assert.equal(isOwn('01711111111'), false);
+  assert.equal(isOwn(''), false);
+  props.OWN_PHONES = '01811111111';
+  assert.equal(isOwn('01971642683'), false);
+  assert.equal(isOwn('8801811111111'), true);
+  assert.match(code, /if \(isOwnTestPhone_\(vals\[2\]\)\) return \{ ok: false, code: 'SKIP_OWN_PHONE' \}/);
+});

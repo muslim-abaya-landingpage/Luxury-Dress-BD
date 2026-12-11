@@ -6,6 +6,18 @@
   // Local tests, file:// copies and *.pages.dev previews never send tracking into a live pixel.
   // (Deny-list, not allow-list, so client copies of this template on their own domain keep working.)
   if (location.protocol === 'file:' || /^(localhost|127\.\d+\.\d+\.\d+|\[::1\]|0\.0\.0\.0)$|\.pages\.dev$|\.localhost$/i.test(location.hostname)) return;
+  // The shop owner's own phone/computer: no tracking, so their visits and test orders never reach
+  // the ad pixels. Marked by the main site's admin login (cookie ma_own_device for *.muslimabaya.com)
+  // or by opening any page once with ?notrack=1 (?notrack=0 undoes it). ?track=1 tracks this visit.
+  try {
+    const q0 = new URLSearchParams(location.search);
+    const dom = /(^|\.)muslimabaya\.com$/i.test(location.hostname) ? '; Domain=.muslimabaya.com' : '';
+    const setOwn = on => { document.cookie = 'ma_own_device=' + (on ? '1; Max-Age=34560000' : '; Max-Age=0') + '; Path=/; SameSite=Lax' + dom + (location.protocol === 'https:' ? '; Secure' : ''); try { on ? localStorage.setItem('ma_internal_device','1') : localStorage.removeItem('ma_internal_device'); } catch {} };
+    if (q0.get('notrack') === '1') setOwn(true); else if (q0.get('notrack') === '0') setOwn(false);
+    let own = /(?:^|;\s*)ma_own_device=1(?:;|$)/.test(document.cookie || '');
+    try { own = own || localStorage.getItem('ma_internal_device') === '1'; } catch {}
+    if (own && q0.get('track') !== '1') { window.landingTrackingOff = true; return; }
+  } catch {}
   const m = c.marketing || {};
   const mode = m.trackingMode === 'direct' ? 'direct' : 'gtm';
   const channel = String(c.brand?.name || 'store').replace(/[^a-z0-9]/gi,'').toLowerCase();
