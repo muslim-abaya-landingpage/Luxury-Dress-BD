@@ -42,7 +42,7 @@ test('staff-typed sales (no browser user agent) go to Meta as "other", website s
 test('a sale Meta refused with HTTP 400 is retried once, then left alone', () => {
   assert.match(sc, /var retry400 = pNotes\.indexOf\('CAPI_FAIL:META_HTTP_400'\) !== -1 && pNotes\.indexOf\('CAPI_RETRY'\) === -1;/);
   assert.match(sc, /if \(pNotes\.indexOf\('CAPI_'\) !== -1 && !retry400\) continue;/);
-  assert.match(sc, /if \(retry400\) appendAutoCourierNote_\(sheet, first \+ p, 'CAPI_RETRY'\);/);
+  assert.match(sc, /if \(retry400\) \{ appendAutoCourierNote_\(sheet, first \+ p, 'CAPI_RETRY'\); purchaseRetry\+\+; \}/);
 });
 
 test('catch-up also trusts the day inside the order ID when the date cell is wrong', () => {
@@ -53,7 +53,7 @@ test('catch-up also trusts the day inside the order ID when the date cell is wro
   assert.equal(idRecent('MA-' + day(9 * 86400e3) + '-1234', 6), false);
   assert.equal(idRecent('', 6), false);
   assert.equal(idRecent('MA-ROW-12', 6), false);
-  assert.match(sc, /if \(!scOrderIsRecent_\(rows\[p\]\[0\], 6\) && !scOrderIdIsRecent_\(rows\[p\]\[8\], 6\)\) continue;/);
+  assert.match(sc, /if \(!scOrderIsRecent_\(rows\[p\]\[0\], 6\) && !scOrderIdIsRecent_\(rows\[p\]\[8\], 6\)\) \{ if \(retry400\) purchaseTooOld\+\+; continue; \}/);
 });
 
 test("the shop's own phone numbers are never reported as a Purchase", () => {

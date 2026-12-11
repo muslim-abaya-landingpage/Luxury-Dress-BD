@@ -744,9 +744,17 @@ function orderSyncTriggerHandler() {
   try { if (typeof waAssistantReminderCheck_ === 'function') waAssistantReminderCheck_(); } catch (waRemindErr) { console.error('WA_ASSISTANT_REMINDER_CHECK_FAILED ' + String(waRemindErr)); }
   try {
     if (typeof serverConversionsRefundSweep_ === 'function') {
-      PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(serverConversionsRefundSweep_()));
+      var sweep = serverConversionsRefundSweep_();
+      PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(sweep));
+      // Only when the job did something, so the log is not flooded every 15 minutes.
+      if (sweep && (sweep.ok === false || sweep.sent || sweep.failed || sweep.delivered || sweep.purchases || sweep.purchaseRetry || sweep.purchaseTooOld)) {
+        recordAutomationLog_('CAPI_SWEEP', sweep.ok !== false && !sweep.failed, sweep.purchases || 0, sweep.failed || 0, JSON.stringify(sweep));
+      }
     }
-  } catch (refundErr) { console.error('SC_REFUND_SWEEP_FAILED ' + String(refundErr && refundErr.stack || refundErr)); }
+  } catch (refundErr) {
+    console.error('SC_REFUND_SWEEP_FAILED ' + String(refundErr && refundErr.stack || refundErr));
+    recordAutomationLog_('CAPI_SWEEP', false, 0, 0, String(refundErr && refundErr.message || refundErr).slice(0, 300));
+  }
   try {
     var result = runOrderSyncNow();
     PropertiesService.getScriptProperties().setProperty(

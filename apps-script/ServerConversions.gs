@@ -216,7 +216,7 @@ function serverConversionsRefundSweep_() {
   // "Confirmed" (or changed by the courier sync, which edits no cell by hand) never fired the
   // Purchase hook. Send it once here, only for orders from the last 6 days (Meta accepts 7)
   // and never again after a recorded failure (the note shows it to the owner instead).
-  var purchases = 0;
+  var purchases = 0, purchaseRetry = 0, purchaseTooOld = 0;
   var canSendPurchase = typeof maybeSendConfirmedPurchaseCapiForRow_ === 'function';
   for (var p = rows.length - 1; canSendPurchase && p >= 0 && sent + failed + delivered + purchases < 80; p--) {
     var pStatus = String(rows[p][9] || '').toLowerCase().trim();
@@ -230,15 +230,15 @@ function serverConversionsRefundSweep_() {
     if (pNotes.indexOf('CAPI_') !== -1 && !retry400) continue;
     // The order ID (MA-YYYYMMDD-NNNN) carries the real order day; some date cells were saved with day and
     // month swapped (e.g. 6 Dec shown as 12 Jun), so either one being recent is enough.
-    if (!scOrderIsRecent_(rows[p][0], 6) && !scOrderIdIsRecent_(rows[p][8], 6)) continue;
+    if (!scOrderIsRecent_(rows[p][0], 6) && !scOrderIdIsRecent_(rows[p][8], 6)) { if (retry400) purchaseTooOld++; continue; }
     if (!isPurchaseStatus_(pStatus)) continue; // courier says delivered but the order status was never moved: leave it to staff
     try {
-      if (retry400) appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY');
+      if (retry400) { appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY'); purchaseRetry++; }
       var pr = maybeSendConfirmedPurchaseCapiForRow_(sheet, first + p);
       if (pr && (pr.metaCode === 'OK' || pr.code === 'SENT' || pr.code === 'PARTIAL_FAILURE')) purchases++;
     } catch (pErr) { failed++; }
   }
-  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases };
+  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases, purchaseRetry: purchaseRetry, purchaseTooOld: purchaseTooOld };
 }
 
 /**

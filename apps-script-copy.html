@@ -12926,9 +12926,17 @@ function orderSyncTriggerHandler() {
   try { if (typeof waAssistantReminderCheck_ === 'function') waAssistantReminderCheck_(); } catch (waRemindErr) { console.error('WA_ASSISTANT_REMINDER_CHECK_FAILED ' + String(waRemindErr)); }
   try {
     if (typeof serverConversionsRefundSweep_ === 'function') {
-      PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(serverConversionsRefundSweep_()));
+      var sweep = serverConversionsRefundSweep_();
+      PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(sweep));
+      // Only when the job did something, so the log is not flooded every 15 minutes.
+      if (sweep &amp;&amp; (sweep.ok === false || sweep.sent || sweep.failed || sweep.delivered || sweep.purchases || sweep.purchaseRetry || sweep.purchaseTooOld)) {
+        recordAutomationLog_('CAPI_SWEEP', sweep.ok !== false &amp;&amp; !sweep.failed, sweep.purchases || 0, sweep.failed || 0, JSON.stringify(sweep));
+      }
     }
-  } catch (refundErr) { console.error('SC_REFUND_SWEEP_FAILED ' + String(refundErr &amp;&amp; refundErr.stack || refundErr)); }
+  } catch (refundErr) {
+    console.error('SC_REFUND_SWEEP_FAILED ' + String(refundErr &amp;&amp; refundErr.stack || refundErr));
+    recordAutomationLog_('CAPI_SWEEP', false, 0, 0, String(refundErr &amp;&amp; refundErr.message || refundErr).slice(0, 300));
+  }
   try {
     var result = runOrderSyncNow();
     PropertiesService.getScriptProperties().setProperty(
@@ -14071,7 +14079,7 @@ function serverConversionsRefundSweep_() {
   // "Confirmed" (or changed by the courier sync, which edits no cell by hand) never fired the
   // Purchase hook. Send it once here, only for orders from the last 6 days (Meta accepts 7)
   // and never again after a recorded failure (the note shows it to the owner instead).
-  var purchases = 0;
+  var purchases = 0, purchaseRetry = 0, purchaseTooOld = 0;
   var canSendPurchase = typeof maybeSendConfirmedPurchaseCapiForRow_ === 'function';
   for (var p = rows.length - 1; canSendPurchase &amp;&amp; p >= 0 &amp;&amp; sent + failed + delivered + purchases &lt; 80; p--) {
     var pStatus = String(rows[p][9] || '').toLowerCase().trim();
@@ -14085,15 +14093,15 @@ function serverConversionsRefundSweep_() {
     if (pNotes.indexOf('CAPI_') !== -1 &amp;&amp; !retry400) continue;
     // The order ID (MA-YYYYMMDD-NNNN) carries the real order day; some date cells were saved with day and
     // month swapped (e.g. 6 Dec shown as 12 Jun), so either one being recent is enough.
-    if (!scOrderIsRecent_(rows[p][0], 6) &amp;&amp; !scOrderIdIsRecent_(rows[p][8], 6)) continue;
+    if (!scOrderIsRecent_(rows[p][0], 6) &amp;&amp; !scOrderIdIsRecent_(rows[p][8], 6)) { if (retry400) purchaseTooOld++; continue; }
     if (!isPurchaseStatus_(pStatus)) continue; // courier says delivered but the order status was never moved: leave it to staff
     try {
-      if (retry400) appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY');
+      if (retry400) { appendAutoCourierNote_(sheet, first + p, 'CAPI_RETRY'); purchaseRetry++; }
       var pr = maybeSendConfirmedPurchaseCapiForRow_(sheet, first + p);
       if (pr &amp;&amp; (pr.metaCode === 'OK' || pr.code === 'SENT' || pr.code === 'PARTIAL_FAILURE')) purchases++;
     } catch (pErr) { failed++; }
   }
-  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases };
+  return { ok: true, sent: sent, failed: failed, delivered: delivered, purchases: purchases, purchaseRetry: purchaseRetry, purchaseTooOld: purchaseTooOld };
 }
 
 /**
