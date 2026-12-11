@@ -2698,6 +2698,17 @@ function syncSteadfastStatusForRow_(sheet, row, vals) {
   var invoice = String(vals[8] || '').trim();
   if (!tracking && !cid && !invoice) return { ok: false, reason: 'NO_IDS' };
 
+  // Orders booked with Pathao are tracked through Pathao (same courier-status words as Steadfast).
+  var courierName = typeof ADM_COL_COURIER !== 'undefined' ? String(vals[ADM_COL_COURIER - 1] || '') : '';
+  if (/^pathao$/i.test(courierName.trim())) {
+    if (!cid && !tracking) return { ok: false, reason: 'NO_IDS' };
+    var pst;
+    try { pst = pathaoOrderStatus_(cid || tracking); } catch (pErr) { return { ok: false, reason: String(pErr && pErr.message || pErr) }; }
+    if (!pst.ok || !pst.courierStatus) return { ok: false, reason: pst.reason || 'NO_STATUS' };
+    var pApplied = applySteadfastStatusToRow_(sheet, row, { tracking_code: tracking, consignment_id: cid, delivery_status: pst.courierStatus });
+    return { ok: pApplied, status: pst.courierStatus };
+  }
+
   var res = null;
   try {
     if (tracking) res = steadfastGetStatusByTrackingCode_(tracking);

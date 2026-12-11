@@ -77,7 +77,7 @@ function pathaoCreateOrder_(order) {
   var payload = {
     store_id: Number(cfg.storeId), merchant_order_id: String(order.merchantOrderId || order.orderId || '').slice(0, 100),
     recipient_name: String(order.recipientName || order.name || '').slice(0, 100),
-    recipient_phone: String(order.recipientPhone || order.phone || '').replace(/\D/g, '').slice(-15),
+    recipient_phone: pathaoLocalPhone_(order.recipientPhone || order.phone),
     recipient_address: String(order.recipientAddress || order.address || '').slice(0, 250),
     delivery_type: Number(order.deliveryType || 48), item_type: Number(order.itemType || 2),
     special_instruction: String(order.specialInstruction || '').slice(0, 250), item_quantity: Number(order.itemQuantity || 1),
@@ -88,7 +88,7 @@ function pathaoCreateOrder_(order) {
     return { ok: false, error: 'INVALID_PATHAO_ORDER', message: 'Pathao order-এর merchant ID, নাম, ফোন ও ঠিকানা লাগবে।' };
   }
   var result = pathaoApiRequest_('post', '/aladdin/api/v1/orders', payload);
-  if (!result.ok) return { ok: false, error: 'PATHAO_ORDER_FAILED', status: result.status, message: 'Pathao order তৈরি হয়নি (HTTP ' + result.status + ')।' };
+  if (!result.ok) return { ok: false, error: 'PATHAO_ORDER_FAILED', status: result.status, message: 'Pathao order তৈরি হয়নি (HTTP ' + result.status + ')। ' + pathaoErrorText_(result.body) };
   return { ok: true, response: result.body, consignmentId: result.body.data && (result.body.data.consignment_id || result.body.data.consignmentId) };
 }
 
@@ -99,4 +99,49 @@ function pathaoTrackOrder_(identifier) {
   var template = cfg.trackTemplate || '/aladdin/api/v1/orders/{id}';
   var result = pathaoApiRequest_('get', template.replace('{id}', id), null);
   return result.ok ? { ok: true, response: result.body } : { ok: false, status: result.status, error: 'PATHAO_TRACK_FAILED' };
+}
+
+// Pathao wants the 11-digit local number (01XXXXXXXXX).
+function pathaoLocalPhone_(phone) {
+  var d = String(phone || '').replace(/\D/g, '');
+  if (d.indexOf('880') === 0) d = d.slice(2);
+  if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+  return d.slice(-11);
+}
+
+// Pathao's own reason (validation messages), without echoing anything secret.
+function pathaoErrorText_(body) {
+  if (!body) return '';
+  var parts = [];
+  if (body.message) parts.push(String(body.message));
+  if (body.errors && typeof body.errors === 'object') {
+    Object.keys(body.errors).forEach(function (k) {
+      var v = body.errors[k];
+      parts.push(k + ': ' + (Array.isArray(v) ? v.join(', ') : String(v)));
+    });
+  }
+  return parts.join(' · ').slice(0, 300);
+}
+
+/**
+ * Pathao's order status label → the courier-status words the order sheet already uses for Steadfast
+ * (delivered, partial_delivered, cancelled, in_review/pending, hold), so the rest of the panel —
+ * order status, stock, returns — works the same for both couriers.
+ */
+function pathaoStatusToCourierStatus_(label) {
+  var s = String(label || '').toLowerCase().replace(/[_-]+/g, ' ').trim();
+  if (!s) return '';
+  if (s.indexOf('partial') !== -1) return 'partial_delivered';
+  if (s.indexOf('return') !== -1 || s.indexOf('cancel') !== -1) return 'cancelled';
+  if (s.indexOf('deliver') !== -1 && s.indexOf('fail') === -1 && s.indexOf('out for') === -1) return 'delivered';
+  if (s.indexOf('hold') !== -1 || s.indexOf('fail') !== -1) return 'hold';
+  return 'pending';
+}
+
+function pathaoOrderStatus_(consignmentId) {
+  var res = pathaoTrackOrder_(consignmentId);
+  if (!res.ok) return { ok: false, reason: res.error || 'PATHAO_TRACK_FAILED' };
+  var data = (res.response && res.response.data) || {};
+  var label = data.order_status_slug || data.order_status || '';
+  return { ok: !!label, label: String(label), courierStatus: pathaoStatusToCourierStatus_(label) };
 }

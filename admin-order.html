@@ -203,7 +203,7 @@
             <div class="pn-field"><label for="fAssign">Assign To</label><select class="pn-sel" id="fAssign"></select></div>
             <div class="pn-note-muted" id="oPayment"></div>
             <div id="oTrack" style="margin-top:8px"></div>
-            <button type="button" class="pn-btn pn-btn-blue pn-btn-block" id="btnCourierSend" style="margin-top:10px">🚚 Send to Steadfast</button>
+            <button type="button" class="pn-btn pn-btn-blue pn-btn-block" id="btnCourierSend" style="margin-top:10px">🚚 কুরিয়ারে পাঠান</button>
             <p class="pn-note-muted" id="courierRateHint" style="margin-top:6px"></p>
           </section>
           <button type="button" class="pn-btn pn-btn-primary pn-btn-block" id="btnSave">✓ Update Order</button>
@@ -381,6 +381,8 @@
         $("oPayment").textContent = "Payment: " + (o.payment || "—") + (o.txn ? " · Txn: " + o.txn : "");
         fillSelect($("fStatus"), (meta && meta.statuses) || [], o.status);
         fillSelect($("fCourier"), (meta && meta.couriers) || ["Steadfast"], o.courier);
+        var cbtn = $("btnCourierSend"), cval = String($("fCourier").value || "Steadfast");
+        if (cbtn) cbtn.textContent = /^(steadfast|pathao)$/i.test(cval) ? "🚚 " + cval + "-এ পাঠান" : "🚚 কুরিয়ারে পাঠান";
         fillSelect($("fAssign"), staff, o.assignedTo, '<option value="">— Unassigned —</option>');
         if (o.tracking || o.consignmentId) {
           $("oTrack").innerHTML = '<div class="pn-note-ok">Tracking: ' + esc(o.tracking || "—") + "</div>" +
@@ -595,21 +597,29 @@
           .catch(function (err) { notify(err.message, true); });
       });
 
+      function paintCourierBtn() {
+        var c = String(($("fCourier") || {}).value || "Steadfast");
+        $("btnCourierSend").textContent = /^(steadfast|pathao)$/i.test(c) ? "🚚 " + c + "-এ পাঠান" : "🚚 কুরিয়ারে পাঠান";
+      }
+      $("fCourier").addEventListener("change", paintCourierBtn);
       $("btnCourierSend").addEventListener("click", function () {
         if (!cur) return;
         var holdList = holdReasons();
         var holdText = holdList.length ? "⏸ এই অর্ডারটি হোল্ডে আছে:\n• " + holdList.join("\n• ") + "\n\n" : "";
-        if (!confirm(holdText + "এই অর্ডার Steadfast-এ পাঠাবেন? (COD: " + $("sDue").textContent + ")")) return;
+        var courierPick = String($("fCourier").value || "Steadfast");
+        if (!/^(steadfast|pathao)$/i.test(courierPick)) { notify("সরাসরি বুকিং শুধু Steadfast ও Pathao-তে হয়। কুরিয়ার ঘরে এর একটি বেছে নিন।", true); return; }
+        courierPick = /^pathao$/i.test(courierPick) ? "Pathao" : "Steadfast";
+        if (!confirm(holdText + "এই অর্ডার " + courierPick + "-এ পাঠাবেন? (COD: " + $("sDue").textContent + ")")) return;
         var btn = $("btnCourierSend");
         btn.disabled = true;
         // আগে অসংরক্ষিত পরিবর্তন সেভ, তারপর পাঠানো — যাতে সঠিক COD/ঠিকানা যায়
         save().then(function () {
-          return MaAdmin.call("AdminSendCourier", { OrderId: orderId });
+          return MaAdmin.call("AdminSendCourier", { OrderId: orderId, Courier: courierPick });
         }).then(function (r) {
           var keep = { statuses: Array.prototype.map.call($("fStatus").options, function (o) { return o.value; }), couriers: Array.prototype.map.call($("fCourier").options, function (o) { return o.value; }) };
           r.order.blocked = cur && cur.blocked;
           paint(r.order, keep);
-          notify("Steadfast-এ পাঠানো হয়েছে · " + (r.tracking || ""));
+          notify((r.courier || courierPick) + "-এ পাঠানো হয়েছে · " + (r.tracking || ""));
         }).catch(function (err) {
           notify(err.message, true);
         }).then(function () { btn.disabled = false; });

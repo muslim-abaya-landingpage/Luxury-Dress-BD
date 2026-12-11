@@ -2705,6 +2705,17 @@ function syncSteadfastStatusForRow_(sheet, row, vals) {
   var invoice = String(vals[8] || '').trim();
   if (!tracking && !cid && !invoice) return { ok: false, reason: 'NO_IDS' };
 
+  // Orders booked with Pathao are tracked through Pathao (same courier-status words as Steadfast).
+  var courierName = typeof ADM_COL_COURIER !== 'undefined' ? String(vals[ADM_COL_COURIER - 1] || '') : '';
+  if (/^pathao$/i.test(courierName.trim())) {
+    if (!cid && !tracking) return { ok: false, reason: 'NO_IDS' };
+    var pst;
+    try { pst = pathaoOrderStatus_(cid || tracking); } catch (pErr) { return { ok: false, reason: String(pErr && pErr.message || pErr) }; }
+    if (!pst.ok || !pst.courierStatus) return { ok: false, reason: pst.reason || 'NO_STATUS' };
+    var pApplied = applySteadfastStatusToRow_(sheet, row, { tracking_code: tracking, consignment_id: cid, delivery_status: pst.courierStatus });
+    return { ok: pApplied, status: pst.courierStatus };
+  }
+
   var res = null;
   try {
     if (tracking) res = steadfastGetStatusByTrackingCode_(tracking);
@@ -9625,7 +9636,7 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  return adminSendCourierCore_(param_(e, 'OrderId'));
+  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'));
 }
 
 /** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
@@ -9634,7 +9645,7 @@ function adminSendCourierByOrderId_(orderId) {
   return adminSendCourierCore_(orderId);
 }
 
-function adminSendCourierCore_(orderId) {
+function adminSendCourierCore_(orderId, courierChoice) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -9673,6 +9684,29 @@ function adminSendCourierCore_(orderId) {
         qty: o.qty
       })
     };
+    // Which courier: the one asked for, else the one saved on the order (Steadfast by default).
+    var courier = /^pathao$/i.test(String(courierChoice || '').trim()) ? 'Pathao'
+      : (String(courierChoice || '').trim() ? 'Steadfast' : (/^pathao$/i.test(String(o.courier || '')) ? 'Pathao' : 'Steadfast'));
+    if (courier === 'Pathao') {
+      var pres;
+      try {
+        pres = pathaoCreateOrder_({
+          orderId: payload.invoice, name: payload.recipient_name, phone: payload.recipient_phone,
+          address: payload.recipient_address, amountToCollect: codAmountForCourier,
+          itemQuantity: Math.max(1, Number(o.qty) || 1), itemDescription: payload.item_description,
+          specialInstruction: payload.note
+        });
+      } catch (pErr) {
+        return { ok: false, error: 'COURIER_FAIL', message: 'Pathao: ' + String(pErr && pErr.message ? pErr.message : pErr).slice(0, 200) };
+      }
+      if (!pres || !pres.ok || !pres.consignmentId) {
+        return { ok: false, error: 'COURIER_FAIL', message: (pres && pres.message) || 'Pathao পার্সেল তৈরি হয়নি।' };
+      }
+      var pcid = String(pres.consignmentId);
+      sheet.getRange(row, onlineOrderColumn_(sheet, 10), 1, 4).setValues([['Shipped', pcid, pcid, 'pending']]);
+      sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_COURIER)).setValue('Pathao');
+      return { ok: true, courier: 'Pathao', tracking: pcid, consignmentId: pcid, order: admRowToOrder_(readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0], row) };
+    }
     var res;
     try {
       res = steadfastPlaceOrder_(payload);
