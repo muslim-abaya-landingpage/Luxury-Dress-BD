@@ -287,6 +287,10 @@ function doPost(e) {
     if (type === 'AdminSetupAction') {
       return jsonOut_(runAdminSetupAction_(e));
     }
+    if (type === 'AdminTrackingStatus') return jsonOut_(adminTrackingStatus_(e));
+    if (type === 'AdminTrackingTokenCheck') return jsonOut_(adminTrackingTokenCheck_(e));
+    if (type === 'AdminTrackingRetry') return jsonOut_(adminTrackingRetry_(e));
+    if (type === 'AdminTrackingOwnPhonesSave') return jsonOut_(adminTrackingOwnPhonesSave_(e));
     if (type === 'AdminGithubAppKeySave') {
       return jsonOut_(saveGithubAppKey_(e));
     }

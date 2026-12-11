@@ -40,6 +40,24 @@
   .trk-badge.is-custom{background:#eaf8ef;color:#18794e}
   .trk-actions{display:flex;align-items:center;gap:12px}
   .trk-msg{font-size:13px;font-weight:600;min-height:18px}
+  .trk-health{max-width:860px;margin:0 0 24px;padding:16px;border:1px solid #e1e8f5;border-radius:12px;background:#fff}
+  .trk-health h2{margin:0 0 4px}
+  .trk-health p.lead{margin:0 0 12px;font-size:13px;color:#475569}
+  .trk-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 12px}
+  .trk-stat{border:1px solid #e6ebf3;border-radius:10px;padding:10px}
+  .trk-stat b{display:block;font-size:22px;line-height:1.2}
+  .trk-stat span{font-size:12px;color:#64748b}
+  .trk-stat.good b{color:#18794e}.trk-stat.bad b{color:#b42318}.trk-stat.warn b{color:#9a5b00}
+  .trk-alert{padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.6;margin:0 0 12px}
+  .trk-alert.bad{background:#fdecec;color:#7a1c14}.trk-alert.warn{background:#fff7e6;color:#7a4b00}.trk-alert.good{background:#eaf8ef;color:#14532d}
+  .trk-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+  .trk-table{width:100%;border-collapse:collapse;font-size:13px}
+  .trk-table th,.trk-table td{padding:7px 8px;border-bottom:1px solid #eef2f7;text-align:left}
+  .trk-pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:700}
+  .trk-pill.sent{background:#eaf8ef;color:#18794e}.trk-pill.failed{background:#fdecec;color:#b42318}.trk-pill.pending{background:#fff7e6;color:#9a5b00}.trk-pill.own{background:#eef2f7;color:#475569}
+  .trk-kv{font-size:13px;color:#334155;line-height:1.8;margin:0 0 10px}
+  .trk-phones{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .trk-phones input{min-width:260px;flex:1;padding:9px 10px;border:1px solid #d7deea;border-radius:8px;font:inherit}
   .trk-msg.ok{color:#18794e}
   .trk-msg.err{color:#b42318}
   .trk-note{background:#f8faff;border:1px solid #e1e8f5;border-radius:12px;padding:14px 16px;font-size:13px;line-height:1.7;color:#334155;margin-bottom:18px}
@@ -143,12 +161,19 @@
             </div>
             <button type="button" class="trk-switch" id="trkOwnSwitch" role="switch" aria-checked="false" aria-label="এই ডিভাইসে টেস্ট ট্র্যাকিং"></button>
           </div>
+          <section class="trk-health" id="trkHealth" aria-live="polite">
+            <h2>বিক্রির ডেটা Meta-তে যাচ্ছে কি?</h2>
+            <p class="lead">অর্ডার Confirmed / Processing / Shipped / Delivered হলে Google Sheet থেকে Meta-তে "Purchase" যায় — বিজ্ঞাপন এটা দেখেই শেখে কারা কেনে। গত ৩০ দিনের হিসাব:</p>
+            <div id="trkHealthBody"><p class="lead">লোড হচ্ছে…</p></div>
+          </section>
+
           <div class="trk-note">
             এখানে যে Pixel ID বসাবেন সেটা <strong>সাইটের সব পেজে</strong> (হোম, প্রোডাক্ট, চেকআউট) এবং
-            <strong>সার্ভার-সাইড ইভেন্ট পাঠানোর (Conversions API)</strong> দুই জায়গাতেই — কোনো কোড এডিট বা
-            ডিপ্লয় ছাড়াই, কয়েক মিনিটের মধ্যে — স্বয়ংক্রিয়ভাবে বসে যাবে। শুধু নিচে ID বসিয়ে
-            <strong>Save</strong> করুন।
+            <strong>ওয়েবসাইটের সার্ভার-সাইড ইভেন্টে</strong> (PageView, ViewContent, কার্ট, চেকআউট) কয়েক মিনিটের মধ্যে বসে যাবে।
+            কিন্তু <strong>অর্ডারের Purchase</strong> যায় Google Sheet থেকে, উপরের বাক্সে দেখানো Pixel-এ — Pixel বদলালে ওটাও
+            একই করতে হবে, নইলে বিক্রি পুরনো Pixel-এ যাবে।
           </div>
+          <div class="trk-alert warn" id="trkPixelMismatch" hidden></div>
           <a class="adm-btn adm-btn-secondary" href="admin-tracking-erp.html" style="margin:0 0 16px;display:inline-flex">Open Tracking Management ERP →</a>
           <h2>Meta (Facebook) Pixel ও TikTok Pixel</h2>
           <form class="trk-form" id="trkForm">
@@ -163,10 +188,20 @@
               <small>TikTok Events Manager → আপনার Pixel খুলে ID কপি করুন। (ঐচ্ছিক — খালি রাখলে আগেরটাই থাকবে)</small>
             </div>
             <div class="trk-actions">
-              <button type="submit" class="adm-btn adm-btn-primary" id="trkSaveBtn">Save &amp; সব জায়গায় বসিয়ে দিন</button>
+              <button type="submit" class="adm-btn adm-btn-primary" id="trkSaveBtn">Save — ওয়েবসাইটে বসিয়ে দিন</button>
               <span class="trk-msg" id="trkMsg"></span>
             </div>
           </form>
+
+          <section class="trk-health" style="margin-top:24px">
+            <h2>নিজের নম্বর (টেস্ট অর্ডার)</h2>
+            <p class="lead">এই নম্বরগুলো থেকে করা অর্ডার কখনো Meta/TikTok-এ যায় না, যাতে নিজের টেস্ট অর্ডার বিজ্ঞাপনের হিসাব নষ্ট না করে। কমা দিয়ে আলাদা করুন (সর্বোচ্চ ১০টি)।</p>
+            <div class="trk-phones">
+              <input type="text" id="trkOwnPhones" inputmode="tel" autocomplete="off" placeholder="01XXXXXXXXX, 01XXXXXXXXX">
+              <button type="button" class="adm-btn adm-btn-secondary" id="trkOwnPhonesSave">সেভ করুন</button>
+              <span class="trk-msg" id="trkOwnPhonesMsg"></span>
+            </div>
+          </section>
         </section>
       </main>
     </div>
@@ -228,6 +263,8 @@
           .then(function (res) {
             if (!res || !res.ok) { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); return; }
             metaInput.value = res.meta_pixel_id || "";
+            savedMetaPixel = String(res.meta_pixel_id || "");
+            checkPixelMatch();
             tiktokInput.value = res.tiktok_pixel_id || "";
             badge(metaBadge, !!res.meta_pixel_is_default);
             badge(tiktokBadge, !!res.tiktok_pixel_is_default);
@@ -263,11 +300,81 @@
           });
       });
 
+      // ---- Order-side tracking health (Apps Script: AdminTrackingStatus) ----
+      var health = document.getElementById("trkHealthBody");
+      var savedMetaPixel = "", sheetMetaPixel = "";
+      function esc(t) { return String(t == null ? "" : t).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+      function bn(n) { return String(n).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); }
+      var STATE_TEXT = { sent: "পৌঁছেছে", failed: "ব্যর্থ", pending: "এখনো যায়নি", own: "নিজের নম্বর (বাদ)" };
+      function checkPixelMatch() {
+        var box = document.getElementById("trkPixelMismatch");
+        if (savedMetaPixel && sheetMetaPixel && savedMetaPixel !== sheetMetaPixel) {
+          box.hidden = false;
+          box.textContent = "⚠️ সাইটের Pixel (" + savedMetaPixel + ") আর অর্ডারের Purchase-এর Pixel (" + sheetMetaPixel + ") আলাদা। বিক্রির তথ্য অন্য Pixel-এ যাচ্ছে — দুটো একই করুন।";
+        } else box.hidden = true;
+      }
+      function renderHealth(r) {
+        var l = r.last30 || {};
+        sheetMetaPixel = (r.meta && r.meta.pixelId) || "";
+        checkPixelMatch();
+        var alert = "";
+        if (!r.meta || !r.meta.tokenSet) alert = '<div class="trk-alert bad">❌ Meta Conversions API টোকেন সেট করা নেই — কোনো বিক্রি Meta-তে যাচ্ছে না। Google Sheet → মেনু থেকে নতুন টোকেন বসান।</div>';
+        else if (l.metaFailed) alert = '<div class="trk-alert bad">❌ ' + bn(l.metaFailed) + 'টি বিক্রি Meta নেয়নি (শেষ কারণ: ' + esc(l.lastError || "অজানা") + ')। সাধারণত টোকেনের মেয়াদ শেষ বা অনুমতি নেই — "টোকেন পরীক্ষা" চাপুন; সমস্যা থাকলে Google Sheet মেনু থেকে নতুন টোকেন বসিয়ে "আবার পাঠান" চাপুন।</div>';
+        else if (l.sales && l.metaSent === l.sales - (l.own || 0)) alert = '<div class="trk-alert good">✅ গত ৩০ দিনের সব বিক্রি Meta-তে পৌঁছেছে।</div>';
+        else if (!l.sales) alert = '<div class="trk-alert warn">গত ৩০ দিনে Confirmed বা তার পরের কোনো অর্ডার নেই — তাই Meta-তে কোনো Purchase যায়নি। অর্ডার Confirmed করলেই যাবে।</div>';
+        var stat = function (cls, n, label) { return '<div class="trk-stat ' + cls + '"><b>' + bn(n || 0) + '</b><span>' + label + '</span></div>'; };
+        var rows = (r.recent || []).map(function (o) {
+          return "<tr><td>" + esc(o.orderId) + "</td><td>" + esc(o.status) + '</td><td><span class="trk-pill ' + esc(o.meta) + '">' + esc(STATE_TEXT[o.meta] || o.meta) + (o.code ? " · " + esc(o.code) : "") + "</span></td></tr>";
+        }).join("");
+        health.innerHTML = alert +
+          '<div class="trk-stats">' + stat("", l.sales, "বিক্রি (৩০ দিন)") + stat("good", l.metaSent, "Meta-তে পৌঁছেছে") + stat(l.metaFailed ? "bad" : "", l.metaFailed, "ব্যর্থ") +
+          stat(l.metaPending ? "warn" : "", l.metaPending, "এখনো যায়নি") + stat("", l.own, "নিজের টেস্ট (বাদ)") + "</div>" +
+          '<div class="trk-kv">Purchase যায় যে Pixel-এ: <b>' + esc(sheetMetaPixel || "—") + "</b> · টোকেন: <b>" + (r.meta && r.meta.tokenSet ? esc(r.meta.tokenMask) : "নেই") + "</b>" +
+          " · TikTok: <b>" + esc((r.tiktok && r.tiktok.pixelCode) || "—") + "</b> (" + (r.tiktok && r.tiktok.tokenSet ? "টোকেন আছে" : "টোকেন নেই") + ")</div>" +
+          '<div class="trk-row"><button type="button" class="adm-btn adm-btn-secondary" id="trkTokenCheck">টোকেন পরীক্ষা</button>' +
+          '<button type="button" class="adm-btn adm-btn-secondary" id="trkRetry"' + (l.metaFailed ? "" : " disabled") + '>ব্যর্থ বিক্রি আবার পাঠান (৬ দিনের)</button>' +
+          '<button type="button" class="adm-btn adm-btn-secondary" id="trkHealthRefresh">রিফ্রেশ</button><span class="trk-msg" id="trkHealthMsg"></span></div>' +
+          (rows ? '<table class="trk-table"><thead><tr><th>অর্ডার</th><th>স্ট্যাটাস</th><th>Meta</th></tr></thead><tbody>' + rows + "</tbody></table>" : "");
+        var phones = document.getElementById("trkOwnPhones");
+        if (phones && !phones.value) phones.value = (r.ownPhones || []).join(", ");
+      }
+      function loadHealth() {
+        if (!window.MaAdmin || !MaAdmin.call) { health.innerHTML = '<p class="lead">লোড করা যায়নি।</p>'; return; }
+        MaAdmin.call("AdminTrackingStatus", {}).then(renderHealth).catch(function (err) {
+          health.innerHTML = '<div class="trk-alert warn">অবস্থা লোড করা যায়নি: ' + esc(err.message || err) + (err.code === "OWNER_ONLY" ? " (শুধু মূল অ্যাডমিন দেখতে পারবেন)" : "") + "</div>";
+        });
+      }
+      health.addEventListener("click", function (ev) {
+        var t = ev.target;
+        var m = document.getElementById("trkHealthMsg");
+        function say(text, ok) { if (m) { m.textContent = text; m.className = "trk-msg " + (ok ? "ok" : "err"); } }
+        if (t.id === "trkHealthRefresh") { health.innerHTML = '<p class="lead">লোড হচ্ছে…</p>'; loadHealth(); }
+        if (t.id === "trkTokenCheck") {
+          t.disabled = true; say("পরীক্ষা হচ্ছে…", true);
+          MaAdmin.call("AdminTrackingTokenCheck", {}).then(function () { say("✅ টোকেন কাজ করছে (Events Manager → Test events-এ একটি TOKENCHECK ইভেন্ট দেখা যাবে)।", true); })
+            .catch(function (err) { say("❌ Meta টোকেন নেয়নি: " + (err.message || err), false); }).then(function () { t.disabled = false; });
+        }
+        if (t.id === "trkRetry") {
+          t.disabled = true; say("পাঠানো হচ্ছে…", true);
+          MaAdmin.call("AdminTrackingRetry", {}).then(function (r) { say("পৌঁছেছে " + bn(r.sent || 0) + "টি, এখনো ব্যর্থ " + bn(r.failed || 0) + "টি।", !r.failed); loadHealth(); })
+            .catch(function (err) { say("❌ " + (err.message || err), false); t.disabled = false; });
+        }
+      });
+      document.getElementById("trkOwnPhonesSave").addEventListener("click", function () {
+        var btn = this, m = document.getElementById("trkOwnPhonesMsg");
+        btn.disabled = true; m.textContent = "সেভ হচ্ছে…"; m.className = "trk-msg ok";
+        MaAdmin.call("AdminTrackingOwnPhonesSave", { Phones: document.getElementById("trkOwnPhones").value }).then(function (r) {
+          document.getElementById("trkOwnPhones").value = (r.ownPhones || []).join(", ");
+          m.textContent = "✅ সেভ হয়েছে।"; m.className = "trk-msg ok";
+        }).catch(function (err) { m.textContent = "❌ " + (err.message || err); m.className = "trk-msg err"; }).then(function () { btn.disabled = false; });
+      });
+
       MaAdminGuard.require().then(function (s) {
         if (!s) return;
         session = s;
         document.getElementById("admUserLabel").textContent = (s.name || "Admin") + (s.email ? " · " + s.email : "");
         loadCurrent();
+        loadHealth();
       });
 
       document.getElementById("admLogout").addEventListener("click", function () {

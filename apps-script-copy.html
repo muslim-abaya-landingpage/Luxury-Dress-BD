@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -281,6 +281,10 @@ function doPost(e) {
     if (type === 'AdminSetupAction') {
       return jsonOut_(runAdminSetupAction_(e));
     }
+    if (type === 'AdminTrackingStatus') return jsonOut_(adminTrackingStatus_(e));
+    if (type === 'AdminTrackingTokenCheck') return jsonOut_(adminTrackingTokenCheck_(e));
+    if (type === 'AdminTrackingRetry') return jsonOut_(adminTrackingRetry_(e));
+    if (type === 'AdminTrackingOwnPhonesSave') return jsonOut_(adminTrackingOwnPhonesSave_(e));
     if (type === 'AdminGithubAppKeySave') {
       return jsonOut_(saveGithubAppKey_(e));
     }
@@ -15359,8 +15363,126 @@ function smartposCheckPhone_(phone) {
 }
 </textarea><br>
 <button type="button" id="copyFile31">SmartPosFraud.gs কপি</button>
-<h2>32. WhatsAppAssistant.gs</h2>
+<h2>32. TrackingStatus.gs</h2>
 <textarea id="fileBox32" readonly>/**
+ * Admin → Tracking settings: health of the order-side ad tracking (Meta / TikTok Purchase sent from
+ * this script), so the owner can see whether sales reach the ad accounts without opening the sheet.
+ * Owner only. Tokens are never returned, only whether one is set and its first/last 4 characters.
+ */
+
+/** Meta result of one sale row, from its notes (column Q) and phone. */
+function trackingRowMetaState_(notes, phone) {
+  var n = String(notes || '');
+  if (n.indexOf('META_PURCHASE_SENT') !== -1) return { state: 'sent' };
+  if (isOwnTestPhone_(phone)) return { state: 'own' };
+  var m = /CAPI_(?:FAIL|ERR):([A-Za-z0-9_.-]{1,40})/.exec(n);
+  if (m) return { state: 'failed', code: m[1] };
+  return { state: 'pending' };
+}
+
+function trackingRowTiktokState_(notes) {
+  var n = String(notes || '');
+  if (n.indexOf('TIKTOK_PURCHASE_SENT') !== -1) return 'sent';
+  if (/TIKTOK_(FAIL|ERR):/.test(n)) return 'failed';
+  return 'pending';
+}
+
+function trackingMask_(token) {
+  var t = String(token || '');
+  return t.length > 8 ? t.slice(0, 4) + '…' + t.slice(-4) : (t ? '****' : '');
+}
+
+function adminTrackingStatus_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+
+  var meta = getFacebookCapiConfig_();
+  var tt = getTikTokCapiConfig_();
+  var out = {
+    ok: true,
+    meta: { pixelId: meta.pixelId || '', tokenSet: !!meta.accessToken, tokenMask: trackingMask_(meta.accessToken) },
+    tiktok: { pixelCode: tt.pixelCode || '', tokenSet: !!tt.accessToken },
+    ownPhones: trackingOwnPhones_(),
+    last30: { sales: 0, metaSent: 0, metaFailed: 0, metaPending: 0, own: 0, tiktokSent: 0, lastError: '' },
+    recent: []
+  };
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
+  if (!sheet) return out;
+  var last = lastOnlineOrderDataRow_(sheet);
+  if (last &lt; 2) return out;
+  var rows = readOnlineOrderRows_(sheet, 2, last - 1, 17);
+  for (var i = rows.length - 1; i >= 0; i--) {
+    var r = rows[i];
+    var orderId = String(r[8] || '').trim();
+    if (!scOrderIdIsRecent_(orderId, 30)) continue;
+    if (!isPurchaseStatus_(String(r[9] || '').toLowerCase().trim())) continue;
+    var st = trackingRowMetaState_(r[16], r[2]);
+    out.last30.sales++;
+    if (st.state === 'sent') out.last30.metaSent++;
+    else if (st.state === 'own') out.last30.own++;
+    else if (st.state === 'failed') { out.last30.metaFailed++; if (!out.last30.lastError) out.last30.lastError = st.code; }
+    else out.last30.metaPending++;
+    if (trackingRowTiktokState_(r[16]) === 'sent') out.last30.tiktokSent++;
+    if (out.recent.length &lt; 12) {
+      out.recent.push({ orderId: orderId, status: String(r[9] || ''), meta: st.state, code: st.code || '', tiktok: trackingRowTiktokState_(r[16]) });
+    }
+  }
+  return out;
+}
+
+/** Sends one test event (Events Manager → Test events only) with the saved token. */
+function adminTrackingTokenCheck_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var cfg = getFacebookCapiConfig_();
+  if (!cfg.accessToken) return { ok: false, error: 'NO_TOKEN', message: 'Meta Conversions API টোকেন সেট করা নেই।' };
+  var check = metaCapiTokenCheck_(cfg.accessToken, cfg.pixelId);
+  return check.ok ? { ok: true, message: 'টোকেন কাজ করছে।' } : { ok: false, error: 'TOKEN_REFUSED', message: check.message };
+}
+
+/** Re-sends Purchases of the last 6 days that Meta refused (once each). */
+function adminTrackingRetry_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var r = retryRefusedMetaPurchases_();
+  return { ok: true, sent: r.sent, failed: r.failed };
+}
+
+function trackingOwnPhones_() {
+  var list = '';
+  try { list = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || ''); } catch (e) {}
+  if (!list) list = '01971642683,01551642683';
+  return list.split(/[,\s]+/).filter(function (p) { return !!p; });
+}
+
+/** Owner's own numbers: orders from these never go to Meta/TikTok (isOwnTestPhone_). */
+function adminTrackingOwnPhonesSave_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var raw = String(param_(e, 'Phones') || '');
+  var seen = {}, list = [];
+  raw.split(/[,\s]+/).forEach(function (p) {
+    var d = String(p).replace(/\D/g, '');
+    if (d.indexOf('880') === 0) d = '0' + d.slice(3);
+    if (/^01[3-9]\d{8}$/.test(d) &amp;&amp; !seen[d]) { seen[d] = 1; list.push(d); }
+  });
+  if (list.length > 10) return { ok: false, error: 'TOO_MANY', message: 'সর্বোচ্চ ১০টি নম্বর।' };
+  if (!list.length) return { ok: false, error: 'EMPTY', message: 'অন্তত একটি সঠিক মোবাইল নম্বর দিন (01XXXXXXXXX)।' };
+  PropertiesService.getScriptProperties().setProperty('OWN_PHONES', list.join(','));
+  return { ok: true, ownPhones: list };
+}
+</textarea><br>
+<button type="button" id="copyFile32">TrackingStatus.gs কপি</button>
+<h2>33. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox33" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -15739,9 +15861,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile32">WhatsAppAssistant.gs কপি</button>
-<h2>33. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox33" readonly>/**
+<button type="button" id="copyFile33">WhatsAppAssistant.gs কপি</button>
+<h2>34. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox34" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -16234,7 +16356,7 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile33">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile34">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -16266,4 +16388,5 @@ bind('copyFile29', 'fileBox29');
 bind('copyFile30', 'fileBox30');
 bind('copyFile31', 'fileBox31');
 bind('copyFile32', 'fileBox32');
-bind('copyFile33', 'fileBox33');</script></body></html>
+bind('copyFile33', 'fileBox33');
+bind('copyFile34', 'fileBox34');</script></body></html>
