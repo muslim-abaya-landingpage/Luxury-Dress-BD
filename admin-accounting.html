@@ -70,6 +70,18 @@
       </form>
     </section>
 
+    <section class="cm-panel" id="acPnlPanel">
+      <div class="cm-panel-head"><div><h2>দিনভিত্তিক লাভ-ক্ষতি</h2><p>প্রতিদিনের Delivered বিক্রি থেকে পণ্যের কেনা দাম ও সেদিনের খরচ বাদ দিয়ে নিট লাভ।</p></div></div>
+      <div class="cm-table-wrap">
+        <table class="cm-table">
+          <thead><tr><th>তারিখ</th><th>অর্ডার</th><th>বিক্রি</th><th>পণ্যের কেনা দাম</th><th>খরচ</th><th>নিট লাভ/ক্ষতি</th></tr></thead>
+          <tbody id="acPnlRows"><tr><td colspan="6" class="cm-empty">লোড হচ্ছে…</td></tr></tbody>
+          <tfoot id="acPnlTotal"></tfoot>
+        </table>
+      </div>
+      <p class="cm-note" id="acPnlNote">বিক্রি = Delivered অর্ডারের মোট টাকা (অর্ডারের তারিখ অনুযায়ী, ডেলিভারি চার্জসহ)। কুরিয়ার চার্জ বা বিজ্ঞাপন খরচ উপরের ফর্মে খরচ হিসেবে লিখলে নিট লাভ থেকে বাদ যাবে। পণ্যের কেনা দাম “পণ্যভিত্তিক লাভ” পেজে বসানো যায়।</p>
+    </section>
+
     <section class="cm-panel">
       <div class="cm-panel-head"><div><h2>খরচের তালিকা</h2><p>নির্বাচিত সময়সীমার সব খরচ, সর্বশেষটি উপরে।</p></div></div>
       <div class="cm-table-wrap">
@@ -81,6 +93,6 @@
     </section>
     <p class="cm-footer-note">আয় Admin → Analytics v2-এর "Delivered বিক্রয়" অঙ্ক থেকে—অর্থাৎ শুধু Delivered অর্ডারের বিক্রয়কে প্রকৃত আয় ধরা হয়েছে, Pending/Confirmed/Shipped অর্ডারকে নয়। খরচের হিসাব এখানে যোগ করা এন্ট্রি থেকে।</p>
   </main>
-  <script src="admin-accounting.js?v=20261127-accounting"></script>
+  <script src="admin-accounting.js?v=20261212-pnl"></script>
 </body>
 </html>

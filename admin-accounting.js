@@ -18,7 +18,26 @@
     }).join('') : '<tr><td colspan="5" class="cm-empty">এই সময়সীমায় কোনো খরচ লেখা হয়নি।</td></tr>';
   }
 
+  function renderPnl(res) {
+    var days = Array.isArray(res.days) ? res.days : [];
+    var cell = function (n) { return '<td style="' + (Number(n) < 0 ? 'color:#b91c1c;font-weight:700' : 'font-weight:700') + '">' + money(n) + '</td>'; };
+    $('acPnlRows').innerHTML = days.length ? days.map(function (d) {
+      return '<tr><td>' + esc(d.date) + '</td><td>' + esc(d.orders) + (d.uncostedOrders ? ' <small title="এই অর্ডারগুলোর কিছু পণ্যের কেনা দাম বসানো নেই">(' + esc(d.uncostedOrders) + 'টির দাম নেই)</small>' : '') + '</td>' +
+        '<td>' + money(d.sales) + '</td><td>' + money(d.productCost) + '</td><td>' + money(d.expense) + '</td>' + cell(d.net) + '</tr>';
+    }).join('') : '<tr><td colspan="6" class="cm-empty">এই সময়সীমায় কোনো Delivered অর্ডার বা খরচ নেই।</td></tr>';
+    var t = res.totals || {};
+    $('acPnlTotal').innerHTML = days.length ? '<tr><th>মোট</th><th>' + esc(t.orders || 0) + '</th><th>' + money(t.sales) + '</th><th>' + money(t.productCost) + '</th><th>' + money(t.expense) + '</th>' + cell(t.net).replace(/^<td/, '<th').replace(/td>$/, 'th>') + '</tr>' : '';
+    if (t.uncostedOrders) $('acPnlNote').setAttribute('data-warn', '1');
+  }
+  function loadPnl() {
+    $('acPnlRows').innerHTML = '<tr><td colspan="6" class="cm-empty">লোড হচ্ছে…</td></tr>';
+    return MaAdmin.call('AdminDailyPnl', { Range: state.range }, { timeoutMs: 60000 }).then(renderPnl).catch(function (err) {
+      $('acPnlRows').innerHTML = '<tr><td colspan="6" class="cm-empty">লোড করা যায়নি: ' + esc(err.message) + '</td></tr>';
+    });
+  }
+
   function load() {
+    loadPnl();
     $('acLoadState').textContent = 'লোড হচ্ছে…';
     $('acRefresh').disabled = true;
     return MaAdmin.call('AdminAccountingSummary', { Range: state.range }).then(function (res) {

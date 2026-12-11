@@ -271,6 +271,9 @@ function doPost(e) {
     if (type === 'AdminProductProfit') {
       return jsonOut_(adminProductProfit_(e));
     }
+    if (type === 'AdminDailyPnl') {
+      return jsonOut_(adminDailyPnl_(e));
+    }
     if (type === 'AdminProductCostsSave') {
       return jsonOut_(adminProductCostsSave_(e));
     }

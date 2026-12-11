@@ -272,6 +272,9 @@ function doPost(e) {
     if (type === 'AdminProductProfit') {
       return jsonOut_(adminProductProfit_(e));
     }
+    if (type === 'AdminDailyPnl') {
+      return jsonOut_(adminDailyPnl_(e));
+    }
     if (type === 'AdminProductCostsSave') {
       return jsonOut_(adminProductCostsSave_(e));
     }
@@ -14018,6 +14021,84 @@ function adminProductCostsSave_(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Day-by-day profit and loss (owner only): for each day of the range, Delivered sales (order total,
+ * by order date), product cost (buying price × quantity from the order's cart lines, where a buying
+ * price is set), expenses recorded for that day, and net = sales − product cost − expenses.
+ * Orders whose products have no buying price are counted in sales and flagged, never guessed.
+ */
+function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
+  var days = {};
+  function day(k) {
+    if (!days[k]) days[k] = { date: k, orders: 0, sales: 0, productCost: 0, expense: 0, uncostedOrders: 0 };
+    return days[k];
+  }
+  function inRange(k) {
+    if (!k) return false;
+    if (range === 'all') return k &lt;= bounds.toKey;
+    return k >= bounds.fromKey &amp;&amp; k &lt;= bounds.toKey;
+  }
+  for (var i = 1; i &lt; rows.length; i++) {
+    var r = rows[i];
+    if (!r[1] &amp;&amp; !r[2]) continue;
+    if (String(r[9] || '').trim().toLowerCase() !== 'delivered') continue;
+    var dk = dayKeyFromCell_(r[0]);
+    if (dk &amp;&amp; !bdIsValidDateKey_(dk)) dk = '';
+    if (!inRange(dk)) continue;
+    var d = day(dk);
+    d.orders++;
+    d.sales += Number(String(r[7] == null ? '' : r[7]).replace(/[^\d.\-]/g, '')) || 0;
+    var items = [];
+    try { items = JSON.parse(String(r[32] || '').trim() || '[]'); } catch (pe) { items = []; }
+    var costed = Array.isArray(items) &amp;&amp; items.length > 0;
+    (Array.isArray(items) ? items : []).forEach(function (it) {
+      var id = String((it &amp;&amp; it.id) || '').trim();
+      var qty = parseInt(it &amp;&amp; it.qty, 10) || 0;
+      if (!id || qty &lt;= 0) return;
+      if (Object.prototype.hasOwnProperty.call(costs, id)) d.productCost += costs[id] * qty;
+      else costed = false;
+    });
+    if (!costed) d.uncostedOrders++;
+  }
+  (expenses || []).forEach(function (x) {
+    var k = String(x.date || '').trim();
+    if (!inRange(k)) return;
+    day(k).expense += Number(x.amount) || 0;
+  });
+  var list = Object.keys(days).sort().reverse().map(function (k) {
+    var d = days[k];
+    d.sales = Math.round(d.sales);
+    d.productCost = Math.round(d.productCost);
+    d.expense = Math.round(d.expense);
+    d.net = d.sales - d.productCost - d.expense;
+    return d;
+  });
+  var totals = list.reduce(function (t, d) {
+    t.orders += d.orders; t.sales += d.sales; t.productCost += d.productCost; t.expense += d.expense; t.net += d.net; t.uncostedOrders += d.uncostedOrders;
+    return t;
+  }, { orders: 0, sales: 0, productCost: 0, expense: 0, net: 0, uncostedOrders: 0 });
+  return { days: list, totals: totals };
+}
+
+function adminDailyPnl_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var range = String(param_(e, 'Range') || '30d').trim().toLowerCase();
+  var bounds = bdRangeBounds_(range, String(param_(e, 'From') || '').trim(), String(param_(e, 'To') || '').trim());
+  if (bounds.ok === false) return bounds;
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
+  var rows = sheet ? readOnlineOrderRows_(sheet) : [];
+  var exp = listAdminExpenses_(e);
+  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp &amp;&amp; exp.ok ? exp.expenses : []);
+  result.ok = true;
+  result.range = range;
+  result.from = bounds.fromKey;
+  result.to = bounds.toKey;
+  return result;
 }
 </textarea><br>
 <button type="button" id="copyFile26">ProductProfit.gs কপি</button>
