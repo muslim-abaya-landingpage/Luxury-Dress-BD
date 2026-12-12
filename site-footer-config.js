@@ -9,7 +9,7 @@ window.SITE_FOOTER_CONFIG = {
     phone: "+880 1971-642683",
     phoneTel: "+8801971642683",
     whatsapp: "https://wa.me/8801971642683",
-    address: "832, West Rasulpur, Dhaka-1211, Bangladesh"
+    address: "832, West Rasulpur, Kamrangirchar, Dhaka-1211, Bangladesh"
   },
 
   supportChat: {
