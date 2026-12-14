@@ -36,6 +36,7 @@ function productProfitFromRows_(rows, bounds, range, basis, costs) {
   var products = {}, orders = 0;
   for (var i = 1; i < rows.length; i++) {
     var r = rows[i];
+    if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
     if (!r[1] && !r[2]) continue;
     var dk = dayKeyFromCell_(r[0]);
     if (dk && !bdIsValidDateKey_(dk)) dk = '';
@@ -175,6 +176,7 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
   }
   for (var i = 1; i < rows.length; i++) {
     var r = rows[i];
+    if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
     if (!r[1] && !r[2]) continue;
     if (String(r[9] || '').trim().toLowerCase() !== 'delivered') continue;
     var dk = dayKeyFromCell_(r[0]);

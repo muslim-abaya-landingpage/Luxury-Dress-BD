@@ -1,4 +1,6 @@
 /* admin-order.html — the order edit page's own styles, in one file.
+
+.pn-badge.test-order{background:#fff1cc!important;border:1px solid #f2d08a!important;color:#854d0e!important;font-weight:850!important;letter-spacing:.04em}
    Shared admin styles (sidebar, theme, dark mode) stay in the shared stylesheets; everything that
    only this page uses lives here, in the order it used to cascade:
    1) hold / IP / e-mail blocks, 2) cached-copy note + header, 3) two-column layout,
@@ -260,3 +262,5 @@ html[data-admin-theme="dark"] body.ov2 #oGrid .pn-btn{color:#e7e5e0!important;bo
 html[data-admin-theme="dark"] body.ov2 #oGrid .pn-btn-ghost-red{color:#fca5a5!important;border-color:#5b2a2a!important}
 html[data-admin-theme="dark"] body.ov2 #oGrid #btnSave{background:#9b1c31!important;color:#fff!important}
 body.ov2 .ov2-hero-top .pn-menu-btn{min-height:40px;min-width:40px}
+
+.pn-badge.test-order{background:#fff1cc!important;border:1px solid #f2d08a!important;color:#854d0e!important;font-weight:850!important;letter-spacing:.04em}

@@ -120,6 +120,7 @@ function sendGa4ConfirmedPurchaseForRow_(sheet, row, vals) {
 }
 
 function scSendCancelEventsForRow_(sheet, row, vals, info, status) {
+  if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return { ok: true, detail: { ga4: 'SKIP_TEST_ORDER', meta: 'SKIP_TEST_ORDER' }, status: status };
   var orderId = String(vals[8] || ('MA-ROW-' + row)).trim();
   var value = parseOrderValue_(vals[7]);
   var notes = String(vals[16] || '');
@@ -157,6 +158,7 @@ function scMetaDataForRow_(sheet, row, vals, info) {
  * Sent once per order (flag dv); event_id delivered_<orderId> so a retry is de-duplicated by Meta.
  */
 function scSendDeliveredEventForRow_(sheet, row, vals, info) {
+  if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return { ok: false, code: 'SKIP_TEST_ORDER' };
   var orderId = String(vals[8] || ('MA-ROW-' + row)).trim();
   var m = sendToFacebookCAPI(scMetaDataForRow_(sheet, row, vals, info), 'delivered_' + orderId, 'OrderDelivered');
   return { ok: !!(m && m.ok), code: m && m.code };

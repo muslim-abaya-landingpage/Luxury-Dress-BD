@@ -604,6 +604,7 @@ function orderErrorMessage_(code) {
     TOO_FAST: 'অনুগ্রহ করে ফর্ম পূরণ করে আবার চেষ্টা করুন।',
     EXPIRED: 'সেশন শেষ। পেজ রিফ্রেশ করে আবার অর্ডার করুন।',
     INVALID_NAME: 'সঠিক নাম লিখুন।',
+    TEST_ORDER_PHONE_REQUIRED: 'টেস্ট অর্ডারের জন্য নির্ধারিত টেস্ট নম্বর ব্যবহার করুন।',
     INVALID_PHONE: 'সঠিক ১১ ডিজিট মোবাইল নম্বর দিন (01XXXXXXXXX)।',
     INVALID_ADDRESS: 'সম্পূর্ণ ডেলিভারি ঠিকানা লিখুন।',
     INVALID_QTY: 'অর্ডার পরিমাণ সঠিক নয়।',
@@ -1979,8 +1980,22 @@ function computeVerifiedOrderPricing_(cartItems, charge, couponCodeVal) {
   };
 }
 
+function ensureOnlineOrderTestOrderHeader_(sheet) {
+  if (!sheet || sheet.getName() !== 'Online Order') throw new Error('NO_SHEET');
+  var col = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+  var max = sheet.getMaxColumns();
+  if (max < col) sheet.insertColumnsAfter(max, col - max);
+  var current = String(sheet.getRange(1, col).getValue() || '').trim();
+  if (current && current !== 'Test Order') throw new Error('HEADER_CONFLICT');
+  if (!current) sheet.getRange(1, col).setValue('Test Order');
+}
+
 function handleOnlineOrderPost_(e) {
   var validated = validateOrderInput_(e);
+  // A browser flag alone is never trusted: accept it only for a shop-owned test phone.
+  var testOrderRequested = String(param_(e, 'TestOrder') || '') === '1';
+  var testOrder = testOrderRequested && typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(validated.phone);
+  if (testOrderRequested && !testOrder) throw new Error('TEST_ORDER_PHONE_REQUIRED');
   // A retry of an order that was already saved (lost response, double tap, Worker re-send)
   // gets the same order ID back instead of an error or a second order.
   var alreadySavedId = findSavedOrderForEvent_(param_(e, 'EventID'), validated.phone);
@@ -2053,6 +2068,7 @@ function handleOnlineOrderPost_(e) {
   ensureOnlineOrderStockStageHeader_(sheet);
   ensureOnlineOrderSourceHeader_(sheet);
   ensureOnlineOrderTrackingEventIdHeader_(sheet);
+  if (testOrder) ensureOnlineOrderTestOrderHeader_(sheet);
 
   var trackingId = String(eventID || '').trim();
   if (!/^[A-Za-z0-9_.:-]{1,100}$/.test(trackingId)) trackingId = 'order_' + orderId;
@@ -2072,7 +2088,7 @@ function handleOnlineOrderPost_(e) {
       if (trackingId === 'order_' + orderId) trackingId = 'order_' + uniqueOrderId;
       orderId = uniqueOrderId;
     }
-    reservedVariantCount = reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
+    reservedVariantCount = testOrder ? 0 : reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
     newRow = appendOnlineOrderRowLocked_(sheet, [
       timestamp,
       validated.name,
@@ -2103,6 +2119,7 @@ function handleOnlineOrderPost_(e) {
       trackingId
     ]]);
     if (payPlan.advance > 0) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).setValue(payPlan.advance);
+    if (testOrder) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER)).setValue('TEST');
   } catch (orderCreateErr) {
     if (newRow) {
       try { sheet.getRange(newRow, 1, 1, sheet.getLastColumn()).clearContent(); } catch (clearErr) {}
@@ -2118,14 +2135,18 @@ function handleOnlineOrderPost_(e) {
 
   // Server-side tracking: keep the shopper's IP + browser for the Purchase event that is
   // sent later, when the order is Confirmed. Never blocks the order.
-  try {
-    saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
-      { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
-  } catch (trackClientErr) {}
+  if (!testOrder) {
+    try {
+      saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
+        { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
+    } catch (trackClientErr) {}
+  }
 
   // নতুন অর্ডারের ঝুঁকি-যাচাই: আগের Fake/বাতিল/রিটার্ন থাকলে Admin Note-এ সতর্কতা।
   var riskLine = '';
-  try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+  if (!testOrder) {
+    try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+  }
 
   try {
     if (typeof sendNewOrderAlertOnce_ === 'function') {
@@ -2142,7 +2163,7 @@ function handleOnlineOrderPost_(e) {
     }
   } catch (alertErr) {}
 
-  if (pricing.couponRowIndex != null) {
+  if (!testOrder && pricing.couponRowIndex != null) {
     try { incrementCouponUsage_(pricing.couponRowIndex); } catch (incErr) {}
   }
   formatOnlineOrderProductCell_(sheet, newRow, validated.design);
@@ -2150,7 +2171,9 @@ function handleOnlineOrderPost_(e) {
   var imageUrls = collectOrderImageUrls_(e);
   setOrderProductImages_(sheet, newRow, imageUrls);
 
-  maybeAutoCourierAfterWebOrder_(sheet, newRow, {
+  if (testOrder) {
+    appendAutoCourierNote_(sheet, newRow, 'TEST_ORDER: courier dispatch disabled');
+  } else maybeAutoCourierAfterWebOrder_(sheet, newRow, {
     courierProtection: String(param_(e, 'CourierProtection') || 'true') !== 'false',
     courierSuccessRatio: Math.max(0, Math.min(100, parseInt(param_(e, 'CourierSuccessRatio'), 10) || 50)),
     orderId: orderId,
@@ -2168,7 +2191,7 @@ function handleOnlineOrderPost_(e) {
   // so fake/test submissions do not pollute ads optimization.
   appendAutoCourierNote_(sheet, newRow, 'META_PURCHASE_WAIT: set Status=Confirmed');
 
-  try { markCartConverted_(validated.phone); } catch (mccErr) {}
+  if (!testOrder) { try { markCartConverted_(validated.phone); } catch (mccErr) {} }
 
   return ContentService.createTextOutput('Success|' + orderId).setMimeType(ContentService.MimeType.TEXT);
 }
@@ -3224,6 +3247,8 @@ function autoCourierOnEditTrigger(e) {
     var row = range.getRow();
     if (row <= 1) return;
 
+    // Test orders must never trigger Purchase or automatic courier actions, even after a status edit.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return;
     // Send Purchase CAPI only after the order is human-verified (Confirmed or later; once per order).
     maybeSendConfirmedPurchaseCapiForRow_(sheet, row);
     if (newStatus !== 'confirmed') return; // auto-courier stays tied to Confirmed only
@@ -3359,6 +3384,7 @@ function purchaseContentsFromCartJson_(raw) {
 
 function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
   if (!sheet || row <= 1) return { ok: false, code: 'ROW_INVALID' };
+  if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return { ok: false, code: 'SKIP_TEST_ORDER' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -4494,6 +4520,7 @@ function sendDailySummaryEmail_() {
     var orders = 0, revenue = 0, pending = 0, delivered = 0;
     for (var i = 1; i < data.length; i++) {
       var r = data[i];
+      if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk !== yKey) continue;
       orders++;
@@ -5268,6 +5295,20 @@ function onEdit(e) {
     if (row < 2) return;
     var newStatus = String(e.value || '').trim();
     var statusCell = sheet.getRange(row, onlineOrderColumn_(sheet, 10));
+    // Test orders never commit stock. If an older test order already reserved stock before this
+    // protection existed, release that reservation only when it is explicitly cancelled/faked.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) {
+      var testStage = String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase();
+      if (testStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake')) {
+        try { applyStockLifecycleForStatusChange_(sheet, row, newStatus); statusCell.clearNote(); }
+        catch (testStockErr) {
+          var testPreviousStatus = (typeof e.oldValue === 'undefined' || e.oldValue === '') ? 'Pending' : e.oldValue;
+          statusCell.setValue(testPreviousStatus);
+          statusCell.setNote('টেস্ট অর্ডারের পুরোনো স্টক রিজার্ভ ছাড়ানো যায়নি। ' + String(testStockErr.message || testStockErr));
+        }
+      } else statusCell.clearNote();
+      return;
+    }
     try {
       applyStockLifecycleForStatusChange_(sheet, row, newStatus);
       statusCell.clearNote();
@@ -8916,7 +8957,7 @@ function isOwnTestPhone_(phone) {
  *   AdminOrderStaff  — অ্যাসাইনের জন্য স্টাফ তালিকা (Admins শীট)
  *
  * Online Order শীটের admin কলাম (logical AN; H size থাকলে physical AO থেকে) স্বয়ংক্রিয়ভাবে তৈরি হয়:
- *   AN Admin Note · AO Courier Note · AP Advance · AQ Discount · AR Assigned To · AS Source · AT Courier
+ *   AN Admin Note · AO Courier Note · AP Advance · AQ Discount · AR Assigned To · AS Source · AT Courier · AU Test Order
  */
 
 // Cols 30–35 are used by Code.gs (Email/FBC/FBP, cart JSON, coupon); the panel starts at 40 (AN).
@@ -8929,12 +8970,30 @@ var ADM_COL_DISCOUNT = 43;
 var ADM_COL_ASSIGNED = 44;
 var ADM_COL_SOURCE = 45;
 var ADM_COL_COURIER = 46;
+var ADM_COL_TEST_ORDER = 47;
 var ADM_LAST_COL = 46;
 
 var ADM_STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
 
 function admExtraHeaders_() {
   return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier'];
+}
+
+function admIsTestOrderDataRow_(r) {
+  r = r || [];
+  return String(r[ADM_COL_TEST_ORDER - 1] || '').trim().toUpperCase() === 'TEST' ||
+    (typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(r[2]));
+}
+
+function admIsTestOrderRow_(sheet, row) {
+  try {
+    if (!sheet || !row || row < 2) return false;
+    var col = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+    if (sheet.getMaxColumns() >= col && String(sheet.getRange(1, col).getValue() || '').trim() === 'Test Order' &&
+        String(sheet.getRange(row, col).getValue() || '').trim().toUpperCase() === 'TEST') return true;
+    var phone = normalizePhone_(sheet.getRange(row, onlineOrderColumn_(sheet, 3)).getValue());
+    return typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(phone);
+  } catch (err) { return false; }
 }
 
 function admGetSheet_() {
@@ -8946,7 +9005,7 @@ function admGetSheet_() {
 
 function admEnsureHeaders_(sheet) {
   // Headers rarely change; once verified, skip the read for 6 hours (the check still runs if the cache is empty).
-  var cacheKey = 'adm_headers_ok_' + sheet.getSheetId();
+  var cacheKey = 'adm_headers_ok_v2_' + sheet.getSheetId();
   var cache = null;
   try { cache = CacheService.getScriptCache(); if (cache.get(cacheKey)) return; } catch (cacheErr) { cache = null; }
   admEnsureHeadersUncached_(sheet);
@@ -9034,6 +9093,7 @@ function admRowToOrder_(r, rowNumber) {
     courierNote: String(r[ADM_COL_COURIER_NOTE - 1] || ''),
     assignedTo: String(r[ADM_COL_ASSIGNED - 1] || ''),
     source: String(r[ADM_COL_SOURCE - 1] || r[36] || '') || 'Website',
+    isTestOrder: admIsTestOrderDataRow_(r),
     courier: String(r[ADM_COL_COURIER - 1] || '') || 'Steadfast',
     // Product IDs from the saved cart (column 33), so the panel can show each product's photo.
     cartItems: admCartItems_(r[32])
@@ -9374,9 +9434,12 @@ function adminOrderList_(e) {
   // Counts and customer history need only the first 13 logical fields (up to courier status);
   // avoid reading notes, addresses, cart JSON and images.
   var countRows = rowCount ? readOnlineOrderRows_(sheet, 2, rowCount, 13) : [];
+  var testFlagCol = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+  var hasTestFlagHeader = sheet.getMaxColumns() >= testFlagCol && String(sheet.getRange(1, testFlagCol).getValue() || '').trim() === 'Test Order';
+  var testFlagRows = hasTestFlagHeader && rowCount ? sheet.getRange(2, testFlagCol, rowCount, 1).getValues() : [];
   var blockedMap = admBlockedMap_();
   var todayKey = Utilities.formatDate(new Date(), 'GMT+6', 'yyyy-MM-dd');
-  var counts = { all: 0, today: 0, review: 0 };
+  var counts = { all: 0, today: 0, review: 0, test: 0, real: 0 };
   ADM_STATUSES.forEach(function (s) { counts[s] = 0; });
   var orders = [];
   // Oldest to newest, so each order only sees the same phone's EARLIER orders.
@@ -9387,15 +9450,20 @@ function adminOrderList_(e) {
     if (!r[1] && !r[2]) continue;
     var status = String(r[9] || 'Pending') || 'Pending';
     counts.all++;
-    if (counts.hasOwnProperty(status)) counts[status]++;
-    if (dayKeyFromCell_(r[0]) === todayKey) counts.today++;
+    var isTestOrder = String((testFlagRows[i] || [])[0] || '').trim().toUpperCase() === 'TEST' || (typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(r[2]));
+    if (isTestOrder) counts.test++;
+    else {
+      counts.real++;
+      if (counts.hasOwnProperty(status)) counts[status]++;
+      if (dayKeyFromCell_(r[0]) === todayKey) counts.today++;
+    }
     var rowPhone = normalizePhone_(r[2]);
     var prior = rowPhone ? priorByPhone[rowPhone] : null;
     var profile = admCustomerProfile_(prior, status, rowPhone && Object.prototype.hasOwnProperty.call(blockedMap, rowPhone));
-    if (profile.reviewNeeded) counts.review++;
+    if (!isTestOrder && profile.reviewNeeded) counts.review++;
     var rowNo = i + 2;
     if (rowNo >= startRow && rowNo <= endRow) profiles[rowNo] = profile;
-    if (rowPhone) {
+    if (rowPhone && !isTestOrder) {
       if (!prior) prior = priorByPhone[rowPhone] = admEmptyHistoryStats_();
       prior.total++;
       prior[admHistoryBucket_(r[9], r[12])]++;
@@ -9406,6 +9474,7 @@ function adminOrderList_(e) {
     var pageRow = pageRows[j];
     if (!pageRow[1] && !pageRow[2]) continue;
     var order = admRowToOrder_(pageRow, rowNumber);
+    order.isTestOrder = admIsTestOrderRow_(sheet, rowNumber);
     order.blocked = Object.prototype.hasOwnProperty.call(blockedMap, order.phone);
     var prof = profiles[rowNumber] || admCustomerProfile_(null, order.status, order.blocked);
     order.customerProfile = prof.customer;
@@ -9455,7 +9524,8 @@ function admOrderListSummary_(order) {
     blocked: order.blocked,
     customerProfile: order.customerProfile || null,
     risk: order.risk || '',
-    reviewNeeded: !!order.reviewNeeded
+    reviewNeeded: !!order.reviewNeeded,
+    isTestOrder: !!order.isTestOrder
   };
 }
 
@@ -9483,6 +9553,7 @@ function adminOrderGet_(e) {
   var row = at.index + 2;
   var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
   var order = admRowToOrder_(vals, row);
+  order.isTestOrder = admIsTestOrderRow_(sheet, row);
   var prevId = at.prevId;
   var nextId = at.nextId;
   var history = admHistoryForPhone_(rows, order.phone, order.orderId);
@@ -9521,6 +9592,7 @@ function adminOrderUpdate_(e) {
     row = admFindRow_(sheet, param_(e, 'OrderId'));
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
+    var isTestOrder = admIsTestOrderRow_(sheet, row);
     prevStatus = String(vals[9] || 'Pending');
 
     if (admHasParam_(e, 'Name')) {
@@ -9568,10 +9640,12 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
-    if (newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
+    var testStockStage = isTestOrder ? String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() : '';
+    var releaseTestReservation = isTestOrder && testStockStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake');
+    if ((!isTestOrder || releaseTestReservation) && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
       try {
         applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus);
-        stockHook = 'OK';
+        stockHook = isTestOrder ? 'TEST_RESERVATION_RELEASED' : 'OK';
       } catch (stockErr) {
         var stockMessage = String(stockErr && stockErr.message || stockErr);
         if (stockMessage.indexOf('OUT_OF_STOCK:') === 0) {
@@ -9602,7 +9676,7 @@ function adminOrderUpdate_(e) {
 
   var hooks = {};
   if (stockHook) hooks.stock = stockHook;
-  if (newStatus === 'Fake' && prevStatus !== 'Fake') {
+  if (!isTestOrder && newStatus === 'Fake' && prevStatus !== 'Fake') {
     try { hooks.autoBlock = admAutoBlockRepeatFake_(sheet, vals[2]); } catch (blockErr) { hooks.autoBlock = 'FAILED'; }
   }
   if (newStatus.toLowerCase() === 'confirmed') {
@@ -9616,11 +9690,13 @@ function adminOrderUpdate_(e) {
   }
 
   var fresh = admRowToOrder_(readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0], row);
+  fresh.isTestOrder = admIsTestOrderRow_(sheet, row);
   return { ok: true, order: fresh, hooks: hooks };
 }
 
 function admRunConfirmedHooks_(sheet, row) {
   var out = { capi: null, courier: null };
+  if (admIsTestOrderRow_(sheet, row)) return { capi: 'SKIP_TEST_ORDER', courier: 'SKIP_TEST_ORDER' };
   try {
     var capi = maybeSendConfirmedPurchaseCapiForRow_(sheet, row);
     out.capi = capi && capi.code;
@@ -9674,6 +9750,7 @@ function adminSendCourierCore_(orderId, courierChoice) {
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
     var o = admRowToOrder_(vals, row);
+    if (admIsTestOrderRow_(sheet, row)) return { ok: false, error: 'TEST_ORDER_BLOCKED', message: 'এটি TEST ORDER — কুরিয়ারে পাঠানো যাবে না।' };
     if (o.tracking || o.consignmentId) {
       return { ok: false, error: 'ALREADY_SENT', message: 'ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে: ' + (o.tracking || o.consignmentId) };
     }
@@ -9974,7 +10051,7 @@ function handleAdminOrderRequest_(type, e) {
   } catch (err) {
     var code = String(err && err.message ? err.message : err);
     if (code === 'NO_SHEET') return { ok: false, error: 'NO_SHEET', message: 'Online Order শীট পাওয়া যায়নি।' };
-    if (code === 'HEADER_CONFLICT') return { ok: false, error: code, message: 'অর্ডার শীটের AN–AT কলামে অন্য তথ্য আছে। কলামগুলো যাচাই করতে হবে।' };
+    if (code === 'HEADER_CONFLICT') return { ok: false, error: code, message: 'অর্ডার শীটের AN–AU কলামে অন্য তথ্য আছে। কলামগুলো যাচাই করতে হবে।' };
     if (code === 'INVALID_AMOUNT') return { ok: false, error: code, message: 'চার্জ, ডিসকাউন্ট ও অ্যাডভান্সে সঠিক শূন্য বা ধনাত্মক সংখ্যা দিন।' };
     return { ok: false, error: 'SERVER_ERROR', message: code.slice(0, 200) };
   }

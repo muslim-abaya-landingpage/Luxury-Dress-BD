@@ -597,6 +597,7 @@ function orderErrorMessage_(code) {
     TOO_FAST: 'অনুগ্রহ করে ফর্ম পূরণ করে আবার চেষ্টা করুন।',
     EXPIRED: 'সেশন শেষ। পেজ রিফ্রেশ করে আবার অর্ডার করুন।',
     INVALID_NAME: 'সঠিক নাম লিখুন।',
+    TEST_ORDER_PHONE_REQUIRED: 'টেস্ট অর্ডারের জন্য নির্ধারিত টেস্ট নম্বর ব্যবহার করুন।',
     INVALID_PHONE: 'সঠিক ১১ ডিজিট মোবাইল নম্বর দিন (01XXXXXXXXX)।',
     INVALID_ADDRESS: 'সম্পূর্ণ ডেলিভারি ঠিকানা লিখুন।',
     INVALID_QTY: 'অর্ডার পরিমাণ সঠিক নয়।',
@@ -1972,8 +1973,22 @@ function computeVerifiedOrderPricing_(cartItems, charge, couponCodeVal) {
   };
 }
 
+function ensureOnlineOrderTestOrderHeader_(sheet) {
+  if (!sheet || sheet.getName() !== 'Online Order') throw new Error('NO_SHEET');
+  var col = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+  var max = sheet.getMaxColumns();
+  if (max < col) sheet.insertColumnsAfter(max, col - max);
+  var current = String(sheet.getRange(1, col).getValue() || '').trim();
+  if (current && current !== 'Test Order') throw new Error('HEADER_CONFLICT');
+  if (!current) sheet.getRange(1, col).setValue('Test Order');
+}
+
 function handleOnlineOrderPost_(e) {
   var validated = validateOrderInput_(e);
+  // A browser flag alone is never trusted: accept it only for a shop-owned test phone.
+  var testOrderRequested = String(param_(e, 'TestOrder') || '') === '1';
+  var testOrder = testOrderRequested && typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(validated.phone);
+  if (testOrderRequested && !testOrder) throw new Error('TEST_ORDER_PHONE_REQUIRED');
   // A retry of an order that was already saved (lost response, double tap, Worker re-send)
   // gets the same order ID back instead of an error or a second order.
   var alreadySavedId = findSavedOrderForEvent_(param_(e, 'EventID'), validated.phone);
@@ -2046,6 +2061,7 @@ function handleOnlineOrderPost_(e) {
   ensureOnlineOrderStockStageHeader_(sheet);
   ensureOnlineOrderSourceHeader_(sheet);
   ensureOnlineOrderTrackingEventIdHeader_(sheet);
+  if (testOrder) ensureOnlineOrderTestOrderHeader_(sheet);
 
   var trackingId = String(eventID || '').trim();
   if (!/^[A-Za-z0-9_.:-]{1,100}$/.test(trackingId)) trackingId = 'order_' + orderId;
@@ -2065,7 +2081,7 @@ function handleOnlineOrderPost_(e) {
       if (trackingId === 'order_' + orderId) trackingId = 'order_' + uniqueOrderId;
       orderId = uniqueOrderId;
     }
-    reservedVariantCount = reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
+    reservedVariantCount = testOrder ? 0 : reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
     newRow = appendOnlineOrderRowLocked_(sheet, [
       timestamp,
       validated.name,
@@ -2096,6 +2112,7 @@ function handleOnlineOrderPost_(e) {
       trackingId
     ]]);
     if (payPlan.advance > 0) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).setValue(payPlan.advance);
+    if (testOrder) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER)).setValue('TEST');
   } catch (orderCreateErr) {
     if (newRow) {
       try { sheet.getRange(newRow, 1, 1, sheet.getLastColumn()).clearContent(); } catch (clearErr) {}
@@ -2111,14 +2128,18 @@ function handleOnlineOrderPost_(e) {
 
   // Server-side tracking: keep the shopper's IP + browser for the Purchase event that is
   // sent later, when the order is Confirmed. Never blocks the order.
-  try {
-    saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
-      { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
-  } catch (trackClientErr) {}
+  if (!testOrder) {
+    try {
+      saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
+        { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
+    } catch (trackClientErr) {}
+  }
 
   // নতুন অর্ডারের ঝুঁকি-যাচাই: আগের Fake/বাতিল/রিটার্ন থাকলে Admin Note-এ সতর্কতা।
   var riskLine = '';
-  try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+  if (!testOrder) {
+    try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+  }
 
   try {
     if (typeof sendNewOrderAlertOnce_ === 'function') {
@@ -2135,7 +2156,7 @@ function handleOnlineOrderPost_(e) {
     }
   } catch (alertErr) {}
 
-  if (pricing.couponRowIndex != null) {
+  if (!testOrder && pricing.couponRowIndex != null) {
     try { incrementCouponUsage_(pricing.couponRowIndex); } catch (incErr) {}
   }
   formatOnlineOrderProductCell_(sheet, newRow, validated.design);
@@ -2143,7 +2164,9 @@ function handleOnlineOrderPost_(e) {
   var imageUrls = collectOrderImageUrls_(e);
   setOrderProductImages_(sheet, newRow, imageUrls);
 
-  maybeAutoCourierAfterWebOrder_(sheet, newRow, {
+  if (testOrder) {
+    appendAutoCourierNote_(sheet, newRow, 'TEST_ORDER: courier dispatch disabled');
+  } else maybeAutoCourierAfterWebOrder_(sheet, newRow, {
     courierProtection: String(param_(e, 'CourierProtection') || 'true') !== 'false',
     courierSuccessRatio: Math.max(0, Math.min(100, parseInt(param_(e, 'CourierSuccessRatio'), 10) || 50)),
     orderId: orderId,
@@ -2161,7 +2184,7 @@ function handleOnlineOrderPost_(e) {
   // so fake/test submissions do not pollute ads optimization.
   appendAutoCourierNote_(sheet, newRow, 'META_PURCHASE_WAIT: set Status=Confirmed');
 
-  try { markCartConverted_(validated.phone); } catch (mccErr) {}
+  if (!testOrder) { try { markCartConverted_(validated.phone); } catch (mccErr) {} }
 
   return ContentService.createTextOutput('Success|' + orderId).setMimeType(ContentService.MimeType.TEXT);
 }
@@ -3217,6 +3240,8 @@ function autoCourierOnEditTrigger(e) {
     var row = range.getRow();
     if (row <= 1) return;
 
+    // Test orders must never trigger Purchase or automatic courier actions, even after a status edit.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return;
     // Send Purchase CAPI only after the order is human-verified (Confirmed or later; once per order).
     maybeSendConfirmedPurchaseCapiForRow_(sheet, row);
     if (newStatus !== 'confirmed') return; // auto-courier stays tied to Confirmed only
@@ -3352,6 +3377,7 @@ function purchaseContentsFromCartJson_(raw) {
 
 function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
   if (!sheet || row <= 1) return { ok: false, code: 'ROW_INVALID' };
+  if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return { ok: false, code: 'SKIP_TEST_ORDER' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -4487,6 +4513,7 @@ function sendDailySummaryEmail_() {
     var orders = 0, revenue = 0, pending = 0, delivered = 0;
     for (var i = 1; i < data.length; i++) {
       var r = data[i];
+      if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk !== yKey) continue;
       orders++;
@@ -5261,6 +5288,20 @@ function onEdit(e) {
     if (row < 2) return;
     var newStatus = String(e.value || '').trim();
     var statusCell = sheet.getRange(row, onlineOrderColumn_(sheet, 10));
+    // Test orders never commit stock. If an older test order already reserved stock before this
+    // protection existed, release that reservation only when it is explicitly cancelled/faked.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) {
+      var testStage = String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase();
+      if (testStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake')) {
+        try { applyStockLifecycleForStatusChange_(sheet, row, newStatus); statusCell.clearNote(); }
+        catch (testStockErr) {
+          var testPreviousStatus = (typeof e.oldValue === 'undefined' || e.oldValue === '') ? 'Pending' : e.oldValue;
+          statusCell.setValue(testPreviousStatus);
+          statusCell.setNote('টেস্ট অর্ডারের পুরোনো স্টক রিজার্ভ ছাড়ানো যায়নি। ' + String(testStockErr.message || testStockErr));
+        }
+      } else statusCell.clearNote();
+      return;
+    }
     try {
       applyStockLifecycleForStatusChange_(sheet, row, newStatus);
       statusCell.clearNote();

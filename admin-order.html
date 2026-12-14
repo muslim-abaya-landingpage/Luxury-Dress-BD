@@ -22,7 +22,7 @@
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
-  <link rel="stylesheet" href="admin-order.css?v=20261211-one">
+  <link rel="stylesheet" href="admin-order.css?v=20261214-testorder1">
 </head>
 <body class="pn-body wo-edit-page ov2">
   <div class="pn-app adm-shell">
@@ -98,6 +98,7 @@
             <div class="ov2-chips">
               <span class="pn-badge pending" id="oStatusBadge">Pending</span>
               <span class="pn-badge source" id="oSource">Website</span>
+              <span class="pn-badge test-order" id="oTestOrderBadge" hidden>TEST ORDER</span>
             </div>
             <h1><span class="ov2-short" id="ov2Short">…</span><span class="adm-sr-only">Edit order</span></h1>
             <p class="ov2-sub"><b id="oId">…</b><span class="ov2-dot" aria-hidden="true"></span><span class="pn-note-muted" id="oCreated"></span></p>
@@ -218,7 +219,7 @@
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-panel.js?v=7e07f51f1962af88"></script>
   <script src="admin-invoice.js?v=51d183cf995bbb51"></script>
-  <script src="admin-order-tools.js?v=6f9533a1b720f63b"></script>
+  <script src="admin-order-tools.js?v=20261214-testorder1"></script>
   <script>
     (function () {
       var esc = MaPanel.esc;
@@ -363,6 +364,7 @@
         window.MaOrderCurrent = o;
         document.dispatchEvent(new CustomEvent("ma-order-rendered", { detail: o }));
         $("oSource").textContent = o.source;
+        $("oTestOrderBadge").hidden = !o.isTestOrder;
         $("oCreated").textContent = o.time || "";
         $("fName").value = o.name;
         $("fPhone").value = o.phone;
@@ -392,6 +394,7 @@
           $("oTrack").innerHTML = "";
           $("btnCourierSend").style.display = "";
         }
+        if (cbtn) { cbtn.disabled = !!o.isTestOrder; cbtn.title = o.isTestOrder ? "TEST ORDER কুরিয়ারে পাঠানো যাবে না" : ""; }
         paintBlock(o.blocked);
         recalc();
         captureFormSnapshot();
