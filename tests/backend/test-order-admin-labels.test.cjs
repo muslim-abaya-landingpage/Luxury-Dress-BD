@@ -36,6 +36,7 @@ test('test orders never auto-dispatch to couriers or emit confirmed/delivered/re
   assert.match(code, /if \(testOrder\) \{[\s\S]*?courier dispatch disabled[\s\S]*?\} else maybeAutoCourierAfterWebOrder_/);
   assert.match(admin, /if \(o\.isTestOrder\) return \{ ok: false, error: 'TEST_ORDER_BLOCKED'/);
   assert.match(admin, /if \(admIsTestOrderRow_\(sheet, row\)\) return \{ capi: 'SKIP_TEST_ORDER'/);
+  assert.match(admin, /if \(!isTestOrder && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_/);
   assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) return;/);
   assert.match(code, /code: 'SKIP_TEST_ORDER'/);
   assert.match(conversions, /scSendDeliveredEventForRow_\(sheet, row, vals, info\)[\s\S]*?SKIP_TEST_ORDER/);
