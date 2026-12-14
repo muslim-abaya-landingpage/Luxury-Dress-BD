@@ -5284,6 +5284,8 @@ function onEdit(e) {
     if (row < 2) return;
     var newStatus = String(e.value || '').trim();
     var statusCell = sheet.getRange(row, onlineOrderColumn_(sheet, 10));
+    // Test orders are inventory-neutral; changing their status must not commit or release stock.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) { statusCell.clearNote(); return; }
     try {
       applyStockLifecycleForStatusChange_(sheet, row, newStatus);
       statusCell.clearNote();
