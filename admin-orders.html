@@ -38,6 +38,7 @@
 <div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="admin-orders.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3Z M9 7h6M9 11h6M9 15h4"/></svg><span>Orders</span></a><div class="adm-nav-children" role="group" aria-label="Orders">
 <a class="adm-sidebar-item adm-nav-child is-current" href="admin-orders.html" aria-current="page"><span>Orders</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-fraud.html"><span>Fraud review</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-orders.html?view=archive" id="ordArchiveNav"><span>আর্কাইভ অর্ডার</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-order-new.html"><span>Add order</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-operations.html"><span>Finance &amp; Returns</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-profit.html"><span>Product profit</span></a>
@@ -88,6 +89,7 @@
       <div class="pn-head">
         <button type="button" class="pn-btn pn-menu-btn" id="pnMenuBtn" aria-label="Menu">☰</button>
         <div class="adm-heading"><span class="adm-page-kicker">Muslim Abaya / অর্ডার</span><h1>অর্ডার ব্যবস্থাপনা</h1></div>
+        <a class="pn-btn pn-btn-secondary" href="admin-orders.html?view=archive" id="ordArchiveLink">আর্কাইভ অর্ডার</a>
         <a class="pn-btn wc-add-order" href="admin-order-new.html" id="ordNewOrder">নতুন অর্ডার</a>
         <span class="pn-spacer"></span>
       </div>
@@ -287,7 +289,8 @@
       var pageLimit = 80;
       var loadingMore = false;
       var loadingAll = false;
-      var filter = "all";
+      var archiveView = (function () { try { return new URLSearchParams(location.search).get("view") === "archive"; } catch (e) { return false; } })();
+      var filter = archiveView ? "archive" : "all";
       var q = "";
       var issueFilter = "all";
       var dateFilter = "all";
@@ -335,12 +338,22 @@
         var issues = issueRows.get(o) || [];
         if (issueFilter === "flagged" && !issues.length) return false;
         if (issueFilter !== "all" && issueFilter !== "flagged" && issues.indexOf(issueFilter) === -1) return false;
-        if (filter !== "all" && filter !== "test" && o.isTestOrder) return false;
-        if (filter === "today") { if (!isToday(o)) return false; }
-        else if (filter === "review") { if (!needsReview(o)) return false; }
-        else if (filter === "test" && !o.isTestOrder) return false;
-        else if (filter === "real" && o.isTestOrder) return false;
-        else if (filter !== "all" && filter !== "test" && filter !== "real" && o.status !== filter) return false;
+        var statusKey = String(o.status || "").trim().toLowerCase();
+        var isTest = !!o.isTestOrder;
+        var isCancelled = /^(cancelled|canceled)$/.test(statusKey);
+        var isFake = /^(fake|fraud)$/.test(statusKey);
+        var isArchived = isTest || isCancelled || isFake;
+        if (archiveView) {
+          if (filter === "archive" && !isArchived) return false;
+          else if (filter === "test" && !isTest) return false;
+          else if (filter === "cancelled" && (isTest || !isCancelled)) return false;
+          else if (filter === "fake" && (isTest || !isFake)) return false;
+        } else {
+          if (isArchived) return false;
+          if (filter === "today") { if (!isToday(o)) return false; }
+          else if (filter === "review") { if (!needsReview(o)) return false; }
+          else if (filter !== "all" && o.status !== filter) return false;
+        }
         if (!matchesDate(o)) return false;
         if (!matchesCourier(o)) return false;
         if (!matchesPayment(o)) return false;
@@ -487,10 +500,21 @@
           .catch(function () { ids.forEach(function (id) { delete netRisk[id]; }); });
       }
       function renderTabs() {
-        var tabs = [["all", "সব"], ["real", "আসল অর্ডার"], ["test", "TEST ORDER"], ["today", "আজকের"], ["review", "রিভিউ দরকার"]].concat(statuses.map(function (s) { return [s, statusBn(s)]; }))
-          .filter(function (t) { return t[0] === "all" || t[0] === filter || (t[0] === "review" ? reviewCount() : (counts[t[0]] || 0)) > 0; });
+        var tabs = archiveView
+          ? [["archive", "সব আর্কাইভ"], ["test", "TEST ORDER"], ["cancelled", "বাতিল"], ["fake", "Fake"]]
+          : [["all", "প্রকৃত অর্ডার"], ["today", "আজকের"], ["review", "রিভিউ দরকার"]].concat(statuses.filter(function (s) {
+              return !/^(cancelled|canceled|fake|fraud)$/i.test(String(s || ""));
+            }).map(function (s) { return [s, statusBn(s)]; }));
+        var tabCount = function (key) {
+          if (key === "all") return Number(counts.real) || 0;
+          if (key === "archive") return Number(counts.archive) || 0;
+          if (key === "review") return reviewCount();
+          var match = Object.keys(counts).find(function (name) { return name.toLowerCase() === key.toLowerCase(); });
+          return match ? (Number(counts[match]) || 0) : 0;
+        };
+        tabs = tabs.filter(function (t) { return t[0] === filter || tabCount(t[0]) > 0 || t[0] === "all" || t[0] === "archive"; });
         document.getElementById("ordTabs").innerHTML = tabs.map(function (t) {
-          return '<button type="button" class="pn-tab' + (filter === t[0] ? " active" : "") + '" data-f="' + esc(t[0]) + '"' + (filter === t[0] ? ' aria-current="true"' : '') + '>' + esc(t[1]) + " <em>(" + (t[0] === "review" ? reviewCount() : (counts[t[0]] || 0)) + ")</em></button>";
+          return '<button type="button" class="pn-tab' + (filter === t[0] ? " active" : "") + '" data-f="' + esc(t[0]) + '"' + (filter === t[0] ? ' aria-current="true"' : '') + '>' + esc(t[1]) + " <em>(" + tabCount(t[0]) + ")</em></button>";
         }).join("");
       }
 
@@ -634,7 +658,10 @@
         counts.test = Math.max(Number(counts.test) || 0, all.filter(function (o) { return o.isTestOrder; }).length);
         var totalOrders = Number(counts.all);
         if (!isFinite(totalOrders)) totalOrders = all.length;
-        counts.real = Math.max(0, totalOrders - counts.test);
+        var cancelledCount = Number(counts.Cancelled || counts.cancelled || counts.Canceled || 0);
+        var fakeCount = Number(counts.Fake || counts.fake || counts.Fraud || counts.fraud || 0);
+        counts.real = Math.max(0, totalOrders - counts.test - cancelledCount - fakeCount);
+        counts.archive = counts.test + cancelledCount + fakeCount;
         statuses = res.statuses || [];
         document.getElementById("ordCount").textContent = (counts.all || 0) + "টি অর্ডার";
         updateAssignedOptions();
@@ -651,7 +678,7 @@
       function load(options, append) {
         append = append === true;
         if (append && (!nextCursor || loadingMore)) return Promise.resolve();
-        var params = { Limit: pageLimit };
+        var params = { Limit: pageLimit, OrderView: archiveView ? "archive" : "real" };
         if (append) params.Cursor = nextCursor;
         var cached = append ? null : MaAdmin.cached("AdminOrderList", params, 5 * 60 * 1000);
         if (cached) apply(cached, false);
@@ -916,6 +943,20 @@
         finally { loadingAll = false; renderPagination(); }
       });
 
+      if (archiveView) {
+        document.body.classList.add("wo-archive-view");
+        var heading = document.querySelector(".adm-heading h1");
+        if (heading) heading.textContent = "আর্কাইভ অর্ডার";
+        var archiveLink = document.getElementById("ordArchiveLink");
+        if (archiveLink) { archiveLink.href = "admin-orders.html"; archiveLink.textContent = "প্রকৃত অর্ডার"; }
+        var archiveNav = document.getElementById("ordArchiveNav");
+        if (archiveNav) archiveNav.classList.add("is-current");
+        var orderNav = document.querySelector('.adm-nav-child[href="admin-orders.html"]');
+        if (orderNav) orderNav.classList.remove("is-current");
+      } else {
+        var archiveNav = document.getElementById("ordArchiveNav");
+        if (archiveNav) archiveNav.classList.remove("is-current");
+      }
       MaPanel.init("orders").then(function (s) { if (s) load({ maxAgeMs: 5 * 60 * 1000 }); });
     })();
   </script>
