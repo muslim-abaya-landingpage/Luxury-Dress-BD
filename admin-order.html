@@ -98,6 +98,7 @@
             <div class="ov2-chips">
               <span class="pn-badge pending" id="oStatusBadge">Pending</span>
               <span class="pn-badge source" id="oSource">Website</span>
+              <span class="pn-badge test-order" id="oTestOrderBadge" hidden>TEST ORDER</span>
             </div>
             <h1><span class="ov2-short" id="ov2Short">…</span><span class="adm-sr-only">Edit order</span></h1>
             <p class="ov2-sub"><b id="oId">…</b><span class="ov2-dot" aria-hidden="true"></span><span class="pn-note-muted" id="oCreated"></span></p>
@@ -363,6 +364,7 @@
         window.MaOrderCurrent = o;
         document.dispatchEvent(new CustomEvent("ma-order-rendered", { detail: o }));
         $("oSource").textContent = o.source;
+        $("oTestOrderBadge").hidden = !o.isTestOrder;
         $("oCreated").textContent = o.time || "";
         $("fName").value = o.name;
         $("fPhone").value = o.phone;
@@ -392,6 +394,7 @@
           $("oTrack").innerHTML = "";
           $("btnCourierSend").style.display = "";
         }
+        if (cbtn) { cbtn.disabled = !!o.isTestOrder; cbtn.title = o.isTestOrder ? "TEST ORDER কুরিয়ারে পাঠানো যাবে না" : ""; }
         paintBlock(o.blocked);
         recalc();
         captureFormSnapshot();
