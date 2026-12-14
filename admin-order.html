@@ -350,6 +350,10 @@
       }
 
       function paint(o, meta) {
+        // Older/cached API responses may omit the flag; owner test phones remain a reliable fallback.
+        var phoneDigits = String(o && o.phone || "").replace(/\D/g, "");
+        var ownerTestPhone = phoneDigits.length >= 10 && ["1551642683", "1971642683"].indexOf(phoneDigits.slice(-10)) !== -1;
+        if (ownerTestPhone) o.isTestOrder = true;
         cur = o;
         orderId = o.orderId;
         $("oId").textContent = o.orderId;
