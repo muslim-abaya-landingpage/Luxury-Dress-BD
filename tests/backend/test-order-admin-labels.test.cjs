@@ -39,7 +39,7 @@ test('test orders never auto-dispatch to couriers or emit confirmed/delivered/re
 });
 
 test('admin orders page exposes test/real filters, row badges and excludes test revenue from financial insights', () => {
-  assert.match(list, /\[\"real\", \"আসল অর্ডার\"\].*\[\"test\", \"TEST ORDER\"\]/);
+    assert.match(list, /\["real", "আসল অর্ডার"\].*\["test", "TEST ORDER"\]/);
   assert.match(list, /filter === \"test\" && !o\.isTestOrder/);
   assert.match(list, /ma-test-order-badge/);
   assert.match(list, /analyze\(all\.filter\(function \(o\) \{ return !o\.isTestOrder; \}\)\)/);
