@@ -69,6 +69,8 @@ test('admin orders page separates genuine orders from archived test, cancelled a
   assert.match(list, /filter === "fake" && \(isTest \|\| !isFake\)/);
   assert.match(list, /OrderView: archiveView \? "archive" : "real"/);
   assert.match(list, /counts\.archive = counts\.test \+ cancelledCount \+ fakeCount/);
+  assert.match(list, /if \(archiveView\) \{[\s\S]*?ordInsights["']\)\.hidden = true/);
+  assert.match(list, /Number\(archiveView \? counts\.archive : counts\.real\)/);
   assert.match(list, /ma-test-order-badge/);
   assert.match(list, /analyze\(all\.filter\(function \(o\) \{ return !o\.isTestOrder; \}\)\)/);
   assert.match(admin, /var orderView = String\(param_\(e, 'OrderView'\) \|\| 'real'\)/);
