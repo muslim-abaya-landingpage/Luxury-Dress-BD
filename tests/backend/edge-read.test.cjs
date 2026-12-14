@@ -308,7 +308,8 @@ test('a Pending order from a phone with an earlier Fake order is flagged for rev
   assert.equal(f2.risk, 'high');
   assert.equal(f2.reviewNeeded, true);
   assert.equal(f2.customerProfile.fake, 1);
-  assert.equal(res.orders.find((o) => o.orderId === 'MA-F1').customerProfile.type, 'new');
+  const archive = withNow(() => core.adminOrderList_({ parameter: { Token: 'tok-admin', OrderView: 'archive' } }));
+  assert.equal(archive.orders.find((o) => o.orderId === 'MA-F1').customerProfile.type, 'new');
   assert.equal(res.counts.review, 1);
   assert.equal(res.counts.Fake, 1);
 });
