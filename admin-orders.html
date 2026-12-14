@@ -266,6 +266,19 @@
   <script>
     (function () {
       var esc = MaPanel.esc;
+      // Backstop for older Apps Script deployments/cached reads that omit isTestOrder.
+      // These are the shop-owned test numbers already excluded server-side from conversions.
+      var ownerTestPhoneSuffixes = ["1551642683", "1971642683"];
+      function isOwnerTestOrder(o) {
+        if (!o || typeof o !== "object") return false;
+        if (o.isTestOrder === true || String(o.isTestOrder || "").toUpperCase() === "TEST") return true;
+        var digits = String(o.phone || "").replace(/\D/g, "");
+        return digits.length >= 10 && ownerTestPhoneSuffixes.indexOf(digits.slice(-10)) !== -1;
+      }
+      function markTestOrders(rows) {
+        (rows || []).forEach(function (o) { if (isOwnerTestOrder(o)) o.isTestOrder = true; });
+        return rows || [];
+      }
       var all = [];
       var counts = {};
       var statuses = [];
@@ -612,11 +625,16 @@
       }
       function apply(res, append) {
         ordersShown = true;
-        var incoming = res.orders || [];
+        var incoming = markTestOrders(res.orders || []);
         all = append ? all.concat(incoming) : incoming;
         cursorSupported = typeof res.nextCursor === "number";
         nextCursor = Math.max(0, parseInt(res.nextCursor, 10) || 0);
         counts = res.counts || {};
+        // Reconcile a stale/missing server test count with owner-phone markers visible in this list.
+        counts.test = Math.max(Number(counts.test) || 0, all.filter(function (o) { return o.isTestOrder; }).length);
+        var totalOrders = Number(counts.all);
+        if (!isFinite(totalOrders)) totalOrders = all.length;
+        counts.real = Math.max(0, totalOrders - counts.test);
         statuses = res.statuses || [];
         document.getElementById("ordCount").textContent = (counts.all || 0) + "টি অর্ডার";
         updateAssignedOptions();
@@ -835,7 +853,7 @@
           '<header class="qp-head"><div class="qp-head-top"><div class="qp-chips"><span class="qp-chip qp-chip-status '+tone+'"><i></i>'+esc(statusText)+'</span>'+
             (o.source?'<span class="qp-chip">'+esc(o.source)+'</span>':'')+(o.payment?'<span class="qp-chip">'+esc(o.payment)+'</span>':'')+'</div>'+
             '<button type="button" class="qp-x" data-qp-close aria-label="বন্ধ করুন">'+QP_ICON.close+'</button></div>'+
-          '<div class="qp-head-main"><div><p class="qp-muted">অর্ডার</p><h2 id="ordPreviewTitle" class="qp-id">#'+esc(qpShortId(fullId))+'</h2>'+
+          '<div class="qp-head-main"><div><p class="qp-muted">অর্ডার</p><h2 id="ordPreviewTitle" class="qp-id">#'+esc(qpShortId(fullId))+'</h2>'+(o.isTestOrder?'<span class="ma-test-order-badge">TEST ORDER</span>':'')+
             '<div class="qp-subid"><span>'+esc(fullId||"অর্ডার নম্বর নেই")+'</span>'+(fullId?'<button type="button" class="qp-copy" data-qp-copy="'+esc(fullId)+'" aria-label="পুরো অর্ডার নম্বর কপি">'+QP_ICON.copy+'</button>':'')+(o.time?'<em></em><span>'+esc(o.time)+'</span>':'')+'</div></div>'+
             '<div class="qp-total"><p class="qp-muted">মোট মূল্য</p><strong>'+money(total)+'</strong></div></div></header>'+
           (flags.length?'<div class="qp-alert">'+QP_ICON.warn+'<p><b>যাচাই দরকার</b> — '+esc(flags.join(", "))+'</p></div>':'')+
