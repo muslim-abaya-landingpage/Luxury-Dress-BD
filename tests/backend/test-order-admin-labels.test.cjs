@@ -1,0 +1,49 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const root = path.resolve(__dirname, '../..');
+const read = (p) => fs.readFileSync(path.join(root, p), 'utf8');
+const checkout = read('checkout.html');
+const code = read('apps-script/Code.gs');
+const admin = read('apps-script/AdminOrders.gs');
+const conversions = read('apps-script/ServerConversions.gs');
+const list = read('admin-orders.html');
+const detail = read('admin-order.html');
+const tools = read('admin-order-tools.js');
+
+test('owner-only checkout mode sends a test marker, while server validates the owner phone', () => {
+  assert.match(checkout, /window\.MaTestOrderMode=true/);
+  assert.match(checkout, /if \(window\.MaTestOrderMode === true\) formData\.append\('TestOrder', '1'\)/);
+  assert.match(code, /param_\(e, 'TestOrder'\).*isOwnTestPhone_\(validated\.phone\)/);
+  assert.match(code, /setValue\('TEST'\)/);
+});
+
+test('test-order marker has its own stable Online Order column and old owner-phone orders remain recognizable', () => {
+  assert.match(admin, /var ADM_COL_TEST_ORDER = 47;/);
+  assert.match(admin, /'Test Order'\]/);
+  assert.match(admin, /isTestOrder:.*ADM_COL_TEST_ORDER.*isOwnTestPhone_/);
+  assert.match(admin, /function admIsTestOrderRow_/);
+  assert.match(admin, /counts\.test\+\+.*counts\.real\+\+/);
+});
+
+test('test orders never auto-dispatch to couriers or emit confirmed/delivered/refund conversion events', () => {
+  assert.match(code, /if \(testOrder\) \{[\s\S]*?courier dispatch disabled[\s\S]*?\} else maybeAutoCourierAfterWebOrder_/);
+  assert.match(admin, /if \(o\.isTestOrder\) return \{ ok: false, error: 'TEST_ORDER_BLOCKED'/);
+  assert.match(admin, /if \(admIsTestOrderRow_\(sheet, row\)\) return \{ capi: 'SKIP_TEST_ORDER'/);
+  assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) return;/);
+  assert.match(code, /code: 'SKIP_TEST_ORDER'/);
+  assert.match(conversions, /scSendDeliveredEventForRow_\(sheet, row, vals, info\)[\s\S]*?SKIP_TEST_ORDER/);
+  assert.match(conversions, /scSendCancelEventsForRow_\(sheet, row, vals, info, status\)[\s\S]*?SKIP_TEST_ORDER/);
+});
+
+test('admin orders page exposes test/real filters, row badges and excludes test revenue from financial insights', () => {
+  assert.match(list, /\[\"real\", \"আসল অর্ডার\"\].*\[\"test\", \"TEST ORDER\"\]/);
+  assert.match(list, /filter === \"test\" && !o\.isTestOrder/);
+  assert.match(list, /ma-test-order-badge/);
+  assert.match(list, /analyze\(all\.filter\(function \(o\) \{ return !o\.isTestOrder; \}\)\)/);
+  assert.match(detail, /id=\"oTestOrderBadge\" hidden>TEST ORDER/);
+  assert.match(detail, /cbtn\.disabled = !!o\.isTestOrder/);
+  assert.match(tools, /o\.isTestOrder\) skip\.push\(\{ o: o, why: \"TEST ORDER/);
+});
