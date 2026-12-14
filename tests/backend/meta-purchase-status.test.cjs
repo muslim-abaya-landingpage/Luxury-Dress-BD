@@ -66,13 +66,11 @@ test("the shop's own phone numbers are never reported as a Purchase", () => {
   props.OWN_PHONES = '01811111111';
   assert.equal(isOwn('01971642683'), false);
   assert.equal(isOwn('8801811111111'), true);
-  // Own numbers: skipped, or (only while the owner's Test Event Code is on) sent to Test events only, never marked as a real sale.
+  // Own numbers are always skipped for real and test-code Purchase events.
   const fn = grab(code, 'maybeSendConfirmedPurchaseCapiForRow_');
   const own = fn.slice(fn.indexOf('if (isOwnTestPhone_(vals[2])) {'), fn.indexOf("// GA4 Purchase"));
-  assert.match(own, /if \(!ownTestCode \|\| notes\.indexOf\('META_TEST_SENT'\) !== -1\) return \{ ok: false, code: 'SKIP_OWN_PHONE' \}/);
-  assert.match(own, /TestEventCode: ownTestCode/);
-  assert.doesNotMatch(own, /META_PURCHASE_SENT|sendToTikTokCAPI|sendGa4/);
-  assert.match(own, /return \{ ok: false, code: 'SKIP_OWN_PHONE', test:/);
+  assert.match(own, /return \{ ok: false, code: 'SKIP_OWN_PHONE' \}/);
+  assert.doesNotMatch(own, /trackingActiveTestCode_|TestEventCode|sendToFacebookCAPI|sendToTikTokCAPI|sendGa4/);
 });
 
 test('the 15-minute job reads up to the last row holding an order, not the formatted sheet end', () => {
