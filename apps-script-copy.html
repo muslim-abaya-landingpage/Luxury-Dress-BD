@@ -8942,7 +8942,7 @@ function admExtraHeaders_() {
   return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier', 'Test Order'];
 }
 
-function admGetSheet_() {function admIsTestOrderRow_(sheet, row) {
+function admIsTestOrderRow_(sheet, row) {
   try {
     if (!sheet || !row || row &lt; 2) return false;
     var col = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
@@ -8953,7 +8953,7 @@ function admGetSheet_() {function admIsTestOrderRow_(sheet, row) {
   } catch (err) { return false; }
 }
 
-
+function admGetSheet_() {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   if (!sheet) throw new Error('NO_SHEET');
   admEnsureHeaders_(sheet);
@@ -8962,7 +8962,7 @@ function admGetSheet_() {function admIsTestOrderRow_(sheet, row) {
 
 function admEnsureHeaders_(sheet) {
   // Headers rarely change; once verified, skip the read for 6 hours (the check still runs if the cache is empty).
-  var cacheKey = 'adm_headers_ok_' + sheet.getSheetId();
+  var cacheKey = 'adm_headers_ok_v2_' + sheet.getSheetId();
   var cache = null;
   try { cache = CacheService.getScriptCache(); if (cache.get(cacheKey)) return; } catch (cacheErr) { cache = null; }
   admEnsureHeadersUncached_(sheet);
@@ -9997,7 +9997,7 @@ function handleAdminOrderRequest_(type, e) {
   } catch (err) {
     var code = String(err &amp;&amp; err.message ? err.message : err);
     if (code === 'NO_SHEET') return { ok: false, error: 'NO_SHEET', message: 'Online Order শীট পাওয়া যায়নি।' };
-    if (code === 'HEADER_CONFLICT') return { ok: false, error: code, message: 'অর্ডার শীটের AN–AT কলামে অন্য তথ্য আছে। কলামগুলো যাচাই করতে হবে।' };
+    if (code === 'HEADER_CONFLICT') return { ok: false, error: code, message: 'অর্ডার শীটের AN–AU কলামে অন্য তথ্য আছে। কলামগুলো যাচাই করতে হবে।' };
     if (code === 'INVALID_AMOUNT') return { ok: false, error: code, message: 'চার্জ, ডিসকাউন্ট ও অ্যাডভান্সে সঠিক শূন্য বা ধনাত্মক সংখ্যা দিন।' };
     return { ok: false, error: 'SERVER_ERROR', message: code.slice(0, 200) };
   }
