@@ -23,7 +23,7 @@ test('owner-only checkout mode sends a test marker, while server validates the o
   assert.match(profit, /admIsTestOrderDataRow_\(r\)\) continue/g);
   assert.match(code, /setValue\('TEST'\)/);
   assert.match(code, /reservedVariantCount = testOrder \? 0 : reserveStockForOrderItems_/);
-  assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) \{ statusCell\.clearNote\(\); return; \}/);
+  assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) \{[\s\S]*?testStage === 'RESERVED'/);
   assert.match(code, /!testOrder && pricing\.couponRowIndex != null/);
 });
 
@@ -42,7 +42,7 @@ test('test orders never auto-dispatch to couriers or emit confirmed/delivered/re
   assert.match(code, /if \(testOrder\) \{[\s\S]*?courier dispatch disabled[\s\S]*?\} else maybeAutoCourierAfterWebOrder_/);
   assert.match(admin, /if \(admIsTestOrderRow_\(sheet, row\)\) return \{ ok: false, error: 'TEST_ORDER_BLOCKED'/);
   assert.match(admin, /if \(admIsTestOrderRow_\(sheet, row\)\) return \{ capi: 'SKIP_TEST_ORDER'/);
-  assert.match(admin, /if \(!isTestOrder && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_/);
+  assert.match(admin, /if \(\(!isTestOrder \|\| releaseTestReservation\) && newStatus !== prevStatus/);
   assert.match(admin, /releaseTestReservation/);
   assert.match(code, /testStage === 'RESERVED' && \(newStatus === 'Cancelled' \|\| newStatus === 'Fake'\)/);
   assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) return;/);
