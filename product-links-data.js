@@ -1,7 +1,7 @@
 /**
  * ═══ সব ক্যাটাগরির প্রোডাক্ট ছবির লিংক — এক জায়গা ═══
  * এডিট: product-manager.html (প্রতি প্রোডাক্টে ছবির URL) → সেভ
- * আপডেট: 2026-12-11
+ * আপডেট: 2026-12-14
  */
 window.PRODUCT_LINKS_DATA = {
   abaya: [
@@ -57,6 +57,7 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/new-product-1795035293405-2-362eb67a661304269448.webp",
     "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-cf2e5ad940c88e36def0.webp",
     "https://images.muslimabaya.com/images/uploads/new-product-1796851073814-0-5d4e8611836e34522fd4.webp",
+    "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp",
   ],
   "tops-kurti": [
     "/images/Classic Purple Lace-Work Kurti  MUSLIM ABAYA.WebP",
