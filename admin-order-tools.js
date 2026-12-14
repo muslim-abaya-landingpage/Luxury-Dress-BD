@@ -211,6 +211,7 @@
     (orders || []).forEach(function (o) {
       var kind = outcome(o);
       if (!text(o.orderId)) skip.push({ o: o, why: "Order ID নেই" });
+      else if (o.isTestOrder) skip.push({ o: o, why: "TEST ORDER — কুরিয়ারে পাঠানো যাবে না" });
       else if (text(o.tracking) || text(o.consignmentId)) skip.push({ o: o, why: "আগেই কুরিয়ারে গেছে" });
       else if (kind !== "active") skip.push({ o: o, why: "স্ট্যাটাস " + (text(o.status) || kind) });
       else if (o.blocked) skip.push({ o: o, why: "নম্বর Blocked" });
