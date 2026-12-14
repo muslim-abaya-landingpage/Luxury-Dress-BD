@@ -9559,6 +9559,7 @@ function adminOrderUpdate_(e) {
     row = admFindRow_(sheet, param_(e, 'OrderId'));
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
+    var isTestOrder = admIsTestOrderRow_(sheet, row);
     prevStatus = String(vals[9] || 'Pending');
 
     if (admHasParam_(e, 'Name')) {
@@ -9606,7 +9607,7 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
-    if (newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
+    if (!isTestOrder && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
       try {
         applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus);
         stockHook = 'OK';
@@ -9640,7 +9641,7 @@ function adminOrderUpdate_(e) {
 
   var hooks = {};
   if (stockHook) hooks.stock = stockHook;
-  if (newStatus === 'Fake' && prevStatus !== 'Fake') {
+  if (!isTestOrder && newStatus === 'Fake' && prevStatus !== 'Fake') {
     try { hooks.autoBlock = admAutoBlockRepeatFake_(sheet, vals[2]); } catch (blockErr) { hooks.autoBlock = 'FAILED'; }
   }
   if (newStatus.toLowerCase() === 'confirmed') {
