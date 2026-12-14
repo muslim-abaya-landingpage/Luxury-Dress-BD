@@ -8884,8 +8884,10 @@ function isOwnTestPhone_(phone) {
   var digits = String(phone || '').replace(/\D/g, '');
   if (digits.length < 10) return false;
   var last10 = digits.slice(-10);
-  var list = '';
-  try { list = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || ''); } catch (e) {}
-  if (!list) list = '01971642683,01551642683';
+  var list = '01971642683,01551642683';
+  try {
+    var configured = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || '');
+    if (configured) list += ',' + configured;
+  } catch (e) {}
   return list.split(/[,\s]+/).some(function (p) { var d = String(p).replace(/\D/g, ''); return d.length >= 10 && d.slice(-10) === last10; });
 }
