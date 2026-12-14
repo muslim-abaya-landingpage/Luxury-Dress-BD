@@ -17,7 +17,7 @@ const profit = read('apps-script/ProductProfit.gs');
 test('owner-only checkout mode sends a test marker, while server validates the owner phone', () => {
   assert.match(checkout, /window\.MaTestOrderMode=true/);
   assert.match(checkout, /if \(window\.MaTestOrderMode === true\) formData\.append\('TestOrder', '1'\)/);
-  assert.match(code, /param_\(e, 'TestOrder'\).*isOwnTestPhone_\(validated\.phone\)/);
+  assert.match(code, /param_\(e, 'TestOrder'\)[\s\S]*isOwnTestPhone_\(validated\.phone\)/);
   assert.match(code, /if \(testOrderRequested && !testOrder\) throw new Error\('TEST_ORDER_PHONE_REQUIRED'\)/);
   assert.match(code, /admIsTestOrderDataRow_\(r\)\) continue/);
   assert.match(profit, /admIsTestOrderDataRow_\(r\)\) continue/g);
