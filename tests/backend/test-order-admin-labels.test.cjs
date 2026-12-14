@@ -29,7 +29,10 @@ test('owner-only checkout mode sends a test marker, while server validates the o
 
 test('test-order marker has its own stable Online Order column and old owner-phone orders remain recognizable', () => {
   assert.match(admin, /var ADM_COL_TEST_ORDER = 47;/);
-  assert.match(admin, /'Test Order'\]/);
+  assert.match(admin, /var ADM_LAST_COL = 46;/);
+  assert.match(code, /function ensureOnlineOrderTestOrderHeader_\(sheet\)/);
+  assert.match(code, /current !== 'Test Order'/);
+  assert.match(admin, /hasTestFlagHeader && rowCount \? sheet\.getRange/);
   assert.match(admin, /isTestOrder: admIsTestOrderDataRow_\(r\)/);
   assert.match(admin, /function admIsTestOrderRow_/);
   assert.match(admin, /counts\.test\+\+[\s\S]*?counts\.real\+\+/);
