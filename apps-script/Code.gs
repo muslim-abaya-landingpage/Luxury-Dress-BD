@@ -1973,6 +1973,16 @@ function computeVerifiedOrderPricing_(cartItems, charge, couponCodeVal) {
   };
 }
 
+function ensureOnlineOrderTestOrderHeader_(sheet) {
+  if (!sheet || sheet.getName() !== 'Online Order') throw new Error('NO_SHEET');
+  var col = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+  var max = sheet.getMaxColumns();
+  if (max < col) sheet.insertColumnsAfter(max, col - max);
+  var current = String(sheet.getRange(1, col).getValue() || '').trim();
+  if (current && current !== 'Test Order') throw new Error('HEADER_CONFLICT');
+  if (!current) sheet.getRange(1, col).setValue('Test Order');
+}
+
 function handleOnlineOrderPost_(e) {
   var validated = validateOrderInput_(e);
   // A browser flag alone is never trusted: accept it only for a shop-owned test phone.
@@ -2051,7 +2061,7 @@ function handleOnlineOrderPost_(e) {
   ensureOnlineOrderStockStageHeader_(sheet);
   ensureOnlineOrderSourceHeader_(sheet);
   ensureOnlineOrderTrackingEventIdHeader_(sheet);
-  if (testOrder && typeof admEnsureHeaders_ === 'function') admEnsureHeaders_(sheet);
+  if (testOrder) ensureOnlineOrderTestOrderHeader_(sheet);
 
   var trackingId = String(eventID || '').trim();
   if (!/^[A-Za-z0-9_.:-]{1,100}$/.test(trackingId)) trackingId = 'order_' + orderId;
