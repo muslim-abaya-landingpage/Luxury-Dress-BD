@@ -10781,8 +10781,8 @@ function catalogPublishHandle_(type,e) {
  */
 
 var COURIER_APPROVAL_SHEET_ = 'CourierApprovals';
-var COURIER_APPROVAL_OWNER_PHONE_ = '01971642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
-var COURIER_APPROVAL_OWNER_TO_ = '8801971642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
+var COURIER_APPROVAL_OWNER_PHONE_ = '01551642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
+var COURIER_APPROVAL_OWNER_TO_ = '8801551642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
 
 function courierApprovalSheet_() {
   return ensureSheet_(COURIER_APPROVAL_SHEET_, ['OrderId', 'RequestedAt', 'Risk', 'SuccessRate', 'Status', 'DecidedAt', 'Note']);
@@ -12547,7 +12547,7 @@ function testNewOrderNotifications() {
   var message = 'Muslim Abaya notification test\n\n' +
     'Order ID: ' + testOrderId + '\n' +
     'Customer: QA Notification Test\n' +
-    'Phone: 01971642683\n' +
+    'Phone: 01551642683\n' +
     'Total: ৳1079\n' +
     'Status: TEST ONLY — DO NOT SHIP';
   return sendAdminAndTelegramNotification_('Order notification test — ' + testOrderId, message);
@@ -15789,7 +15789,7 @@ function adminTrackingRetry_(e) {
 function trackingOwnPhones_() {
   var list = '';
   try { list = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || ''); } catch (e) {}
-  if (!list) list = '01971642683,01551642683';
+  if (!list) list = '01551642683';
   return list.split(/[,\s]+/).filter(function (p) { return !!p; });
 }
 
