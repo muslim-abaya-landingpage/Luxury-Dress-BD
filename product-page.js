@@ -53,7 +53,7 @@
   function waLink() {
     return (
       (window.SITE_LINKS && window.SITE_LINKS.order && window.SITE_LINKS.order.whatsapp) ||
-      "https://wa.me/8801971642683"
+      "https://wa.me/8801551642683"
     );
   }
 
