@@ -4503,6 +4503,7 @@ function sendDailySummaryEmail_() {
     var orders = 0, revenue = 0, pending = 0, delivered = 0;
     for (var i = 1; i < data.length; i++) {
       var r = data[i];
+      if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk !== yKey) continue;
       orders++;
