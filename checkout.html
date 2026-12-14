@@ -1853,7 +1853,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 <div id="site-header-mount"></div>
 <div id="testOrderModeBanner" hidden style="max-width:1180px;margin:10px auto;padding:10px 14px;border:1px solid #d97706;border-radius:8px;background:#fffbeb;color:#92400e;font:600 13px/1.5 Inter,'Hind Siliguri',sans-serif;text-align:center">TEST ORDER MODE চালু — Meta Pixel, GTM ও browser tracking বন্ধ। অর্ডারে নিজের টেস্ট নম্বর 01551642683 ব্যবহার করুন।</div>
-<script>(function(){try{var a=JSON.parse(localStorage.getItem("ma_admin_session")||"null"),own=localStorage.getItem("ma_internal_device")==="1"||/(?:^|;\s*)ma_own_device=1(?:;|$)/.test(document.cookie)||!!(a&&a.token&&(a.role==="admin"||a.role==="staff")&&(!a.expires||Date.now()<a.expires));if(own&&new URLSearchParams(location.search).get("testorder")==="1"){var el=document.getElementById("testOrderModeBanner");if(el)el.hidden=false;}}catch(e){}})();</script>
+<script>(function(){try{var a=JSON.parse(localStorage.getItem("ma_admin_session")||"null"),own=localStorage.getItem("ma_internal_device")==="1"||/(?:^|;\s*)ma_own_device=1(?:;|$)/.test(document.cookie)||!!(a&&a.token&&(a.role==="admin"||a.role==="staff")&&(!a.expires||Date.now()<a.expires));if(own&&new URLSearchParams(location.search).get("testorder")==="1"){var el=document.getElementById("testOrderModeBanner");window.MaTestOrderMode=true;var el=document.getElementById("testOrderModeBanner");if(el)el.hidden=false;}}catch(e){}})();</script>
 <div class="container">
     <div class="checkout-page-head">
         <nav class="checkout-breadcrumb" aria-label="Breadcrumb">
@@ -4186,7 +4186,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 areaOpt.textContent.split('(')[0].split('?')[0].trim();
 
             const formData = new URLSearchParams();
-            formData.append('RecordType', 'Order');
+            formData.append('RecordType', 'Order');if (window.MaTestOrderMode === true) formData.append('TestOrder', '1');
+            
             var siteTsEl = document.getElementById('orderSiteTs');
             var siteTsVal = siteTsEl && siteTsEl.value ? siteTsEl.value : String(Date.now() - 5000);
             if (siteTsEl && !siteTsEl.value) siteTsEl.value = siteTsVal;
