@@ -3,7 +3,7 @@
     homeHref: "/",
     categoryHref: "/category",
     communityHref: "/community",
-    whatsappHref: "https://wa.me/8801971642683"
+    whatsappHref: "https://wa.me/8801551642683"
   };
 
   const siteHrefSafe = (route) =>
