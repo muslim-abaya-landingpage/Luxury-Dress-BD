@@ -40,7 +40,7 @@ test('test-order marker has its own stable Online Order column and old owner-pho
 
 test('test orders never auto-dispatch to couriers or emit confirmed/delivered/refund conversion events', () => {
   assert.match(code, /if \(testOrder\) \{[\s\S]*?courier dispatch disabled[\s\S]*?\} else maybeAutoCourierAfterWebOrder_/);
-  assert.match(admin, /if \(o\.isTestOrder\) return \{ ok: false, error: 'TEST_ORDER_BLOCKED'/);
+  assert.match(admin, /if \(admIsTestOrderRow_\(sheet, row\)\) return \{ ok: false, error: 'TEST_ORDER_BLOCKED'/);
   assert.match(admin, /if \(admIsTestOrderRow_\(sheet, row\)\) return \{ capi: 'SKIP_TEST_ORDER'/);
   assert.match(admin, /if \(!isTestOrder && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_/);
   assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) return;/);
