@@ -64,8 +64,9 @@ test("the shop's own phone numbers are never reported as a Purchase", () => {
   assert.equal(isOwn('01711111111'), false);
   assert.equal(isOwn(''), false);
   props.OWN_PHONES = '01811111111';
-  assert.equal(isOwn('01971642683'), false);
-  assert.equal(isOwn('8801811111111'), true);
+  assert.equal(isOwn('01971642683'), true, 'default owner number remains protected');
+  assert.equal(isOwn('01551642683'), true, 'current WhatsApp number remains protected');
+  assert.equal(isOwn('8801811111111'), true, 'configured owner numbers are added');
   // Own numbers are always skipped for real and test-code Purchase events.
   const fn = grab(code, 'maybeSendConfirmedPurchaseCapiForRow_');
   const own = fn.slice(fn.indexOf('if (isOwnTestPhone_(vals[2])) {'), fn.indexOf("// GA4 Purchase"));
