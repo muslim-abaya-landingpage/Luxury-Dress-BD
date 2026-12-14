@@ -5295,8 +5295,20 @@ function onEdit(e) {
     if (row < 2) return;
     var newStatus = String(e.value || '').trim();
     var statusCell = sheet.getRange(row, onlineOrderColumn_(sheet, 10));
-    // Test orders are inventory-neutral; changing their status must not commit or release stock.
-    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) { statusCell.clearNote(); return; }
+    // Test orders never commit stock. If an older test order already reserved stock before this
+    // protection existed, release that reservation only when it is explicitly cancelled/faked.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) {
+      var testStage = String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase();
+      if (testStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake')) {
+        try { applyStockLifecycleForStatusChange_(sheet, row, newStatus); statusCell.clearNote(); }
+        catch (testStockErr) {
+          var testPreviousStatus = (typeof e.oldValue === 'undefined' || e.oldValue === '') ? 'Pending' : e.oldValue;
+          statusCell.setValue(testPreviousStatus);
+          statusCell.setNote('টেস্ট অর্ডারের পুরোনো স্টক রিজার্ভ ছাড়ানো যায়নি। ' + String(testStockErr.message || testStockErr));
+        }
+      } else statusCell.clearNote();
+      return;
+    }
     try {
       applyStockLifecycleForStatusChange_(sheet, row, newStatus);
       statusCell.clearNote();
@@ -9628,10 +9640,12 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
-    if (!isTestOrder && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
+    var testStockStage = isTestOrder ? String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() : '';
+    var releaseTestReservation = isTestOrder && testStockStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake');
+    if ((!isTestOrder || releaseTestReservation) && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
       try {
         applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus);
-        stockHook = 'OK';
+        stockHook = isTestOrder ? 'TEST_RESERVATION_RELEASED' : 'OK';
       } catch (stockErr) {
         var stockMessage = String(stockErr && stockErr.message || stockErr);
         if (stockMessage.indexOf('OUT_OF_STOCK:') === 0) {
