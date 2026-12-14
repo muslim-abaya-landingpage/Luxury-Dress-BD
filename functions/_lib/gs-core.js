@@ -604,6 +604,7 @@ function orderErrorMessage_(code) {
     TOO_FAST: 'অনুগ্রহ করে ফর্ম পূরণ করে আবার চেষ্টা করুন।',
     EXPIRED: 'সেশন শেষ। পেজ রিফ্রেশ করে আবার অর্ডার করুন।',
     INVALID_NAME: 'সঠিক নাম লিখুন।',
+    TEST_ORDER_PHONE_REQUIRED: 'টেস্ট অর্ডারের জন্য নির্ধারিত টেস্ট নম্বর ব্যবহার করুন।',
     INVALID_PHONE: 'সঠিক ১১ ডিজিট মোবাইল নম্বর দিন (01XXXXXXXXX)।',
     INVALID_ADDRESS: 'সম্পূর্ণ ডেলিভারি ঠিকানা লিখুন।',
     INVALID_QTY: 'অর্ডার পরিমাণ সঠিক নয়।',
@@ -1982,7 +1983,9 @@ function computeVerifiedOrderPricing_(cartItems, charge, couponCodeVal) {
 function handleOnlineOrderPost_(e) {
   var validated = validateOrderInput_(e);
   // A browser flag alone is never trusted: accept it only for a shop-owned test phone.
-  var testOrder = String(param_(e, 'TestOrder') || '') === '1' && typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(validated.phone);
+  var testOrderRequested = String(param_(e, 'TestOrder') || '') === '1';
+  var testOrder = testOrderRequested && typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(validated.phone);
+  if (testOrderRequested && !testOrder) throw new Error('TEST_ORDER_PHONE_REQUIRED');
   // A retry of an order that was already saved (lost response, double tap, Worker re-send)
   // gets the same order ID back instead of an error or a second order.
   var alreadySavedId = findSavedOrderForEvent_(param_(e, 'EventID'), validated.phone);
