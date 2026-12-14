@@ -696,7 +696,7 @@
       "https://www.facebook.com/luxurydressofficial";
     var waUrl =
       (global.SITE_SEO && global.SITE_SEO.social && global.SITE_SEO.social.whatsapp) ||
-      "https://wa.me/8801971642683";
+      "https://wa.me/8801551642683";
 
     mountEl.innerHTML = buildHtml(fbUrl, waUrl);
     injectSchema();
