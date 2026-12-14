@@ -13,8 +13,8 @@
  */
 
 var COURIER_APPROVAL_SHEET_ = 'CourierApprovals';
-var COURIER_APPROVAL_OWNER_PHONE_ = '01971642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
-var COURIER_APPROVAL_OWNER_TO_ = '8801971642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
+var COURIER_APPROVAL_OWNER_PHONE_ = '01551642683'; // normalizePhone_ form — compared against the inbound WhatsApp sender
+var COURIER_APPROVAL_OWNER_TO_ = '8801551642683'; // WhatsApp Cloud API recipient form (intl digits, no +)
 
 function courierApprovalSheet_() {
   return ensureSheet_(COURIER_APPROVAL_SHEET_, ['OrderId', 'RequestedAt', 'Risk', 'SuccessRate', 'Status', 'DecidedAt', 'Note']);
