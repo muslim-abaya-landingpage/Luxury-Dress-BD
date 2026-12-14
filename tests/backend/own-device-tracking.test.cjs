@@ -63,7 +63,8 @@ test('test switch turns tracking on for 60 minutes, then it is off again', () =>
 });
 
 test('URL switches: ?notrack=1 marks, ?track=1 tests, ?testorder=1 blocks even during test tracking', () => {
-  assert.equal(run({ search: '?notrack=1' }).win.MaTrackGuard.blocked(), true);\n  assert.equal(run({ search: '?testorder=1' }).win.MaTrackGuard.testOrderMode(), false, 'test order mode is owner-device only');
+  assert.equal(run({ search: '?notrack=1' }).win.MaTrackGuard.blocked(), true);
+  assert.equal(run({ search: '?testorder=1' }).win.MaTrackGuard.testOrderMode(), false, 'test order mode is owner-device only');
   assert.equal(run({ store: { ma_internal_device: '1' }, search: '?track=1' }).win.MaTrackGuard.blocked(), false);
   const testOrder = run({ store: { ma_internal_device: '1', ma_track_test_until: String(Date.now() + 60e3) }, search: '?testorder=1' });
   assert.equal(testOrder.win.MaTrackGuard.testOrderMode(), true);
