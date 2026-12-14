@@ -1,4 +1,6 @@
 /* admin-order.html — the order edit page's own styles, in one file.
+
+.pn-badge.test-order{background:#fff1cc!important;border:1px solid #f2d08a!important;color:#854d0e!important;font-weight:850!important;letter-spacing:.04em}
    Shared admin styles (sidebar, theme, dark mode) stay in the shared stylesheets; everything that
    only this page uses lives here, in the order it used to cascade:
    1) hold / IP / e-mail blocks, 2) cached-copy note + header, 3) two-column layout,
