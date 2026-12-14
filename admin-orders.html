@@ -324,7 +324,9 @@
         if (issueFilter !== "all" && issueFilter !== "flagged" && issues.indexOf(issueFilter) === -1) return false;
         if (filter === "today") { if (!isToday(o)) return false; }
         else if (filter === "review") { if (!needsReview(o)) return false; }
-        else if (filter !== "all" && o.status !== filter) return false;
+        else if (filter === "test" && !o.isTestOrder) return false;
+        else if (filter === "real" && o.isTestOrder) return false;
+        else if (filter !== "all" && filter !== "test" && filter !== "real" && o.status !== filter) return false;
         if (!matchesDate(o)) return false;
         if (!matchesCourier(o)) return false;
         if (!matchesPayment(o)) return false;
@@ -471,7 +473,7 @@
           .catch(function () { ids.forEach(function (id) { delete netRisk[id]; }); });
       }
       function renderTabs() {
-        var tabs = [["all", "সব"], ["today", "আজকের"], ["review", "রিভিউ দরকার"]].concat(statuses.map(function (s) { return [s, statusBn(s)]; }))
+        var tabs = [["all", "সব"], ["real", "আসল অর্ডার"], ["test", "TEST ORDER"], ["today", "আজকের"], ["review", "রিভিউ দরকার"]].concat(statuses.map(function (s) { return [s, statusBn(s)]; }))
           .filter(function (t) { return t[0] === "all" || t[0] === filter || (t[0] === "review" ? reviewCount() : (counts[t[0]] || 0)) > 0; });
         document.getElementById("ordTabs").innerHTML = tabs.map(function (t) {
           return '<button type="button" class="pn-tab' + (filter === t[0] ? " active" : "") + '" data-f="' + esc(t[0]) + '"' + (filter === t[0] ? ' aria-current="true"' : '') + '>' + esc(t[1]) + " <em>(" + (t[0] === "review" ? reviewCount() : (counts[t[0]] || 0)) + ")</em></button>";
@@ -545,6 +547,7 @@
             '<td class="wc-col-cb">' + (canOpen ? '<input type="checkbox" class="ot-sel" data-oid="' + esc(o.orderId) + '" aria-label="' + esc(o.orderId) + ' বাছুন">' : '') + '</td>' +
             '<td class="wc-col-order" data-label="অর্ডার"><div class="wc-order-line">' +
               (canOpen ? '<a class="oi-link wc-order-link" href="admin-order.html?id=' + encodeURIComponent(o.orderId) + '">' + esc(label) + '</a>' : '<span class="wc-order-link is-plain">' + esc(label) + (o.row ? ' <span class="sub">(সারি ' + esc(o.row) + ')</span>' : '') + '</span>') +
+              (o.isTestOrder ? ' <span class="ma-test-order-badge" title="টেস্ট অর্ডার — বিক্রয় ও কুরিয়ার রিপোর্টে গণনা হবে না">TEST ORDER</span>' : '') +
               (o.blocked ? ' <span class="pn-badge blocked">Blocked</span>' : '') + riskBadge(o) + netRiskBadge(o) +
               '<button type="button" class="wc-eye wo-preview-btn" data-preview-id="' + esc(o.orderId || "") + '" data-preview-row="' + esc(o.row || "") + '" title="Preview" aria-label="' + esc(label) + ' প্রিভিউ">' + eyeSvg + '</button>' +
             '</div><div class="ot-wa-slot" hidden></div></td>' +
@@ -583,7 +586,7 @@
 
       var ordersShown = false;
       function renderInsights(res) {
-        insights = MaOrderInsights.analyze(all);
+        insights = MaOrderInsights.analyze(all.filter(function (o) { return !o.isTestOrder; }));
         issueRows = new Map();
         insights.rows.forEach(function (r) { issueRows.set(r.order, r.issues); });
         var g = insights.groups;
