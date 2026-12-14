@@ -62,9 +62,15 @@ test('test switch turns tracking on for 60 minutes, then it is off again', () =>
   assert.equal(win.dataLayer.length, 1, 'expired test time blocks events again');
 });
 
-test('URL switches: ?notrack=1 marks, ?track=1 tests, ?notrack=0 unmarks', () => {
+test('URL switches: ?notrack=1 marks, ?track=1 tests, ?testorder=1 blocks even during test tracking', () => {
   assert.equal(run({ search: '?notrack=1' }).win.MaTrackGuard.blocked(), true);
+  assert.equal(run({ search: '?testorder=1' }).win.MaTrackGuard.testOrderMode(), false, 'test order mode is owner-device only');
   assert.equal(run({ store: { ma_internal_device: '1' }, search: '?track=1' }).win.MaTrackGuard.blocked(), false);
+  const testOrder = run({ store: { ma_internal_device: '1', ma_track_test_until: String(Date.now() + 60e3) }, search: '?testorder=1' });
+  assert.equal(testOrder.win.MaTrackGuard.testOrderMode(), true);
+  assert.equal(testOrder.win.MaTrackGuard.blocked(), true);
+  testOrder.win.pushPurchaseCompleteEvent({ transaction_id: 'test-order-1' });
+  assert.equal(testOrder.win.dataLayer.length, 0, 'test order must not push a browser purchase');
   const r = run({ store: { ma_internal_device: '1', ma_track_test_until: '9' }, search: '?notrack=0' });
   assert.equal(r.win.MaTrackGuard.blocked(), false);
   assert.equal(r.store.ma_internal_device, undefined);
@@ -87,4 +93,5 @@ test('checkout page inline GTM loader honours the same rule', () => {
   assert.equal(loads({}, '?notrack=1'), false);
   assert.equal(loads({ ma_internal_device: '1', ma_track_test_until: String(Date.now() + 60e3) }, ''), true);
   assert.equal(loads({ ma_internal_device: '1' }, '?track=1'), true);
+  assert.equal(loads({ ma_internal_device: '1', ma_track_test_until: String(Date.now() + 60e3) }, '?testorder=1'), false, 'test order mode overrides the 60-minute tracking test');
 });

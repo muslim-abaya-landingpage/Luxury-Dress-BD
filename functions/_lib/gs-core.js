@@ -3367,18 +3367,9 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     var notes = String(vals[16] || '');
     if (notes.indexOf('Fake') !== -1) return { ok: false, code: 'SKIP_FAKE_OR_CANCEL' };
     if (isOwnTestPhone_(vals[2])) {
-      // Owner's own test orders never reach the ad pixels as real data. While the owner has a Test
-      // Event Code switched on (admin tracking page), they go to Meta Events Manager → Test events only.
-      var ownTestCode = typeof trackingActiveTestCode_ === 'function' ? trackingActiveTestCode_() : '';
-      if (!ownTestCode || notes.indexOf('META_TEST_SENT') !== -1) return { ok: false, code: 'SKIP_OWN_PHONE' };
-      var testRes = sendToFacebookCAPI({
-        Name: String(vals[1] || ''), Phone: String(vals[2] || ''), Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
-        ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout', TestEventCode: ownTestCode
-      }, 'purchase_test_' + String(vals[8] || row) + '_' + Date.now());
-      var testOk = !!(testRes && testRes.ok);
-      if (typeof trackingLogMetaPurchase_ === 'function') trackingLogMetaPurchase_(String(vals[8] || ''), 'test', vals[7], testRes);
-      appendAutoCourierNote_(sheet, row, testOk ? 'META_TEST_SENT' : 'META_TEST_FAIL:' + ((testRes && testRes.code) || 'UNKNOWN'));
-      return { ok: false, code: 'SKIP_OWN_PHONE', test: testOk ? 'SENT' : 'FAILED' };
+      // The shop's own test numbers are always excluded from real Meta, TikTok and GA4 Purchase events.
+      // Never route these orders with test_event_code: Meta may still use test-code events for measurement.
+      return { ok: false, code: 'SKIP_OWN_PHONE' };
     }
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.
     var ga4Code = 'SKIP';
@@ -8900,9 +8891,11 @@ function isOwnTestPhone_(phone) {
   var digits = String(phone || '').replace(/\D/g, '');
   if (digits.length < 10) return false;
   var last10 = digits.slice(-10);
-  var list = '';
-  try { list = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || ''); } catch (e) {}
-  if (!list) list = '01971642683,01551642683';
+  var list = '01971642683,01551642683';
+  try {
+    var configured = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || '');
+    if (configured) list += ',' + configured;
+  } catch (e) {}
   return list.split(/[,\s]+/).some(function (p) { var d = String(p).replace(/\D/g, ''); return d.length >= 10 && d.slice(-10) === last10; });
 }
 

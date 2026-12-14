@@ -37,7 +37,8 @@
         var t = parseInt(get(TEST_KEY) || "0", 10);
         return t > Date.now() ? t : 0;
       }
-      function blocked() { return isOwnDevice() && !testUntil(); }
+      function testOrderMode() { try { return new URLSearchParams(location.search).get("testorder") === "1" && isOwnDevice(); } catch (e) { return false; } }
+      function blocked() { return testOrderMode() || (isOwnDevice() && !testUntil()); }
       function markOwnDevice() { put(DEVICE_KEY, "1"); setOwnCookie(true); }
       function unmarkOwnDevice() { put(DEVICE_KEY, null); put(TEST_KEY, null); setOwnCookie(false); }
       function startTest() { markOwnDevice(); put(TEST_KEY, Date.now() + TEST_MS); }
@@ -56,7 +57,7 @@
       return {
         blocked: blocked, isOwnDevice: isOwnDevice, testUntil: testUntil,
         markOwnDevice: markOwnDevice, unmarkOwnDevice: unmarkOwnDevice,
-        startTest: startTest, stopTest: stopTest
+        startTest: startTest, stopTest: stopTest, testOrderMode: testOrderMode
       };
     })();
   }
