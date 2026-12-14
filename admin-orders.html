@@ -408,7 +408,7 @@
           if (key) return Number(counts[key]) || 0;
           return all.filter(function (o) { return String(o.status || "").trim().toLowerCase() === name; }).length;
         };
-        document.getElementById("maMetricTotal").textContent = Number(counts.all) || all.length;
+        document.getElementById("maMetricTotal").textContent = counts.real != null ? Number(counts.real) : all.filter(function (o) { return !o.isTestOrder; }).length;
         document.getElementById("maMetricPending").textContent = statusCount("pending");
         document.getElementById("maMetricShipped").textContent = statusCount("shipped");
         document.getElementById("maMetricDelivered").textContent = statusCount("delivered");
