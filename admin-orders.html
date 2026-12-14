@@ -957,12 +957,12 @@
         var archiveLink = document.getElementById("ordArchiveLink");
         if (archiveLink) { archiveLink.href = "admin-orders.html"; archiveLink.textContent = "প্রকৃত অর্ডার"; }
         var archiveNav = document.getElementById("ordArchiveNav");
-        if (archiveNav) archiveNav.classList.add("is-current");
+        if (archiveNav && archiveNav.classList) archiveNav.classList.add("is-current");
         var orderNav = document.querySelector('.adm-nav-child[href="admin-orders.html"]');
         if (orderNav) orderNav.classList.remove("is-current");
       } else {
         var archiveNav = document.getElementById("ordArchiveNav");
-        if (archiveNav) archiveNav.classList.remove("is-current");
+        if (archiveNav && archiveNav.classList) archiveNav.classList.remove("is-current");
       }
       MaPanel.init("orders").then(function (s) { if (s) load({ maxAgeMs: 5 * 60 * 1000 }); });
     })();
