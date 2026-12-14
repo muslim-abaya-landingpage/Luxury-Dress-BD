@@ -20,6 +20,7 @@ test('owner-only checkout mode sends a test marker, while server validates the o
   assert.match(code, /if \(testOrderRequested && !testOrder\) throw new Error\('TEST_ORDER_PHONE_REQUIRED'\)/);
   assert.match(code, /setValue\('TEST'\)/);
   assert.match(code, /reservedVariantCount = testOrder \? 0 : reserveStockForOrderItems_/);
+  assert.match(code, /admIsTestOrderRow_\(sheet, row\)\) \{ statusCell\.clearNote\(\); return; \}/);
   assert.match(code, /!testOrder && pricing\.couponRowIndex != null/);
 });
 
