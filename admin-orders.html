@@ -1004,7 +1004,8 @@
       });
       categoryFilter="all";productFilter="all";["ordCategoryFilter","ordProductFilter"].forEach(function(id){var el=document.getElementById(id);if(el){el.value="all";el.dispatchEvent(new Event("change",{bubbles:true}));}});
       var sort=document.getElementById("ordSort"); if(sort){sort.value="original";sort.dispatchEvent(new Event("change",{bubbles:true}));}
-      var tab=document.querySelector('#ordTabs [data-f="all"]');if(tab)tab.click();
+      var resetFilter=archiveView?"archive":"all";
+      var tab=document.querySelector('#ordTabs [data-f="'+resetFilter+'"]');if(tab)tab.click();
     });
   })();
   </script>
