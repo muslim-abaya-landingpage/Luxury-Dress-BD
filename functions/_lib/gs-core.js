@@ -1980,6 +1980,16 @@ function computeVerifiedOrderPricing_(cartItems, charge, couponCodeVal) {
   };
 }
 
+function ensureOnlineOrderTestOrderHeader_(sheet) {
+  if (!sheet || sheet.getName() !== 'Online Order') throw new Error('NO_SHEET');
+  var col = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+  var max = sheet.getMaxColumns();
+  if (max < col) sheet.insertColumnsAfter(max, col - max);
+  var current = String(sheet.getRange(1, col).getValue() || '').trim();
+  if (current && current !== 'Test Order') throw new Error('HEADER_CONFLICT');
+  if (!current) sheet.getRange(1, col).setValue('Test Order');
+}
+
 function handleOnlineOrderPost_(e) {
   var validated = validateOrderInput_(e);
   // A browser flag alone is never trusted: accept it only for a shop-owned test phone.
@@ -2058,7 +2068,7 @@ function handleOnlineOrderPost_(e) {
   ensureOnlineOrderStockStageHeader_(sheet);
   ensureOnlineOrderSourceHeader_(sheet);
   ensureOnlineOrderTrackingEventIdHeader_(sheet);
-  if (testOrder && typeof admEnsureHeaders_ === 'function') admEnsureHeaders_(sheet);
+  if (testOrder) ensureOnlineOrderTestOrderHeader_(sheet);
 
   var trackingId = String(eventID || '').trim();
   if (!/^[A-Za-z0-9_.:-]{1,100}$/.test(trackingId)) trackingId = 'order_' + orderId;
@@ -8949,12 +8959,12 @@ var ADM_COL_ASSIGNED = 44;
 var ADM_COL_SOURCE = 45;
 var ADM_COL_COURIER = 46;
 var ADM_COL_TEST_ORDER = 47;
-var ADM_LAST_COL = 47;
+var ADM_LAST_COL = 46;
 
 var ADM_STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
 
 function admExtraHeaders_() {
-  return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier', 'Test Order'];
+  return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier'];
 }
 
 function admIsTestOrderDataRow_(r) {
@@ -9412,7 +9422,9 @@ function adminOrderList_(e) {
   // Counts and customer history need only the first 13 logical fields (up to courier status);
   // avoid reading notes, addresses, cart JSON and images.
   var countRows = rowCount ? readOnlineOrderRows_(sheet, 2, rowCount, 13) : [];
-  var testFlagRows = rowCount ? sheet.getRange(2, onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER), rowCount, 1).getValues() : [];
+  var testFlagCol = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
+  var hasTestFlagHeader = sheet.getMaxColumns() >= testFlagCol && String(sheet.getRange(1, testFlagCol).getValue() || '').trim() === 'Test Order';
+  var testFlagRows = hasTestFlagHeader && rowCount ? sheet.getRange(2, testFlagCol, rowCount, 1).getValues() : [];
   var blockedMap = admBlockedMap_();
   var todayKey = Utilities.formatDate(new Date(), 'GMT+6', 'yyyy-MM-dd');
   var counts = { all: 0, today: 0, review: 0, test: 0, real: 0 };
@@ -9450,6 +9462,7 @@ function adminOrderList_(e) {
     var pageRow = pageRows[j];
     if (!pageRow[1] && !pageRow[2]) continue;
     var order = admRowToOrder_(pageRow, rowNumber);
+    order.isTestOrder = admIsTestOrderRow_(sheet, rowNumber);
     order.blocked = Object.prototype.hasOwnProperty.call(blockedMap, order.phone);
     var prof = profiles[rowNumber] || admCustomerProfile_(null, order.status, order.blocked);
     order.customerProfile = prof.customer;
@@ -9528,6 +9541,7 @@ function adminOrderGet_(e) {
   var row = at.index + 2;
   var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
   var order = admRowToOrder_(vals, row);
+  order.isTestOrder = admIsTestOrderRow_(sheet, row);
   var prevId = at.prevId;
   var nextId = at.nextId;
   var history = admHistoryForPhone_(rows, order.phone, order.orderId);
@@ -9662,6 +9676,7 @@ function adminOrderUpdate_(e) {
   }
 
   var fresh = admRowToOrder_(readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0], row);
+  fresh.isTestOrder = admIsTestOrderRow_(sheet, row);
   return { ok: true, order: fresh, hooks: hooks };
 }
 
@@ -9721,7 +9736,7 @@ function adminSendCourierCore_(orderId, courierChoice) {
     if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
     var o = admRowToOrder_(vals, row);
-    if (o.isTestOrder) return { ok: false, error: 'TEST_ORDER_BLOCKED', message: 'এটি TEST ORDER — কুরিয়ারে পাঠানো যাবে না।' };
+    if (admIsTestOrderRow_(sheet, row)) return { ok: false, error: 'TEST_ORDER_BLOCKED', message: 'এটি TEST ORDER — কুরিয়ারে পাঠানো যাবে না।' };
     if (o.tracking || o.consignmentId) {
       return { ok: false, error: 'ALREADY_SENT', message: 'ইতিমধ্যে কুরিয়ারে পাঠানো হয়েছে: ' + (o.tracking || o.consignmentId) };
     }
