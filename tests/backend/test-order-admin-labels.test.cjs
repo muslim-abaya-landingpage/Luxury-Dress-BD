@@ -51,6 +51,15 @@ test('test orders never auto-dispatch to couriers or emit confirmed/delivered/re
   assert.match(conversions, /scSendCancelEventsForRow_\(sheet, row, vals, info, status\)[\s\S]*?SKIP_TEST_ORDER/);
 });
 
+test('admin UI automatically recognizes owner test-phone orders when a cached/older API response omits the flag', () => {
+  assert.ok(list.includes('ownerTestPhoneSuffixes = ["1551642683", "1971642683"]'));
+  assert.ok(list.includes('function isOwnerTestOrder(o)'));
+  assert.ok(list.includes('markTestOrders(res.orders || [])'));
+  assert.ok(list.includes('counts.test = Math.max'));
+  assert.ok(detail.includes('ownerTestPhone'));
+  assert.ok(detail.includes('if (ownerTestPhone) o.isTestOrder = true'));
+});
+
 test('admin orders page exposes test/real filters, row badges and excludes test revenue from financial insights', () => {
     assert.match(list, /\["real", "আসল অর্ডার"\].*\["test", "TEST ORDER"\]/);
     assert.match(list, /filter === "test" && !o\.isTestOrder/);
