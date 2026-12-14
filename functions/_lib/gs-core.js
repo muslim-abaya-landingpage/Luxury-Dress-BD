@@ -4510,6 +4510,7 @@ function sendDailySummaryEmail_() {
     var orders = 0, revenue = 0, pending = 0, delivered = 0;
     for (var i = 1; i < data.length; i++) {
       var r = data[i];
+      if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk !== yKey) continue;
       orders++;
@@ -8956,6 +8957,12 @@ function admExtraHeaders_() {
   return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier', 'Test Order'];
 }
 
+function admIsTestOrderDataRow_(r) {
+  r = r || [];
+  return String(r[ADM_COL_TEST_ORDER - 1] || '').trim().toUpperCase() === 'TEST' ||
+    (typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(r[2]));
+}
+
 function admIsTestOrderRow_(sheet, row) {
   try {
     if (!sheet || !row || row < 2) return false;
@@ -9064,7 +9071,7 @@ function admRowToOrder_(r, rowNumber) {
     courierNote: String(r[ADM_COL_COURIER_NOTE - 1] || ''),
     assignedTo: String(r[ADM_COL_ASSIGNED - 1] || ''),
     source: String(r[ADM_COL_SOURCE - 1] || r[36] || '') || 'Website',
-    isTestOrder: String(r[ADM_COL_TEST_ORDER - 1] || '').trim().toUpperCase() === 'TEST' || (typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(r[2])),
+    isTestOrder: admIsTestOrderDataRow_(r),
     courier: String(r[ADM_COL_COURIER - 1] || '') || 'Steadfast',
     // Product IDs from the saved cart (column 33), so the panel can show each product's photo.
     cartItems: admCartItems_(r[32])
