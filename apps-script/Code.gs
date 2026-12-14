@@ -1974,6 +1974,8 @@ function computeVerifiedOrderPricing_(cartItems, charge, couponCodeVal) {
 
 function handleOnlineOrderPost_(e) {
   var validated = validateOrderInput_(e);
+  // A browser flag alone is never trusted: accept it only for a shop-owned test phone.
+  var testOrder = String(param_(e, 'TestOrder') || '') === '1' && typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(validated.phone);
   // A retry of an order that was already saved (lost response, double tap, Worker re-send)
   // gets the same order ID back instead of an error or a second order.
   var alreadySavedId = findSavedOrderForEvent_(param_(e, 'EventID'), validated.phone);
@@ -2046,6 +2048,7 @@ function handleOnlineOrderPost_(e) {
   ensureOnlineOrderStockStageHeader_(sheet);
   ensureOnlineOrderSourceHeader_(sheet);
   ensureOnlineOrderTrackingEventIdHeader_(sheet);
+  if (testOrder && typeof admEnsureHeaders_ === 'function') admEnsureHeaders_(sheet);
 
   var trackingId = String(eventID || '').trim();
   if (!/^[A-Za-z0-9_.:-]{1,100}$/.test(trackingId)) trackingId = 'order_' + orderId;
@@ -2096,6 +2099,7 @@ function handleOnlineOrderPost_(e) {
       trackingId
     ]]);
     if (payPlan.advance > 0) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).setValue(payPlan.advance);
+    if (testOrder) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER)).setValue('TEST');
   } catch (orderCreateErr) {
     if (newRow) {
       try { sheet.getRange(newRow, 1, 1, sheet.getLastColumn()).clearContent(); } catch (clearErr) {}
@@ -2143,7 +2147,9 @@ function handleOnlineOrderPost_(e) {
   var imageUrls = collectOrderImageUrls_(e);
   setOrderProductImages_(sheet, newRow, imageUrls);
 
-  maybeAutoCourierAfterWebOrder_(sheet, newRow, {
+  if (testOrder) {
+    appendAutoCourierNote_(sheet, newRow, 'TEST_ORDER: courier dispatch disabled');
+  } else maybeAutoCourierAfterWebOrder_(sheet, newRow, {
     courierProtection: String(param_(e, 'CourierProtection') || 'true') !== 'false',
     courierSuccessRatio: Math.max(0, Math.min(100, parseInt(param_(e, 'CourierSuccessRatio'), 10) || 50)),
     orderId: orderId,
@@ -3217,6 +3223,8 @@ function autoCourierOnEditTrigger(e) {
     var row = range.getRow();
     if (row <= 1) return;
 
+    // Test orders must never trigger Purchase or automatic courier actions, even after a status edit.
+    if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return;
     // Send Purchase CAPI only after the order is human-verified (Confirmed or later; once per order).
     maybeSendConfirmedPurchaseCapiForRow_(sheet, row);
     if (newStatus !== 'confirmed') return; // auto-courier stays tied to Confirmed only
@@ -3352,6 +3360,7 @@ function purchaseContentsFromCartJson_(raw) {
 
 function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
   if (!sheet || row <= 1) return { ok: false, code: 'ROW_INVALID' };
+  if (typeof admIsTestOrderRow_ === 'function' && admIsTestOrderRow_(sheet, row)) return { ok: false, code: 'SKIP_TEST_ORDER' };
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
