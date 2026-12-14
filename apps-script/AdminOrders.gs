@@ -697,10 +697,12 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
-    if (!isTestOrder && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
+    var testStockStage = isTestOrder ? String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() : '';
+    var releaseTestReservation = isTestOrder && testStockStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake');
+    if ((!isTestOrder || releaseTestReservation) && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
       try {
         applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus);
-        stockHook = 'OK';
+        stockHook = isTestOrder ? 'TEST_RESERVATION_RELEASED' : 'OK';
       } catch (stockErr) {
         var stockMessage = String(stockErr && stockErr.message || stockErr);
         if (stockMessage.indexOf('OUT_OF_STOCK:') === 0) {
