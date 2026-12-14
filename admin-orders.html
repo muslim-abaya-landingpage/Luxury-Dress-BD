@@ -322,6 +322,7 @@
         var issues = issueRows.get(o) || [];
         if (issueFilter === "flagged" && !issues.length) return false;
         if (issueFilter !== "all" && issueFilter !== "flagged" && issues.indexOf(issueFilter) === -1) return false;
+        if (filter !== "all" && filter !== "test" && o.isTestOrder) return false;
         if (filter === "today") { if (!isToday(o)) return false; }
         else if (filter === "review") { if (!needsReview(o)) return false; }
         else if (filter === "test" && !o.isTestOrder) return false;
