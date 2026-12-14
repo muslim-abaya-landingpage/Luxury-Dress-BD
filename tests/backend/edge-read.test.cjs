@@ -127,8 +127,10 @@ test('AdminOrderList and AdminOrderGet match the Apps Script answer exactly', as
     assert.equal(a.ok, true);
     assert.equal(JSON.stringify(b), JSON.stringify(a));
   }
-  const full = withNow(() => edge.adminOrderList_({ parameter: { Token: 'tok-admin' } }));
-  assert.deepEqual(full.orders.map((o) => o.orderId), ['MA-4', 'MA-3', 'MA-2', 'MA-1']);
+  const full = withNow(() => edge.adminOrderList_({ parameter: { Token: 'tok-admin', OrderView: 'real' } }));
+  assert.deepEqual(full.orders.map((o) => o.orderId), ['MA-3', 'MA-2', 'MA-1']);
+  const archive = withNow(() => edge.adminOrderList_({ parameter: { Token: 'tok-admin', OrderView: 'archive' } }));
+  assert.deepEqual(archive.orders.map((o) => o.orderId), ['MA-4']);
   assert.equal(full.counts.today, 1);
   assert.equal(full.orders.find((o) => o.orderId === 'MA-2').blocked, true);
   for (const id of ['MA-1', 'MA-3', 'MA-4']) {
@@ -242,7 +244,10 @@ test('endpoint: full request through mocked Google APIs', async () => {
   assert.equal(res.headers.get('X-MA-Source'), 'edge');
   const body = await res.json();
   assert.equal(body.ok, true);
-  assert.equal(body.orders.length, 4);
+  assert.equal(body.orders.length, 3, 'default order view excludes cancelled orders');
+  const archiveRes = await withNow(() => handleAdminRead(req({ RecordType: 'AdminOrderList', Token: 'tok-admin', Limit: '80', OrderView: 'archive' }), env, { fetch: fakeFetch, now: () => NOW }));
+  assert.equal(archiveRes.status, 200);
+  assert.deepEqual((await archiveRes.json()).orders.map((o) => o.orderId), ['MA-4'], 'OrderView must pass through the Cloudflare read endpoint');
   assert.ok(!calls.some((u) => /Products/.test(decodeURIComponent(u))), 'only the needed tabs are read');
 
   const declined = await handleAdminRead(req({ RecordType: 'AdminOrderList', Token: 'nope' }), env, { fetch: fakeFetch, now: () => NOW });
@@ -303,7 +308,8 @@ test('a Pending order from a phone with an earlier Fake order is flagged for rev
   assert.equal(f2.risk, 'high');
   assert.equal(f2.reviewNeeded, true);
   assert.equal(f2.customerProfile.fake, 1);
-  assert.equal(res.orders.find((o) => o.orderId === 'MA-F1').customerProfile.type, 'new');
+  const archive = withNow(() => core.adminOrderList_({ parameter: { Token: 'tok-admin', OrderView: 'archive' } }));
+  assert.equal(archive.orders.find((o) => o.orderId === 'MA-F1').customerProfile.type, 'new');
   assert.equal(res.counts.review, 1);
   assert.equal(res.counts.Fake, 1);
 });

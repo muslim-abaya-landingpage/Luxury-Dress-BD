@@ -60,13 +60,23 @@ test('admin UI automatically recognizes owner test-phone orders when a cached/ol
   assert.ok(detail.includes('if (ownerTestPhone) o.isTestOrder = true'));
 });
 
-test('admin orders page exposes test/real filters, row badges and excludes test revenue from financial insights', () => {
-    assert.match(list, /\["real", "আসল অর্ডার"\].*\["test", "TEST ORDER"\]/);
-    assert.match(list, /filter === "test" && !o\.isTestOrder/);
-  assert.match(list, /filter !== "all" && filter !== "test" && o\.isTestOrder/);
+test('admin orders page separates genuine orders from archived test, cancelled and fake orders', () => {
+  assert.match(list, /archiveView \? "archive" : "all"/);
+  assert.match(list, /\["archive", "সব আর্কাইভ"\].*\["test", "TEST ORDER"\]/);
+  assert.match(list, /\["all", "প্রকৃত অর্ডার"\]/);
+  assert.match(list, /var isArchived = isTest \|\| isCancelled \|\| isFake/);
+  assert.match(list, /filter === "cancelled" && \(isTest \|\| !isCancelled\)/);
+  assert.match(list, /filter === "fake" && \(isTest \|\| !isFake\)/);
+  assert.match(list, /OrderView: archiveView \? "archive" : "real"/);
+  assert.match(list, /counts\.archive = counts\.test \+ cancelledCount \+ fakeCount/);
+  assert.match(list, /if \(archiveView\) \{[\s\S]*?ordInsights["']\)\.hidden = true/);
+  assert.match(list, /Number\(archiveView \? counts\.archive : counts\.real\)/);
   assert.match(list, /ma-test-order-badge/);
   assert.match(list, /analyze\(all\.filter\(function \(o\) \{ return !o\.isTestOrder; \}\)\)/);
-    assert.match(detail, /id="oTestOrderBadge" hidden>TEST ORDER/);
+  assert.match(admin, /var orderView = String\(param_\(e, 'OrderView'\) \|\| 'real'\)/);
+  assert.match(admin, /var isArchivedOrder = order\.isTestOrder \|\| \/\^\(cancelled\|canceled\|fake\|fraud\)\$\//);
+  assert.match(admin, /orderView === 'archive' \? !isArchivedOrder : isArchivedOrder/);
+  assert.match(detail, /id="oTestOrderBadge" hidden>TEST ORDER/);
   assert.match(detail, /cbtn\.disabled = !!o\.isTestOrder/);
-    assert.match(tools, /TEST ORDER — কুরিয়ারে পাঠানো যাবে না/);
+  assert.match(tools, /TEST ORDER — কুরিয়ারে পাঠানো যাবে না/);
 });

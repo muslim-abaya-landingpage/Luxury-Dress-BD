@@ -9409,6 +9409,8 @@ function adminOrderList_(e) {
   if (!v.ok) return v;
   var limitValue = String(param_(e, 'Limit') || '').trim();
   var cursorValue = String(param_(e, 'Cursor') || '').trim();
+  var orderView = String(param_(e, 'OrderView') || 'real').trim().toLowerCase();
+  if (orderView !== 'archive') orderView = 'real';
   var limit = parseInt(limitValue, 10) || 80;
   if (limit &lt; 1) limit = 1;
   var sheet = admGetSheet_();
@@ -9470,6 +9472,9 @@ function adminOrderList_(e) {
     if (!pageRow[1] &amp;&amp; !pageRow[2]) continue;
     var order = admRowToOrder_(pageRow, rowNumber);
     order.isTestOrder = admIsTestOrderRow_(sheet, rowNumber);
+    var statusKey = String(order.status || '').trim().toLowerCase();
+    var isArchivedOrder = order.isTestOrder || /^(cancelled|canceled|fake|fraud)$/.test(statusKey);
+    if (orderView === 'archive' ? !isArchivedOrder : isArchivedOrder) continue;
     order.blocked = Object.prototype.hasOwnProperty.call(blockedMap, order.phone);
     var prof = profiles[rowNumber] || admCustomerProfile_(null, order.status, order.blocked);
     order.customerProfile = prof.customer;
