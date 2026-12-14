@@ -22,7 +22,7 @@ window.LANDING_CONFIG = {
     agencyUrl: 'https://www.facebook.com/webzobd/',
     facebookUrl: 'https://www.facebook.com/luxurydress.shop/',
     tiktokUrl: 'https://www.tiktok.com/@muslimabaya.shop',
-    phone: '01971642683' // কল করার নম্বর
+    phone: '01551642683' // কল করার নম্বর
   },
   hero: {
     galleryStyle: 'glass3d', // classic | glass | glass3d
@@ -96,7 +96,7 @@ window.LANDING_CONFIG = {
     coupons: [], // উদাহরণ: [{code:'SAVE100', type:'fixed', value:100}] বা type:'percent'
     mode: 'apps-script', // 'apps-script', 'whatsapp' অথবা 'copy'
     apiUrl: '/api/order', // Cloudflare Pages _worker.js → Muslim Abaya Apps Script
-    whatsappNumber: '8801971642683', // 01971642683-এর আন্তর্জাতিক ফরম্যাট; + বা স্পেস নয়
+    whatsappNumber: '8801551642683', // 01551642683-এর আন্তর্জাতিক ফরম্যাট; + বা স্পেস নয়
     paymentText: 'ক্যাশ অন ডেলিভারি — অগ্রিম প্রয়োজন নেই'
   },
   marketing: {

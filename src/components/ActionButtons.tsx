@@ -8,8 +8,8 @@ interface ActionButtonsProps {
 }
 
 export default function ActionButtons({ currentProduct, language: _language }: ActionButtonsProps) {
-  const phoneNumber = "8801971642683";
-  const rawNumber = "01971642683";
+  const phoneNumber = "8801551642683";
+  const rawNumber = "01551642683";
   const getEncodedText = () => {
     const text = `Assalamu Alaikum.
 

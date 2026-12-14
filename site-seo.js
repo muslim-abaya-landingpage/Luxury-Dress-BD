@@ -256,7 +256,7 @@
       sameAs: sameAs,
       contactPoint: {
         "@type": "ContactPoint",
-        telephone: CFG.phone || "+8801971642683",
+        telephone: CFG.phone || "+8801551642683",
         contactType: "customer service",
         areaServed: "BD",
         availableLanguage: ["bn", "en"]

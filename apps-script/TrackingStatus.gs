@@ -105,7 +105,7 @@ function adminTrackingRetry_(e) {
 function trackingOwnPhones_() {
   var list = '';
   try { list = String(PropertiesService.getScriptProperties().getProperty('OWN_PHONES') || ''); } catch (e) {}
-  if (!list) list = '01971642683,01551642683';
+  if (!list) list = '01551642683';
   return list.split(/[,\s]+/).filter(function (p) { return !!p; });
 }
 

@@ -14,7 +14,7 @@
   "use strict";
   if (window.maCheckoutPopup && window.maCheckoutPopup.version) return;
 
-  var WA_NUMBER = "8801971642683";
+  var WA_NUMBER = "8801551642683";
   var MAX_QTY_DEFAULT = 10;
   var FREE_DELIVERY_QTY = 3;
   var FEE_DHAKA = 80;

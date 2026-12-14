@@ -6,9 +6,9 @@
 window.SITE_FOOTER_CONFIG = {
   contact: {
     email: "muslimabaya@gmail.com",
-    phone: "+880 1971-642683",
-    phoneTel: "+8801971642683",
-    whatsapp: "https://wa.me/8801971642683",
+    phone: "+880 1551-642683",
+    phoneTel: "+8801551642683",
+    whatsapp: "https://wa.me/8801551642683",
     address: "832, West Rasulpur, Kamrangirchar, Dhaka-1211, Bangladesh"
   },
 

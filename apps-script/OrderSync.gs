@@ -147,7 +147,7 @@ function testNewOrderNotifications() {
   var message = 'Muslim Abaya notification test\n\n' +
     'Order ID: ' + testOrderId + '\n' +
     'Customer: QA Notification Test\n' +
-    'Phone: 01971642683\n' +
+    'Phone: 01551642683\n' +
     'Total: ৳1079\n' +
     'Status: TEST ONLY — DO NOT SHIP';
   return sendAdminAndTelegramNotification_('Order notification test — ' + testOrderId, message);
