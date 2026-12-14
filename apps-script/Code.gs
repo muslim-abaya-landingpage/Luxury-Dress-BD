@@ -2071,7 +2071,7 @@ function handleOnlineOrderPost_(e) {
       if (trackingId === 'order_' + orderId) trackingId = 'order_' + uniqueOrderId;
       orderId = uniqueOrderId;
     }
-    reservedVariantCount = reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
+    reservedVariantCount = testOrder ? 0 : reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
     newRow = appendOnlineOrderRowLocked_(sheet, [
       timestamp,
       validated.name,
@@ -2118,14 +2118,18 @@ function handleOnlineOrderPost_(e) {
 
   // Server-side tracking: keep the shopper's IP + browser for the Purchase event that is
   // sent later, when the order is Confirmed. Never blocks the order.
-  try {
-    saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
-      { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
-  } catch (trackClientErr) {}
+  if (!testOrder) {
+    try {
+      saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
+        { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
+    } catch (trackClientErr) {}
+  }
 
   // নতুন অর্ডারের ঝুঁকি-যাচাই: আগের Fake/বাতিল/রিটার্ন থাকলে Admin Note-এ সতর্কতা।
   var riskLine = '';
-  try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+  if (!testOrder) {
+    try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+  }
 
   try {
     if (typeof sendNewOrderAlertOnce_ === 'function') {
@@ -2142,7 +2146,7 @@ function handleOnlineOrderPost_(e) {
     }
   } catch (alertErr) {}
 
-  if (pricing.couponRowIndex != null) {
+  if (!testOrder && pricing.couponRowIndex != null) {
     try { incrementCouponUsage_(pricing.couponRowIndex); } catch (incErr) {}
   }
   formatOnlineOrderProductCell_(sheet, newRow, validated.design);
@@ -2170,7 +2174,7 @@ function handleOnlineOrderPost_(e) {
   // so fake/test submissions do not pollute ads optimization.
   appendAutoCourierNote_(sheet, newRow, 'META_PURCHASE_WAIT: set Status=Confirmed');
 
-  try { markCartConverted_(validated.phone); } catch (mccErr) {}
+  if (!testOrder) { try { markCartConverted_(validated.phone); } catch (mccErr) {} }
 
   return ContentService.createTextOutput('Success|' + orderId).setMimeType(ContentService.MimeType.TEXT);
 }
