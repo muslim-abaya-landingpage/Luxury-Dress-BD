@@ -9411,16 +9411,19 @@ function adminOrderList_(e) {
     var status = String(r[9] || 'Pending') || 'Pending';
     counts.all++;
     var isTestOrder = String((testFlagRows[i] || [])[0] || '').trim().toUpperCase() === 'TEST' || (typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(r[2]));
-    if (isTestOrder) counts.test++; else counts.real++;
-    if (counts.hasOwnProperty(status)) counts[status]++;
-    if (dayKeyFromCell_(r[0]) === todayKey) counts.today++;
+    if (isTestOrder) counts.test++;
+    else {
+      counts.real++;
+      if (counts.hasOwnProperty(status)) counts[status]++;
+      if (dayKeyFromCell_(r[0]) === todayKey) counts.today++;
+    }
     var rowPhone = normalizePhone_(r[2]);
     var prior = rowPhone ? priorByPhone[rowPhone] : null;
     var profile = admCustomerProfile_(prior, status, rowPhone && Object.prototype.hasOwnProperty.call(blockedMap, rowPhone));
-    if (profile.reviewNeeded) counts.review++;
+    if (!isTestOrder && profile.reviewNeeded) counts.review++;
     var rowNo = i + 2;
     if (rowNo >= startRow && rowNo <= endRow) profiles[rowNo] = profile;
-    if (rowPhone) {
+    if (rowPhone && !isTestOrder) {
       if (!prior) prior = priorByPhone[rowPhone] = admEmptyHistoryStats_();
       prior.total++;
       prior[admHistoryBucket_(r[9], r[12])]++;
