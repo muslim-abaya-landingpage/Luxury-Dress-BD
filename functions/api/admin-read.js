@@ -44,7 +44,7 @@ const ALLOWED = {
   // copy refuses, so those fall back to Apps Script automatically.
   InboxThread: { run: withLogin('inboxThread_'), sheets: AUTH.concat('MessengerContacts', 'MessengerMessages') },
 };
-const FIELDS = ['RecordType', 'Token', 'Limit', 'Cursor', 'OrderId', 'Phone', 'Search', 'StockStatus', 'Category', 'CategoryMap', 'Range', 'From', 'To', 'Unread', 'PageId', 'PSID', 'Status', 'AssignedTo', 'Q', 'ProductId'];
+const FIELDS = ['RecordType', 'Token', 'Limit', 'Cursor', 'OrderView', 'OrderId', 'Phone', 'Search', 'StockStatus', 'Category', 'CategoryMap', 'Range', 'From', 'To', 'Unread', 'PageId', 'PSID', 'Status', 'AssignedTo', 'Q', 'ProductId'];
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
