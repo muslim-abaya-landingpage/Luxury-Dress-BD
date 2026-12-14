@@ -606,7 +606,7 @@
       }
 
       function renderPagination() {
-        var total = Number(counts.all) || 0;
+        var total = Number(archiveView ? counts.archive : counts.real) || 0;
         var moreBtn = document.getElementById("ordLoadMore");
         var hasMore = cursorSupported && !!nextCursor;
         moreBtn.hidden = !hasMore;
@@ -624,6 +624,12 @@
 
       var ordersShown = false;
       function renderInsights(res) {
+        if (archiveView) {
+          document.getElementById("ordInsights").hidden = true;
+          insights = null;
+          issueRows = new Map();
+          return;
+        }
         insights = MaOrderInsights.analyze(all.filter(function (o) { return !o.isTestOrder; }));
         issueRows = new Map();
         insights.rows.forEach(function (r) { issueRows.set(r.order, r.issues); });
@@ -663,7 +669,7 @@
         counts.real = Math.max(0, totalOrders - counts.test - cancelledCount - fakeCount);
         counts.archive = counts.test + cancelledCount + fakeCount;
         statuses = res.statuses || [];
-        document.getElementById("ordCount").textContent = (counts.all || 0) + "টি অর্ডার";
+        document.getElementById("ordCount").textContent = (archiveView ? counts.archive : counts.real || 0) + "টি অর্ডার";
         updateAssignedOptions();
         updateProductOptions();
         updateOriginOptions();
@@ -691,7 +697,8 @@
         } else {
           btn.disabled = true;
         }
-        document.getElementById("ordCount").textContent = (ordersShown ? (counts.all || 0) + " orders · " : "") + "আপডেট হচ্ছে…";
+        var visibleCount = archiveView ? (counts.archive || 0) : (counts.real || 0);
+        document.getElementById("ordCount").textContent = (ordersShown ? visibleCount + " orders · " : "") + "আপডেট হচ্ছে…";
         if (!append && !ordersShown) document.getElementById("ordBody").innerHTML = '<tr><td colspan="10" class="pn-empty">অর্ডার আনা হচ্ছে…</td></tr>';
         return MaAdmin.call("AdminOrderList", params, options).then(function (res) {
           if (append && typeof res.nextCursor !== "number") throw new Error("ORDER_PAGINATION_API_OLD");
