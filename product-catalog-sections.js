@@ -1,6 +1,6 @@
 /**
  * ক্যাটাগরি সারি — মেনু ও HTML পেজ (product-manager.html থেকে আপডেট)
- * আপডেট: 2026-12-14
+ * আপডেট: 2026-12-15
  */
 window.CATALOG_SECTIONS = [
   {

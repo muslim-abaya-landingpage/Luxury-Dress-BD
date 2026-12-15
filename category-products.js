@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-14
+ * আপডেট: 2026-12-15
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -310,39 +310,6 @@ window.CATEGORY_PRODUCTS = {
       seoDescription: "Shop Premium Dubai Cherry Fabrics Abaya with beautiful embroidery. Free size, body 46\", length 50-56\". Price starts at ৳1050. Order from MUSLIM ABAYA.",
       productUrl: "/",
       variationAttributes: ["type","color","body","length"]
-    },
-    {
-      id: "ABY-BUTTERFLY-15",
-      name: "Premium Dubai Cherry Fabrics Abaya – Embroidery Design",
-      image: "https://images.muslimabaya.com/images/uploads/aby-butterfly-15-1793829407059-ca8b4af1530b6cc32b18.webp",
-      imageCard: "https://images.muslimabaya.com/images/uploads/aby-butterfly-15-1793829407059-card-a5fe7a9e1f5e026a1a05.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/aby-butterfly-15-1793829414073-g1-5f07bf3e76ee79a3d7d1.webp"],
-      price: 1350,
-      stock: 6,
-      color: "black",
-      colorLabel: "Black",
-      fabric: "Dubai Cherry",
-      sizes: ["50", "52", "54", "56"],
-      detailNote: "✨ আভিজাত্য ও সৌন্দর্যের অনন্য সমন্বয়!\n\nপ্রিমিয়াম Dubai Cherry Fabrics দিয়ে তৈরি আকর্ষণীয় এমব্রয়ডারি ডিজাইনের আবায়া। মার্জিত লুক, আরামদায়ক ফিটিং ও প্রিমিয়াম ফিনিশিংয়ে আপনার পছন্দের কালেকশন।\n\n🖤 Body: 46\" (Free Size)\n📏 Length: 50\", 52\", 54\", 56\"\n✨ Gher: 90\"+\n\n💰 শুধু আবায়া: ১,০৫০ টাকা\n💰 ফুল সেট: ১,৩৫০ টাকা",
-      priceByType: {
-        "Abaya Only": 1050,
-        "Full Set": 1350
-      },
-      isImageView: false,
-      imageViewOf: "",
-      category: "abaya",
-      categoryLabel: "আবায়া · বোরকা",
-      colorVariants: [{"color":"black","colorLabel":"Black","image":"https://images.muslimabaya.com/images/uploads/aby-butterfly-15-1793829407059-ca8b4af1530b6cc32b18.webp"}],
-      bodySizes: ["46"],
-      status: "trash",
-      tags: ["Dubai Cherry Abaya","Premium Abaya","Embroidery Abaya","Ladies Abaya","Luxury Abaya","Muslim Abaya","Dubai Fabric","Premium Collection","Black Abaya"],
-      brand: "Muslim Abaya",
-      dateAdded: "2026-07-17",
-      seoTitle: "Premium Dubai Cherry Fabrics Abaya | MUSLIM ABAYA",
-      seoDescription: "Shop Premium Dubai Cherry Fabrics Abaya with beautiful embroidery. Free size, body 46\", length 50-56\". Price starts at ৳1050. Order from MUSLIM ABAYA.",
-      productUrl: "/",
-      variationAttributes: ["type","color","body","length"],
-      trashedAt: "2026-11-15"
     },
     {
       id: "ABY-BUTTERFLY-16",
@@ -1177,24 +1144,29 @@ window.CATEGORY_PRODUCTS = {
       fabric: "Premium Dubai Silk",
       sizes: ["48", "50", "52"],
       detailNote: "Elegant Dubai Silk Long Shirtরুচিশীলতা ও আভিজাত্যের মেলবন্ধনে তৈরি Elegant Dubai Silk Long Shirt। প্রিমিয়াম দুবাই সিল্ক ফেব্রিকের সুন্দর ফিনিশিং ও মার্জিত ডিজাইন আপনাকে দেবে পরিপাটি ও এলিগ্যান্ট লুক।\n\nProduct Details\n\n• Fabric: Premium Dubai Silk\n\n• Dress Length: 48 Inches\n\n• Available Body Sizes: 48, 50, 52 Inches\n\n• Style: Elegant Long Shirt\n\nDelivery Information\n\nসারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।\n\nআপনার পছন্দের সাইজটি নির্বাচন করে অর্ডার করুন।\n\nBrand: Muslim Abaya – মুসলিম আবায়া\n\nWhatsApp: 01551642683",
-      dateAdded: "2026-12-14",
-      descriptionHtml: "Elegant Dubai Silk Long Shirt<p>রুচিশীলতা ও আভিজাত্যের মেলবন্ধনে তৈরি Elegant Dubai Silk Long Shirt। প্রিমিয়াম দুবাই সিল্ক ফেব্রিকের সুন্দর ফিনিশিং ও মার্জিত ডিজাইন আপনাকে দেবে পরিপাটি ও এলিগ্যান্ট লুক।</p><h3>Product Details</h3><ul><li><p><strong>Fabric:</strong> Premium Dubai Silk</p></li><li><p><strong>Dress Length:</strong> 48 Inches</p></li><li><p><strong>Available Body Sizes:</strong> 48, 50, 52 Inches</p></li><li><p><strong>Style:</strong> Elegant Long Shirt</p></li></ul><h3>Delivery Information</h3><p>সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।</p><p>আপনার পছন্দের সাইজটি নির্বাচন করে অর্ডার করুন।</p><p><strong>Brand:</strong> Muslim Abaya – মুসলিম আবায়া</p><p><strong>WhatsApp:</strong> 01551642683</p>",
-      productType: "variable",
+      isImageView: false,
+      imageViewOf: "",
+      category: "premium-two-piece",
+      categoryLabel: "প্রিমিয়াম টু-পিস",
       colorVariants: [{"color":"black","colorLabel":"BLACK","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp"}],
-      variationAttributes: ["color","palazzo"],
-      palazzoLengths: ["44"],
-      brand: "Muslim Abaya",
       bodySizes: ["48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["48"],
+      palazzoLengths: ["44"],
+      variations: [{"color":"black","size":"Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450},{"color":"black","size":"Body 48 · Length 48 · Sleeve 18 · Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-48-48-18-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450},{"color":"black","size":"Body 50 · Length 48 · Sleeve 18 · Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-50-48-18-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450},{"color":"black","size":"Body 52 · Length 48 · Sleeve 18 · Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-52-48-18-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450}],
       shortDescription: "<p>✨ <strong>Elegant Dubai Silk Long Shirt</strong></p><p>রুচিশীল ও মার্জিত ডিজাইনের প্রিমিয়াম দুবাই সিল্ক লং শার্ট।</p><ul><li><p>Fabric: Premium Dubai Silk</p></li><li><p>Dress Length: 48 Inches</p></li><li><p>Available Sizes: 48, 50, 52</p></li><li><p>Elegant &amp; Comfortable Design</p></li></ul><p>🚚 সারা বাংলাদেশে Cash on Delivery সুবিধা।</p><p>📲 Order via WhatsApp: 01551642683</p>",
+      descriptionHtml: "Elegant Dubai Silk Long Shirt<p>রুচিশীলতা ও আভিজাত্যের মেলবন্ধনে তৈরি Elegant Dubai Silk Long Shirt। প্রিমিয়াম দুবাই সিল্ক ফেব্রিকের সুন্দর ফিনিশিং ও মার্জিত ডিজাইন আপনাকে দেবে পরিপাটি ও এলিগ্যান্ট লুক।</p><h3>Product Details</h3><ul><li><p><strong>Fabric:</strong> Premium Dubai Silk</p></li><li><p><strong>Dress Length:</strong> 48 Inches</p></li><li><p><strong>Available Body Sizes:</strong> 48, 50, 52 Inches</p></li><li><p><strong>Style:</strong> Elegant Long Shirt</p></li></ul><h3>Delivery Information</h3><p>সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।</p><p>আপনার পছন্দের সাইজটি নির্বাচন করে অর্ডার করুন।</p><p><strong>Brand:</strong> Muslim Abaya – মুসলিম আবায়া</p><p><strong>WhatsApp:</strong> 01551642683</p>",
+      productType: "variable",
+      tags: ["Dubai Silk","Long Shirt","Women Fashion","Premium Collection","Modest Wear","Muslim Abaya","Ladies Clothing"],
+      brand: "Muslim Abaya",
+      dateAdded: "2026-12-14",
       seoTitle: "Dubai Silk Long Shirt for Women | Muslim Abaya",
       seoDescription: "Elegant Dubai Silk Long Shirt for Women. Premium Dubai Silk, 48-inch length, sizes 48, 50 and 52. Order online with cash on delivery across Bangladesh.",
+      productUrl: "/",
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
       seoKeyword: "Dubai Silk Long Shirt",
       seoKeywords: ["Dubai Silk Shirt","Ladies Long Shirt","Premium Women's Clothing","Modest Fashion Bangladesh"],
-      tags: ["Dubai Silk","Long Shirt","Women Fashion","Premium Collection","Modest Wear","Muslim Abaya","Ladies Clothing"],
-      defaultAttributes: {"color":"black","palazzo":"Palazzo 44"},
-      variations: [{"color":"black","size":"Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450}]
+      defaultAttributes: {"color":"black","palazzo":"Palazzo 44"}
     }
   ],
   "tops-kurti": [
@@ -1817,44 +1789,6 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Embroidery Abaya","এম্ব্রয়ডারি","Premium Abaya","Classic Black","কালো","Original Dubai Cherry","Muslim Abaya"],
       dateAdded: "2026-05-28",
       productUrl: "/"
-    },
-    {
-      id: "premium-dubai-cherry-fabrics-abaya",
-      name: "Premium Dubai Cherry Fabrics Abaya – Embroidery Design",
-      image: "https://images.muslimabaya.com/images/uploads/premium-dubai-cherry-fabrics-abaya-1-ca8b4af1530b6cc32b18.webp",
-      imageCard: "https://images.muslimabaya.com/images/uploads/premium-dubai-cherry-fabrics-abaya-card-a5fe7a9e1f5e026a1a05.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/premium-dubai-cherry-fabrics-abaya-2-5f07bf3e76ee79a3d7d1.webp", "https://images.muslimabaya.com/images/uploads/aby-butterfly-14-1794005692471-g2-b03408d3dd6d6f459726.webp"],
-      price: 1350,
-      stock: 12,
-      color: "black",
-      colorLabel: "Classic Black",
-      fabric: "Dubai Cherry",
-      sizes: ["50", "52", "54", "56"],
-      detailNote: "✨ আভিজাত্য ও সৌন্দর্যের অনন্য সমন্বয়!\n\nপ্রিমিয়াম Dubai Cherry Fabrics দিয়ে তৈরি আকর্ষণীয় এমব্রয়ডারি ডিজাইনের আবায়া। মার্জিত লুক, আরামদায়ক ফিটিং ও প্রিমিয়াম ফিনিশিংয়ে আপনার পছন্দের কালেকশন।\n\n🖤 Body: 46\" (Free Size)\n📏 Length: 50\", 52\", 54\", 56\"\n✨ Gher: 90\"+\n\n💰 শুধু আবায়া: ১,০৫০ টাকা\n💰 ফুল সেট: ১,৩৫০ টাকা",
-      types: ["Full Set Abaya", "Only Abaya"],
-      priceByType: {
-        "Full Set Abaya": 1350,
-        "Only Abaya": 1050
-      },
-      isImageView: false,
-      imageViewOf: "",
-      category: "embroidery",
-      categoryLabel: "এম্ব্রয়ডারি",
-      colorVariants: [{"color":"black","colorLabel":"Classic Black","image":"https://images.muslimabaya.com/images/uploads/premium-dubai-cherry-fabrics-abaya-1-ca8b4af1530b6cc32b18.webp"}],
-      bodySizes: ["46"],
-      lengthSizes: ["50","52","54","56"],
-      dressLengths: ["50","52","54","56"],
-      status: "trash",
-      tags: ["Dubai Cherry Abaya","Premium Abaya","Embroidery Abaya","Ladies Abaya","Luxury Abaya","Muslim Abaya","Dubai Fabric","Premium Collection","Black Abaya"],
-      brand: "Muslim Abaya",
-      dateAdded: "2026-11-05",
-      seoTitle: "Premium Dubai Cherry Fabrics Abaya | MUSLIM ABAYA",
-      seoDescription: "Shop Premium Dubai Cherry Fabrics Abaya with beautiful embroidery. Free size, body 46\", length 50-56\". Price starts at ৳1050. Order from MUSLIM ABAYA.",
-      productUrl: "/",
-      sleeveSizes: [],
-      palazzoLengths: [],
-      variationAttributes: ["type","color","body","length"],
-      trashedAt: "2026-11-15"
     }
   ],
   karchupi: [

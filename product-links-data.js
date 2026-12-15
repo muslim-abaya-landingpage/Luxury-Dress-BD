@@ -1,7 +1,7 @@
 /**
  * ═══ সব ক্যাটাগরির প্রোডাক্ট ছবির লিংক — এক জায়গা ═══
  * এডিট: product-manager.html (প্রতি প্রোডাক্টে ছবির URL) → সেভ
- * আপডেট: 2026-12-14
+ * আপডেট: 2026-12-15
  */
 window.PRODUCT_LINKS_DATA = {
   abaya: [
@@ -18,7 +18,6 @@ window.PRODUCT_LINKS_DATA = {
     "/images/Premium-Floral-Motif-Abaya-Set.jpeg",
     "/images/Butterfly-Ababa....jpg",
     "https://images.muslimabaya.com/images/uploads/aby-butterfly-14-1793831187440-ca8b4af1530b6cc32b18.webp",
-    "https://images.muslimabaya.com/images/uploads/aby-butterfly-15-1793829407059-ca8b4af1530b6cc32b18.webp",
     "/images/Butterfly-Ababa.jpg",
     "https://images.muslimabaya.com/images/uploads/new-product-1794075821175-edb223634a6118e4f99e.webp",
   ],
@@ -94,7 +93,6 @@ window.PRODUCT_LINKS_DATA = {
   ],
   embroidery: [
     "/images/dil-bahar-black-stone-work-abaya-original-dubai-cherry-fabric-bangladesh.webp",
-    "https://images.muslimabaya.com/images/uploads/premium-dubai-cherry-fabrics-abaya-1-ca8b4af1530b6cc32b18.webp",
   ],
   karchupi: [
   ],
