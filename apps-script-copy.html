@@ -12398,9 +12398,9 @@ function opsCatalog_(){
  var cache=CacheService.getScriptCache(),c=cache.get('ops_catalog_v2');if(c)return JSON.parse(c);
  var data=null,lastErr=null;
  for(var attempt=0;attempt&lt;2&amp;&amp;!data;attempt++){
-  try{data=opsCatalogFetch_();}catch(err){lastErr=err;if(!/^CATALOG_/.test(String(err&amp;&amp;err.message||err)))throw err;if(attempt===0)Utilities.sleep(1500);}
+  try{data=opsCatalogFetch_();}catch(err){lastErr=err;if(!/^CATALOG_/.test(String(err&amp;&amp;err.message||err)))throw err;if(attempt===0&amp;&amp;typeof Utilities.sleep==='function')Utilities.sleep(1500);}
  }
- if(data){var json=JSON.stringify(data);try{cache.put('ops_catalog_v2',json,60);cache.put('ops_catalog_last_good',json,21600);}catch(putErr){}return data;}
+ if(data){var json=JSON.stringify(data);try{cache.put('ops_catalog_last_good',json,21600);cache.put('ops_catalog_v2',json,60);}catch(putErr){}return data;}
  var good=cache.get('ops_catalog_last_good');
  if(good){try{console.warn('opsCatalog_: using last good catalog after '+String(lastErr&amp;&amp;lastErr.message||lastErr));}catch(logErr){}return JSON.parse(good);}
  throw lastErr;
