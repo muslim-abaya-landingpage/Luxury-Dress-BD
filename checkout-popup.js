@@ -132,53 +132,66 @@
     var s = document.createElement("style");
     s.id = "ma-cop-css";
     s.textContent = [
-      ".ma-cop{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:inherit;color:#111}",
+      ".ma-cop{position:fixed;inset:0;z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:inherit;color:#1a1a1a}",
       ".ma-cop *{box-sizing:border-box}",
-      ".ma-cop__back{position:absolute;inset:0;background:rgba(10,10,10,.55);opacity:0;transition:opacity .22s ease}",
-      ".ma-cop__panel{position:relative;width:100%;max-width:560px;max-height:92vh;max-height:92dvh;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);display:flex;flex-direction:column;transform:translateY(24px);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .22s ease}",
+      ".ma-cop__back{position:absolute;inset:0;background:rgba(15,15,15,.5);opacity:0;transition:opacity .22s ease}",
+      ".ma-cop__panel{position:relative;width:100%;max-width:520px;max-height:94vh;max-height:94dvh;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -10px 40px rgba(0,0,0,.22);display:flex;flex-direction:column;overflow:hidden;transform:translateY(24px);opacity:0;transition:transform .26s cubic-bezier(.2,.8,.2,1),opacity .22s ease}",
       ".ma-cop.is-open .ma-cop__back{opacity:1}.ma-cop.is-open .ma-cop__panel{transform:none;opacity:1}",
-      "@media (min-width:700px){.ma-cop{align-items:center;padding:24px}.ma-cop__panel{border-radius:16px;max-height:90vh;transform:translateY(12px) scale(.98)}}",
+      "@media (min-width:700px){.ma-cop{align-items:center;padding:24px}.ma-cop__panel{border-radius:18px;max-height:90vh;transform:translateY(12px) scale(.98)}}",
       "@media (prefers-reduced-motion:reduce){.ma-cop__back,.ma-cop__panel{transition:none}}",
-      ".ma-cop__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid #eee;background:#0e0e0e;color:#fff;border-radius:inherit;border-bottom-left-radius:0;border-bottom-right-radius:0}",
-      ".ma-cop__title{margin:0;font-size:17px;font-weight:700;letter-spacing:.2px}.ma-cop__title b{color:#c9a96e;font-weight:700}",
-      ".ma-cop__x{appearance:none;border:0;background:rgba(255,255,255,.12);color:#fff;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:36px;cursor:pointer;flex:0 0 auto}",
-      ".ma-cop__x:focus-visible,.ma-cop button:focus-visible,.ma-cop a:focus-visible{outline:2px solid #c9a96e;outline-offset:2px}",
-      ".ma-cop__body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 18px 20px;overscroll-behavior:contain}",
-      ".ma-cop__item{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid #ece7dd;border-radius:12px;background:#fbfaf7}",
-      ".ma-cop__img{width:76px;height:95px;flex:0 0 76px;border-radius:8px;object-fit:cover;background:#f1eee8}",
-      ".ma-cop__meta{min-width:0;flex:1}.ma-cop__name{font-weight:700;font-size:15px;line-height:1.35;margin:0 0 4px}",
-      ".ma-cop__attr{font-size:13px;color:#555;margin:2px 0}.ma-cop__attr b{color:#222;font-weight:600}",
-      ".ma-cop__price{font-weight:700;color:#0e0e0e;margin-top:4px}",
-      ".ma-cop__qty{display:flex;align-items:center;gap:10px;margin-top:8px}.ma-cop__qty span{font-size:13px;color:#555}",
-      ".ma-cop__step{display:inline-flex;align-items:center;border:1px solid #d9d2c3;border-radius:999px;overflow:hidden;background:#fff}",
-      ".ma-cop__step button{appearance:none;border:0;background:transparent;width:38px;height:36px;font-size:20px;cursor:pointer;color:#111}",
-      ".ma-cop__step button:disabled{color:#bbb;cursor:not-allowed}.ma-cop__step output{min-width:30px;text-align:center;font-weight:700}",
+      ".ma-cop__head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 12px 18px;border-bottom:1px solid #efece6;background:#fff}",
+      ".ma-cop__head:before{content:'';position:absolute;top:7px;left:50%;width:40px;height:4px;margin-left:-20px;border-radius:4px;background:#ddd}@media (min-width:700px){.ma-cop__head:before{display:none}}",
+      ".ma-cop__title{margin:0;font-size:18px;font-weight:700;color:#111}.ma-cop__title b{color:inherit;font-weight:700}",
+      ".ma-cop__sub{margin:2px 0 0;font-size:12.5px;color:#4d7c5a;font-weight:600}",
+      ".ma-cop__x{appearance:none;border:0;background:#f3f1ec;color:#333;width:36px;height:36px;border-radius:50%;font-size:22px;line-height:36px;cursor:pointer;flex:0 0 auto}",
+      ".ma-cop__x:focus-visible,.ma-cop button:focus-visible,.ma-cop a:focus-visible{outline:2px solid #a8875c;outline-offset:2px}",
+      ".ma-cop__body{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 18px 0;overscroll-behavior:contain;flex:1}",
+      ".ma-cop__item{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid #efece6;border-radius:14px;background:#fff}",
+      ".ma-cop__img{width:64px;height:80px;flex:0 0 64px;border-radius:10px;object-fit:cover;background:#f1eee8}",
+      ".ma-cop__meta{min-width:0;flex:1}.ma-cop__name{font-weight:700;font-size:14.5px;line-height:1.35;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}",
+      ".ma-cop__attrs{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 6px}",
+      ".ma-cop__attr{font-size:12px;color:#555;margin:0;padding:2px 8px;border-radius:999px;background:#f5f3ef}.ma-cop__attr b{color:#222;font-weight:600}",
+      ".ma-cop__line{display:flex;align-items:center;justify-content:space-between;gap:10px}",
+      ".ma-cop__price{font-weight:700;color:#111;margin:0;font-size:16px}",
+      ".ma-cop__qty{display:flex;align-items:center;gap:8px}.ma-cop__qty span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}",
+      ".ma-cop__step{display:inline-flex;align-items:center;border:1px solid #e2ddd3;border-radius:999px;overflow:hidden;background:#fff}",
+      ".ma-cop__step button{appearance:none;border:0;background:transparent;width:36px;height:34px;font-size:19px;cursor:pointer;color:#111}",
+      ".ma-cop__step button:disabled{color:#c4c4c4;cursor:not-allowed}.ma-cop__step output{min-width:26px;text-align:center;font-weight:700}",
       ".ma-cop__note{font-size:12px;color:#8a6d3b;margin:6px 0 0}",
-      ".ma-cop__sum{margin:14px 0 4px;padding:12px 14px;border-radius:12px;background:#0e0e0e;color:#fff;font-size:14px}",
-      ".ma-cop__row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.ma-cop__row--total{border-top:1px solid rgba(255,255,255,.18);margin-top:6px;padding-top:8px;font-size:16px;font-weight:700}.ma-cop__row--total span:last-child{color:#c9a96e}",
-      ".ma-cop__h{font-size:14px;font-weight:700;margin:16px 0 8px;color:#0e0e0e}",
-      ".ma-cop__f{margin:0 0 10px}.ma-cop__f label{display:block;font-size:13px;font-weight:600;margin:0 0 5px;color:#222}.ma-cop__f label i{color:#b3261e;font-style:normal}",
-      ".ma-cop__f input,.ma-cop__f select,.ma-cop__f textarea{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #d6d0c4;border-radius:10px;background:#fff;color:#111}",
-      ".ma-cop__f textarea{min-height:72px;resize:vertical}",
-      ".ma-cop__f input:focus,.ma-cop__f select:focus,.ma-cop__f textarea:focus{outline:none;border-color:#a8875c;box-shadow:0 0 0 3px rgba(201,169,110,.25)}",
-      ".ma-cop__f.is-bad input,.ma-cop__f.is-bad select,.ma-cop__f.is-bad textarea{border-color:#b3261e}",
-      ".ma-cop__err{display:none;color:#b3261e;font-size:12.5px;margin-top:4px}.ma-cop__f.is-bad .ma-cop__err{display:block}",
-      ".ma-cop__2{display:grid;grid-template-columns:1fr;gap:0 10px}@media (min-width:480px){.ma-cop__2{grid-template-columns:1fr 1fr}}",
-      ".ma-cop__pay{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid #e5dccb;border-radius:10px;background:#fbf7ef;font-size:13.5px}",
-      ".ma-cop__alert{display:none;margin:10px 0 0;padding:10px 12px;border-radius:10px;background:#fdecea;color:#7f1d1d;font-size:13.5px;line-height:1.45;white-space:pre-line}.ma-cop__alert.is-on{display:block}",
-      ".ma-cop__go{appearance:none;border:0;width:100%;margin-top:14px;min-height:54px;border-radius:12px;background:#0e0e0e;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;box-shadow:inset 0 -3px 0 #c9a96e}",
+      ".ma-cop__h{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;margin:18px 0 10px;color:#111}",
+      ".ma-cop__h span{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;font-size:12px}",
+      ".ma-cop__f{margin:0 0 12px}.ma-cop__f label{display:block;font-size:13px;font-weight:600;margin:0 0 6px;color:#333}.ma-cop__f label i{color:#c0392b;font-style:normal}",
+      ".ma-cop__f input,.ma-cop__f select,.ma-cop__f textarea{width:100%;font:inherit;font-size:16px;min-height:48px;padding:12px 14px;border:1px solid #e2ddd3;border-radius:12px;background:#fafaf8;color:#111;transition:border-color .15s,box-shadow .15s,background .15s}",
+      ".ma-cop__f select{appearance:none;-webkit-appearance:none;padding-right:36px;background-image:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%23666' stroke-width='1.6' fill='none'/%3E%3C/svg%3E\");background-repeat:no-repeat;background-position:right 14px center}",
+      ".ma-cop__f select:disabled{color:#999;background-color:#f3f2ef}",
+      ".ma-cop__f textarea{min-height:76px;resize:vertical;line-height:1.45}.ma-cop__f--note textarea{min-height:48px}",
+      ".ma-cop__f input::placeholder,.ma-cop__f textarea::placeholder{color:#a3a3a3}",
+      ".ma-cop__f input:focus,.ma-cop__f select:focus,.ma-cop__f textarea:focus{outline:none;border-color:#a8875c;background-color:#fff;box-shadow:0 0 0 3px rgba(201,169,110,.22)}",
+      ".ma-cop__hint{font-size:12px;color:#777;margin:5px 0 0}",
+      ".ma-cop__f.is-bad input,.ma-cop__f.is-bad select,.ma-cop__f.is-bad textarea{border-color:#c0392b;background-color:#fff}",
+      ".ma-cop__err{display:none;color:#c0392b;font-size:12.5px;margin-top:5px}.ma-cop__f.is-bad .ma-cop__err{display:block}.ma-cop__f.is-bad .ma-cop__hint{display:none}",
+      ".ma-cop__2{display:grid;grid-template-columns:1fr;gap:0 10px}@media (min-width:420px){.ma-cop__2{grid-template-columns:1fr 1fr}}",
+      ".ma-cop__sum{margin:6px 0 0;padding:12px 14px;border-radius:14px;background:#faf8f4;border:1px solid #efece6;font-size:14px;color:#444}",
+      ".ma-cop__row{display:flex;justify-content:space-between;gap:12px;padding:3px 0}.ma-cop__row span:last-child{color:#111;font-weight:600}",
+      ".ma-cop__row--total{border-top:1px dashed #e2ddd3;margin-top:6px;padding-top:9px;font-size:16px;font-weight:700;color:#111}.ma-cop__row--total span:last-child{font-weight:700}",
+      ".ma-cop__sum .ma-cop__fine{text-align:left;margin:6px 0 0;color:#8a8a8a}",
+      ".ma-cop__pay{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#eef7f0;color:#1f5130;font-size:13.5px;margin:12px 0 0}",
+      ".ma-cop__foot{position:sticky;bottom:0;margin:12px -18px 0;padding:10px 18px calc(12px + env(safe-area-inset-bottom));background:#fff;border-top:1px solid #efece6;box-shadow:0 -6px 16px rgba(0,0,0,.05)}",
+      ".ma-cop__alert{display:none;margin:0 0 10px;padding:10px 12px;border-radius:10px;background:#fdecea;color:#7f1d1d;font-size:13.5px;line-height:1.45;white-space:pre-line}.ma-cop__alert.is-on{display:block}",
+      ".ma-cop__go{appearance:none;border:0;width:100%;min-height:54px;border-radius:14px;background:#111;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .1s,background .15s}",
+      ".ma-cop__go:active{transform:scale(.99)}.ma-cop__go:hover{background:#000}",
       ".ma-cop__go:disabled{opacity:.75;cursor:progress}",
       ".ma-cop__spin{width:18px;height:18px;border-radius:50%;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;animation:maCopSpin .8s linear infinite;display:none}.ma-cop__go.is-busy .ma-cop__spin{display:inline-block}",
       "@keyframes maCopSpin{to{transform:rotate(360deg)}}",
       ".ma-cop__fine{font-size:12px;color:#777;text-align:center;margin:8px 0 0}",
-      ".ma-cop__ok{text-align:center;padding:6px 0 4px}.ma-cop__tick{width:58px;height:58px;border-radius:50%;margin:4px auto 10px;background:#0e0e0e;color:#c9a96e;font-size:30px;line-height:58px}",
+      ".ma-cop__ok{text-align:center;padding:6px 0 4px}.ma-cop__tick{width:58px;height:58px;border-radius:50%;margin:4px auto 10px;background:#eef7f0;color:#1f8f4e;font-size:30px;line-height:58px}",
       ".ma-cop__oid{display:inline-flex;align-items:center;gap:8px;margin:6px 0 4px;padding:8px 12px;border:1px dashed #a8875c;border-radius:10px;font-weight:700;font-size:16px;letter-spacing:.3px}",
       ".ma-cop__copy{appearance:none;border:1px solid #d6d0c4;background:#fff;border-radius:8px;padding:4px 8px;font:inherit;font-size:12px;cursor:pointer}",
-      ".ma-cop__det{text-align:left;margin:14px 0 0;border:1px solid #ece7dd;border-radius:12px;padding:10px 14px;font-size:13.5px;background:#fbfaf7}",
+      ".ma-cop__det{text-align:left;margin:14px 0 0;border:1px solid #efece6;border-radius:12px;padding:10px 14px;font-size:13.5px;background:#faf8f4}",
       ".ma-cop__det div{display:flex;justify-content:space-between;gap:14px;padding:4px 0;border-bottom:1px solid #f0ebe1}.ma-cop__det div:last-child{border-bottom:0}.ma-cop__det dt{color:#666;flex:0 0 auto}.ma-cop__det dd{margin:0;text-align:right;font-weight:600;word-break:break-word}",
-      ".ma-cop__acts{display:grid;gap:10px;margin-top:16px}",
-      ".ma-cop__btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;font:inherit;font-size:15.5px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid #0e0e0e;background:#fff;color:#0e0e0e}",
-      ".ma-cop__btn2--dark{background:#0e0e0e;color:#fff;box-shadow:inset 0 -3px 0 #c9a96e}",
+      ".ma-cop__acts{display:grid;gap:10px;margin:16px 0 18px}",
+      ".ma-cop__btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;font:inherit;font-size:15.5px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid #111;background:#fff;color:#111}",
+      ".ma-cop__btn2--dark{background:#111;color:#fff}",
       ".ma-cop__btn2--wa{border-color:#1f8f4e;color:#1f6e3f}",
       "html.ma-cop-lock,html.ma-cop-lock body{overflow:hidden!important}",
       "html.ma-cop-lock #maChatFab,html.ma-cop-lock #stickyOrderBar{visibility:hidden!important}"
@@ -192,20 +205,21 @@
     var meas = measurementText(line);
     var type = String(line.productType || "").trim();
     var img = lineImage(line);
-    return "<div class='ma-cop__item'>" +
-      (img ? "<img class='ma-cop__img' src='" + esc(img) + "' alt='" + esc(lineBaseName(line)) + "' width='76' height='95' decoding='async'>" : "") +
-      "<div class='ma-cop__meta'>" +
-      "<p class='ma-cop__name'>" + esc(lineBaseName(line)) + "</p>" +
-      (type ? "<p class='ma-cop__attr'>ধরন: <b>" + esc(type) + "</b></p>" : "") +
+    var chips = (type ? "<p class='ma-cop__attr'>ধরন: <b>" + esc(type) + "</b></p>" : "") +
       (size ? "<p class='ma-cop__attr'>সাইজ: <b>" + esc(size) + "</b></p>" : "") +
       (meas ? "<p class='ma-cop__attr'>মাপ: <b>" + esc(meas) + "</b></p>" : "") +
-      (color ? "<p class='ma-cop__attr'>কালার: <b>" + esc(color) + "</b></p>" : "") +
-      "<p class='ma-cop__price' data-cop-unit>" + money(line.price) + "</p>" +
+      (color ? "<p class='ma-cop__attr'>কালার: <b>" + esc(color) + "</b></p>" : "");
+    return "<div class='ma-cop__item'>" +
+      (img ? "<img class='ma-cop__img' src='" + esc(img) + "' alt='" + esc(lineBaseName(line)) + "' width='64' height='80' decoding='async'>" : "") +
+      "<div class='ma-cop__meta'>" +
+      "<p class='ma-cop__name'>" + esc(lineBaseName(line)) + "</p>" +
+      (chips ? "<div class='ma-cop__attrs'>" + chips + "</div>" : "") +
+      "<div class='ma-cop__line'><p class='ma-cop__price' data-cop-unit>" + money(line.price) + "</p>" +
       "<div class='ma-cop__qty'><span>পরিমাণ</span><div class='ma-cop__step'>" +
       "<button type='button' data-cop-qty='-1' aria-label='পরিমাণ কমান'>&minus;</button>" +
       "<output data-cop-qtyv aria-live='polite'>1</output>" +
       "<button type='button' data-cop-qty='1' aria-label='পরিমাণ বাড়ান'>+</button>" +
-      "</div></div>" +
+      "</div></div></div>" +
       "<p class='ma-cop__note' data-cop-stocknote hidden></p>" +
       "</div></div>";
   }
@@ -214,31 +228,35 @@
     var opts = districts().map(function (d, i) {
       return "<option value='" + i + "'>" + esc(d.bn) + (d.en ? " (" + esc(d.en) + ")" : "") + "</option>";
     }).join("");
+    var hint = window.maDelivery ? window.maDelivery.hintBn() : "ঢাকা ৳" + FEE_DHAKA + " · ঢাকার বাইরে ৳" + FEE_OUTSIDE + " · " + FREE_DELIVERY_QTY + "টি বা বেশি পণ্যে ফ্রি ডেলিভারি";
     return "<form class='ma-cop__form' novalidate autocomplete='on'>" +
-      "<div class='ma-cop__sum' aria-live='polite'>" +
-      "<div class='ma-cop__row'><span>সাবটোটাল</span><span data-cop-sub></span></div>" +
-      "<div class='ma-cop__row'><span>ডেলিভারি চার্জ</span><span data-cop-fee></span></div>" +
-      "<div class='ma-cop__row ma-cop__row--total'><span data-cop-totallabel>সর্বমোট</span><span data-cop-total></span></div>" +
-      "</div>" +
-      "<p class='ma-cop__fine'>" + esc(window.maDelivery ? window.maDelivery.hintBn() : "ঢাকা ৳" + FEE_DHAKA + " · ঢাকার বাইরে ৳" + FEE_OUTSIDE + " · " + FREE_DELIVERY_QTY + "টি বা বেশি পণ্যে ফ্রি ডেলিভারি") + "</p>" +
-      "<p class='ma-cop__h'>আপনার তথ্য</p>" +
       "<input type='text' name='_hp' tabindex='-1' autocomplete='off' aria-hidden='true' style='position:absolute;left:-9999px;width:1px;height:1px;opacity:0'>" +
-      field("name", "আপনার পূর্ণ নাম", true, "<input id='ma-cop-name' name='name' type='text' autocomplete='name' maxlength='80' placeholder='যেমন: ফাতেমা আক্তার'>", "আপনার নাম লিখুন।") +
-      field("phone", "মোবাইল নম্বর", true, "<input id='ma-cop-phone' name='phone' type='tel' inputmode='numeric' autocomplete='tel' maxlength='17' placeholder='01XXXXXXXXX'><p id='ma-cop-repeat' style='display:none;margin:6px 0 0;font-size:12px;color:#15803d;font-weight:600'>স্বাগতম, আবার এসেছেন! 🎉</p>", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।") +
+      "<p class='ma-cop__h'><span aria-hidden='true'>১</span>আপনার তথ্য</p>" +
+      field("name", "আপনার নাম", true, "<input id='ma-cop-name' name='name' type='text' autocomplete='name' maxlength='80' placeholder='যেমন: ফাতেমা আক্তার'>", "আপনার নাম লিখুন।") +
+      field("phone", "মোবাইল নম্বর", true, "<input id='ma-cop-phone' name='phone' type='tel' inputmode='numeric' autocomplete='tel' maxlength='17' placeholder='01XXXXXXXXX'><p class='ma-cop__hint'>অর্ডার কনফার্ম করতে এই নম্বরে কল করা হবে।</p><p id='ma-cop-repeat' style='display:none;margin:6px 0 0;font-size:12px;color:#15803d;font-weight:600'>স্বাগতম, আবার এসেছেন! 🎉</p>", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।") +
+      "<p class='ma-cop__h'><span aria-hidden='true'>২</span>ডেলিভারি ঠিকানা</p>" +
       "<div class='ma-cop__2'>" +
       field("district", "জেলা", true, "<select id='ma-cop-district' name='district'><option value=''>জেলা বাছাই করুন</option>" + opts + "</select>", "জেলা বাছাই করুন।") +
       field("area", "উপজেলা / এলাকা", true, "<select id='ma-cop-area' name='area' disabled><option value=''>আগে জেলা বাছাই করুন</option></select>", "উপজেলা / এলাকা বাছাই করুন।") +
       "</div>" +
-      field("address", "পূর্ণ ডেলিভারি ঠিকানা", true, "<textarea id='ma-cop-address' name='address' maxlength='300' autocomplete='street-address' placeholder='বাসা/হোল্ডিং, রোড, গ্রাম/মহল্লা'></textarea>", "পূর্ণ ঠিকানা লিখুন (কমপক্ষে ৮ অক্ষর)।") +
-      field("note", "অর্ডার নোট (ঐচ্ছিক)", false, "<textarea id='ma-cop-note' name='note' maxlength='300' placeholder='যেমন: ডেলিভারির আগে কল করবেন'></textarea>", "") +
-      "<div class='ma-cop__pay'><span aria-hidden='true'>💵</span><span><b>ক্যাশ অন ডেলিভারি</b> — পণ্য হাতে পেয়ে টাকা দিন</span></div>" +
+      field("address", "বাসা ও রাস্তার ঠিকানা", true, "<textarea id='ma-cop-address' name='address' maxlength='300' autocomplete='street-address' placeholder='বাসা/হোল্ডিং নং, রোড, গ্রাম/মহল্লা'></textarea>", "পূর্ণ ঠিকানা লিখুন (কমপক্ষে ৮ অক্ষর)।") +
+      field("note", "নোট (ঐচ্ছিক)", false, "<textarea id='ma-cop-note' name='note' maxlength='300' rows='1' placeholder='যেমন: ডেলিভারির আগে কল করবেন'></textarea>", "") +
+      "<div class='ma-cop__sum' aria-live='polite'>" +
+      "<div class='ma-cop__row'><span>পণ্যের দাম</span><span data-cop-sub></span></div>" +
+      "<div class='ma-cop__row'><span>ডেলিভারি চার্জ</span><span data-cop-fee></span></div>" +
+      "<div class='ma-cop__row ma-cop__row--total'><span data-cop-totallabel>সর্বমোট</span><span data-cop-total></span></div>" +
+      "<p class='ma-cop__fine'>" + esc(hint) + "</p>" +
+      "</div>" +
+      "<div class='ma-cop__pay'><span aria-hidden='true'>✓</span><span><b>ক্যাশ অন ডেলিভারি</b> — পণ্য হাতে পেয়ে টাকা দিন, অগ্রিম লাগবে না</span></div>" +
+      "<div class='ma-cop__foot'>" +
       "<div class='ma-cop__alert' role='alert' data-cop-alert></div>" +
       "<button type='submit' class='ma-cop__go' data-cop-go><span class='ma-cop__spin' aria-hidden='true'></span><span data-cop-golabel>অর্ডার কনফার্ম করুন</span></button>" +
       "<p class='ma-cop__fine'>অর্ডার করার পর আমরা কল করে কনফার্ম করব। WhatsApp লাগবে না।</p>" +
+      "</div>" +
       "</form>";
   }
   function field(key, label, required, control, err) {
-    return "<div class='ma-cop__f' data-cop-f='" + key + "'><label for='ma-cop-" + key + "'>" + esc(label) + (required ? " <i>*</i>" : "") + "</label>" +
+    return "<div class='ma-cop__f" + (key === "note" ? " ma-cop__f--note" : "") + "' data-cop-f='" + key + "'><label for='ma-cop-" + key + "'>" + esc(label) + (required ? " <i>*</i>" : "") + "</label>" +
       control + (err ? "<div class='ma-cop__err'>" + esc(err) + "</div>" : "") + "</div>";
   }
 
@@ -668,7 +686,7 @@
     root.innerHTML =
       "<div class='ma-cop__back' data-cop-close></div>" +
       "<div class='ma-cop__panel'>" +
-      "<div class='ma-cop__head'><h2 class='ma-cop__title' id='ma-cop-title'>অর্ডার <b>করুন</b></h2>" +
+      "<div class='ma-cop__head'><div><h2 class='ma-cop__title' id='ma-cop-title'>অর্ডার <b>করুন</b></h2><p class='ma-cop__sub'>ক্যাশ অন ডেলিভারি · সারা দেশে হোম ডেলিভারি</p></div>" +
       "<button type='button' class='ma-cop__x' data-cop-close aria-label='বন্ধ করুন'>&times;</button></div>" +
       "<div class='ma-cop__body'>" + itemHtml(line) + formHtml() + "</div>" +
       "</div>";
