@@ -406,7 +406,7 @@ function doPost(e) {
       var friendly = orderErrorMessage_(errCode);
       var isOutOfStockMsg = errCode && errCode.indexOf('OUT_OF_STOCK:') === 0;
       var isKnownStockMsg = isOutOfStockMsg || errCode.indexOf('VARIANT_NOT_TRACKED:') === 0 || errCode === 'STOCK_CHECK_UNAVAILABLE';
-      if (!isKnownStockMsg && friendly.indexOf('WhatsApp') === -1 && errCode && errCode.length < 120) {
+      if (!isKnownStockMsg && errCode && errCode.length < 120 && (friendly.indexOf('WhatsApp') === -1 || /^(UNKNOWN_PRODUCT|INVALID_SIZE|SIZE_REQUIRED|PRODUCT_TYPE_REQUIRED|STRUCTURED_CART_REQUIRED|CATALOG_|PRICE_CHANGED|INVALID_CUSTOM_SIZE|INVALID_COUPON)/.test(errCode))) {
         friendly = friendly + ' (' + errCode + ')';
       }
       return ContentService.createTextOutput('Error|' + friendly)

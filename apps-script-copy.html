@@ -400,7 +400,7 @@ function doPost(e) {
       var friendly = orderErrorMessage_(errCode);
       var isOutOfStockMsg = errCode &amp;&amp; errCode.indexOf('OUT_OF_STOCK:') === 0;
       var isKnownStockMsg = isOutOfStockMsg || errCode.indexOf('VARIANT_NOT_TRACKED:') === 0 || errCode === 'STOCK_CHECK_UNAVAILABLE';
-      if (!isKnownStockMsg &amp;&amp; friendly.indexOf('WhatsApp') === -1 &amp;&amp; errCode &amp;&amp; errCode.length &lt; 120) {
+      if (!isKnownStockMsg &amp;&amp; errCode &amp;&amp; errCode.length &lt; 120 &amp;&amp; (friendly.indexOf('WhatsApp') === -1 || /^(UNKNOWN_PRODUCT|INVALID_SIZE|SIZE_REQUIRED|PRODUCT_TYPE_REQUIRED|STRUCTURED_CART_REQUIRED|CATALOG_|PRICE_CHANGED|INVALID_CUSTOM_SIZE|INVALID_COUPON)/.test(errCode))) {
         friendly = friendly + ' (' + errCode + ')';
       }
       return ContentService.createTextOutput('Error|' + friendly)
@@ -12380,16 +12380,30 @@ function opsHandle_(type,e){var v=verifyAdminSession_(param_(e,'Token'));if(!v.o
  }finally{lock.releaseLock();}
 }catch(err){return {ok:false,error:String(err.message||err).slice(0,120),message:'যাচাই করুন: '+String(err.message||err).slice(0,120)};}}
 function opsHealth_(){var ss=SpreadsheetApp.getActiveSpreadsheet(),sh=ss.getSheetByName('StockVariants'),tracked=0,unknown=0;if(sh&amp;&amp;sh.getLastRow()>1)sh.getRange(2,1,sh.getLastRow()-1,7).getValues().forEach(function(r){if(!r[0])return;if(r[4]===true)tracked++;else unknown++;});var catalogCount=0;try{catalogCount=opsCatalog_().products.length;}catch(err){}return {ok:true,version:1,checkedAt:Utilities.formatDate(new Date(),'Asia/Dhaka','yyyy-MM-dd HH:mm:ss'),catalogOk:catalogCount>0,catalogCount:catalogCount,dailyBackup:hasDailySafetyBackupTrigger_(),lastBackup:opsDhakaTime_(PropertiesService.getScriptProperties().getProperty('OPS_LAST_BACKUP_AT')),courierSync:hasSteadfastStatusSyncTrigger_(),orderSync:typeof hasOrderSyncTrigger_==='function'&amp;&amp;hasOrderSyncTrigger_(),lastOrderSync:opsDhakaTime_(PropertiesService.getScriptProperties().getProperty('ORDERSYNC_LAST_SYNC_AT')),trackedVariants:tracked,unknownVariants:unknown,note:'ট্রিগার থাকা সফল execution-এর প্রমাণ নয়। শেষ backup সময় নতুন সংস্করণ থেকে রাখা হয়। স্টকের সংখ্যা বিদ্যমান StockVariants রেকর্ডের।'};}
-function opsCatalog_(){
- var cache=CacheService.getScriptCache(),c=cache.get('ops_catalog_v2');if(c)return JSON.parse(c);
- var res=UrlFetchApp.fetch('https://muslimabaya.com/catalog-validation.json',{muteHttpExceptions:true});
+/** Live catalog for server-side price checks. A failed or mismatched fetch (CATALOG_UNAVAILABLE /
+ * CATALOG_INVALID / CATALOG_OUTDATED) is retried once, then the last catalog that passed the hash check
+ * (kept up to 6 hours) is used, so a brief hiccup between Google and the site does not turn a real
+ * customer's order away. With no good copy at all the error still stands. */
+function opsCatalogFetch_(){
+ var res=UrlFetchApp.fetch('https://muslimabaya.com/catalog-validation.json?catalog_check='+Date.now(),{muteHttpExceptions:true,headers:{'Cache-Control':'no-cache'}});
  if(res.getResponseCode()!==200)throw Error('CATALOG_UNAVAILABLE');var data=JSON.parse(res.getContentText());
  var files=['product-config.js','product-utils.js','category-products.js','product-links-data.js','product-catalog-sync.js'];
  if(data.version!==1||!Array.isArray(data.products)||!data.products.length||JSON.stringify(data.sources)!==JSON.stringify(files))throw Error('CATALOG_INVALID');
  var responses=UrlFetchApp.fetchAll(files.map(function(file){return {url:'https://muslimabaya.com/'+file+'?catalog_check='+Date.now(),muteHttpExceptions:true,headers:{'Cache-Control':'no-cache'}};}));
  var text='';responses.forEach(function(r,i){if(r.getResponseCode()!==200)throw Error('CATALOG_UNAVAILABLE');text+=files[i]+'\u0000'+r.getContentText()+'\u0000';});
  var hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,text,Utilities.Charset.UTF_8).map(function(b){return ('0'+((b+256)%256).toString(16)).slice(-2);}).join('');
- if(hash!==data.sourceSha256)throw Error('CATALOG_OUTDATED');cache.put('ops_catalog_v2',JSON.stringify(data),60);return data;
+ if(hash!==data.sourceSha256)throw Error('CATALOG_OUTDATED');return data;
+}
+function opsCatalog_(){
+ var cache=CacheService.getScriptCache(),c=cache.get('ops_catalog_v2');if(c)return JSON.parse(c);
+ var data=null,lastErr=null;
+ for(var attempt=0;attempt&lt;2&amp;&amp;!data;attempt++){
+  try{data=opsCatalogFetch_();}catch(err){lastErr=err;if(!/^CATALOG_/.test(String(err&amp;&amp;err.message||err)))throw err;if(attempt===0)Utilities.sleep(1500);}
+ }
+ if(data){var json=JSON.stringify(data);try{cache.put('ops_catalog_v2',json,60);cache.put('ops_catalog_last_good',json,21600);}catch(putErr){}return data;}
+ var good=cache.get('ops_catalog_last_good');
+ if(good){try{console.warn('opsCatalog_: using last good catalog after '+String(lastErr&amp;&amp;lastErr.message||lastErr));}catch(logErr){}return JSON.parse(good);}
+ throw lastErr;
 }
 function opsNorm_(s){return String(s||'').trim().toLowerCase().replace(/[–—]/g,'-').replace(/\s+/g,' ');}
 /** WooCommerce-style variation for a cart line (product.variations from Product Manager), or null.
