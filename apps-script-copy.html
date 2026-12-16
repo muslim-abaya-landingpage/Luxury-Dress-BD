@@ -3413,7 +3413,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
       Name: String(vals[1] || ''), Phone: String(vals[2] || ''), Email: String(metaVals[0] || '').trim(),
       FBC: String(metaVals[1] || '').trim(), FBP: String(metaVals[2] || '').trim(),
       Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
-      ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout'
+      EventSourceUrl: 'https://muslimabaya.com/checkout'
     };
     // If this customer's phone has an unexpired Click-to-WhatsApp ad click on file (any order
     // channel — the bot auto-creates some, but a customer may also have clicked a CTWA ad before
@@ -3728,6 +3728,33 @@ function getMetaCapiConfigForOps_() {
   };
 }
 
+/** Meta CAPI phone normalization: digits only, Bangladesh country code 880, valid mobile only. */
+function metaNormalizePhoneForHash_(value) {
+  var digits = String(value || '').replace(/[০-৯٠-٩]/g, function (digit) {
+    var bangla = '০১২৩৪৫৬৭৮৯';
+    var arabic = '٠١٢٣٤٥٦٧٨٩';
+    var index = bangla.indexOf(digit);
+    if (index &lt; 0) index = arabic.indexOf(digit);
+    return index &lt; 0 ? '' : String(index);
+  }).replace(/\D/g, '');
+  if (digits.indexOf('00880') === 0) digits = digits.slice(2);
+  if (digits.indexOf('880') === 0) {
+    // Already in international country-code form.
+  } else if (digits.indexOf('0') === 0 &amp;&amp; digits.length === 11) {
+    digits = '880' + digits.slice(1);
+  } else if (digits.indexOf('1') === 0 &amp;&amp; digits.length === 10) {
+    digits = '880' + digits;
+  }
+  return /^8801[3-9]\d{8}$/.test(digits) ? digits : '';
+}
+
+/** Meta name matching uses lowercase, Unicode letters/numbers only, then SHA-256. */
+function metaNormalizeNameForHash_(value) {
+  var name = String(value || '').trim().toLowerCase();
+  try { name = name.normalize('NFKC'); } catch (e) {}
+  return name.replace(/[^\p{L}\p{N}]/gu, '');
+}
+
 function sendToFacebookCAPI(data, eventID, eventName) {
   var cfg = getFacebookCapiConfig_();
   if (!cfg.accessToken || !cfg.pixelId) {
@@ -3735,12 +3762,15 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   }
 
   var url = 'https://graph.facebook.com/v25.0/' + cfg.pixelId + '/events?access_token=' + cfg.accessToken;
-  var cleanPhone = String(data.Phone || '').replace(/[^0-9]/g, '');
-  if (cleanPhone.indexOf('0') === 0) cleanPhone = '88' + cleanPhone;
+  var cleanPhone = metaNormalizePhoneForHash_(data.Phone);
   var cleanEmail = String(data.Email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) cleanEmail = '';
   var cleanFbc = String(data.FBC || '').trim();
   var cleanFbp = String(data.FBP || '').trim();
   var cleanExternalId = String(data.ExternalID || '').trim().toLowerCase();
+  var externalDigits = cleanExternalId.replace(/\D/g, '');
+  if (cleanExternalId === cleanEmail || (cleanPhone &amp;&amp;
+      (externalDigits === cleanPhone || externalDigits === '0' + cleanPhone.slice(3)))) cleanExternalId = '';
   // Click-to-WhatsApp ad click ID (see waStoreCtwaClid_/waRecallCtwaClid_, WhatsAppCatalogBot.gs):
   // when present, this order's conversation started from such an ad, and Meta requires a different
   // event shape (action_source "business_messaging" + messaging_channel) to credit it, rather than
@@ -3748,13 +3778,22 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   var cleanCtwaClid = String(data.CtwaClid || '').trim();
   var userAgent = String(data.ClientUserAgent || '').trim();
   var testEventCode = String(data.TestEventCode || '').trim();
-  var userData = {
-    ph: [SHA256_Hash(cleanPhone)],
-    fn: [SHA256_Hash(String(data.Name || '').toLowerCase().trim())]
-  };
-  if (cleanEmail &amp;&amp; cleanEmail.indexOf('@') !== -1) {
+  var userData = {};
+  if (cleanPhone) userData.ph = [SHA256_Hash(cleanPhone)];
+  if (cleanEmail) {
     userData.em = [SHA256_Hash(cleanEmail)];
   }
+  var firstName = String(data.FirstName || '').trim();
+  var lastName = String(data.LastName || '').trim();
+  if (!firstName &amp;&amp; !lastName) {
+    var nameParts = String(data.Name || '').trim().split(/\s+/).filter(Boolean);
+    firstName = nameParts.shift() || '';
+    lastName = nameParts.join(' ');
+  }
+  firstName = metaNormalizeNameForHash_(firstName);
+  lastName = metaNormalizeNameForHash_(lastName);
+  if (firstName) userData.fn = [SHA256_Hash(firstName)];
+  if (lastName) userData.ln = [SHA256_Hash(lastName)];
   if (cleanFbc) userData.fbc = cleanFbc;
   if (cleanFbp) userData.fbp = cleanFbp;
   if (cleanExternalId) userData.external_id = [SHA256_Hash(cleanExternalId)];
@@ -3764,9 +3803,8 @@ function sendToFacebookCAPI(data, eventID, eventName) {
   var actionSource = cleanCtwaClid ? 'business_messaging' : (userAgent ? 'website' : 'other');
   var sourceUrl = '';
   if (actionSource === 'website') {
-    sourceUrl = String(data.EventSourceUrl || '').trim();
-    // Meta blocks CAPI website events without event_source_url for this business category.
-    if (!/^https?:\/\//i.test(sourceUrl)) sourceUrl = 'https://muslimabaya.com/checkout';
+    // Keep query strings and product/page slugs out of Meta event URLs.
+    sourceUrl = 'https://muslimabaya.com/checkout';
     if (userAgent) userData.client_user_agent = userAgent;
     var clientIp = cleanTrackingClientIp_(data.ClientIP);
     if (clientIp) userData.client_ip_address = clientIp;
@@ -3782,7 +3820,6 @@ function sendToFacebookCAPI(data, eventID, eventName) {
     custom_data: {
       currency: 'BDT',
       value: parseOrderValue_(data.Total),
-      content_name: data.Design || '',
       content_type: 'product'
     }
   };
@@ -14484,7 +14521,7 @@ function scMetaDataForRow_(sheet, row, vals, info) {
     Name: String(vals[1] || ''), Phone: String(vals[2] || ''), Email: String(metaVals[0] || '').trim(),
     FBC: String(metaVals[1] || '').trim(), FBP: String(metaVals[2] || '').trim(),
     Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
-    ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout',
+    EventSourceUrl: 'https://muslimabaya.com/checkout',
     ClientIP: info.ip || '', ClientUserAgent: info.ua || ''
   };
 }

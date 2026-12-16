@@ -1083,15 +1083,15 @@
     if (out.first_name && !out.user_first_name) out.user_first_name = out.first_name;
     if (out.user_email && !out.email) out.email = out.user_email;
     if (out.email && !out.user_email) out.user_email = String(out.email).trim().toLowerCase();
-    if (!out.external_id) {
-      if (out.user_phone) out.external_id = String(out.user_phone);
-      else if (out.user_email) out.external_id = String(out.user_email);
-      else {
-        // Anonymous visitors: one stable first-party ID per browser, so Meta can tie this
-        // person's PageView / ViewContent / checkout events together (better match quality).
-        var vid = visitorId();
-        if (vid) out.external_id = vid;
-      }
+    // external_id is an opaque first-party identifier, never an email or phone number.
+    // Use the stable browser visitor ID when no independent opaque ID was supplied.
+    var externalId = String(out.external_id || "").trim().toLowerCase();
+    var contactPhone = String(out.user_phone || out.phone || "").trim().toLowerCase();
+    var contactEmail = String(out.user_email || out.email || "").trim().toLowerCase();
+    if (!externalId || externalId === contactPhone || externalId === contactEmail) {
+      var vid = visitorId();
+      if (vid) out.external_id = vid;
+      else delete out.external_id;
     }
 
     var qty = parseInt(out.quantity, 10) || 1;
