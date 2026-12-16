@@ -146,7 +146,7 @@ function scMetaDataForRow_(sheet, row, vals, info) {
     Name: String(vals[1] || ''), Phone: String(vals[2] || ''), Email: String(metaVals[0] || '').trim(),
     FBC: String(metaVals[1] || '').trim(), FBP: String(metaVals[2] || '').trim(),
     Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
-    ExternalID: normalizePhone_(String(vals[2] || '')), EventSourceUrl: 'https://muslimabaya.com/checkout',
+    EventSourceUrl: 'https://muslimabaya.com/checkout',
     ClientIP: info.ip || '', ClientUserAgent: info.ua || ''
   };
 }
