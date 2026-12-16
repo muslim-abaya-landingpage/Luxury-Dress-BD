@@ -3316,6 +3316,20 @@ function onGlobalShopCartClick(ev) {
     return;
   }
   var selectedSize = getSelectedSizeForIdx(scope, idx);
+  // A grid card shows palazzo length only as text (no pills), so getSelectedSizeForIdx cannot see it and the
+  // order went out as "Body 52 · Length 44" — the server's size check (opsLinePrice_) then rejected it with
+  // INVALID_SIZE. One palazzo length: add it. Several: let the customer pick it in the quick view.
+  var palazzoList = products[idx] && Array.isArray(products[idx].palazzoLengths) ? products[idx].palazzoLengths : [];
+  if (palazzoList.length && !/\bPalazzo\b/i.test(String(selectedSize || ""))) {
+    if (palazzoList.length > 1 && !inProductView) {
+      ev.preventDefault();
+      openProductQuickView(idx);
+      return;
+    }
+    if (palazzoList.length === 1) {
+      selectedSize = (String(selectedSize || "").trim() ? String(selectedSize).trim() + " \u00b7 " : "") + "Palazzo " + palazzoList[0];
+    }
+  }
   var selectedBodyValue = getSelectedBodyValueForIdx(scope, idx);
   var selectedType = inProductView ? getSelectedTypeForIdx(scope, idx) : "";
   var qty = inProductView ? getPqvQuantity(scope) : getShopCardQty(root, idx);
