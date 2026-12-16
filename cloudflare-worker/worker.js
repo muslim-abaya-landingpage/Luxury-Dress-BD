@@ -536,6 +536,8 @@ const ORDER_TARGET_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-
 const ORDER_EVENT_ID_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
 const ORDER_TIMEOUT_MS = 90000;
 const ORDER_MAX_ATTEMPTS = 12;
+// How long a website order waits for the Apps Script before the customer is told "Success" (the rest runs in the background).
+const FAST_ORDER_WAIT_MS = 1500;
 const ORDER_MAX_PAYLOAD = 200000;
 
 function textOut(body, status, extra) {
@@ -830,7 +832,22 @@ async function handleOrder(request, env, ctx) {
   }
   const priorAttempts = existing ? Number(existing.attempts) || 0 : 0;
 
-  const r = await forwardOrder(target, pairs);
+  // The Apps Script usually needs 8–25 s. The order is already stored above, so the customer does not wait for
+  // it: if Google has not answered within FAST_ORDER_WAIT_MS, answer "Success" now and let the request finish in
+  // the background (settleBackgroundOrder). A later rejection is sent to the owner as an alert to call the
+  // customer, the same as the existing retry queue does.
+  const forwarding = forwardOrder(target, pairs);
+  const quick = await Promise.race([
+    forwarding.then((res) => ({ res })),
+    new Promise((resolve) => setTimeout(() => resolve(null), FAST_ORDER_WAIT_MS))
+  ]);
+  if (!quick) {
+    ctx.waitUntil(forwarding
+      .then((res) => settleBackgroundOrder(env, eventId, pairs, risk, priorAttempts + 1, res))
+      .catch((e) => console.log('order_background_error', eventId, String(e).slice(0, 200))));
+    return withDeviceCookie(textOut('Success|' + landingRef(eventId), 200, { 'X-MA-Queued': '1' }), device);
+  }
+  const r = quick.res;
   const attempts = priorAttempts + 1;
   const done = Date.now();
   if (r.kind === 'success') {
@@ -980,6 +997,33 @@ async function handleLandingOrder(request, env, ctx) {
   const h = new Headers(res.headers);
   h.delete('Content-Length'); h.delete('Content-Encoding');
   return new Response(text, { status: res.status, headers: h });
+}
+
+/** Outcome of an order the customer was already told "Success" for (FAST_ORDER_WAIT_MS passed). */
+async function settleBackgroundOrder(env, eventId, pairs, risk, attempts, r) {
+  const t = Date.now();
+  if (r.kind === 'success') {
+    await env.DB.prepare("UPDATE order_inbox SET status = 'saved', attempts = ?, order_id = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
+      .bind(attempts, r.orderId || '', r.text, t, eventId).run();
+    const review = risk && risk.level !== 'low';
+    if (review) await persistFraudReview(env.DB, { eventId, orderId: r.orderId, risk, now: t }).catch((e) => console.log('fraud_review_persist_error', String(e).slice(0, 160)));
+    await setOrderIpOutcome(env, eventId, review ? 'risk_review' : 'saved', r.orderId);
+    if (review) await workerRiskAlert(env, eventId, pairs, risk, r.orderId);
+    return;
+  }
+  if (r.kind === 'rejected' || r.kind === 'duplicate') {
+    await env.DB.prepare("UPDATE order_inbox SET status = 'needs_attention', attempts = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
+      .bind(attempts, r.text, t, eventId).run();
+    await setOrderIpOutcome(env, eventId, 'needs_attention', '');
+    await sendAlert(env, (r.kind === 'duplicate'
+      ? '🔎 একটা অর্ডার শিটে আছে কিনা মিলিয়ে দেখুন ("ডুপ্লিকেট" বলছে)। না থাকলে গ্রাহককে ফোন করুন।\n'
+      : '⚠️ একটা অর্ডার শিটে ঢোকেনি (Apps Script ফিরিয়ে দিয়েছে)। গ্রাহক "সফল" দেখেছেন — ফোন করুন।\n') +
+      orderSummaryFromPairs(eventId, pairs) + '\nকারণ: ' + r.text);
+    return;
+  }
+  await env.DB.prepare("UPDATE order_inbox SET status = 'retry', attempts = ?, next_at = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
+    .bind(attempts, t + backoffMs(attempts), r.text, t, eventId).run();
+  await setOrderIpOutcome(env, eventId, 'queued', '');
 }
 
 async function processOrderQueue(env) {
