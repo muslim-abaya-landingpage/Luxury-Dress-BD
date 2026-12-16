@@ -536,7 +536,8 @@
     var line = state.line;
     var shownId = orderId || state.eventId.replace(/^order_/, "");
     try { sessionStorage.setItem("ma_last_order_id", shownId); } catch (e) {}
-    // Analytics: same events as the checkout page (Purchase itself is sent by the server on Confirmed).
+    // Analytics: same events as the checkout page (Meta Purchase is sent at once by pushPurchaseCompleteEvent;
+    // the server sends it again on Confirmed with the same event_id, and Meta keeps one).
     try {
       var snap = trackingSnapshot();
       if (typeof window.saveOrderTracking === "function") {
