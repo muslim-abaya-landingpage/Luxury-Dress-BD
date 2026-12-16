@@ -4469,8 +4469,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         if (typeof pushTrackingEvent === 'function') {
             (function(){
                 var fired = false;
+                var timer = null;
                 function fireIC(){
                     if (fired) return;
+                    var nameEl = document.getElementById('userName');
+                    var phoneEl = document.getElementById('userPhone');
+                    var emailEl = document.getElementById('userEmail');
+                    var name = String(nameEl && nameEl.value || '').trim();
+                    var phone = String(phoneEl && phoneEl.value || '').trim();
+                    var normalizedPhone = typeof window.normalizePhoneE164 === 'function'
+                        ? window.normalizePhoneE164(phone) : phone.replace(/\D/g, '');
+                    if (!name || !/^8801[3-9]\d{8}$/.test(normalizedPhone)) return;
                     fired = true;
                     var checkoutSnap = typeof buildCartTrackingSnapshot === 'function'
                         ? buildCartTrackingSnapshot(orderLines())
@@ -4480,9 +4489,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     checkoutSnap.order_value = checkoutSnap.value;
                     checkoutSnap.delivery_fee = typeof shippingCharge === 'function' ? shippingCharge() : 0;
                     checkoutSnap.discount = typeof currentDiscountAmount === 'function' ? currentDiscountAmount() : 0;
+                    checkoutSnap.first_name = name;
+                    checkoutSnap.phone = phone;
+                    checkoutSnap.user_phone = normalizedPhone;
+                    var email = String(emailEl && emailEl.value || '').trim().toLowerCase();
+                    if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+                        checkoutSnap.email = email;
+                        checkoutSnap.user_email = email;
+                    }
                     pushTrackingEvent('InitiateCheckout', checkoutSnap);
                 }
-                ['userName','userPhone','userEmail','userAddr','userArea','userThana'].forEach(function(id){var el=document.getElementById(id);if(!el)return;el.addEventListener('input',fireIC,{once:true});el.addEventListener('focus',fireIC,{once:true});});window.addEventListener('scroll',function onScroll(){if((window.scrollY||window.pageYOffset||0)>200){fireIC();window.removeEventListener('scroll',onScroll);}},{passive:true});window.setTimeout(fireIC,8000);
+                function scheduleIC(){
+                    if (fired) return;
+                    if (timer) window.clearTimeout(timer);
+                    timer = window.setTimeout(fireIC, 1200);
+                }
+                ['userName','userPhone','userEmail'].forEach(function(id){
+                    var el = document.getElementById(id);
+                    if (el) el.addEventListener('input', scheduleIC);
+                });
             })();
         }
     });
