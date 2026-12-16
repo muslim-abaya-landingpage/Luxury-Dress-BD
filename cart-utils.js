@@ -1316,66 +1316,12 @@
     var payload = applyMetaTrackingFields(merged);
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
-    // Meta Purchase is sent right when the order is placed (browser Pixel + Conversions API),
-    // so ads optimised for purchases get the signal at once. Both copies carry the order's
-    // event_id; the order-sheet Apps Script sends Purchase again on "Confirmed" with the same
-    // event_id, and Meta keeps one of them. TikTok CompletePayment still goes only on Confirmed.
-    sendMetaPurchaseAtOrder(payload);
+    // TikTok CompletePayment is NOT sent from the browser at order submit.
+    // The order-sheet Apps Script sends CompletePayment (and Meta Purchase) only when
+    // the order's Status is set to "Confirmed", using this same event_id — so fake or
+    // cancelled orders are never reported as purchases.
     markPurchaseFired(txKey);
     return payload;
-  }
-
-  function purchaseNumber(v) {
-    var n = Number(v);
-    return isFinite(n) && n >= 0 ? n : 0;
-  }
-
-  /** Meta Purchase at order placement: browser fbq + server copy via /_ma/e, same event_id. */
-  function sendMetaPurchaseAtOrder(p) {
-    try {
-      if (!p || trackingOff()) return;
-      var eventId = String(p.event_id || p.transaction_id || "").slice(0, 120);
-      if (!eventId) return;
-      var contents = (Array.isArray(p.contents) ? p.contents : []).map(function (c) {
-        return { id: String(c && c.id || ""), quantity: parseInt(c && c.quantity, 10) || 1, item_price: purchaseNumber(c && c.item_price) };
-      }).filter(function (c) { return c.id; });
-      var custom = {
-        value: purchaseNumber(p.value != null ? p.value : p.order_value),
-        currency: "BDT",
-        content_type: "product",
-        order_id: eventId
-      };
-      if (contents.length) {
-        custom.contents = contents;
-        custom.content_ids = contents.map(function (c) { return c.id; });
-        custom.num_items = contents.reduce(function (n, c) { return n + c.quantity; }, 0);
-      }
-      var tries = 0;
-      (function browserCopy() {
-        if (typeof window.fbq === "function") {
-          try { window.fbq("track", "Purchase", custom, { eventID: eventId }); } catch (e) {}
-          return;
-        }
-        if (++tries < 10) setTimeout(browserCopy, 500);
-      })();
-      if (!/^(www\.)?muslimabaya\.com$|^shop\.muslimabaya\.com$/i.test(location.hostname)) return;
-      var body = JSON.stringify({
-        event_name: "Purchase",
-        event_id: eventId,
-        event_source_url: location.href,
-        user_data: {
-          ph: p.user_phone || p.phone || undefined,
-          em: p.user_email || p.email || undefined,
-          fn: p.user_first_name || undefined,
-          ln: p.user_last_name || undefined
-        },
-        custom_data: custom
-      });
-      try {
-        if (navigator.sendBeacon && navigator.sendBeacon("/_ma/e", new Blob([body], { type: "application/json" }))) return;
-      } catch (e2) {}
-      try { fetch("/_ma/e", { method: "POST", headers: { "Content-Type": "application/json" }, body: body, keepalive: true }); } catch (e3) {}
-    } catch (err) {}
   }
 
   var TIKTOK_PIXEL_ID = "D6FK9GBC77UC649NNCP0";
