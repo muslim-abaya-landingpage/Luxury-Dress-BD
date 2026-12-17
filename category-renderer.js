@@ -1133,6 +1133,9 @@ function buildSizeChartTableHtml(data) {
    প্রোডাক্টে ক্লিক করলে যে পপআপ (Quick View) খোলে, তার ছবি গ্যালারি,
    সাইজ চার্ট, রিলেটেড প্রোডাক্ট ইত্যাদির HTML এখান থেকে তৈরি হয়।
    ---------------------------------------------------------------------- */
+function collectGalleryImages(product, allProducts) {
+  return withColorPhotos(product, collectGalleryImagesBase(product, allProducts));
+}
 // Same photo written two ways ("/images/x.webp", "images/x.webp", or with the site address) counts once.
 function pqvPhotoKey(src) {
   return String(src || "").replace(/^https?:\/\/(www\.)?muslimabaya\.com/i, "").replace(/[?#].*$/, "").replace(/^\.?\/+/, "");
@@ -1150,9 +1153,6 @@ function withColorPhotos(product, list) {
     if (src && !out.some(function (x) { return pqvSamePhoto(x, src); })) out.push(src);
   });
   return out;
-}
-function collectGalleryImages(product, allProducts) {
-  return withColorPhotos(product, collectGalleryImagesBase(product, allProducts));
 }
 function collectGalleryImagesBase(product, allProducts) {
   if (Array.isArray(product.images) && product.images.length) {
