@@ -30,7 +30,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/Black-Base-Rose-Floral.jpeg",
     "/images/Black-White-Polka-Dots.jpeg",
     "/images/Royal-Blue-Golden-Floral-Print.jpeg",
-    "/images/uploads/tp-6-1793221122854.webp",
+    "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp",
     "/images/white-pink-floral-print-womens-co-ord-set-premium.webp",
     "/images/uploads/dr-8-1793388836531.webp",
     "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp",
