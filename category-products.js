@@ -499,6 +499,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "china-popcorn-two-piece-set-for-women",
+      formerIds: ["TP-6"],
       name: "China Popcorn Two-Piece Set for Women",
       image: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-card-51a1ab1b0ada501cc5b8.webp",
@@ -691,6 +692,7 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "single-abaya-micro-stripes",
+      formerIds: ["DR-12"],
       name: "Single Abaya – Micro Stripes",
       image: "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-card-4e20326bc6a6be788fd5.webp",

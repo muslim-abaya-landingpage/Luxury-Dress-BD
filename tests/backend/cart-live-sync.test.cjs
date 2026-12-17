@@ -52,3 +52,11 @@ test('a catalog that cannot be read changes nothing', async () => {
   assert.equal(await s.win.maSyncCartWithCatalog(true), false);
   assert.equal(s.stored[0].price, 1485);
 });
+
+test('a line under an old link of a renamed product moves to the current ID', async () => {
+  const s = setup([{ id: 'TP-6', name: 'Old', price: 1485, quantity: 1, image: '/old.jpg' }],
+    { products: [{ id: 'china-popcorn', formerIds: ['TP-6'], name: 'China Popcorn', price: 1200 }] });
+  assert.equal(await s.win.maSyncCartWithCatalog(true), true);
+  assert.equal(s.stored[0].id, 'china-popcorn');
+  assert.equal(s.stored[0].price, 1200);
+});

@@ -472,6 +472,10 @@
   function setStaffRole(fields) {
     return call("AdminStaffRoleSet", { Email: fields.email || "", Phone: fields.phone || "", RoleId: fields.roleId || "" });
   }
+  // Product links renamed in Product Manager: move their stock rows ("old>new" pairs).
+  function renameStockProducts(pairs) {
+    return call("AdminStockRenameProducts", { Pairs: (pairs || []).join(",") });
+  }
   // Online list heartbeat: page = current admin page file name; away = this tab is closing.
   function presence(page, away) {
     return call("AdminPresence", { Page: page || "", Away: away ? "1" : "" });
@@ -819,6 +823,7 @@
     deleteRole: deleteRole,
     setStaffRole: setStaffRole,
     presence: presence,
+    renameStockProducts: renameStockProducts,
     isLoggedIn: function () {
       return !!getSession();
     }

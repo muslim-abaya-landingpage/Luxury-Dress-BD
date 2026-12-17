@@ -37,6 +37,12 @@ window.__maBuildValidationProducts = function (w) {
         sizeLegacy: w.getSizeLegacySlots(p, category)
       });
       var row0 = products[products.length - 1];
+      // Old links of a renamed product (Product Manager slug change): orders and carts that still carry
+      // an old ID are matched to this product (Operations.gs opsVerifiedPricing_, cart-drawer.js).
+      if (Array.isArray(p.formerIds) && p.formerIds.length) {
+        var formerIds = p.formerIds.map(String).filter(function (x) { return /^[A-Za-z0-9][A-Za-z0-9_-]{1,100}$/.test(x) && x !== p.id; }).slice(0, 10);
+        if (formerIds.length) row0.formerIds = formerIds;
+      }
       if (p.soldIndividually) row0.soldIndividually = true;
       // Owner's own measurements (e.g. Pant Crotch Depth): the order check accepts only these values.
       if (Array.isArray(p.measures) && p.measures.length) {

@@ -1061,6 +1061,29 @@
     while (findProductById(id)) id = base + "-" + (n++);
     return id;
   }
+  // A published product whose link (slug) changes keeps its old links in formerIds: the site build
+  // redirects them to the new link, carts move to the new ID, and publishing renames its stock rows.
+  function noteProductRename(p, oldId) {
+    if (!p || !oldId || oldId === p.id || (editTarget && editTarget.isNew)) return;
+    var list = Array.isArray(p.formerIds) ? p.formerIds.slice() : [];
+    if (list.indexOf(oldId) === -1) list.push(oldId);
+    list = list.filter(function (x) { return x && x !== p.id; }).slice(-10);
+    if (list.length) p.formerIds = list; else delete p.formerIds;
+  }
+  // After a publish: move stock rows still kept under an old link to the product's current ID
+  // (Apps Script AdminStockRenameProducts; rows already moved are left alone, so repeating is safe).
+  function syncRenamedStock() {
+    var pairs = [];
+    Object.keys(products).forEach(function (key) {
+      (products[key] || []).forEach(function (p) {
+        (p && Array.isArray(p.formerIds) ? p.formerIds : []).forEach(function (old) { if (old && old !== p.id) pairs.push(old + ">" + p.id); });
+      });
+    });
+    if (!pairs.length || !window.MaAdmin || typeof window.MaAdmin.renameStockProducts !== "function") return;
+    window.MaAdmin.renameStockProducts(pairs).then(function (res) {
+      if (res && res.moved) setSaveStatus("Published. Stock rows moved to the new product link: " + res.moved + ".");
+    }).catch(function (err) { setSaveStatus("Published, but stock rows could not be moved to the new link yet (" + err.message + "). Publish again to retry."); });
+  }
   function slugFromName(name) {
     var s = window.MaProductPublishUtils && window.MaProductPublishUtils.slug ? window.MaProductPublishUtils.slug(name) : String(name || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     return s || "";
@@ -1848,7 +1871,7 @@
           var hintEl = inp.parentNode && inp.parentNode.querySelector(".pm-wp-hint b");
           if (/^[A-Za-z0-9][A-Za-z0-9_-]{1,100}$/.test(idv)) {
             if (idv !== p.id && findProductById(idv)) { inp.setCustomValidity("Another product already uses this link."); inp.reportValidity(); inp.setCustomValidity(""); return; }
-            p.id = idv;
+            var oldSlug = p.id; p.id = idv; noteProductRename(p, oldSlug);
           }
           if (hintEl) hintEl.textContent = p.id || "";
           var pv = document.getElementById("pmPermaSlug"); if (pv) pv.textContent = p.id || "";
@@ -2294,7 +2317,7 @@
       if (!/^[A-Za-z0-9][A-Za-z0-9_-]{1,100}$/.test(v)) { window.alert("Use letters, numbers, - and _ only (at least 2 characters)."); return; }
       if (v !== p.id && findProductById(v)) { window.alert("Another product already uses this link."); return; }
       if (v === p.id) { permaForm.hidden = true; permaView.hidden = false; return; }
-      p.id = v; if (editTarget) editTarget.autoId = false; redraw("Product link changed — click Save changes.");
+      var oldLink = p.id; p.id = v; noteProductRename(p, oldLink); if (editTarget) editTarget.autoId = false; redraw("Product link changed — click Save changes.");
     });
     // Publish box: Status / Visibility / Publish date / Catalog visibility, each with Edit → OK / Cancel.
     root.querySelectorAll("[data-misc]").forEach(function (a) {
@@ -4664,7 +4687,7 @@
       var files=[{path:"category-products.js",content:generateProductsFile()},{path:"product-links-data.js",content:generateProductLinksFile()},{path:"product-catalog-sections.js",content:generateSectionsFile()},{path:"product-config.js",content:generateProductConfigFile()}];
     } catch(err){setSaveStatus(err.message);return Promise.reject(err);}
     button.disabled=true;
-    return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;}).finally(function(){button.disabled=false;});
+    return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();try{syncRenamedStock();}catch(e){}if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;}).finally(function(){button.disabled=false;});
   }
 
   bindById("pmSave", "click", function(){saveAll().catch(function(){});});

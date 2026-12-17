@@ -570,7 +570,7 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
       var n = Number(entry[k]);
       if (entry[k] !== "" && entry[k] != null && isFinite(n)) normalized[k] = n;
     });
-    ["upsells", "crossSells", "groupedProducts", "extraCategories"].forEach(function (k) {
+    ["upsells", "crossSells", "groupedProducts", "extraCategories", "formerIds"].forEach(function (k) {
       if (Array.isArray(entry[k])) {
         var ids = entry[k].map(function (x) { return String(x || "").trim(); }).filter(Boolean);
         if (ids.length) normalized[k] = ids;
