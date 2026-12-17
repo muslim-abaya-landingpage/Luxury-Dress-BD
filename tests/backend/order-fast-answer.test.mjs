@@ -29,12 +29,12 @@ function orderRequest(eventId) {
   Object.defineProperty(req, 'cf', { value: { country: 'BD', asn: 24389, asOrganization: 'Grameenphone' } });
   return req;
 }
-let reply = 'Success|MA-20261217-0001', delayMs = 0;
+let reply = 'Success|MA-20261217-0001', delayMs = 0, lastScriptBody = '';
 const alerts = [];
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (url, opts) => {
   const host = new URL(String(url)).hostname;
-  if (host === 'script.google.com') { await new Promise((r) => setTimeout(r, delayMs)); return new Response(reply, { status: 200 }); }
+  if (host === 'script.google.com') { lastScriptBody = opts && opts.body; await new Promise((r) => setTimeout(r, delayMs)); return new Response(reply, { status: 200 }); }
   if (host === 'api.telegram.org') { alerts.push(String(opts && opts.body)); return new Response('{}'); }
   return new Response('{}');
 };
@@ -59,7 +59,10 @@ test('a slow Apps Script: customer gets Success in about 1.5 s, the order is sav
   const took = Date.now() - t0;
   assert.ok(took < 2400, 'answered in ' + took + ' ms');
   assert.equal(r.headers.get('X-MA-Queued'), '1');
-  assert.match(await r.text(), /^Success\|MA-[A-Z0-9]+$/);
+  const shown = (await r.text()).replace(/^Success\|/, '');
+  // The customer sees an ID in the sheet's own format, and the Apps Script is asked to save the order under it.
+  assert.match(shown, /^MA-\d{8}-\d{4}$/);
+  assert.equal((typeof lastScriptBody.get === 'function' ? lastScriptBody : new URLSearchParams(String(lastScriptBody))).get('PreferredOrderId'), shown);
   assert.equal(row(e, 'order_slow_2').status, 'sending');
   await c.done();
   assert.equal(row(e, 'order_slow_2').status, 'saved');
@@ -75,4 +78,13 @@ test('a slow rejection after "Success" becomes needs_attention with an alert to 
   await c.done();
   assert.equal(row(e, 'order_slow_3').status, 'needs_attention');
   assert.ok(alerts.some((a) => /ফোন করুন/.test(a)), 'owner alerted');
+});
+
+test('the shown order ID is the same for every retry of one order, and uses the Dhaka date of the EventID', async () => {
+  delayMs = 2600; reply = 'Success|MA-20261217-0009';
+  const id = 'order_1797509636472_ac24rz'; // 2026-12-17 11:33 UTC = 17:33 Dhaka
+  const a = await (await worker.fetch(orderRequest(id), env(), ctx())).text();
+  const b = await (await worker.fetch(orderRequest(id), env(), ctx())).text();
+  assert.equal(a, b);
+  assert.match(a, /^Success\|MA-20261217-\d{4}$/);
 });
