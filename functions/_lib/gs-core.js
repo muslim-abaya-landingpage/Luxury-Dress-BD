@@ -81,7 +81,11 @@ function doGet(e) {
       return jsonOut_(getPublicStockStatus_());
     }
     if (type === 'MetaTokenStatus') {
-      return jsonOut_(typeof metaTokenStatus_ === 'function' ? metaTokenStatus_() : { ok: false, error: 'UNAVAILABLE' });
+      try {
+        return jsonOut_(typeof metaTokenStatus_ === 'function' ? metaTokenStatus_() : { ok: false, error: 'UNAVAILABLE' });
+      } catch (metaErr) {
+        return jsonOut_({ ok: false, error: 'META_CHECK_FAILED', message: String(metaErr && metaErr.message || metaErr).slice(0, 160) });
+      }
     }
     if (type === 'OrderTrack') {
       return jsonOut_(getOrderTrackStatus_(e));
