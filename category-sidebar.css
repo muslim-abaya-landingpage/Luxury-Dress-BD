@@ -3441,3 +3441,7 @@ body.pqv-all-photos-open { overflow: hidden; }
 @media (max-width: 600px) {
   .pqv-all-photos-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px; }
 }
+
+/* Product view: "এই পণ্য নিয়ে চ্যাট করুন" (opens the site's own live chat with this product; support-chat.js). */
+.pqv-act-chat { display:flex; align-items:center; justify-content:center; gap:8px; width:100%; min-height:44px; margin:10px 0 0; padding:10px 14px; border:1.5px solid #1f6e3f; border-radius:10px; background:#fff; color:#1f6e3f; font:inherit; font-size:14.5px; font-weight:700; cursor:pointer; }
+.pqv-act-chat:hover { background:#eef7f0; }
