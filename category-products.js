@@ -688,7 +688,7 @@ window.CATEGORY_PRODUCTS = {
       image: "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-card-4e20326bc6a6be788fd5.webp",
       images: ["https://images.muslimabaya.com/images/uploads/single-abaya-micro-stripes-1797531367493-0-59fb715ea6f536c8b1d0.webp"],
-      price: 650,
+      price: 900,
       stock: 6,
       color: "multiple-colors-coffee",
       colorLabel: "Multiple Colors, Coffee",
@@ -715,7 +715,8 @@ window.CATEGORY_PRODUCTS = {
       seoKeywords: ["Micro Stripes Abaya","Women's Single Abaya","Long Abaya","Muslim Abaya Bangladesh"],
       tags: ["Single Abaya","Micro Stripes Abaya","Women's Abaya","Black White Abaya","Long Abaya","Modest Fashion","Muslim Fashion","Premium Abaya","Muslim Abaya Bangladesh"],
       variations: [{"size":"Body 48 · Length 50","sku":"SINGLE-ABAYA-MICRO-STRIPES-48-50","image":"https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp","price":900,"regularPrice":1050},{"size":"Body 50 · Length 50","sku":"SINGLE-ABAYA-MICRO-STRIPES-50-50","image":"https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp","price":900,"regularPrice":1050},{"size":"Body 52 · Length 50","sku":"SINGLE-ABAYA-MICRO-STRIPES-52-50","image":"https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp","price":900,"regularPrice":1050}],
-      defaultAttributes: {}
+      defaultAttributes: {},
+      regularPrice: 1050
     },
     {
       id: "DR-13",
