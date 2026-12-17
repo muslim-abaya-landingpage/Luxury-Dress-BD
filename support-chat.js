@@ -1283,14 +1283,22 @@
       var name = String(info.name || "").trim();
       if (!name) return;
       var link = String(info.url || "");
-      try { link = new URL(link, global.location.href).href; } catch (_) {}
+      // Only this site's own product pages as the card link, only http(s) images (no javascript:/data: URLs).
+      var safeLink = "";
+      try {
+        var u = new URL(link, global.location.href);
+        if (u.origin === global.location.origin && /^\/product\//.test(u.pathname)) safeLink = u.origin + u.pathname;
+      } catch (_) {}
+      link = safeLink;
+      var safeImg = "";
+      try { var iu = new URL(String(info.img || ""), global.location.href); if (/^https?:$/.test(iu.protocol)) safeImg = iu.href; } catch (_) {}
       var price = parseInt(String(info.price || "").replace(/\D/g, ""), 10);
       var priceText = price ? "৳" + price.toLocaleString("en-IN") : "";
       var old = transcript.querySelector(".ma-chat-product-card");
       if (old) old.remove();
       var card = el("a", "ma-chat-product-card");
-      card.href = link; card.target = "_self";
-      if (info.img) { var im = el("img"); im.src = info.img; im.alt = name; im.loading = "lazy"; card.appendChild(im); }
+      if (link) card.href = link;
+      if (safeImg) { var im = el("img"); im.src = safeImg; im.alt = name; im.loading = "lazy"; card.appendChild(im); }
       var meta = el("div", "ma-chat-product-meta");
       meta.appendChild(txt("b", "", name));
       if (priceText) meta.appendChild(txt("span", "", priceText));
@@ -1304,7 +1312,7 @@
       transcript.appendChild(card);
       transcript.appendChild(auto);
       body.classList.add("has-conversation", "has-messages");
-      if (!String(input.value || "").trim()) input.value = "এই পণ্যটি নিয়ে জানতে চাই: " + name + (priceText ? " (" + priceText + ")" : "") + "\n" + link;
+      if (!String(input.value || "").trim()) input.value = "এই পণ্যটি নিয়ে জানতে চাই: " + name + (priceText ? " (" + priceText + ")" : "") + (link ? "\n" + link : "");
       updateLinks();
       try { transcript.scrollTop = transcript.scrollHeight; } catch (_) {}
     }
