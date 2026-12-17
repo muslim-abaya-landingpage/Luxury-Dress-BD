@@ -741,10 +741,10 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
+      status: "trash",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Black","কালো","Alex Soft Georgette","Muslim Abaya"],
       dateAdded: "2026-08-01",
       productUrl: "/",
-      status: "trash",
       trashedAt: "2026-12-18"
     },
     {
@@ -765,7 +765,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "প্রিমিয়াম টু-পিস",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Green Yellow Floral","সবুজ","Premium V.I.P Linen","Muslim Abaya"],
       dateAdded: "2026-08-07",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-18"
     },
     {
       id: "TP-15",
@@ -783,10 +785,10 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
+      status: "trash",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Green","সবুজ","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-08-19",
       productUrl: "/",
-      status: "trash",
       trashedAt: "2026-12-18"
     },
     {
@@ -805,10 +807,10 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
+      status: "trash",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Navy Blue","নেভি ব্লু","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-08-19",
       productUrl: "/",
-      status: "trash",
       trashedAt: "2026-12-18"
     },
     {
@@ -827,10 +829,10 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
+      status: "trash",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Red","লাল","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-08-19",
       productUrl: "/",
-      status: "trash",
       trashedAt: "2026-12-18"
     },
     {
@@ -849,10 +851,10 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
+      status: "trash",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Mustard Yellow","সরিষা হলুদ","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-08-19",
       productUrl: "/",
-      status: "trash",
       trashedAt: "2026-12-18"
     },
     {
