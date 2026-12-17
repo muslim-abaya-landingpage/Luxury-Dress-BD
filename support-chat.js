@@ -101,9 +101,16 @@
     ".ma-chat-message{max-width:88%;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #e9e7e2;box-shadow:0 1px 2px rgba(0,0,0,.03);overflow-wrap:anywhere}" +
     ".ma-chat-message.is-customer{align-self:flex-end;background:#171717;color:#fff;border-color:#171717;border-radius:14px 14px 4px 14px}" +
     ".ma-chat-message.is-agent{align-self:flex-start;border-radius:14px 14px 14px 4px}" +
-    ".ma-chat-product-card{display:flex;gap:10px;align-items:center;align-self:stretch;padding:8px;border:1px solid #e8e3d9;border-radius:12px;background:#fff;color:#111;text-decoration:none}" +
-    ".ma-chat-product-card img{width:48px;height:60px;object-fit:cover;border-radius:8px;flex:0 0 48px;background:#f1eee8}" +
-    ".ma-chat-product-meta{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px}.ma-chat-product-meta b{font-weight:700;line-height:1.3}.ma-chat-product-meta span{color:#1f6e3f;font-weight:700}" +
+    ".ma-chat-product-msg{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:86%;max-width:330px}" +
+    ".ma-chat-product-card{display:block;width:100%;padding:10px;border:1px solid #e8e3d9;border-radius:16px;background:#fff;color:#111;text-decoration:none;box-shadow:0 1px 3px rgba(0,0,0,.05)}" +
+    ".ma-chat-product-photo{position:relative;border-radius:10px;overflow:hidden;background:#f1eee8}" +
+    ".ma-chat-product-photo img{display:block;width:100%;aspect-ratio:4/5;max-height:300px;object-fit:cover}" +
+    ".ma-chat-product-badge{position:absolute;left:8px;top:8px;padding:4px 10px;border-radius:999px;background:#1d1d1d;color:#fff;font:700 10px/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase}" +
+    ".ma-chat-product-meta{display:flex;flex-direction:column;gap:4px;padding:12px 4px 10px;font-size:15px}.ma-chat-product-meta b{font-weight:700;line-height:1.3}.ma-chat-product-meta span{color:#1f8a4c;font-weight:800;font-size:16px}" +
+    ".ma-chat-product-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 12px;border-radius:999px;background:#111;color:#fff;font:800 13px/1 system-ui;letter-spacing:.08em}" +
+    ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
+    ".ma-chat-auto-row{align-self:flex-start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.ma-chat-auto-row .ma-chat-message{max-width:100%}" +
+    ".ma-chat-auto-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid #e8e3d9;background:#fff center/70% no-repeat}" +
     ".ma-chat-auto .ma-chat-message-footer{font-size:11px;opacity:.65}" +
     ".ma-chat-message-body{white-space:pre-wrap}" +
     ".ma-chat-delete-image{display:inline-flex;align-items:center;margin-top:6px;padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:transparent;color:inherit;font:600 11px system-ui;cursor:pointer;opacity:.88}.ma-chat-delete-image:hover{opacity:1;background:rgba(255,255,255,.1)}.ma-chat-delete-image:disabled{opacity:.5;cursor:wait}" +
@@ -681,7 +688,7 @@
       var text = String(input.value || "").trim();
       var hasPayload = !!text || !!pendingImage;
       var disabled = !hasPayload || isSendingMessage;
-      var full = (text || "Hello! I have a question.") + pageContext();
+      var full = (typeof productPrefix === "function" ? productPrefix() : "") + (text || "Hello! I have a question.") + pageContext();
       var url = waBase + "?text=" + encodeURIComponent(full);
       if (disabled) {
         send.setAttribute("aria-disabled", "true");
@@ -918,6 +925,7 @@
       (result.data || []).forEach(appendMessage);
       body.classList.add("has-conversation");
       refreshTranscriptState();
+      if (pendingProduct) renderProductCard();
       await client.from("support_messages").update({ read_at: new Date().toISOString() })
         .eq("conversation_id", conversationId).eq("sender_role", "agent").is("read_at", null);
     }
@@ -1093,9 +1101,10 @@
           conversation_id: state.id,
           sender_id: currentUser.id,
           sender_role: "customer",
-          body: messageText
+          body: productPrefix() + messageText
         }).select("id,conversation_id,sender_id,sender_role,body,created_at,read_at").single();
         if (inserted.error) throw inserted.error;
+        if (pendingProduct) pendingProduct.sent = true;
         appendMessage(inserted.data);
         notifyTeam(state.client, inserted.data.id);
         input.value = "";
@@ -1279,43 +1288,81 @@
     // the price and stock (built here from the page's own catalog data, never sent as if a person wrote it),
     // and the question box pre-filled with the product name and link, so nobody has to ask "which one?".
     function txt(tag, cls, text) { var n = el(tag, cls); n.textContent = text; return n; }
+    var pendingProduct = null;
+    function chatTimeNow() {
+      try { return new Date().toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit" }); } catch (_) { return ""; }
+    }
+    function renderProductCard() {
+      var pp = pendingProduct;
+      if (!pp) return;
+      Array.prototype.forEach.call(transcript.querySelectorAll(".ma-chat-product-msg,.ma-chat-auto-row"), function (n) { n.remove(); });
+      var wrap = el("div", "ma-chat-product-msg");
+      var card = el("a", "ma-chat-product-card");
+      if (pp.link) card.href = pp.link;
+      if (pp.img) {
+        var photo = el("div", "ma-chat-product-photo");
+        var im = el("img"); im.src = pp.img; im.alt = pp.name; im.loading = "lazy"; photo.appendChild(im);
+        if (pp.cat) photo.appendChild(txt("span", "ma-chat-product-badge", pp.cat));
+        card.appendChild(photo);
+      }
+      var meta = el("div", "ma-chat-product-meta");
+      meta.appendChild(txt("b", "", pp.name));
+      if (pp.priceText) meta.appendChild(txt("span", "", pp.priceText));
+      card.appendChild(meta);
+      if (pp.link) card.appendChild(txt("span", "ma-chat-product-btn", "VIEW DETAILS ↗"));
+      wrap.appendChild(card);
+      wrap.appendChild(txt("span", "ma-chat-product-time", pp.time + " ✓"));
+      var row = el("div", "ma-chat-auto-row");
+      var av = el("span", "ma-chat-auto-avatar");
+      try { var logo = panel.querySelector(".ma-chat-avatar img, .ma-chat-head img"); if (logo && logo.src) av.style.backgroundImage = 'url("' + String(logo.src).replace(/"/g, "") + '")'; } catch (_) {}
+      row.appendChild(av);
+      var auto = el("div", "ma-chat-message is-agent ma-chat-auto");
+      var stockText = pp.stock === "out" ? "এই মুহূর্তে স্টকে নেই — কবে আসবে জানতে নিচে লিখুন।" : "এখন স্টকে আছে।";
+      auto.appendChild(txt("div", "ma-chat-message-body",
+        "আমাদের " + pp.name + (pp.priceText ? " — দাম " + pp.priceText + "। " : "। ") + stockText +
+        (pp.link ? " পুরো বিবরণ দেখতে ও সাইজ বেছে নিতে উপরের কার্ডে চাপুন।" : "") + " অন্য কিছু জানতে নিচে লিখুন।"));
+      auto.appendChild(txt("time", "", pp.time + " · স্বয়ংক্রিয় উত্তর"));
+      row.appendChild(auto);
+      transcript.appendChild(wrap);
+      transcript.appendChild(row);
+      body.classList.add("has-conversation", "has-messages");
+      try { transcript.scrollTop = transcript.scrollHeight; body.scrollTop = body.scrollHeight; } catch (_) {}
+    }
+    // The customer's first message after the card carries the product, so the team knows which one is meant.
+    function productPrefix() {
+      var pp = pendingProduct;
+      if (!pp || pp.sent) return "";
+      return "পণ্য: " + pp.name + (pp.priceText ? " (" + pp.priceText + ")" : "") + (pp.link ? "\n" + pp.link : "") + "\n\n";
+    }
     function showProductInChat(info) {
       var name = String(info.name || "").trim();
       if (!name) return;
-      var link = String(info.url || "");
       // Only this site's own product pages as the card link, only http(s) images (no javascript:/data: URLs).
       var safeLink = "";
       try {
-        var u = new URL(link, global.location.href);
+        var u = new URL(String(info.url || ""), global.location.href);
         if (u.origin === global.location.origin && /^\/product\//.test(u.pathname)) safeLink = u.origin + u.pathname;
       } catch (_) {}
-      link = safeLink;
       var safeImg = "";
       try { var iu = new URL(String(info.img || ""), global.location.href); if (/^https?:$/.test(iu.protocol)) safeImg = iu.href; } catch (_) {}
       var price = parseInt(String(info.price || "").replace(/\D/g, ""), 10);
-      var priceText = price ? "৳" + price.toLocaleString("en-IN") : "";
-      var old = transcript.querySelector(".ma-chat-product-card");
-      if (old) old.remove();
-      var card = el("a", "ma-chat-product-card");
-      if (link) card.href = link;
-      if (safeImg) { var im = el("img"); im.src = safeImg; im.alt = name; im.loading = "lazy"; card.appendChild(im); }
-      var meta = el("div", "ma-chat-product-meta");
-      meta.appendChild(txt("b", "", name));
-      if (priceText) meta.appendChild(txt("span", "", priceText));
-      card.appendChild(meta);
-      var auto = el("div", "ma-chat-message is-agent ma-chat-auto");
-      var stockText = info.stock === "out" ? "এই মুহূর্তে স্টকে নেই — চাইলে জিজ্ঞেস করুন কবে আসবে।" : "এখন স্টকে আছে।";
-      auto.appendChild(txt("div", "ma-chat-message-body",
-        "আসসালামু আলাইকুম! " + name + (priceText ? " — দাম " + priceText + "। " : "। ") + stockText +
-        " সাইজ ও কালার বেছে \"Buy Now\" চাপলেই অর্ডার হবে। অন্য কিছু জানতে নিচে লিখুন, আমাদের টিম উত্তর দেবে।"));
-      auto.appendChild(txt("div", "ma-chat-message-footer", "স্বয়ংক্রিয় উত্তর"));
-      transcript.appendChild(card);
-      transcript.appendChild(auto);
-      body.classList.add("has-conversation", "has-messages");
-      if (!String(input.value || "").trim()) input.value = "এই পণ্যটি নিয়ে জানতে চাই: " + name + (priceText ? " (" + priceText + ")" : "") + (link ? "\n" + link : "");
+      pendingProduct = {
+        name: name, link: safeLink, img: safeImg, priceText: price ? "৳" + price.toLocaleString("en-IN") : "",
+        cat: String(info.cat || "").replace(/[-_]+/g, " ").trim().slice(0, 30), stock: info.stock === "out" ? "out" : "in",
+        time: chatTimeNow(), sent: false
+      };
+      renderProductCard();
       updateLinks();
-      try { transcript.scrollTop = transcript.scrollHeight; } catch (_) {}
     }
+    // A tab opened before this version: the product button stored the product and reloaded once.
+    try {
+      var stashed = global.sessionStorage && global.sessionStorage.getItem("maChatAbout");
+      if (stashed) {
+        global.sessionStorage.removeItem("maChatAbout");
+        var stashedInfo = JSON.parse(stashed);
+        global.setTimeout(function () { setOpen(true); showProductInChat(stashedInfo || {}); }, 0);
+      }
+    } catch (_) {}
     global.maOpenSupportChatAbout = function (info) { setOpen(true); showProductInChat(info || {}); };
     close.addEventListener("click", function () { setOpen(false); });
     expand.addEventListener("click", function () {
