@@ -78,4 +78,7 @@ test('"In stock" switch on an uncounted product sends no quantity, so the catalo
   // A repeat sync (cached or live) still keeps 12, not a value from an earlier response.
   ctx.applyStockMap({ DR: { manualOverride: true, inStock: true, qty: null } });
   assert.equal(catalog.t[0].stock, 12);
+  // An older server that still sends a forced 1 does not cap it either.
+  ctx.applyStockMap({ DR: { manualOverride: true, inStock: true, qty: 1 } });
+  assert.equal(catalog.t[0].stock, 12);
 });

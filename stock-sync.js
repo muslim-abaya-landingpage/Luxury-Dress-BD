@@ -81,11 +81,14 @@
 
         if (entry.manualOverride === true) {
           product.inStock = entry.inStock === true;
-          if (typeof entry.qty === "number") product.stock = entry.qty;
-          else {
-            // Switch on, no server count: use the Product Manager quantity; without one there is no limit.
+          if (product.inStock) {
+            // The server marks a product manualOverride + in stock only when it does not count it (a counted
+            // product decides by its own count). Its qty is not a real count (older servers sent a forced 1),
+            // so use the Product Manager quantity; without one there is no limit.
             var catalogQty = product._catalogStock;
-            product.stock = product.inStock && typeof catalogQty === "number" && catalogQty > 0 ? catalogQty : null;
+            product.stock = typeof catalogQty === "number" && catalogQty > 0 ? catalogQty : null;
+          } else {
+            product.stock = typeof entry.qty === "number" ? entry.qty : 0;
           }
           product._liveStockOverride = true;
         } else if (hasTrackedVariants) {
