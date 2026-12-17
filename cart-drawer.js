@@ -483,6 +483,8 @@ window.openCartDrawer = function () {
   // right after an add/remove could show a drawer still rendering whatever
   // was last drawn (e.g. empty, from before the item was added).
   window.updateCartDrawerUI();
+  // Bring prices, names and photos up to date with the live catalog (bottom of this file).
+  if (typeof window.maSyncCartWithCatalog === 'function') window.maSyncCartWithCatalog(false);
   drawer.classList.add('is-open');
   overlay.classList.add('is-open');
   drawer.setAttribute('aria-hidden', 'false');
@@ -749,3 +751,106 @@ if (typeof document !== 'undefined') {
     }, { once: true });
   }
 }
+
+// ── Keep the cart in step with the live catalog on every page ─────────────────────────────────
+// A cart line keeps the price and name from the moment it was added. When the owner changes a product
+// (Product Manager → publish), the live catalog (/catalog-validation.json, served straight from the
+// latest publish) has the new price at once, but the cart used to show the old one until checkout.
+// This re-prices every line with the order server's own rules (cart-reprice.js maServerUnitPrice) and
+// takes the current product name and photo, on page load, when the bag is opened and when the tab
+// comes back into view. Lines it cannot price are left as they are; the server still checks them.
+(function () {
+  if (typeof window === 'undefined' || window.__maCartLiveSync) return;
+  window.__maCartLiveSync = true;
+  var MIN_GAP_MS = 20000;
+  var lastRun = 0, running = null, repriceLoad = null;
+
+  function loadReprice() {
+    if (typeof window.maServerUnitPrice === 'function') return Promise.resolve(true);
+    if (repriceLoad) return repriceLoad;
+    repriceLoad = new Promise(function (resolve) {
+      var s = document.createElement('script');
+      s.src = '/cart-reprice.js?v=1';
+      s.async = true;
+      s.onload = function () { resolve(typeof window.maServerUnitPrice === 'function'); };
+      s.onerror = function () { repriceLoad = null; resolve(false); };
+      document.head.appendChild(s);
+    });
+    return repriceLoad;
+  }
+
+  function fetchLiveCatalog() {
+    return fetch('/catalog-validation.json?cart=' + Date.now(), { cache: 'no-store', credentials: 'same-origin' })
+      .then(function (res) { if (!res.ok) throw new Error('CATALOG_' + res.status); return res.json(); });
+  }
+
+  // Current photo for a product from the page's live catalog (category/product pages load it).
+  function livePhoto(id) {
+    var all = window.CATEGORY_PRODUCTS;
+    if (!all || typeof all !== 'object') return '';
+    for (var key in all) {
+      var list = all[key];
+      if (!Array.isArray(list)) continue;
+      for (var i = 0; i < list.length; i++) {
+        var p = list[i];
+        if (p && String(p.id) === id) return String(p.imageCard || p.image || '');
+      }
+    }
+    return '';
+  }
+
+  // The live product name without a trailing " | Muslim Abaya" brand suffix (the shop shows it that way).
+  function shopName(name) { return String(name || '').replace(/\s*\|\s*Muslim Abaya\s*$/i, '').trim(); }
+
+  function applyCatalog(data) {
+    if (typeof window.loadStoreCart !== 'function' || typeof window.persistStoreCart !== 'function') return false;
+    var byId = {};
+    (data && Array.isArray(data.products) ? data.products : []).forEach(function (p) { if (p && p.id != null) byId[String(p.id)] = p; });
+    // Read the cart now (not before the fetch), so an item added meanwhile is never lost.
+    var lines = window.loadStoreCart({ readOnly: true });
+    var changed = false;
+    var next = lines.map(function (line) {
+      var id = line && line.id != null ? String(line.id).trim() : '';
+      var p = id ? byId[id] : null;
+      if (!p) return line;
+      var out = line;
+      var unit = typeof window.maServerUnitPrice === 'function' ? window.maServerUnitPrice(line, p) : null;
+      if (unit != null && isFinite(unit) && Math.round(unit) > 0 && Math.round(unit) !== (parseInt(line.price, 10) || 0)) {
+        out = Object.assign({}, out, { price: Math.round(unit) });
+      }
+      var name = shopName(p.name);
+      if (name && name !== String(line.name || '')) out = Object.assign({}, out, { name: name });
+      var photo = livePhoto(id);
+      if (photo && photo !== String(line.image || '')) out = Object.assign({}, out, { image: photo });
+      if (out !== line) changed = true;
+      return out;
+    });
+    if (!changed) return false;
+    var saved = window.persistStoreCart(next);
+    if (typeof window.afterCartMutation === 'function') window.afterCartMutation(saved);
+    else window.updateCartDrawerUI(saved);
+    try { window.dispatchEvent(new CustomEvent('maCartRepriced', { detail: { lines: saved } })); } catch (e) {}
+    return true;
+  }
+
+  function syncNow(force) {
+    var now = Date.now();
+    if (running) return running;
+    if (!force && now - lastRun < MIN_GAP_MS) return Promise.resolve(false);
+    var current = typeof window.loadStoreCart === 'function' ? window.loadStoreCart({ readOnly: true }) : [];
+    if (!current.length) return Promise.resolve(false);
+    lastRun = now;
+    running = Promise.all([loadReprice(), fetchLiveCatalog()])
+      .then(function (r) { return applyCatalog(r[1]); })
+      .catch(function () { return false; })
+      .then(function (v) { running = null; return v; });
+    return running;
+  }
+  window.maSyncCartWithCatalog = syncNow;
+
+  document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'visible') syncNow(false); });
+  window.addEventListener('pageshow', function (e) { if (e && e.persisted) syncNow(true); });
+  var start = function () { setTimeout(function () { syncNow(true); }, 1200); };
+  if (document.readyState === 'complete') start();
+  else window.addEventListener('load', start, { once: true });
+})();

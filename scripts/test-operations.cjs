@@ -119,7 +119,10 @@ for(const file of catalog.sources)vm.runInContext(fs.readFileSync(path.join(root
 const pageSource=fs.readFileSync(path.join(root,'product-page.js'),'utf8').replace('if (document.readyState === "loading") {','window.__opsTest={state:state,selectedVariant:selectedVariant,renderSizeOptions:renderSizeOptions,buildGallery:buildGallery,getProductColorVariants:getProductColorVariants,applyColorVariant:applyColorVariant,selectRelatedProducts:selectRelatedProducts,renderRelated:renderRelated,normalizeCatalogAfterRefresh:normalizeCatalogAfterRefresh,didRefreshedCatalogChange:didRefreshedCatalogChange}; if (document.readyState === "loading") {');
 vm.runInContext(pageSource,browser);
 const pd=browser.window.__opsTest;
-const titleAbayaTwoPiece=browser.window.CATEGORY_PRODUCTS['premium-two-piece'].find(p=>p.id==='TP-6');
+// The owner's panel may give TP-6 a new ID when it is edited, so find it by ID or SKU, or by its variation SKUs.
+const twoPieceList=browser.window.CATEGORY_PRODUCTS['premium-two-piece'];
+const titleAbayaTwoPiece=twoPieceList.find(p=>p.id==='TP-6'||p.sku==='TP-6')||twoPieceList.find(p=>Array.isArray(p.variations)&&p.variations.some(v=>/^TP-6-/.test(String(v&&v.sku||''))));
+assert(titleAbayaTwoPiece,'the TP-6 popcorn two-piece set is in the catalog');
 assert.equal(browser.window.isAbayaProduct(titleAbayaTwoPiece,'premium-two-piece'),false);
 assert.equal(browser.window.isTwoPieceProduct(titleAbayaTwoPiece,'premium-two-piece'),true);
 const normalizedTp6=browser.window.maCatalog.normalizeProductEntry(titleAbayaTwoPiece,'premium-two-piece',0);

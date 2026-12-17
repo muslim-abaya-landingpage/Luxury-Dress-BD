@@ -106,7 +106,8 @@ test('abaya: popup shows the chosen size, totals follow qty + district, order sa
 });
 
 for (const c of [
-  { label: 'two-piece', id: 'TP-6', cat: 'premium-two-piece' },
+  // DR-4: a two-piece set the owner does not rename (TP-6 got a new link from the panel).
+  { label: 'two-piece', id: 'DR-4', cat: 'premium-two-piece' },
   { label: 'kurti', id: 'KURTI-02', cat: 'tops-kurti' },
   { label: 'panjabi', id: 'PAN-001', cat: 'panjabi' }
 ]) {

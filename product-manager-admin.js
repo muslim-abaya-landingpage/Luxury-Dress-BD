@@ -1530,6 +1530,9 @@
         lines.push(ind + "  price: " + (parseInt(p.price, 10) || 0) + ",");
       } else if (k === "stock") {
         lines.push(ind + "  stock: " + (parseInt(p.stock, 10) || 0) + ",");
+      } else if (k === "name") {
+        // A stray space typed before/after the name must not reach the site or the cart.
+        lines.push(ind + "  name: " + jsStr(String(p.name).trim()) + ",");
       } else {
         lines.push(ind + "  " + k + ": " + jsStr(p[k]) + ",");
       }
