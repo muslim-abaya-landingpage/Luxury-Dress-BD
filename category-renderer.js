@@ -3166,7 +3166,8 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     ' data-chat-price="' + escapeHtml(String(p.price || "")) + '"' +
     ' data-chat-img="' + escapeHtml(String(p.image || "")) + '"' +
     ' data-chat-url="' + escapeHtml("/product/" + encodeURIComponent(p.id || "")) + '"' +
-    ' data-chat-stock="' + (stock.inStock ? "in" : "out") + '">' +
+    ' data-chat-stock="' + (stock.inStock ? "in" : "out") + '"' +
+    ' data-chat-cat="' + escapeHtml(String(p.categoryLabel || categoryKey || p.category || "")) + '">' +
     '<span aria-hidden="true">💬</span> এই পণ্য নিয়ে চ্যাট করুন</button>' +
     '<div class="pqv-impression">' +
     '<div class="pqv-impression-head"><span class="pqv-dot-label">Your Impression</span><span class="pqv-impression-hint">Tap to rate</span></div>' +
@@ -5430,13 +5431,18 @@ window.addEventListener("load", function () {
     if (!b) return;
     ev.preventDefault();
     var info = { name: b.getAttribute("data-chat-name"), price: b.getAttribute("data-chat-price"),
-      img: b.getAttribute("data-chat-img"), url: b.getAttribute("data-chat-url"), stock: b.getAttribute("data-chat-stock") };
+      img: b.getAttribute("data-chat-img"), url: b.getAttribute("data-chat-url"), stock: b.getAttribute("data-chat-stock"),
+      cat: b.getAttribute("data-chat-cat") };
     var wa = function () {
       var link = info.url || ""; try { link = new URL(link, location.href).href; } catch (e) {}
       var waBase = (window.SITE_FOOTER_CONFIG && window.SITE_FOOTER_CONFIG.contact && window.SITE_FOOTER_CONFIG.contact.whatsapp) || "https://wa.me/8801551642683";
       window.location.href = String(waBase).split("?")[0] + "?text=" + encodeURIComponent("এই পণ্যটি নিয়ে জানতে চাই: " + (info.name || "") + "\n" + link);
     };
     if (typeof window.maOpenSupportChatAbout === "function") { window.maOpenSupportChatAbout(info); return; }
+    // An older chat script is already running (tab opened before an update): reload once so the new one shows the card.
+    if (window.__maSupportChat) {
+      try { sessionStorage.setItem("maChatAbout", JSON.stringify(info)); location.reload(); return; } catch (e) { wa(); return; }
+    }
     var s = document.createElement("script");
     s.src = "/support-chat.js";
     s.async = true;
