@@ -92,7 +92,7 @@
       return;
     }
     const s = document.createElement("script");
-    s.src = "/support-chat.js";
+    s.src = "/support-chat.js?v=1"; // the build stamps the real content hash here (build-catalog-asset-versions.mjs)
     s.async = true;
     s.onload = () => {
       if (typeof window.maOpenSupportChat === "function") window.maOpenSupportChat();

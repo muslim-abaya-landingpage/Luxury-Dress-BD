@@ -5444,7 +5444,7 @@ window.addEventListener("load", function () {
       try { sessionStorage.setItem("maChatAbout", JSON.stringify(info)); location.reload(); return; } catch (e) { wa(); return; }
     }
     var s = document.createElement("script");
-    s.src = "/support-chat.js";
+    s.src = "/support-chat.js?v=1"; // the build stamps the real content hash here (build-catalog-asset-versions.mjs)
     s.async = true;
     s.onload = function () {
       var tries = 0;
