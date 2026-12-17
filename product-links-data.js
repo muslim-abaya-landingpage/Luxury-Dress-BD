@@ -36,7 +36,7 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp",
     "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp",
     "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
-    "/images/Gowns/black-cream-floral-womens-two-piece-dress.jpg",
+    "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp",
     "/images/premium-black-floral-co-ord-set-gold-accent.webp",
     "/images/two-piece-dress/premium-green-yellow-floral-cotton-womens-maxi-dress-bangladesh-1080x1350.webp",
     "/images/two-piece-dress/premium-green-cotton-embroidered-2-piece-women-salwar-kameez-set-bangladesh-1080x1350.webp",
