@@ -19,10 +19,10 @@ var ADMIN_ACTIVITY_LABELS_ = {
   AdminSetupAction: 'সেটআপ কাজ', AdminOperationsSave: 'হিসাব/রিটার্ন সেভ', AdminProductCostsSave: 'পণ্যের কেনা দাম সেভ',
   AdminCourierRatesSave: 'কুরিয়ার রেট সেভ', AdminCourierZonesSave: 'কুরিয়ার জোন সেভ', AdminCourierSettlementSave: 'COD সেটেলমেন্ট সেভ',
   AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড',
-  AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া'
+  AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া', AdminStockRenameProducts: 'প্রোডাক্ট লিংক বদল—স্টক নতুন ID-তে'
 };
 var ADMIN_ACTIVITY_FIELDS_ = ['List', 'Months', 'OrderId', 'Status', 'CourierStatus', 'Block', 'Phone', 'ProductId', 'Variant', 'Available', 'Reason',
-  'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference', 'Name', 'RoleId', 'Permissions'];
+  'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference', 'Name', 'RoleId', 'Permissions', 'Pairs'];
 
 function adminActivityText_(value, max) {
   var s = String(value == null ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();

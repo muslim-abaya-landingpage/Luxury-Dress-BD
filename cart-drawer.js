@@ -805,7 +805,12 @@ if (typeof document !== 'undefined') {
   function applyCatalog(data) {
     if (typeof window.loadStoreCart !== 'function' || typeof window.persistStoreCart !== 'function') return false;
     var byId = {};
-    (data && Array.isArray(data.products) ? data.products : []).forEach(function (p) { if (p && p.id != null) byId[String(p.id)] = p; });
+    var products = data && Array.isArray(data.products) ? data.products : [];
+    products.forEach(function (p) { if (p && p.id != null) byId[String(p.id)] = p; });
+    // A product whose link was renamed: a line still under an old ID moves to the current one.
+    products.forEach(function (p) {
+      (p && Array.isArray(p.formerIds) ? p.formerIds : []).forEach(function (old) { if (!byId[String(old)]) byId[String(old)] = p; });
+    });
     // Read the cart now (not before the fetch), so an item added meanwhile is never lost.
     var lines = window.loadStoreCart({ readOnly: true });
     var changed = false;
@@ -814,6 +819,7 @@ if (typeof document !== 'undefined') {
       var p = id ? byId[id] : null;
       if (!p) return line;
       var out = line;
+      if (String(p.id) !== id) out = Object.assign({}, out, { id: String(p.id) });
       var unit = typeof window.maServerUnitPrice === 'function' ? window.maServerUnitPrice(line, p) : null;
       if (unit != null && isFinite(unit) && Math.round(unit) > 0 && Math.round(unit) !== (parseInt(line.price, 10) || 0)) {
         out = Object.assign({}, out, { price: Math.round(unit) });

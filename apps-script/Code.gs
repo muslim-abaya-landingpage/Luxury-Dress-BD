@@ -125,6 +125,10 @@ function doPost(e) {
     }
     if (type === 'AdminPasswordResetRequest') return jsonOut_(requestAdminPasswordReset_(e));
     if (type === 'AdminPasswordResetConfirm') return jsonOut_(confirmAdminPasswordReset_(e));
+    if (type === 'AdminStockRenameProducts') {
+      adminRateLimit_(param_(e, 'Token') || 'admin_global');
+      return jsonOut_(adminStockRenameProducts_(e));
+    }
     if (type === 'AdminLiveStockList' || type === 'AdminLiveStockSet') {
       adminRateLimit_(param_(e, 'Token') || 'admin_global');
       return jsonOut_(adminLiveStockHandle_(type, e));

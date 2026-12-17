@@ -126,6 +126,10 @@ function doPost(e) {
     }
     if (type === 'AdminPasswordResetRequest') return jsonOut_(requestAdminPasswordReset_(e));
     if (type === 'AdminPasswordResetConfirm') return jsonOut_(confirmAdminPasswordReset_(e));
+    if (type === 'AdminStockRenameProducts') {
+      adminRateLimit_(param_(e, 'Token') || 'admin_global');
+      return jsonOut_(adminStockRenameProducts_(e));
+    }
     if (type === 'AdminLiveStockList' || type === 'AdminLiveStockSet') {
       adminRateLimit_(param_(e, 'Token') || 'admin_global');
       return jsonOut_(adminLiveStockHandle_(type, e));
@@ -10600,10 +10604,10 @@ var ADMIN_ACTIVITY_LABELS_ = {
   AdminSetupAction: 'সেটআপ কাজ', AdminOperationsSave: 'হিসাব/রিটার্ন সেভ', AdminProductCostsSave: 'পণ্যের কেনা দাম সেভ',
   AdminCourierRatesSave: 'কুরিয়ার রেট সেভ', AdminCourierZonesSave: 'কুরিয়ার জোন সেভ', AdminCourierSettlementSave: 'COD সেটেলমেন্ট সেভ',
   AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড',
-  AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া'
+  AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া', AdminStockRenameProducts: 'প্রোডাক্ট লিংক বদল—স্টক নতুন ID-তে'
 };
 var ADMIN_ACTIVITY_FIELDS_ = ['List', 'Months', 'OrderId', 'Status', 'CourierStatus', 'Block', 'Phone', 'ProductId', 'Variant', 'Available', 'Reason',
-  'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference', 'Name', 'RoleId', 'Permissions'];
+  'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference', 'Name', 'RoleId', 'Permissions', 'Pairs'];
 
 function adminActivityText_(value, max) {
   var s = String(value == null ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();
@@ -12074,6 +12078,54 @@ function assertLiveStockAvailable_(cartItems) {
     }
   });
 }
+
+/**
+ * Product link renamed in the panel (TP-6 → china-popcorn-...): move its stock rows to the new ID.
+ * Pairs: "old>new,old2>new2" (from each product's formerIds). Owner only. Rows already moved are left
+ * alone, and a row is never moved onto one that already exists for the new ID (no duplicates), so
+ * repeating the call after every publish is safe. Returns {ok, moved}.
+ */
+function adminStockRenameProducts_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var denied = requireOwnerAdmin_(v);
+  if (denied) return denied;
+  var ID = /^[A-Za-z0-9][A-Za-z0-9_-]{1,100}$/;
+  var pairs = [];
+  String(param_(e, 'Pairs') || '').split(',').slice(0, 200).forEach(function (raw) {
+    var p = raw.split('>');
+    var from = String(p[0] || '').trim(), to = String(p[1] || '').trim();
+    if (ID.test(from) &amp;&amp; ID.test(to) &amp;&amp; from !== to) pairs.push({ from: from, to: to });
+  });
+  if (!pairs.length) return { ok: true, moved: 0 };
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: 'BUSY', message: 'ব্যস্ত—আবার চেষ্টা করুন।' };
+  var moved = 0;
+  try {
+    // keyCols: columns that, with the ID, make a row unique (StockVariants: the variant in column D).
+    [{ sheet: ensureStockVariantsSheet_(), keyCols: [3] }, { sheet: ensureStockSheet_(), keyCols: [] }, { sheet: liveStockSheet_(), keyCols: [] }]
+      .forEach(function (t) {
+        var data = t.sheet.getDataRange().getValues();
+        var taken = {};
+        var keyOf = function (id, row) { return id + '\u0001' + t.keyCols.map(function (c) { return String(row[c] || '').trim(); }).join('\u0001'); };
+        for (var i = 1; i &lt; data.length; i++) taken[keyOf(String(data[i][0] || '').trim(), data[i])] = true;
+        pairs.forEach(function (pair) {
+          for (var r = 1; r &lt; data.length; r++) {
+            if (String(data[r][0] || '').trim() !== pair.from) continue;
+            var target = keyOf(pair.to, data[r]);
+            if (taken[target]) continue;
+            t.sheet.getRange(r + 1, 1).setValue(pair.to);
+            data[r][0] = pair.to;
+            taken[target] = true;
+            moved++;
+          }
+        });
+      });
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, moved: moved };
+}
 </textarea><br>
 <button type="button" id="copyFile18">LiveStock.gs কপি</button>
 <h2>19. MessengerLabels.gs</h2>
@@ -12771,7 +12823,7 @@ function opsTemplateSize_(it,p){
 }
 /** Every cart item is a Virtual product (Product Manager): no delivery charge. Mirrored in cart-utils.js allLinesVirtual. */
 function opsAllVirtual_(items){try{if(!items||!items.length)return false;var map={};opsCatalog_().products.forEach(function(p){map[p.id]=p;});return items.every(function(it){var p=map[it.id];return !!(p&amp;&amp;p.virtual===true);});}catch(e){return false;}}
-function opsVerifiedPricing_(items,charge,couponCode){if(!items||!items.length)throw Error('STRUCTURED_CART_REQUIRED');var map={};opsCatalog_().products.forEach(function(p){map[p.id]=p;});var subtotal=0;items.forEach(function(it){if(!Object.prototype.hasOwnProperty.call(map,it.id))throw Error('UNKNOWN_PRODUCT');subtotal+=opsLinePrice_(it,map[it.id]);});var coupon=couponCode?validateCouponCode_(couponCode,subtotal):null;if(couponCode&amp;&amp;(!coupon||!coupon.ok))throw Error('INVALID_COUPON');return {catalogOk:true,subtotal:subtotal,unverifiedIds:[],couponDiscountVal:coupon?coupon.discount:0,couponRowIndex:coupon?coupon.rowIndex:null,hasItems:true};}
+function opsVerifiedPricing_(items,charge,couponCode){if(!items||!items.length)throw Error('STRUCTURED_CART_REQUIRED');var map={},catProducts=opsCatalog_().products;catProducts.forEach(function(p){map[p.id]=p;});catProducts.forEach(function(p){(p.formerIds||[]).forEach(function(old){if(!Object.prototype.hasOwnProperty.call(map,old))map[old]=p;});});var subtotal=0;items.forEach(function(it){if(!Object.prototype.hasOwnProperty.call(map,it.id))throw Error('UNKNOWN_PRODUCT');/* an old link (renamed product) is ordered under the product's current ID */if(map[it.id].id!==it.id)it.id=map[it.id].id;subtotal+=opsLinePrice_(it,map[it.id]);});var coupon=couponCode?validateCouponCode_(couponCode,subtotal):null;if(couponCode&amp;&amp;(!coupon||!coupon.ok))throw Error('INVALID_COUPON');return {catalogOk:true,subtotal:subtotal,unverifiedIds:[],couponDiscountVal:coupon?coupon.discount:0,couponRowIndex:coupon?coupon.rowIndex:null,hasItems:true};}
 function opsReviewHeaders_(sh){var h=['VerifiedPurchase','VerifiedOrderId'],range=sh.getRange(1,9,1,2),old=range.getValues()[0];for(var i=0;i&lt;2;i++)if(old[i]&amp;&amp;old[i]!==h[i])throw Error('REVIEW_HEADER_CONFLICT');range.setValues([h]);}
 function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||'').trim(),phone=normalizePhone_(param_(e,'Phone'));if(!id&amp;&amp;!phone)return {verified:false,orderId:''};if(!id||!/^01\d{9}$/.test(phone))throw Error('REVIEW_VERIFICATION_FAILED');var rows=admReadAll_(admGetSheet_()),found=null;rows.forEach(function(r){if(String(r[8]||'').trim()!==id)return;if(found)throw Error('REVIEW_VERIFICATION_FAILED');found=r;});if(!found||normalizePhone_(found[2])!==phone||String(found[9]).toLowerCase()!=='delivered')throw Error('REVIEW_VERIFICATION_FAILED');var cart=[];try{cart=JSON.parse(String(found[32]||'[]'));}catch(err){}if(!Array.isArray(cart)||!cart.some(function(it){return it.id===productId;}))throw Error('REVIEW_VERIFICATION_FAILED');if(getReviewsSheet_().getDataRange().getValues().some(function(r){return String(r[1])===productId&amp;&amp;String(r[9])===id;}))throw Error('REVIEW_ALREADY_EXISTS');return {verified:true,orderId:id};}
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
