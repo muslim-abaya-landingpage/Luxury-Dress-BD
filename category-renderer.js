@@ -3159,6 +3159,15 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     PQV_BOLT_ICON +
     "<span>Buy Now</span></button>" +
     "</div>" +
+    // Ask about this product in the site's own live chat (support-chat.js): the product card and an automatic
+    // price/stock answer are shown there, and the question box is pre-filled.
+    '<button type="button" class="pqv-act-chat" data-ma-chat-product="1"' +
+    ' data-chat-name="' + escapeHtml(String(p.name || "")) + '"' +
+    ' data-chat-price="' + escapeHtml(String(p.price || "")) + '"' +
+    ' data-chat-img="' + escapeHtml(String(p.image || "")) + '"' +
+    ' data-chat-url="' + escapeHtml("/product/" + encodeURIComponent(p.id || "")) + '"' +
+    ' data-chat-stock="' + (stock.inStock ? "in" : "out") + '">' +
+    '<span aria-hidden="true">💬</span> এই পণ্য নিয়ে চ্যাট করুন</button>' +
     '<div class="pqv-impression">' +
     '<div class="pqv-impression-head"><span class="pqv-dot-label">Your Impression</span><span class="pqv-impression-hint">Tap to rate</span></div>' +
     '<div class="pqv-impression-row"><div class="pqv-impression-stars" role="group" aria-label="Rate this product">' +
@@ -5408,4 +5417,37 @@ window.addEventListener("load", function () {
     var thumb = img.closest && img.closest(".pqv-thumb, .pd-thumb");
     if (thumb) thumb.style.display = "none";
   }, true);
+})();
+
+/* "এই পণ্য নিয়ে চ্যাট করুন" (product view): opens the site's live chat with this product (support-chat.js
+   maOpenSupportChatAbout). The chat script is loaded lazily by the footer, so load it here if it is not there yet;
+   if it cannot load (or the chat is off on this page), fall back to WhatsApp with the same text. */
+(function () {
+  if (window.__maProductChatBound) return;
+  window.__maProductChatBound = true;
+  document.addEventListener("click", function (ev) {
+    var b = ev.target && ev.target.closest && ev.target.closest("[data-ma-chat-product]");
+    if (!b) return;
+    ev.preventDefault();
+    var info = { name: b.getAttribute("data-chat-name"), price: b.getAttribute("data-chat-price"),
+      img: b.getAttribute("data-chat-img"), url: b.getAttribute("data-chat-url"), stock: b.getAttribute("data-chat-stock") };
+    var wa = function () {
+      var link = info.url || ""; try { link = new URL(link, location.href).href; } catch (e) {}
+      var waBase = (window.SITE_FOOTER_CONFIG && window.SITE_FOOTER_CONFIG.contact && window.SITE_FOOTER_CONFIG.contact.whatsapp) || "https://wa.me/8801551642683";
+      window.location.href = String(waBase).split("?")[0] + "?text=" + encodeURIComponent("এই পণ্যটি নিয়ে জানতে চাই: " + (info.name || "") + "\n" + link);
+    };
+    if (typeof window.maOpenSupportChatAbout === "function") { window.maOpenSupportChatAbout(info); return; }
+    var s = document.createElement("script");
+    s.src = "/support-chat.js";
+    s.async = true;
+    s.onload = function () {
+      var tries = 0;
+      (function go() {
+        if (typeof window.maOpenSupportChatAbout === "function") { window.maOpenSupportChatAbout(info); return; }
+        if (++tries < 20) setTimeout(go, 100); else wa();
+      })();
+    };
+    s.onerror = wa;
+    (document.head || document.documentElement).appendChild(s);
+  });
 })();

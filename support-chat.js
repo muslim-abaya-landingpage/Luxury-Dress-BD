@@ -101,6 +101,10 @@
     ".ma-chat-message{max-width:88%;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #e9e7e2;box-shadow:0 1px 2px rgba(0,0,0,.03);overflow-wrap:anywhere}" +
     ".ma-chat-message.is-customer{align-self:flex-end;background:#171717;color:#fff;border-color:#171717;border-radius:14px 14px 4px 14px}" +
     ".ma-chat-message.is-agent{align-self:flex-start;border-radius:14px 14px 14px 4px}" +
+    ".ma-chat-product-card{display:flex;gap:10px;align-items:center;align-self:stretch;padding:8px;border:1px solid #e8e3d9;border-radius:12px;background:#fff;color:#111;text-decoration:none}" +
+    ".ma-chat-product-card img{width:48px;height:60px;object-fit:cover;border-radius:8px;flex:0 0 48px;background:#f1eee8}" +
+    ".ma-chat-product-meta{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:13px}.ma-chat-product-meta b{font-weight:700;line-height:1.3}.ma-chat-product-meta span{color:#1f6e3f;font-weight:700}" +
+    ".ma-chat-auto .ma-chat-message-footer{font-size:11px;opacity:.65}" +
     ".ma-chat-message-body{white-space:pre-wrap}" +
     ".ma-chat-delete-image{display:inline-flex;align-items:center;margin-top:6px;padding:4px 8px;border:1px solid rgba(255,255,255,.35);border-radius:8px;background:transparent;color:inherit;font:600 11px system-ui;cursor:pointer;opacity:.88}.ma-chat-delete-image:hover{opacity:1;background:rgba(255,255,255,.1)}.ma-chat-delete-image:disabled{opacity:.5;cursor:wait}" +
     ".ma-chat-message time{display:block;margin-top:5px;font-size:10px;opacity:.68}" +
@@ -1271,6 +1275,40 @@
     fab.addEventListener("click", function () { setOpen(!panel.classList.contains("is-open")); });
     // The phone bottom bar's "Chat" tab opens the same panel.
     global.maOpenSupportChat = function () { setOpen(true); };
+    // "এই পণ্য নিয়ে চ্যাট করুন" on a product page: open the chat with the product card, an automatic answer with
+    // the price and stock (built here from the page's own catalog data, never sent as if a person wrote it),
+    // and the question box pre-filled with the product name and link, so nobody has to ask "which one?".
+    function txt(tag, cls, text) { var n = el(tag, cls); n.textContent = text; return n; }
+    function showProductInChat(info) {
+      var name = String(info.name || "").trim();
+      if (!name) return;
+      var link = String(info.url || "");
+      try { link = new URL(link, global.location.href).href; } catch (_) {}
+      var price = parseInt(String(info.price || "").replace(/\D/g, ""), 10);
+      var priceText = price ? "৳" + price.toLocaleString("en-IN") : "";
+      var old = transcript.querySelector(".ma-chat-product-card");
+      if (old) old.remove();
+      var card = el("a", "ma-chat-product-card");
+      card.href = link; card.target = "_self";
+      if (info.img) { var im = el("img"); im.src = info.img; im.alt = name; im.loading = "lazy"; card.appendChild(im); }
+      var meta = el("div", "ma-chat-product-meta");
+      meta.appendChild(txt("b", "", name));
+      if (priceText) meta.appendChild(txt("span", "", priceText));
+      card.appendChild(meta);
+      var auto = el("div", "ma-chat-message is-agent ma-chat-auto");
+      var stockText = info.stock === "out" ? "এই মুহূর্তে স্টকে নেই — চাইলে জিজ্ঞেস করুন কবে আসবে।" : "এখন স্টকে আছে।";
+      auto.appendChild(txt("div", "ma-chat-message-body",
+        "আসসালামু আলাইকুম! " + name + (priceText ? " — দাম " + priceText + "। " : "। ") + stockText +
+        " সাইজ ও কালার বেছে \"Buy Now\" চাপলেই অর্ডার হবে। অন্য কিছু জানতে নিচে লিখুন, আমাদের টিম উত্তর দেবে।"));
+      auto.appendChild(txt("div", "ma-chat-message-footer", "স্বয়ংক্রিয় উত্তর"));
+      transcript.appendChild(card);
+      transcript.appendChild(auto);
+      body.classList.add("has-conversation", "has-messages");
+      if (!String(input.value || "").trim()) input.value = "এই পণ্যটি নিয়ে জানতে চাই: " + name + (priceText ? " (" + priceText + ")" : "") + "\n" + link;
+      updateLinks();
+      try { transcript.scrollTop = transcript.scrollHeight; } catch (_) {}
+    }
+    global.maOpenSupportChatAbout = function (info) { setOpen(true); showProductInChat(info || {}); };
     close.addEventListener("click", function () { setOpen(false); });
     expand.addEventListener("click", function () {
       var expanded = panel.classList.toggle("is-expanded");
