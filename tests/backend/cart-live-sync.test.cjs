@@ -60,3 +60,11 @@ test('a line under an old link of a renamed product moves to the current ID', as
   assert.equal(s.stored[0].id, 'china-popcorn');
   assert.equal(s.stored[0].price, 1200);
 });
+
+test('a colour line keeps its colour photo; a plain line takes the product photo', async () => {
+  const s = setup([{ id: 'TP-6', name: 'China Popcorn', price: 1200, quantity: 1, image: '/main.webp', color: 'olive' }],
+    { products: [{ id: 'TP-6', name: 'China Popcorn', price: 1200 }] });
+  s.win.CATEGORY_PRODUCTS = { x: [{ id: 'TP-6', image: '/main.webp', colorVariants: [{ color: 'black', image: '/black.webp' }, { color: 'olive', image: '/olive.webp' }] }] };
+  await s.win.maSyncCartWithCatalog(true);
+  assert.equal(s.stored[0].image, '/olive.webp');
+});
