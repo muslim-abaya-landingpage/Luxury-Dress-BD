@@ -150,7 +150,7 @@ jobs:
         continue-on-error: true
         run: |
           curl -sS -L "https://script.google.com/macros/s/$DEPLOYMENT_ID/exec?RecordType=MetaTokenStatus" -o meta.json || true
-          node -e 'try{const j=JSON.parse(require("fs").readFileSync("meta.json","utf8"));console.log("Meta token: configured="+j.configured+" metaHttp="+j.metaHttp+" migrated="+j.migrated+" helperPresent="+j.helperPresent+(j.migrateError?" migrateError="+j.migrateError:"")+(j.error?" error="+j.error+" "+(j.message||""):""));}catch(e){console.log("Meta token check: no JSON answer: "+require("fs").readFileSync("meta.json","utf8").replace(/\s+/g," ").slice(0,200))}'
+          node -e 'try{const j=JSON.parse(require("fs").readFileSync("meta.json","utf8"));console.log("Meta token: configured="+j.configured+" accepted="+j.accepted+" helperPresent="+j.helperPresent+(j.error?" error="+j.error+" "+(j.message||""):""));}catch(e){console.log("Meta token check: no JSON answer: "+require("fs").readFileSync("meta.json","utf8").replace(/\s+/g," ").slice(0,200))}'
 
       - name: Remove credentials
         if: always()
