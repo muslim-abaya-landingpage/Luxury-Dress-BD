@@ -59,3 +59,23 @@ test('every website order reserves (takes off) stock inside the order lock', () 
   assert.ok(r > body.indexOf('orderLock.waitLock'));
   assert.match(fnSource('reserveStockForOrderItems_'), /deltaAvailable: -req\.qty/);
 });
+
+test('"In stock" switch on an uncounted product sends no quantity, so the catalog quantity is kept', () => {
+  const items = status([], { DR: true });
+  assert.equal(items.DR.inStock, true);
+  assert.equal(items.DR.qty, null);
+  const syncSource = fs.readFileSync(path.join(__dirname, '../../stock-sync.js'), 'utf8');
+  const catalog = { t: [{ id: 'DR', stock: 12 }, { id: 'NOQ' }, { id: 'OFF', stock: 5 }] };
+  const ctx = { Object, JSON, getCategories: () => catalog };
+  vm.createContext(ctx);
+  vm.runInContext(syncSource.slice(syncSource.indexOf('  function applyStockMap('), syncSource.indexOf('  function notifyStockUpdated(')), ctx);
+  ctx.applyStockMap({ DR: { manualOverride: true, inStock: true, qty: null }, NOQ: { manualOverride: true, inStock: true, qty: null }, OFF: { manualOverride: true, inStock: false, qty: 0 } });
+  assert.equal(catalog.t[0].stock, 12);
+  assert.equal(catalog.t[0].inStock, true);
+  assert.equal(catalog.t[1].stock, null);
+  assert.equal(catalog.t[2].stock, 0);
+  assert.equal(catalog.t[2].inStock, false);
+  // A repeat sync (cached or live) still keeps 12, not a value from an earlier response.
+  ctx.applyStockMap({ DR: { manualOverride: true, inStock: true, qty: null } });
+  assert.equal(catalog.t[0].stock, 12);
+});

@@ -5034,7 +5034,10 @@ function getPublicStockStatus_() {
       if (liveOverrides[id] === true && publicStockIsCounted_(items[id])) return;
       items[id].manualOverride = true;
       items[id].inStock = liveOverrides[id];
-      items[id].qty = liveOverrides[id] ? Math.max(1, Number(items[id].qty) || 0) : 0;
+      // "In stock" switch on a product the order server does not count: send no number (null), so the
+      // website keeps the quantity typed in the Product Manager. A forced 1 here made the order form say
+      // "only 1 left" for a product with 12 in the catalog.
+      items[id].qty = liveOverrides[id] ? null : 0;
     });
     return { ok: true, items: items };
   } catch (err) {
