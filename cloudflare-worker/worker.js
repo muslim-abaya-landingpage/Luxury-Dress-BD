@@ -127,7 +127,15 @@ async function verifyAdminToken(env, token, deps = {}) {
     const r = await fetchImpl(apiUrl, { method: 'POST', body });
     res = JSON.parse(await r.text());
   } catch (e) { return { ok: false, error: 'VERIFY_UNAVAILABLE', status: 503 }; }
-  if (res && res.ok) return res;
+  if (res && res.ok) {
+    // Staff with a custom role (Admin → Staff → roles) may use a route here only if it names a
+    // permission their role has; settings routes name none, so such staff are refused there.
+    if (res.role === 'staff' && res.staffRole) {
+      const granted = Array.isArray(res.permissions) ? res.permissions : [];
+      if (!deps.permission || !granted.includes(deps.permission)) return { ok: false, error: 'FORBIDDEN', status: 403 };
+    }
+    return res;
+  }
   const error = res && res.error ? String(res.error) : 'VERIFY_UNAVAILABLE';
   if (ADMIN_HARD_FAILURES.includes(error)) return { ok: false, error, status: 401 };
   if (error === 'RATE_LIMIT') return { ok: false, error, status: 429 };
@@ -401,7 +409,7 @@ export default {
       return handleOrderSettingsPost(request, env);
     }
     if (path === '/_ma/admin/fraud') {
-      return handleFraudAdmin(request, env, verifyAdminToken);
+      return handleFraudAdmin(request, env, (e, t, d) => verifyAdminToken(e, t, Object.assign({ permission: 'orders.manage' }, d || {})));
     }
     if (path === '/_ma/admin/tracking') {
       return handleTrackingAdmin(request, env, url, verifyAdminToken);

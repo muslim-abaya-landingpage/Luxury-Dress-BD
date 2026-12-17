@@ -107,6 +107,7 @@ function doPost(e) {
   try {
     if (typeof adminActivityRequest_ !== 'undefined') adminActivityRequest_ = e; // ActivityLog.gs records successful admin changes
     var incomingType = param_(e, 'RecordType');
+    adminCurrentRequestType_ = String(incomingType || '');
     if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
     if (e && e.postData && e.postData.contents && e.postData.type && String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);
@@ -116,6 +117,12 @@ function doPost(e) {
       return handleSteadfastWebhookPost_(e);
     }
     var type = param_(e, 'RecordType');
+    // Online list heartbeat (AdminRoles.gs): every open admin tab calls it about once a minute,
+    // so it has its own counter and does not use up the shared admin quota.
+    if (type === 'AdminPresence') {
+      windowRateLimit_('rl_presence_', String(param_(e, 'Token') || 'x').slice(0, 48), 200);
+      return jsonOut_(adminPresence_(e));
+    }
     if (type === 'AdminPasswordResetRequest') return jsonOut_(requestAdminPasswordReset_(e));
     if (type === 'AdminPasswordResetConfirm') return jsonOut_(confirmAdminPasswordReset_(e));
     if (type === 'AdminLiveStockList' || type === 'AdminLiveStockSet') {
@@ -254,6 +261,10 @@ function doPost(e) {
     if (type === 'AdminStaffDelete') {
       return jsonOut_(deleteAdminStaff_(e));
     }
+    // Custom staff roles (AdminRoles.gs).
+    if (type === 'AdminRoleSave') return jsonOut_(saveStaffRole_(e));
+    if (type === 'AdminRoleDelete') return jsonOut_(deleteStaffRole_(e));
+    if (type === 'AdminStaffRoleSet') return jsonOut_(setStaffAccountRole_(e));
     if (type === 'AdminStockSet') {
       return jsonOut_(setAdminStock_(e));
     }
@@ -959,6 +970,90 @@ function adminHasPermission_(session, permission) {
   var role = String(session.role || '').trim().toLowerCase();
   var allowed = ADMIN_PERMISSION_MATRIX_[role];
   return Array.isArray(allowed) && allowed.indexOf(requested) !== -1;
+}
+
+/**
+ * Custom staff roles (made by the owner on admin-staff.html, stored in the AdminRoles sheet).
+ * A staff account that has a custom role may only make the requests its role's permissions list.
+ * A staff account without one keeps the full staff access it always had. Roles can only narrow
+ * staff access: owner-only actions stay owner-only whatever a role lists.
+ * Each permission lists the request types it allows; a type allowed by any granted permission passes.
+ * Any admin request type not listed here is refused for custom-role staff (deny by default).
+ */
+var STAFF_PERMISSIONS_ = [
+  { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
+  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
+  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach'] },
+  { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
+  { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
+  { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
+];
+// Requests every signed-in admin may make whatever their role: login checks and the online list.
+var STAFF_ROLE_ALWAYS_ALLOWED_ = ['AdminVerify', 'AdminLogin', 'AdminPasswordResetRequest', 'AdminPasswordResetConfirm', 'AdminPresence'];
+var ADMIN_ROLES_SHEET_ = 'AdminRoles';
+// RecordType of the request being handled (set in doPost). verifyAdminSession_ applies the role
+// check to it, so every handler that checks the login also checks the role.
+var adminCurrentRequestType_ = '';
+
+function staffPermissionKeys_() {
+  return STAFF_PERMISSIONS_.map(function (p) { return p.key; });
+}
+
+function cleanStaffPermissions_(list) {
+  var known = staffPermissionKeys_();
+  var out = [];
+  (list || []).forEach(function (k) {
+    k = String(k || '').trim();
+    if (k && known.indexOf(k) !== -1 && out.indexOf(k) === -1) out.push(k);
+  });
+  return out;
+}
+
+// Reads AdminRoles (RoleId | Name | Permissions | UpdatedAt). Read-only, so the edge copy can run it.
+function readStaffRoles_() {
+  var sh = null;
+  try { sh = SpreadsheetApp.getActive().getSheetByName(ADMIN_ROLES_SHEET_); } catch (err) { sh = null; }
+  if (!sh || sh.getLastRow() < 2) return [];
+  var data = sh.getDataRange().getValues();
+  var roles = [];
+  for (var i = 1; i < data.length; i++) {
+    var id = String(data[i][0] || '').trim();
+    if (!id) continue;
+    roles.push({
+      id: id,
+      name: String(data[i][1] || '').trim() || id,
+      permissions: cleanStaffPermissions_(String(data[i][2] || '').split(','))
+    });
+  }
+  return roles;
+}
+
+function staffRoleById_(roleId) {
+  var id = String(roleId || '').trim();
+  if (!id) return null;
+  var roles = readStaffRoles_();
+  for (var i = 0; i < roles.length; i++) if (roles[i].id === id) return roles[i];
+  return null;
+}
+
+function staffRoleAllowsType_(permissions, type) {
+  var granted = permissions || [];
+  for (var i = 0; i < STAFF_PERMISSIONS_.length; i++) {
+    var p = STAFF_PERMISSIONS_[i];
+    if (granted.indexOf(p.key) !== -1 && p.types.indexOf(type) !== -1) return true;
+  }
+  return false;
+}
+
+// null when the request may go ahead; otherwise the refusal to send back.
+function staffRoleGate_(type, v) {
+  if (!v || v.ok === false || v.role !== 'staff' || !v.staffRole) return null;
+  type = String(type || '');
+  if (!type || (type.indexOf('Admin') !== 0 && type.indexOf('Inbox') !== 0)) return null;
+  if (STAFF_ROLE_ALWAYS_ALLOWED_.indexOf(type) !== -1) return null;
+  if (staffRoleAllowsType_(v.permissions, type)) return null;
+  return { ok: false, error: 'FORBIDDEN', message: 'আপনার রোলে (' + (v.staffRoleName || 'কাস্টম') + ') এই কাজের অনুমতি নেই।' };
 }
 
 function requireAdminPermission_(session, permission) {
@@ -4320,7 +4415,8 @@ function findAdminByEmail_(email) {
         hash: data[i][3],
         salt: data[i][4],
         status: data[i][5],
-        role: String(data[i][7] || 'admin').toLowerCase()
+        role: String(data[i][7] || 'admin').toLowerCase(),
+        staffRole: String(data[i][9] || '').trim()
       };
     }
   }
@@ -4340,7 +4436,8 @@ function findAdminByPhone_(phone) {
         hash: data[i][3],
         salt: data[i][4],
         status: data[i][5],
-        role: String(data[i][7] || 'admin').toLowerCase()
+        role: String(data[i][7] || 'admin').toLowerCase(),
+        staffRole: String(data[i][9] || '').trim()
       };
     }
   }
@@ -4375,7 +4472,9 @@ function loginAdmin_(e) {
     return { ok: false, error: 'INVALID_PASSWORD', message: 'পাসওয়ার্ড ভুল।' };
   }
   var role = String(user.role || 'admin').trim().toLowerCase() === 'staff' ? 'staff' : 'admin';
-  return createSession_({ email: user.email, phone: user.phone, name: user.name }, role);
+  var session = createSession_({ email: user.email, phone: user.phone, name: user.name }, role);
+  applyStaffRole_(session, user);
+  return session;
 }
 
 function verifySession_(token) {
@@ -4417,6 +4516,13 @@ function bumpAdminAuthGeneration_() {
   try { PropertiesService.getScriptProperties().setProperty('ADMIN_AUTH_GEN', String(Date.now())); } catch (err) {}
 }
 function verifyAdminSession_(token) {
+  var v = verifyAdminSessionCached_(token);
+  // A staff account with a custom role is refused any request its role does not allow.
+  var denied = staffRoleGate_(adminCurrentRequestType_, v);
+  return denied || v;
+}
+
+function verifyAdminSessionCached_(token) {
   if (!token) return verifyAdminSessionUncached_(token);
   var cache = null, key = '';
   try { cache = CacheService.getScriptCache(); key = adminAuthCacheKey_(token); } catch (cacheErr) { cache = null; }
@@ -4452,12 +4558,26 @@ function verifyAdminSessionUncached_(token) {
   v.phone = current.phone;
   v.name = current.name;
   v.isOwner = (v.role === 'admin');
+  applyStaffRole_(v, current);
   try {
     if (v.isOwner) {
       v.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
       v.scriptUrl = 'https://script.google.com/home/projects/' + ScriptApp.getScriptId() + '/edit';
     }
   } catch (err) {}
+  return v;
+}
+
+// Adds the custom role (if any) to a verified staff session: staffRole, staffRoleName, permissions.
+// A role that was assigned but no longer exists leaves the account with no permissions (fail closed).
+function applyStaffRole_(v, account) {
+  if (!v || v.role !== 'staff') return v;
+  var roleId = String((account && account.staffRole) || '').trim();
+  if (!roleId) return v;
+  var role = staffRoleById_(roleId);
+  v.staffRole = roleId;
+  v.staffRoleName = role ? role.name : '';
+  v.permissions = role ? role.permissions.slice() : [];
   return v;
 }
 
@@ -4679,9 +4799,9 @@ function listAdminStaff_(e) {
     if (!r[0] && !r[1]) continue;
     var role = String(r[7] || 'admin').toLowerCase();
     if (role !== 'staff') continue;
-    items.push({ email: String(r[0] || ''), phone: String(r[1] || ''), name: String(r[2] || ''), status: String(r[5] || 'active') });
+    items.push({ email: String(r[0] || ''), phone: String(r[1] || ''), name: String(r[2] || ''), status: String(r[5] || 'active'), staffRole: String(r[9] || '').trim() });
   }
-  return { ok: true, items: items };
+  return { ok: true, items: items, roles: readStaffRoles_(), permissions: STAFF_PERMISSIONS_.map(function (p) { return { key: p.key, label: p.label }; }) };
 }
 
 function saveAdminStaff_(e) {

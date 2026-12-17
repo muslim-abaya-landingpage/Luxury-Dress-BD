@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -108,6 +108,7 @@ function doPost(e) {
   try {
     if (typeof adminActivityRequest_ !== 'undefined') adminActivityRequest_ = e; // ActivityLog.gs records successful admin changes
     var incomingType = param_(e, 'RecordType');
+    adminCurrentRequestType_ = String(incomingType || '');
     if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
     if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents &amp;&amp; e.postData.type &amp;&amp; String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);
@@ -117,6 +118,12 @@ function doPost(e) {
       return handleSteadfastWebhookPost_(e);
     }
     var type = param_(e, 'RecordType');
+    // Online list heartbeat (AdminRoles.gs): every open admin tab calls it about once a minute,
+    // so it has its own counter and does not use up the shared admin quota.
+    if (type === 'AdminPresence') {
+      windowRateLimit_('rl_presence_', String(param_(e, 'Token') || 'x').slice(0, 48), 200);
+      return jsonOut_(adminPresence_(e));
+    }
     if (type === 'AdminPasswordResetRequest') return jsonOut_(requestAdminPasswordReset_(e));
     if (type === 'AdminPasswordResetConfirm') return jsonOut_(confirmAdminPasswordReset_(e));
     if (type === 'AdminLiveStockList' || type === 'AdminLiveStockSet') {
@@ -255,6 +262,10 @@ function doPost(e) {
     if (type === 'AdminStaffDelete') {
       return jsonOut_(deleteAdminStaff_(e));
     }
+    // Custom staff roles (AdminRoles.gs).
+    if (type === 'AdminRoleSave') return jsonOut_(saveStaffRole_(e));
+    if (type === 'AdminRoleDelete') return jsonOut_(deleteStaffRole_(e));
+    if (type === 'AdminStaffRoleSet') return jsonOut_(setStaffAccountRole_(e));
     if (type === 'AdminStockSet') {
       return jsonOut_(setAdminStock_(e));
     }
@@ -960,6 +971,90 @@ function adminHasPermission_(session, permission) {
   var role = String(session.role || '').trim().toLowerCase();
   var allowed = ADMIN_PERMISSION_MATRIX_[role];
   return Array.isArray(allowed) &amp;&amp; allowed.indexOf(requested) !== -1;
+}
+
+/**
+ * Custom staff roles (made by the owner on admin-staff.html, stored in the AdminRoles sheet).
+ * A staff account that has a custom role may only make the requests its role's permissions list.
+ * A staff account without one keeps the full staff access it always had. Roles can only narrow
+ * staff access: owner-only actions stay owner-only whatever a role lists.
+ * Each permission lists the request types it allows; a type allowed by any granted permission passes.
+ * Any admin request type not listed here is refused for custom-role staff (deny by default).
+ */
+var STAFF_PERMISSIONS_ = [
+  { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
+  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
+  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach'] },
+  { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
+  { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
+  { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
+];
+// Requests every signed-in admin may make whatever their role: login checks and the online list.
+var STAFF_ROLE_ALWAYS_ALLOWED_ = ['AdminVerify', 'AdminLogin', 'AdminPasswordResetRequest', 'AdminPasswordResetConfirm', 'AdminPresence'];
+var ADMIN_ROLES_SHEET_ = 'AdminRoles';
+// RecordType of the request being handled (set in doPost). verifyAdminSession_ applies the role
+// check to it, so every handler that checks the login also checks the role.
+var adminCurrentRequestType_ = '';
+
+function staffPermissionKeys_() {
+  return STAFF_PERMISSIONS_.map(function (p) { return p.key; });
+}
+
+function cleanStaffPermissions_(list) {
+  var known = staffPermissionKeys_();
+  var out = [];
+  (list || []).forEach(function (k) {
+    k = String(k || '').trim();
+    if (k &amp;&amp; known.indexOf(k) !== -1 &amp;&amp; out.indexOf(k) === -1) out.push(k);
+  });
+  return out;
+}
+
+// Reads AdminRoles (RoleId | Name | Permissions | UpdatedAt). Read-only, so the edge copy can run it.
+function readStaffRoles_() {
+  var sh = null;
+  try { sh = SpreadsheetApp.getActive().getSheetByName(ADMIN_ROLES_SHEET_); } catch (err) { sh = null; }
+  if (!sh || sh.getLastRow() &lt; 2) return [];
+  var data = sh.getDataRange().getValues();
+  var roles = [];
+  for (var i = 1; i &lt; data.length; i++) {
+    var id = String(data[i][0] || '').trim();
+    if (!id) continue;
+    roles.push({
+      id: id,
+      name: String(data[i][1] || '').trim() || id,
+      permissions: cleanStaffPermissions_(String(data[i][2] || '').split(','))
+    });
+  }
+  return roles;
+}
+
+function staffRoleById_(roleId) {
+  var id = String(roleId || '').trim();
+  if (!id) return null;
+  var roles = readStaffRoles_();
+  for (var i = 0; i &lt; roles.length; i++) if (roles[i].id === id) return roles[i];
+  return null;
+}
+
+function staffRoleAllowsType_(permissions, type) {
+  var granted = permissions || [];
+  for (var i = 0; i &lt; STAFF_PERMISSIONS_.length; i++) {
+    var p = STAFF_PERMISSIONS_[i];
+    if (granted.indexOf(p.key) !== -1 &amp;&amp; p.types.indexOf(type) !== -1) return true;
+  }
+  return false;
+}
+
+// null when the request may go ahead; otherwise the refusal to send back.
+function staffRoleGate_(type, v) {
+  if (!v || v.ok === false || v.role !== 'staff' || !v.staffRole) return null;
+  type = String(type || '');
+  if (!type || (type.indexOf('Admin') !== 0 &amp;&amp; type.indexOf('Inbox') !== 0)) return null;
+  if (STAFF_ROLE_ALWAYS_ALLOWED_.indexOf(type) !== -1) return null;
+  if (staffRoleAllowsType_(v.permissions, type)) return null;
+  return { ok: false, error: 'FORBIDDEN', message: 'আপনার রোলে (' + (v.staffRoleName || 'কাস্টম') + ') এই কাজের অনুমতি নেই।' };
 }
 
 function requireAdminPermission_(session, permission) {
@@ -4321,7 +4416,8 @@ function findAdminByEmail_(email) {
         hash: data[i][3],
         salt: data[i][4],
         status: data[i][5],
-        role: String(data[i][7] || 'admin').toLowerCase()
+        role: String(data[i][7] || 'admin').toLowerCase(),
+        staffRole: String(data[i][9] || '').trim()
       };
     }
   }
@@ -4341,7 +4437,8 @@ function findAdminByPhone_(phone) {
         hash: data[i][3],
         salt: data[i][4],
         status: data[i][5],
-        role: String(data[i][7] || 'admin').toLowerCase()
+        role: String(data[i][7] || 'admin').toLowerCase(),
+        staffRole: String(data[i][9] || '').trim()
       };
     }
   }
@@ -4376,7 +4473,9 @@ function loginAdmin_(e) {
     return { ok: false, error: 'INVALID_PASSWORD', message: 'পাসওয়ার্ড ভুল।' };
   }
   var role = String(user.role || 'admin').trim().toLowerCase() === 'staff' ? 'staff' : 'admin';
-  return createSession_({ email: user.email, phone: user.phone, name: user.name }, role);
+  var session = createSession_({ email: user.email, phone: user.phone, name: user.name }, role);
+  applyStaffRole_(session, user);
+  return session;
 }
 
 function verifySession_(token) {
@@ -4418,6 +4517,13 @@ function bumpAdminAuthGeneration_() {
   try { PropertiesService.getScriptProperties().setProperty('ADMIN_AUTH_GEN', String(Date.now())); } catch (err) {}
 }
 function verifyAdminSession_(token) {
+  var v = verifyAdminSessionCached_(token);
+  // A staff account with a custom role is refused any request its role does not allow.
+  var denied = staffRoleGate_(adminCurrentRequestType_, v);
+  return denied || v;
+}
+
+function verifyAdminSessionCached_(token) {
   if (!token) return verifyAdminSessionUncached_(token);
   var cache = null, key = '';
   try { cache = CacheService.getScriptCache(); key = adminAuthCacheKey_(token); } catch (cacheErr) { cache = null; }
@@ -4453,12 +4559,26 @@ function verifyAdminSessionUncached_(token) {
   v.phone = current.phone;
   v.name = current.name;
   v.isOwner = (v.role === 'admin');
+  applyStaffRole_(v, current);
   try {
     if (v.isOwner) {
       v.sheetUrl = SpreadsheetApp.getActiveSpreadsheet().getUrl();
       v.scriptUrl = 'https://script.google.com/home/projects/' + ScriptApp.getScriptId() + '/edit';
     }
   } catch (err) {}
+  return v;
+}
+
+// Adds the custom role (if any) to a verified staff session: staffRole, staffRoleName, permissions.
+// A role that was assigned but no longer exists leaves the account with no permissions (fail closed).
+function applyStaffRole_(v, account) {
+  if (!v || v.role !== 'staff') return v;
+  var roleId = String((account &amp;&amp; account.staffRole) || '').trim();
+  if (!roleId) return v;
+  var role = staffRoleById_(roleId);
+  v.staffRole = roleId;
+  v.staffRoleName = role ? role.name : '';
+  v.permissions = role ? role.permissions.slice() : [];
   return v;
 }
 
@@ -4680,9 +4800,9 @@ function listAdminStaff_(e) {
     if (!r[0] &amp;&amp; !r[1]) continue;
     var role = String(r[7] || 'admin').toLowerCase();
     if (role !== 'staff') continue;
-    items.push({ email: String(r[0] || ''), phone: String(r[1] || ''), name: String(r[2] || ''), status: String(r[5] || 'active') });
+    items.push({ email: String(r[0] || ''), phone: String(r[1] || ''), name: String(r[2] || ''), status: String(r[5] || 'active'), staffRole: String(r[9] || '').trim() });
   }
-  return { ok: true, items: items };
+  return { ok: true, items: items, roles: readStaffRoles_(), permissions: STAFF_PERMISSIONS_.map(function (p) { return { key: p.key, label: p.label }; }) };
 }
 
 function saveAdminStaff_(e) {
@@ -10479,10 +10599,11 @@ var ADMIN_ACTIVITY_LABELS_ = {
   AdminStaffSave: 'স্টাফ যোগ/বদল', AdminStaffDelete: 'স্টাফ মুছে ফেলা', AdminGrowthDismiss: 'গ্রোথ আইটেম মুছে ফেলা',
   AdminSetupAction: 'সেটআপ কাজ', AdminOperationsSave: 'হিসাব/রিটার্ন সেভ', AdminProductCostsSave: 'পণ্যের কেনা দাম সেভ',
   AdminCourierRatesSave: 'কুরিয়ার রেট সেভ', AdminCourierZonesSave: 'কুরিয়ার জোন সেভ', AdminCourierSettlementSave: 'COD সেটেলমেন্ট সেভ',
-  AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড'
+  AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড',
+  AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া'
 };
 var ADMIN_ACTIVITY_FIELDS_ = ['List', 'Months', 'OrderId', 'Status', 'CourierStatus', 'Block', 'Phone', 'ProductId', 'Variant', 'Available', 'Reason',
-  'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference'];
+  'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference', 'Name', 'RoleId', 'Permissions'];
 
 function adminActivityText_(value, max) {
   var s = String(value == null ? '' : value).replace(/[\r\n\t]+/g, ' ').trim();
@@ -10789,8 +10910,169 @@ function authorizeAdminPasswordRecoveryMail() {
 }
 </textarea><br>
 <button type="button" id="copyFile6">AdminPasswordRecovery.gs কপি</button>
-<h2>7. BoostAutoDate.gs</h2>
-<textarea id="fileBox7" readonly>function boostAutoDateOnEdit(e) {
+<h2>7. AdminRoles.gs</h2>
+<textarea id="fileBox7" readonly>/**
+ * Custom staff roles and the "who is online" list for the admin panel.
+ *
+ * Roles: the owner makes a role on admin-staff.html, ticks the permissions it gets (the list is
+ * STAFF_PERMISSIONS_ in Code.gs) and gives it to staff accounts. The check itself lives in Code.gs
+ * (staffRoleGate_, applied by verifyAdminSession_), so every admin request is checked on the server.
+ * Sheet AdminRoles: RoleId | Name | Permissions (comma separated) | UpdatedAt.
+ * Admins sheet column J (StaffRole) holds the role id of each staff account; empty = full staff access.
+ *
+ * Online list: each open admin tab sends AdminPresence about once a minute. Who was seen in the last
+ * two minutes is kept in the script cache only (nothing is written to the sheet).
+ */
+
+var STAFF_ROLE_MAX_ = 20;
+var ADMIN_STAFF_ROLE_COL_ = 10;
+var ADMIN_PRESENCE_KEY_ = 'adm_presence_v1';
+var ADMIN_PRESENCE_ONLINE_MS_ = 2 * 60 * 1000;
+
+function staffRolesSheet_() {
+  return ensureSheet_(ADMIN_ROLES_SHEET_, ['RoleId', 'Name', 'Permissions', 'UpdatedAt']);
+}
+
+function ownerSessionFrom_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var denied = requireOwnerAdmin_(v);
+  return denied || v;
+}
+
+function staffRoleNameClean_(raw) {
+  return String(raw || '').replace(/[\u0000-\u001f&lt;>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 40);
+}
+
+function saveStaffRole_(e) {
+  var v = ownerSessionFrom_(e);
+  if (!v.ok) return v;
+  var name = staffRoleNameClean_(param_(e, 'Name'));
+  if (!name) return { ok: false, error: 'MISSING_NAME', message: 'রোলের নাম দিন।' };
+  var perms = cleanStaffPermissions_(String(param_(e, 'Permissions') || '').split(','));
+  if (!perms.length) return { ok: false, error: 'NO_PERMISSIONS', message: 'অন্তত একটি অনুমতি চালু করুন।' };
+  var roleId = String(param_(e, 'RoleId') || '').trim();
+  if (roleId &amp;&amp; !/^r_[a-z0-9]{6,16}$/.test(roleId)) return { ok: false, error: 'BAD_ROLE', message: 'রোল পাওয়া যায়নি।' };
+  var sheet = staffRolesSheet_();
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return { ok: false, error: 'BUSY', message: 'ব্যস্ত—আবার চেষ্টা করুন।' };
+  try {
+    var data = sheet.getDataRange().getValues();
+    var row = 0, count = 0;
+    for (var i = 1; i &lt; data.length; i++) {
+      var id = String(data[i][0] || '').trim();
+      if (!id) continue;
+      count++;
+      if (roleId &amp;&amp; id === roleId) row = i + 1;
+      if (staffRoleNameClean_(data[i][1]).toLowerCase() === name.toLowerCase() &amp;&amp; id !== roleId) {
+        return { ok: false, error: 'DUPLICATE_NAME', message: 'এই নামে আরেকটি রোল আছে।' };
+      }
+    }
+    if (roleId &amp;&amp; !row) return { ok: false, error: 'NOT_FOUND', message: 'রোল পাওয়া যায়নি।' };
+    var now = new Date();
+    if (row) {
+      sheet.getRange(row, 2, 1, 3).setValues([[name, perms.join(','), now]]);
+    } else {
+      if (count >= STAFF_ROLE_MAX_) return { ok: false, error: 'TOO_MANY', message: 'সর্বোচ্চ ' + STAFF_ROLE_MAX_ + 'টি রোল রাখা যায়।' };
+      roleId = 'r_' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toLowerCase();
+      appendRow_(sheet, [roleId, name, perms.join(','), now]);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+  bumpAdminAuthGeneration_(); // staff already signed in get the new permissions at once
+  return { ok: true, role: { id: roleId, name: name, permissions: perms } };
+}
+
+function staffAccountsWithRole_(roleId) {
+  var data = getAdminsSheet_().getDataRange().getValues();
+  var n = 0;
+  for (var i = 1; i &lt; data.length; i++) {
+    var active = String(data[i][5] || '').trim().toLowerCase() !== 'blocked';
+    if (active &amp;&amp; String(data[i][9] || '').trim() === roleId) n++;
+  }
+  return n;
+}
+
+function deleteStaffRole_(e) {
+  var v = ownerSessionFrom_(e);
+  if (!v.ok) return v;
+  var roleId = String(param_(e, 'RoleId') || '').trim();
+  if (!roleId) return { ok: false, error: 'BAD_ROLE', message: 'রোল পাওয়া যায়নি।' };
+  // Deleting a role in use would silently give its staff full staff access, so it is refused.
+  var inUse = staffAccountsWithRole_(roleId);
+  if (inUse) return { ok: false, error: 'ROLE_IN_USE', message: inUse + ' জন স্টাফ এই রোলে আছেন। আগে তাদের অন্য রোল দিন।' };
+  var sheet = staffRolesSheet_();
+  var data = sheet.getDataRange().getValues();
+  for (var i = data.length - 1; i >= 1; i--) {
+    if (String(data[i][0] || '').trim() === roleId) {
+      sheet.deleteRow(i + 1);
+      bumpAdminAuthGeneration_();
+      return { ok: true };
+    }
+  }
+  return { ok: false, error: 'NOT_FOUND', message: 'রোল পাওয়া যায়নি।' };
+}
+
+function setStaffAccountRole_(e) {
+  var v = ownerSessionFrom_(e);
+  if (!v.ok) return v;
+  var email = normalizeEmail_(param_(e, 'Email'));
+  var phone = normalizePhone_(param_(e, 'Phone'));
+  var roleId = String(param_(e, 'RoleId') || '').trim();
+  if (roleId &amp;&amp; !staffRoleById_(roleId)) return { ok: false, error: 'NOT_FOUND', message: 'রোল পাওয়া যায়নি।' };
+  var account = email ? findAdminByEmail_(email) : (phone ? findAdminByPhone_(phone) : null);
+  if (!account) return { ok: false, error: 'NOT_FOUND', message: 'স্টাফ পাওয়া যায়নি।' };
+  if (String(account.role || '').toLowerCase() !== 'staff') return { ok: false, error: 'NOT_STAFF', message: 'শুধু স্টাফ অ্যাকাউন্টে রোল দেওয়া যায়।' };
+  var sheet = getAdminsSheet_();
+  if (!sheet.getRange(1, ADMIN_STAFF_ROLE_COL_).getValue()) sheet.getRange(1, ADMIN_STAFF_ROLE_COL_).setValue('StaffRole');
+  sheet.getRange(account.row, ADMIN_STAFF_ROLE_COL_).setValue(roleId);
+  sheet.getRange(account.row, 9).setValue(new Date());
+  bumpAdminAuthGeneration_();
+  return { ok: true, staffRole: roleId };
+}
+
+function adminPresenceRead_(cache) {
+  try {
+    var map = JSON.parse(cache.get(ADMIN_PRESENCE_KEY_) || '{}');
+    return map &amp;&amp; typeof map === 'object' ? map : {};
+  } catch (err) {
+    return {};
+  }
+}
+
+function adminPresence_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var who = String(v.email || v.phone || v.name || '').trim().toLowerCase();
+  if (!who) return { ok: false, error: 'NO_ID' };
+  var page = String(param_(e, 'Page') || '').replace(/[^A-Za-z0-9._-]/g, '').slice(0, 60);
+  var leaving = String(param_(e, 'Away') || '') === '1';
+  var cache = CacheService.getScriptCache();
+  var now = Date.now();
+  // No lock on purpose: the order flow uses the script lock. If two heartbeats overlap, one entry
+  // may drop out for a minute until that tab's next heartbeat.
+  var map = adminPresenceRead_(cache);
+  Object.keys(map).forEach(function (k) {
+    if (!map[k] || !(now - Number(map[k].t || 0) &lt; ADMIN_PRESENCE_ONLINE_MS_)) delete map[k];
+  });
+  if (leaving) {
+    delete map[who];
+  } else {
+    map[who] = { n: String(v.name || 'Admin').slice(0, 40), p: page, o: v.role === 'admin' ? 1 : 0, r: String(v.staffRoleName || '').slice(0, 40), t: now };
+  }
+  try { cache.put(ADMIN_PRESENCE_KEY_, JSON.stringify(map), 600); } catch (putErr) {}
+  var online = Object.keys(map).map(function (k) {
+    var x = map[k];
+    return { name: x.n, page: x.p, owner: !!x.o, role: x.r, self: k === who, seconds: Math.max(0, Math.round((now - x.t) / 1000)) };
+  });
+  online.sort(function (a, b) { return (b.self ? 1 : 0) - (a.self ? 1 : 0) || a.name.localeCompare(b.name); });
+  return { ok: true, count: online.length, online: online };
+}
+</textarea><br>
+<button type="button" id="copyFile7">AdminRoles.gs কপি</button>
+<h2>8. BoostAutoDate.gs</h2>
+<textarea id="fileBox8" readonly>function boostAutoDateOnEdit(e) {
   if (!e || !e.range) return;
   const sheet = e.range.getSheet();
   const name = sheet.getName();
@@ -10819,9 +11101,9 @@ function authorizeAdminPasswordRecoveryMail() {
     }
   }
 }</textarea><br>
-<button type="button" id="copyFile7">BoostAutoDate.gs কপি</button>
-<h2>8. CatalogPublish.gs</h2>
-<textarea id="fileBox8" readonly>// Owner-only, atomic product publication. Reuses the existing repository token and access scope.
+<button type="button" id="copyFile8">BoostAutoDate.gs কপি</button>
+<h2>9. CatalogPublish.gs</h2>
+<textarea id="fileBox9" readonly>// Owner-only, atomic product publication. Reuses the existing repository token and access scope.
 var CP_FILES_ = ['category-products.js','product-links-data.js','product-catalog-sections.js','product-config.js'];
 function cpGit_(method,path,payload) {
   var token=githubToken_();
@@ -10896,9 +11178,9 @@ function catalogPublishHandle_(type,e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile8">CatalogPublish.gs কপি</button>
-<h2>9. CourierApproval.gs</h2>
-<textarea id="fileBox9" readonly>/**
+<button type="button" id="copyFile9">CatalogPublish.gs কপি</button>
+<h2>10. CourierApproval.gs</h2>
+<textarea id="fileBox10" readonly>/**
  * WhatsApp approval gate for risky orders before they're sent to courier.
  *
  * adminSendCourierCore_ (AdminOrders.gs) checks the same phone-history fraud risk the admin
@@ -11070,9 +11352,9 @@ function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
   return courierApprovalDecide_(m[2].trim(), m[1].toUpperCase() === 'APPROVE');
 }
 </textarea><br>
-<button type="button" id="copyFile9">CourierApproval.gs কপি</button>
-<h2>10. CourierIntegrationAudit.gs</h2>
-<textarea id="fileBox10" readonly>/** Editor-only, read-only audit. Never logs keys, tokens or customer data. */
+<button type="button" id="copyFile10">CourierApproval.gs কপি</button>
+<h2>11. CourierIntegrationAudit.gs</h2>
+<textarea id="fileBox11" readonly>/** Editor-only, read-only audit. Never logs keys, tokens or customer data. */
 function courierIntegrationAudit() {
   var props = PropertiesService.getScriptProperties();
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
@@ -11100,9 +11382,9 @@ function courierIntegrationAudit() {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile10">CourierIntegrationAudit.gs কপি</button>
-<h2>11. CustomerAccount.gs</h2>
-<textarea id="fileBox11" readonly>/**
+<button type="button" id="copyFile11">CourierIntegrationAudit.gs কপি</button>
+<h2>12. CustomerAccount.gs</h2>
+<textarea id="fileBox12" readonly>/**
  * Customer account page (/account): profile, password, orders, vouchers and saved addresses.
  * Every call needs the customer's session Token (from sign-in); nothing here is public.
  * Sheet "Customers": col 9 Gender, col 10 Addresses (JSON array, up to 5).
@@ -11294,9 +11576,9 @@ function customerAddressesSave_(e) {
   return { ok: true, addresses: clean, message: 'ঠিকানা সেভ হয়েছে।' };
 }
 </textarea><br>
-<button type="button" id="copyFile11">CustomerAccount.gs কপি</button>
-<h2>12. CustomerAccountCodes.gs</h2>
-<textarea id="fileBox12" readonly>/**
+<button type="button" id="copyFile12">CustomerAccount.gs কপি</button>
+<h2>13. CustomerAccountCodes.gs</h2>
+<textarea id="fileBox13" readonly>/**
  * Customer one-time codes by email (free: sent with MailApp from the owner's Gmail).
  *   CustomerCodeRequest  { Login, Purpose: 'login' | 'reset' }  -> emails a 6-digit code
  *   CustomerCodeLogin    { Login, Code }                        -> signs the customer in
@@ -11498,9 +11780,9 @@ function customerCodeSetupRow_() {
   };
 }
 </textarea><br>
-<button type="button" id="copyFile12">CustomerAccountCodes.gs কপি</button>
-<h2>13. DataFixes.gs</h2>
-<textarea id="fileBox13" readonly>/**
+<button type="button" id="copyFile13">CustomerAccountCodes.gs কপি</button>
+<h2>14. DataFixes.gs</h2>
+<textarea id="fileBox14" readonly>/**
  * One-off data corrections approved by the owner on 2026-10-21. Editor-only.
  * Run dataFix20261021DryRun() first (read-only; logs no names/phones), then dataFix20261021Apply().
  * Apply re-checks every cell before writing and records before/after in AutomationLogs.
@@ -11605,18 +11887,18 @@ function dataFix20261021Apply() {
   return done;
 }
 </textarea><br>
-<button type="button" id="copyFile13">DataFixes.gs কপি</button>
-<h2>14. Fix-doGet.gs</h2>
-<textarea id="fileBox14" readonly>/**
+<button type="button" id="copyFile14">DataFixes.gs কপি</button>
+<h2>15. Fix-doGet.gs</h2>
+<textarea id="fileBox15" readonly>/**
  * Compatibility note: this file intentionally defines no doGet().
  * A former fallback implementation here shadowed Code.gs and returned the
  * generic health text for StockStatus, OrderSchema, auth and other GET APIs.
  * The canonical GET router is the single doGet() in Code.gs.
  */
 </textarea><br>
-<button type="button" id="copyFile14">Fix-doGet.gs কপি</button>
-<h2>15. GithubApp.gs</h2>
-<textarea id="fileBox15" readonly>/**
+<button type="button" id="copyFile15">Fix-doGet.gs কপি</button>
+<h2>16. GithubApp.gs</h2>
+<textarea id="fileBox16" readonly>/**
  * GitHub App sign-in for Apps Script's own GitHub writes (the backup save path, image upload/list).
  *
  * The owner pastes the GitHub App's .pem once in Admin → Setup (stored in Script Properties as
@@ -11714,18 +11996,18 @@ function saveGithubAppKey_(e) {
   return { ok: true, message: 'GitHub App সংযুক্ত হয়েছে। বিকল্প পথের সেভও এখন নিজে থেকে নবায়ন হওয়া টোকেনে চলবে — আর কখনো নবায়ন লাগবে না।' };
 }
 </textarea><br>
-<button type="button" id="copyFile15">GithubApp.gs কপি</button>
-<h2>16. InstallDateTrigger.gs</h2>
-<textarea id="fileBox16" readonly>function installBoostAutoDateTriggerNow() {
+<button type="button" id="copyFile16">GithubApp.gs কপি</button>
+<h2>17. InstallDateTrigger.gs</h2>
+<textarea id="fileBox17" readonly>function installBoostAutoDateTriggerNow() {
   const triggers = ScriptApp.getProjectTriggers();
   const exists = triggers.some(t => t.getHandlerFunction() === 'boostAutoDateOnEdit' &amp;&amp; t.getEventType() === ScriptApp.EventType.ON_EDIT);
   if (!exists) {
     ScriptApp.newTrigger('boostAutoDateOnEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   }
 }</textarea><br>
-<button type="button" id="copyFile16">InstallDateTrigger.gs কপি</button>
-<h2>17. LiveStock.gs</h2>
-<textarea id="fileBox17" readonly>/**
+<button type="button" id="copyFile17">InstallDateTrigger.gs কপি</button>
+<h2>18. LiveStock.gs</h2>
+<textarea id="fileBox18" readonly>/**
  * Live Stock overrides: a fast, authenticated stock switch separate from GitHub catalog publishing.
  * Deploy this file alongside Code.gs in the SAME Apps Script project.
  * Stock quantities/variant reservations remain managed by the existing inventory workflow.
@@ -11793,9 +12075,9 @@ function assertLiveStockAvailable_(cartItems) {
   });
 }
 </textarea><br>
-<button type="button" id="copyFile17">LiveStock.gs কপি</button>
-<h2>18. MessengerLabels.gs</h2>
-<textarea id="fileBox18" readonly>/**
+<button type="button" id="copyFile18">LiveStock.gs কপি</button>
+<h2>19. MessengerLabels.gs</h2>
+<textarea id="fileBox19" readonly>/**
  * Messenger inbox auto-labels — puts a label on the conversation in Meta's own Page inbox
  * (Business Suite / Pages app), using the Messenger Platform Custom Labels API:
  *   POST /{page-id}/custom_labels  page_label_name=…   → creates the label once per Page
@@ -11954,9 +12236,9 @@ function msgrLabelForStatus_(pageId, psid, status) {
   return { ok: false, skipped: true };
 }
 </textarea><br>
-<button type="button" id="copyFile18">MessengerLabels.gs কপি</button>
-<h2>19. MetaAds.gs</h2>
-<textarea id="fileBox19" readonly>/**
+<button type="button" id="copyFile19">MessengerLabels.gs কপি</button>
+<h2>20. MetaAds.gs</h2>
+<textarea id="fileBox20" readonly>/**
  * Meta Ads ROAS report for the admin "Meta Ads ROAS" page (admin-ads.html). Owner only, read only.
  *
  * Token: Script Property ADS_ACCESS_TOKEN if set, otherwise the Messenger System User token
@@ -12200,9 +12482,9 @@ function adsFilterMode_() {
   return String(PropertiesService.getScriptProperties().getProperty('ADS_CAMPAIGN_MODE') || '') === 'include' ? 'include' : 'exclude';
 }
 </textarea><br>
-<button type="button" id="copyFile19">MetaAds.gs কপি</button>
-<h2>20. MetaTokenCheck.gs</h2>
-<textarea id="fileBox20" readonly>/**
+<button type="button" id="copyFile20">MetaAds.gs কপি</button>
+<h2>21. MetaTokenCheck.gs</h2>
+<textarea id="fileBox21" readonly>/**
  * Meta token health check, run by the Apps Script Deploy workflow after each deploy
  * (GET ?RecordType=MetaTokenStatus). Answers only whether a token is set and whether Meta
  * accepts it — never the token or Meta's reply. It changes nothing: a new token is set from the
@@ -12224,9 +12506,9 @@ function metaTokenStatus_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile20">MetaTokenCheck.gs কপি</button>
-<h2>21. Monitor.gs</h2>
-<textarea id="fileBox21" readonly>/**
+<button type="button" id="copyFile21">MetaTokenCheck.gs কপি</button>
+<h2>22. Monitor.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Free uptime monitor: checks the storefront every hour and e-mails the admin
  * (and Telegram, if configured) after 2 failed checks in a row, then once more
  * when the site is reachable again. One-time setup: run setupUptimeMonitorTrigger().
@@ -12377,9 +12659,9 @@ function ensureRecentBackup_(nowMs) {
   return 'RETRY_FAILED';
 }
 </textarea><br>
-<button type="button" id="copyFile21">Monitor.gs কপি</button>
-<h2>22. Operations.gs</h2>
-<textarea id="fileBox22" readonly>function opsNotifyVariant_(id,variant,available){
+<button type="button" id="copyFile22">Monitor.gs কপি</button>
+<h2>23. Operations.gs</h2>
+<textarea id="fileBox23" readonly>function opsNotifyVariant_(id,variant,available){
  if(available&lt;=0)return;
  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('StockWaitlist');if(!sh||sh.getLastRow()&lt;2)return;
  var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues(),sent=0;
@@ -12495,9 +12777,9 @@ function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
 function opsDhakaTime_(iso){if(!iso)return null;var d=new Date(iso);return isNaN(d.getTime())?String(iso):Utilities.formatDate(d,'Asia/Dhaka','yyyy-MM-dd HH:mm');}
 </textarea><br>
-<button type="button" id="copyFile22">Operations.gs কপি</button>
-<h2>23. OrderDateRepair.gs</h2>
-<textarea id="fileBox23" readonly>/**
+<button type="button" id="copyFile23">Operations.gs কপি</button>
+<h2>24. OrderDateRepair.gs</h2>
+<textarea id="fileBox24" readonly>/**
  * Repairs order dates that Google Sheets swapped (day ↔ month) before the time cell was kept as text.
  * The order sheet read "06-12-2026 02:20:00" (6 Dec) with a month-first locale and stored 12 June.
  *
@@ -12566,9 +12848,9 @@ function adminOrderDateRepair_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile23">OrderDateRepair.gs কপি</button>
-<h2>24. OrderSync.gs</h2>
-<textarea id="fileBox24" readonly>/**
+<button type="button" id="copyFile24">OrderDateRepair.gs কপি</button>
+<h2>25. OrderSync.gs</h2>
+<textarea id="fileBox25" readonly>/**
  * OrderSync — Online Order sheet mirror
  *
  * Setup:
@@ -13711,9 +13993,9 @@ function setupOperationsTriggersFromMenu() {
   );
 }
 </textarea><br>
-<button type="button" id="copyFile24">OrderSync.gs কপি</button>
-<h2>25. PathaoCourier.gs</h2>
-<textarea id="fileBox25" readonly>/**
+<button type="button" id="copyFile25">OrderSync.gs কপি</button>
+<h2>26. PathaoCourier.gs</h2>
+<textarea id="fileBox26" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -13861,9 +14143,9 @@ function pathaoOrderStatus_(consignmentId) {
   return { ok: !!label, label: String(label), courierStatus: pathaoStatusToCourierStatus_(label) };
 }
 </textarea><br>
-<button type="button" id="copyFile25">PathaoCourier.gs কপি</button>
-<h2>26. ProductPicker.html</h2>
-<textarea id="fileBox26" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile26">PathaoCourier.gs কপি</button>
+<h2>27. ProductPicker.html</h2>
+<textarea id="fileBox27" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -14074,9 +14356,9 @@ function pathaoOrderStatus_(consignmentId) {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile26">ProductPicker.html কপি</button>
-<h2>27. ProductProfit.gs</h2>
-<textarea id="fileBox27" readonly>/**
+<button type="button" id="copyFile27">ProductPicker.html কপি</button>
+<h2>28. ProductProfit.gs</h2>
+<textarea id="fileBox28" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -14314,9 +14596,9 @@ function adminDailyPnl_(e) {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile27">ProductProfit.gs কপি</button>
-<h2>28. ReviewPhotos.gs</h2>
-<textarea id="fileBox28" readonly>/**
+<button type="button" id="copyFile28">ProductProfit.gs কপি</button>
+<h2>29. ReviewPhotos.gs</h2>
+<textarea id="fileBox29" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -14422,9 +14704,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile28">ReviewPhotos.gs কপি</button>
-<h2>29. ServerConversions.gs</h2>
-<textarea id="fileBox29" readonly>/**
+<button type="button" id="copyFile29">ReviewPhotos.gs কপি</button>
+<h2>30. ServerConversions.gs</h2>
+<textarea id="fileBox30" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -14717,9 +14999,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile29">ServerConversions.gs কপি</button>
-<h2>30. SetupStatus.gs</h2>
-<textarea id="fileBox30" readonly>/**
+<button type="button" id="copyFile30">ServerConversions.gs কপি</button>
+<h2>31. SetupStatus.gs</h2>
+<textarea id="fileBox31" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -15449,9 +15731,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: masked, hasKey: !!settings.apiKey };
 }
 </textarea><br>
-<button type="button" id="copyFile30">SetupStatus.gs কপি</button>
-<h2>31. SizeCore.gs</h2>
-<textarea id="fileBox31" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile31">SetupStatus.gs কপি</button>
+<h2>32. SizeCore.gs</h2>
+<textarea id="fileBox32" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -15604,9 +15886,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile31">SizeCore.gs কপি</button>
-<h2>32. SmartPosFraud.gs</h2>
-<textarea id="fileBox32" readonly>/**
+<button type="button" id="copyFile32">SizeCore.gs কপি</button>
+<h2>33. SmartPosFraud.gs</h2>
+<textarea id="fileBox33" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -15854,9 +16136,9 @@ function smartposCheckPhone_(phone) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile32">SmartPosFraud.gs কপি</button>
-<h2>33. TrackingStatus.gs</h2>
-<textarea id="fileBox33" readonly>/**
+<button type="button" id="copyFile33">SmartPosFraud.gs কপি</button>
+<h2>34. TrackingStatus.gs</h2>
+<textarea id="fileBox34" readonly>/**
  * Admin → Tracking settings: health of the order-side ad tracking (Meta / TikTok Purchase sent from
  * this script), so the owner can see whether sales reach the ad accounts without opening the sheet.
  * Owner only. Tokens are never returned, only whether one is set and its first/last 4 characters.
@@ -16171,9 +16453,9 @@ function trackingPurchaseLogMap_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile33">TrackingStatus.gs কপি</button>
-<h2>34. WhatsAppAssistant.gs</h2>
-<textarea id="fileBox34" readonly>/**
+<button type="button" id="copyFile34">TrackingStatus.gs কপি</button>
+<h2>35. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox35" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -16552,9 +16834,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile34">WhatsAppAssistant.gs কপি</button>
-<h2>35. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox35" readonly>/**
+<button type="button" id="copyFile35">WhatsAppAssistant.gs কপি</button>
+<h2>36. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox36" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -17047,7 +17329,7 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile35">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile36">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -17081,4 +17363,5 @@ bind('copyFile31', 'fileBox31');
 bind('copyFile32', 'fileBox32');
 bind('copyFile33', 'fileBox33');
 bind('copyFile34', 'fileBox34');
-bind('copyFile35', 'fileBox35');</script></body></html>
+bind('copyFile35', 'fileBox35');
+bind('copyFile36', 'fileBox36');</script></body></html>

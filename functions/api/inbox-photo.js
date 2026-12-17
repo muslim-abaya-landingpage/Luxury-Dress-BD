@@ -51,7 +51,7 @@ export async function handleInboxPhoto(request, env, deps = {}) {
   const token = String(payload && payload.Token || '').trim();
   if (!token) return json({ ok: false, error: 'NO_TOKEN' }, 401);
 
-  const session = deps.verify ? await deps.verify(token, env) : await verifyAdminSession(token, env, fetchImpl);
+  const session = deps.verify ? await deps.verify(token, env) : await verifyAdminSession(token, env, fetchImpl, 'inbox.reply');
   if (!session || session.ok !== true) {
     const error = (session && session.error) || 'NOT_LOGGED_IN';
     return json({ ok: false, error }, error === 'AUTH_UNAVAILABLE' ? 503 : 401);

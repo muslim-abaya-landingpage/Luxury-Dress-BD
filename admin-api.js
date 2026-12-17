@@ -102,7 +102,7 @@
     var key = read ? readKey(fields) : "";
     var flightKey = fields.Token + ":" + key;
     if (read && inFlight[flightKey]) return inFlight[flightKey];
-    if (!read && fields.Token && fields.RecordType !== "AdminVerify") clearReadCache();
+    if (!read && fields.Token && fields.RecordType !== "AdminVerify" && fields.RecordType !== "AdminPresence") clearReadCache();
     var generation = cacheGeneration;
     var body = new URLSearchParams();
     Object.keys(fields).forEach(function (k) {
@@ -128,7 +128,7 @@
       if (read && res.ok && sameSession && generation === cacheGeneration) {
         try { sessionStorage.setItem(key, JSON.stringify({ token: fields.Token, at: Date.now(), result: res })); } catch (e) {}
       }
-      if (!read && fields.Token && fields.RecordType !== "AdminVerify") clearReadCache();
+      if (!read && fields.Token && fields.RecordType !== "AdminVerify" && fields.RecordType !== "AdminPresence") clearReadCache();
       return res;
     });
     if (read) {
@@ -161,7 +161,11 @@
       role: data.role || "admin",
       expires: data.expires || Date.now() + SESSION_MS,
       sheetUrl: data.sheetUrl || "",
-      scriptUrl: data.scriptUrl || cfg.scriptProjectUrl || ""
+      scriptUrl: data.scriptUrl || cfg.scriptProjectUrl || "",
+      // Custom staff role (empty for the owner and for staff with full staff access).
+      staffRole: data.staffRole || "",
+      staffRoleName: data.staffRoleName || "",
+      permissions: Array.isArray(data.permissions) ? data.permissions.slice(0, 40) : null
     };
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
@@ -456,6 +460,21 @@
       if (!res.ok) throw new Error(res.message || res.error || "STAFF_SAVE_FAILED");
       return res;
     });
+  }
+
+  // Custom staff roles (owner only) — see apps-script/AdminRoles.gs.
+  function saveRole(role) {
+    return call("AdminRoleSave", { RoleId: role.id || "", Name: role.name || "", Permissions: (role.permissions || []).join(",") });
+  }
+  function deleteRole(roleId) {
+    return call("AdminRoleDelete", { RoleId: roleId || "" });
+  }
+  function setStaffRole(fields) {
+    return call("AdminStaffRoleSet", { Email: fields.email || "", Phone: fields.phone || "", RoleId: fields.roleId || "" });
+  }
+  // Online list heartbeat: page = current admin page file name; away = this tab is closing.
+  function presence(page, away) {
+    return call("AdminPresence", { Page: page || "", Away: away ? "1" : "" });
   }
 
   function deleteStaff(fields) {
@@ -796,6 +815,10 @@
     getStaffList: getStaffList,
     saveStaff: saveStaff,
     deleteStaff: deleteStaff,
+    saveRole: saveRole,
+    deleteRole: deleteRole,
+    setStaffRole: setStaffRole,
+    presence: presence,
     isLoggedIn: function () {
       return !!getSession();
     }
