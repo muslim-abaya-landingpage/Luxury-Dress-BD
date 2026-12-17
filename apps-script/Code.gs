@@ -73,6 +73,9 @@ function doGet(e) {
     if (type === 'StockStatus') {
       return jsonOut_(getPublicStockStatus_());
     }
+    if (type === 'MetaTokenStatus') {
+      return jsonOut_(typeof metaTokenStatus_ === 'function' ? metaTokenStatus_() : { ok: false, error: 'UNAVAILABLE' });
+    }
     if (type === 'OrderTrack') {
       return jsonOut_(getOrderTrackStatus_(e));
     }
