@@ -20,6 +20,13 @@ for(const p of catalog.products){let size;
  const expected=p.prices?p.prices[it.productType]:p.price;
  assert.equal(c.opsLinePrice_(it,p),expected,p.id);assert.equal(it.price,expected,p.id+' overwrites client price');
 }
+// A two-piece-page product with a dress length but no palazzo (a single abaya) orders without a palazzo size.
+{const solo={...catalog.products.find(p=>p.kind==='two-piece'&&p.dressLengths&&p.dressLengths.length),id:'SOLO-T',palazzoLengths:[],sleeveSizes:[]};
+ const b=solo.bodySizes[0]||(solo.bodyLabel.match(/\d+/)||[])[0];const t=solo.prices?Object.keys(solo.prices)[0]:'';
+ assert.ok(c.opsLinePrice_({qty:1,size:'Body '+b+' · Length '+solo.dressLengths[0],productType:t},solo)>0);
+ assert.throws(()=>c.opsLinePrice_({qty:1,size:'Body '+b+' · Length 999',productType:t},solo),/INVALID_SIZE/);
+ const withPl={...solo,id:'PL-T',palazzoLengths:['40']};
+ assert.throws(()=>c.opsLinePrice_({qty:1,size:'Body '+b+' · Length '+solo.dressLengths[0],productType:t},withPl),/INVALID_SIZE/);}
 const dr4=catalog.products.find(p=>p.id==='DR-4');
 assert(dr4,'DR-4 must be present in the generated catalog validation model');
 let dr4Size='Body '+dr4.bodySizes[0]+' · Length '+dr4.dressLengths[0];
