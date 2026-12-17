@@ -7,9 +7,10 @@ name: Apps Script Deploy
 #   1. Turn on "Google Apps Script API" at https://script.google.com/home/usersettings
 #   2. Add the contents of your .clasprc.json as the repository secret CLASPRC_JSON
 #
-# Safety: before overwriting, the workflow pulls the live project, saves it as a
-# downloadable backup artifact, and refuses to deploy if the live project has a
-# file that is not in apps-script/ (clasp push would otherwise delete it).
+# Safety: before overwriting, the workflow pulls the live project and saves it as a
+# downloadable backup artifact. A file that exists only in the live project (added in
+# the Apps Script editor) is KEPT: it is copied from that pull into the push, so
+# clasp push does not delete it. Add such files to apps-script/ when convenient.
 
 on:
   push:
@@ -20,7 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       allow_extra_remote_files:
-        description: "Deploy even if the live project has files missing from apps-script/ (they will be DELETED)"
+        description: "DELETE live-only files (not in apps-script/) instead of keeping them"
         required: false
         type: boolean
         default: false
@@ -96,8 +97,19 @@ jobs:
           comm -23 remote.txt local.txt > extra.txt
           echo "Live project files:"; cat remote.txt
           if [ -s extra.txt ]; then
-            echo "::error::The live project has files that are not in apps-script/: $(tr '\n' ' ' < extra.txt). Add them to the repo first, or re-run manually with allow_extra_remote_files."
-            if [ "${{ inputs.allow_extra_remote_files }}" != "true" ]; then exit 1; fi
+            if [ "${{ inputs.allow_extra_remote_files }}" = "true" ]; then
+              echo "::warning::Live-only files will be deleted by this run (allow_extra_remote_files): $(tr '\n' ' ' < extra.txt)"
+            else
+              # Keep them: copy each live-only file from the pull into apps-script/ for this push only
+              # (nothing is committed). Contents are not printed, as they may hold credentials.
+              while read -r base; do
+                [ -n "$base" ] || continue
+                for f in live-backup/"$base".gs live-backup/"$base".js live-backup/"$base".html live-backup/"$base".json; do
+                  [ -f "$f" ] && cp "$f" apps-script/ && echo "Kept live-only file: $(basename "$f")"
+                done
+              done < extra.txt
+              echo "::warning::Kept files that exist only in the live Apps Script project: $(tr '\n' ' ' < extra.txt). Add them to apps-script/ in the repo when convenient."
+            fi
           fi
 
       - name: Upload live-project backup
