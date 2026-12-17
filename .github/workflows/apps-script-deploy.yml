@@ -7,8 +7,8 @@ name: Apps Script Deploy
 #   1. Turn on "Google Apps Script API" at https://script.google.com/home/usersettings
 #   2. Add the contents of your .clasprc.json as the repository secret CLASPRC_JSON
 #
-# Safety: before overwriting, the workflow pulls the live project and saves it as a
-# downloadable backup artifact. A file that exists only in the live project (added in
+# Safety: before overwriting, the workflow pulls the live project (saved as a downloadable
+# backup artifact only while the repository is private). A file that exists only in the live project (added in
 # the Apps Script editor) is KEPT: it is copied from that pull into the push, so
 # clasp push does not delete it. Add such files to apps-script/ when convenient.
 
@@ -112,8 +112,11 @@ jobs:
             fi
           fi
 
+      # The repository is public, and anyone signed in to GitHub can download a public repo's artifacts.
+      # The live project can hold things that are not in the repo (a pasted token, for example), so the
+      # backup is uploaded only while the repository is private.
       - name: Upload live-project backup
-        if: steps.creds.outputs.ready == 'true' && always()
+        if: steps.creds.outputs.ready == 'true' && always() && github.event.repository.private == true
         uses: actions/upload-artifact@v5
         with:
           name: apps-script-live-backup-${{ github.run_number }}
