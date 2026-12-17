@@ -158,6 +158,24 @@
     g.addEventListener("pagehide", function () { beat(true); });
   }
 
+  // Pages without the side menu (Reports, Accounting, SMS…) get a "← ফিরে যান" button: back to the page
+  // the owner came from inside the admin panel, otherwise the dashboard.
+  function addBackButton() {
+    if (document.getElementById("admSidebar") || document.querySelector(".ma-back-btn")) return;
+    var actions = document.querySelector(".cm-head-actions");
+    if (!actions) return;
+    var btn = document.createElement("a");
+    btn.className = "adm-btn adm-btn-secondary ma-back-btn";
+    btn.href = "admin-dashboard.html";
+    btn.textContent = "← ফিরে যান";
+    btn.addEventListener("click", function (e) {
+      var fromAdmin = false;
+      try { fromAdmin = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) {}
+      if (fromAdmin && history.length > 1) { e.preventDefault(); history.back(); }
+    });
+    actions.insertBefore(btn, actions.firstChild);
+  }
+
   function afterLogin(s) {
     if (!s) return;
     applyRoleMenu(s);
@@ -167,6 +185,7 @@
   g.MaAdminGuard = { require: requireAdmin, requireOwner: requireOwner };
 
   document.addEventListener("DOMContentLoaded", function () {
+    addBackButton();
     var cached = g.MaAdmin && g.MaAdmin.getSession && g.MaAdmin.getSession();
     if (cached) afterLogin(cached);
   });
