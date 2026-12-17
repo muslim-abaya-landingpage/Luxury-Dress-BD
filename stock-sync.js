@@ -64,6 +64,9 @@
         if (typeof product._catalogStockDisabled !== "boolean") {
           product._catalogStockDisabled = product.inStock === false || (typeof product.stock === "number" && product.stock <= 0);
         }
+        if (!Object.prototype.hasOwnProperty.call(product, "_catalogStock")) {
+          product._catalogStock = typeof product.stock === "number" ? product.stock : null;
+        }
         var oldStock = product.stock;
         var oldInStock = product.inStock;
         var oldVariants = product.stockVariants;
@@ -77,8 +80,13 @@
         });
 
         if (entry.manualOverride === true) {
-          product.stock = entry.qty;
           product.inStock = entry.inStock === true;
+          if (typeof entry.qty === "number") product.stock = entry.qty;
+          else {
+            // Switch on, no server count: use the Product Manager quantity; without one there is no limit.
+            var catalogQty = product._catalogStock;
+            product.stock = product.inStock && typeof catalogQty === "number" && catalogQty > 0 ? catalogQty : null;
+          }
           product._liveStockOverride = true;
         } else if (hasTrackedVariants) {
           // Product Manager-এর explicit Out-of-Stock override-কে অগ্রাধিকার দিই।
