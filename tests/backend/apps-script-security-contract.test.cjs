@@ -321,7 +321,8 @@ test('admin login normalizes stored role casing before creating a session', () =
     rateLimit_: () => {},
     findAdminByEmail_: () => user,
     verifyPassword_: () => true,
-    createSession_: (_identity, role) => ({ ok: true, role })
+    createSession_: (_identity, role) => ({ ok: true, role }),
+    applyStaffRole_: (session) => session
   };
   const result = runFunction('loginAdmin_', sandbox)({});
   assert.equal(result.role, 'staff');

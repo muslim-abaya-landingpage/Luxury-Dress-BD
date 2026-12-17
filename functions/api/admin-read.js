@@ -15,8 +15,9 @@ import { getAccessToken } from '../_lib/google-auth.js';
 
 const DEFAULT_SHEET_ID = '1kHt7Bdd4OnpX0jb1ApBXMZIIYqvmv5q2EyOnPV9HJKo';
 // Read-only Apps Script calls the edge may answer: RecordType → { run: core function, sheets: tabs it reads }.
-const AUTH = ['Sessions', 'Admins'];
-const ORDERS = ['Online Order', 'Sessions', 'Admins', 'Blocked'];
+// AdminRoles: custom staff roles, needed so a staff account's role can be checked here too.
+const AUTH = ['Sessions', 'Admins', 'AdminRoles'];
+const ORDERS = ['Online Order', 'Sessions', 'Admins', 'AdminRoles', 'Blocked'];
 const withLogin = (name) => (core, e) => {
   // Inbox/growth handlers expect the caller to have checked the login already (as handleInboxRequest_ does).
   const v = core.verifyAdminSession_(core.param_(e, 'Token'));
@@ -79,6 +80,14 @@ export async function handleAdminRead(request, env, deps = {}) {
     const snapshot = await loadSnapshot({ spreadsheetId: env.SHEET_ID || DEFAULT_SHEET_ID, token, sheets: route.sheets, fetchImpl, nowMs });
     const core = createCore(buildEnv(snapshot));
     const e = { parameter: params };
+    // A staff account with a custom role may only read what its role allows. A refusal is handed
+    // back to Apps Script, which refuses it again with the real message.
+    if (typeof core.staffRoleGate_ === 'function') {
+      const who = core.verifyAdminSession_(params.Token);
+      if (who && who.ok && core.staffRoleGate_(params.RecordType, who)) {
+        return json({ ok: false, error: 'EDGE_DECLINED', reason: 'ROLE' }, 409);
+      }
+    }
     const result = typeof route.run === 'function' ? route.run(core, e) : core[route.run](e);
     // Only successes are served from the edge; auth failures etc. are re-checked by Apps Script.
     if (!result || result.ok !== true) return json({ ok: false, error: 'EDGE_DECLINED', reason: result && result.error || '' }, 409);

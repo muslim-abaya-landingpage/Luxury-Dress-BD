@@ -15,7 +15,16 @@
  */
 const DEFAULT_ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtHmEgW2ggkTxAoQKjO6on1cactlDgJDhoRLndCh3kK_hz/exec';
 
-export async function verifyAdminSession(token, env, fetchImpl) {
+// Staff with a custom role (Admin → Staff → roles) may use a feature here only when the caller names a
+// permission and the role has it; with no permission named, such staff are refused (deny by default).
+export function staffRoleRefusal(v, permission) {
+  if (!v || !v.ok || v.role !== 'staff' || !v.staffRole) return null;
+  const granted = Array.isArray(v.permissions) ? v.permissions : [];
+  if (permission && granted.includes(permission)) return null;
+  return { ok: false, error: 'FORBIDDEN', message: 'আপনার রোলে এই কাজের অনুমতি নেই।' };
+}
+
+export async function verifyAdminSession(token, env, fetchImpl, permission) {
   if (!token) return { ok: false, error: 'NOT_LOGGED_IN' };
   const impl = fetchImpl || fetch;
   const apiUrl = (env && env.ADMIN_API_URL) || DEFAULT_ADMIN_API_URL;
@@ -27,7 +36,8 @@ export async function verifyAdminSession(token, env, fetchImpl) {
   } catch (e) {
     return { ok: false, error: 'AUTH_UNAVAILABLE' };
   }
-  return res && typeof res === 'object' ? res : { ok: false, error: 'AUTH_UNAVAILABLE' };
+  if (!res || typeof res !== 'object') return { ok: false, error: 'AUTH_UNAVAILABLE' };
+  return staffRoleRefusal(res, permission) || res;
 }
 
 export async function isOwnerViaAppsScript(token, env, fetchImpl) {

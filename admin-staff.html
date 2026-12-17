@@ -19,6 +19,24 @@
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
+  <style>
+    .ma-role-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:12px 0}
+    .ma-role-card{display:flex;flex-direction:column;gap:2px;text-align:left;padding:12px 14px;border:1px solid var(--adm-border,#e5e7eb);border-radius:12px;background:var(--adm-surface,#fff);color:inherit;font:inherit;cursor:pointer}
+    .ma-role-card small{color:var(--adm-muted,#6b7280)}
+    .ma-role-card.is-fixed{cursor:default;opacity:.85}
+    button.ma-role-card:hover{border-color:#16a34a}
+    .ma-role-form{border:1px solid #16a34a;border-radius:12px;padding:14px;display:grid;gap:12px;max-width:560px}
+    .ma-role-name{display:grid;gap:4px;font-size:.85rem}
+    .ma-role-name input{padding:8px 10px;border-radius:8px;border:1px solid #ccc}
+    .ma-role-perms{display:grid;gap:2px}
+    .ma-role-perm{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--adm-border,#eee)}
+    .ma-switch{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:999px;background:#d1d5db;position:relative;cursor:pointer;flex:none;transition:background .15s}
+    .ma-switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
+    .ma-switch:checked{background:#16a34a}
+    .ma-switch:checked::after{left:21px}
+    .ma-switch:focus-visible{outline:2px solid #16a34a;outline-offset:2px}
+    .ma-staff-role{padding:5px 8px;border-radius:8px;border:1px solid #ccc;max-width:190px}
+  </style>
 </head>
 <body class="adm-body">
   <div class="adm-shell">
@@ -119,12 +137,34 @@
           </form>
         </section>
 
+        <section class="adm-panel" id="admRolesPanel">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+            <h2 style="margin:0">রোল — কে কী করবে, আপনি ঠিক করুন</h2>
+            <button type="button" class="adm-btn adm-btn-secondary" id="admRoleNew">+ নতুন রোল</button>
+          </div>
+          <p style="font-size:0.85rem;color:var(--adm-muted)">প্রতিটি রোলে কোন কাজের অনুমতি থাকবে তা চালু/বন্ধ করুন, তারপর নিচের তালিকায় স্টাফকে রোল দিন। রোল ছাড়া স্টাফ আগের মতো সব স্টাফ-কাজ করতে পারবেন। অনুমতি সার্ভারেও যাচাই হয়, তাই শুধু মেনু লুকানো নয়।</p>
+          <div class="ma-role-cards" id="admRoleCards"></div>
+          <form id="admRoleForm" class="ma-role-form" hidden autocomplete="off">
+            <input type="hidden" id="admRoleId">
+            <label class="ma-role-name">রোলের নাম
+              <input type="text" id="admRoleName" maxlength="40" required placeholder="যেমন: Courier Desk">
+            </label>
+            <div id="admRolePerms" class="ma-role-perms"></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+              <button type="submit" class="adm-btn adm-btn-primary">সেভ করুন</button>
+              <button type="button" class="adm-btn adm-btn-secondary" id="admRoleCancel">বাতিল</button>
+              <button type="button" class="adm-btn adm-btn-secondary" id="admRoleDelete" hidden style="color:#b42318">রোল মুছুন</button>
+              <span id="admRoleStatus" style="font-size:0.85rem;color:var(--adm-muted)" role="status" aria-live="polite"></span>
+            </div>
+          </form>
+        </section>
+
         <section class="adm-panel">
           <h2>বর্তমান স্টাফ তালিকা</h2>
           <div class="adm-table-wrap">
             <table class="adm-table" id="admStaffTable">
-              <thead><tr><th>নাম</th><th>ইমেইল</th><th>ফোন</th><th>স্ট্যাটাস</th><th>একশন</th></tr></thead>
-              <tbody id="admStaffBody"><tr><td colspan="5" class="adm-empty">Loading…</td></tr></tbody>
+              <thead><tr><th>নাম</th><th>ইমেইল</th><th>ফোন</th><th>রোল</th><th>স্ট্যাটাস</th><th>একশন</th></tr></thead>
+              <tbody id="admStaffBody"><tr><td colspan="6" class="adm-empty">Loading…</td></tr></tbody>
             </table>
           </div>
         </section>
@@ -146,13 +186,55 @@
           .replace(/"/g, "&quot;");
       }
 
+      var roles = [], permissionList = [];
+      function bn(n) { return String(n).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯".charAt(+d); }); }
+      function roleById(id) { for (var i = 0; i < roles.length; i++) if (roles[i].id === id) return roles[i]; return null; }
+
+      function renderRoleCards() {
+        var cards = '<div class="ma-role-card is-fixed"><strong>মালিক (আপনি)</strong><small>সব অনুমতি</small></div>' +
+          '<div class="ma-role-card is-fixed"><strong>স্টাফ (রোল ছাড়া)</strong><small>সব স্টাফ-কাজ</small></div>';
+        cards += roles.map(function (r) {
+          return '<button type="button" class="ma-role-card" data-role="' + escapeHtml(r.id) + '"><strong>' + escapeHtml(r.name) +
+            '</strong><small>' + bn(r.permissions.length) + 'টি অনুমতি · এডিট করুন</small></button>';
+        }).join("");
+        document.getElementById("admRoleCards").innerHTML = cards;
+      }
+
+      function openRoleForm(role) {
+        var form = document.getElementById("admRoleForm");
+        document.getElementById("admRoleId").value = role ? role.id : "";
+        document.getElementById("admRoleName").value = role ? role.name : "";
+        document.getElementById("admRoleDelete").hidden = !role;
+        document.getElementById("admRoleStatus").textContent = "";
+        var have = role ? role.permissions : [];
+        document.getElementById("admRolePerms").innerHTML = permissionList.map(function (p) {
+          return '<label class="ma-role-perm"><span>' + escapeHtml(p.label) + '</span>' +
+            '<input type="checkbox" class="ma-switch" value="' + escapeHtml(p.key) + '"' + (have.indexOf(p.key) !== -1 ? " checked" : "") + "></label>";
+        }).join("");
+        form.hidden = false;
+        document.getElementById("admRoleName").focus();
+      }
+
+      function roleSelect(s) {
+        var opts = '<option value="">স্টাফ (রোল ছাড়া)</option>' + roles.map(function (r) {
+          return '<option value="' + escapeHtml(r.id) + '"' + (r.id === s.staffRole ? " selected" : "") + ">" + escapeHtml(r.name) + "</option>";
+        }).join("");
+        var missing = s.staffRole && !roleById(s.staffRole);
+        if (missing) opts += '<option value="' + escapeHtml(s.staffRole) + '" selected>(মুছে ফেলা রোল — কোনো অনুমতি নেই)</option>';
+        return '<select class="ma-staff-role" data-email="' + escapeHtml(s.email) + '" data-phone="' + escapeHtml(s.phone) + '"' +
+          (String(s.status || "").toLowerCase() === "blocked" ? " disabled" : "") + ">" + opts + "</select>";
+      }
+
       function load() {
         var body = document.getElementById("admStaffBody");
-        body.innerHTML = '<tr><td colspan="5" class="adm-empty">Loading…</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" class="adm-empty">Loading…</td></tr>';
         MaAdmin.getStaffList().then(function (res) {
+          roles = res.roles || [];
+          permissionList = res.permissions || [];
+          renderRoleCards();
           var items = res.items || [];
           if (!items.length) {
-            body.innerHTML = '<tr><td colspan="5" class="adm-empty">এখনো কোনো স্টাফ যোগ করা হয়নি</td></tr>';
+            body.innerHTML = '<tr><td colspan="6" class="adm-empty">এখনো কোনো স্টাফ যোগ করা হয়নি</td></tr>';
             return;
           }
           body.innerHTML = items.map(function (s) {
@@ -160,14 +242,49 @@
               "<td>" + escapeHtml(s.name) + "</td>" +
               "<td>" + escapeHtml(s.email) + "</td>" +
               "<td>" + escapeHtml(s.phone) + "</td>" +
+              "<td>" + roleSelect(s) + "</td>" +
               "<td>" + escapeHtml(s.status || "active") + "</td>" +
               '<td><button type="button" class="adm-btn adm-btn-secondary" style="padding:4px 10px;font-size:0.8rem" onclick="window.__removeStaff(\'' + escapeHtml(s.email).replace(/'/g, "") + '\',\'' + escapeHtml(s.phone).replace(/'/g, "") + '\')">মুছুন</button></td>' +
               "</tr>";
           }).join("");
         }).catch(function (err) {
-          body.innerHTML = '<tr><td colspan="5" class="adm-empty">Error: ' + escapeHtml(err.message || err) + "</td></tr>";
+          body.innerHTML = '<tr><td colspan="6" class="adm-empty">Error: ' + escapeHtml(err.message || err) + "</td></tr>";
         });
       }
+
+      document.getElementById("admRoleNew").addEventListener("click", function () { openRoleForm(null); });
+      document.getElementById("admRoleCancel").addEventListener("click", function () { document.getElementById("admRoleForm").hidden = true; });
+      document.getElementById("admRoleCards").addEventListener("click", function (e) {
+        var btn = e.target.closest("[data-role]");
+        if (btn) openRoleForm(roleById(btn.getAttribute("data-role")));
+      });
+      document.getElementById("admRoleForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        var status = document.getElementById("admRoleStatus");
+        var perms = Array.prototype.map.call(document.querySelectorAll("#admRolePerms input:checked"), function (i) { return i.value; });
+        if (!perms.length) { status.textContent = "অন্তত একটি অনুমতি চালু করুন।"; return; }
+        status.textContent = "সেভ হচ্ছে…";
+        MaAdmin.saveRole({ id: document.getElementById("admRoleId").value, name: document.getElementById("admRoleName").value.trim(), permissions: perms })
+          .then(function () { document.getElementById("admRoleForm").hidden = true; load(); })
+          .catch(function (err) { status.textContent = "Error: " + (err.message || err); });
+      });
+      document.getElementById("admRoleDelete").addEventListener("click", function () {
+        var id = document.getElementById("admRoleId").value;
+        if (!id || !confirm("এই রোল মুছে ফেলতে চান?")) return;
+        var status = document.getElementById("admRoleStatus");
+        status.textContent = "মুছছে…";
+        MaAdmin.deleteRole(id)
+          .then(function () { document.getElementById("admRoleForm").hidden = true; load(); })
+          .catch(function (err) { status.textContent = "Error: " + (err.message || err); });
+      });
+      document.getElementById("admStaffBody").addEventListener("change", function (e) {
+        var sel = e.target.closest(".ma-staff-role");
+        if (!sel) return;
+        sel.disabled = true;
+        MaAdmin.setStaffRole({ email: sel.getAttribute("data-email"), phone: sel.getAttribute("data-phone"), roleId: sel.value })
+          .then(function () { sel.disabled = false; })
+          .catch(function (err) { alert("Error: " + (err.message || err)); load(); });
+      });
 
       window.__removeStaff = function (email, phone) {
         if (!confirm("এই স্টাফ অ্যাকাউন্ট বন্ধ করতে চান?")) return;

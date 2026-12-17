@@ -27,7 +27,7 @@ function json(body, status = 200) {
 }
 
 async function defaultVerify(env, token, fetchImpl) {
-  return verifyAdminSession(token, env, fetchImpl);
+  return verifyAdminSession(token, env, fetchImpl, 'orders.manage');
 }
 
 function blockView(row) {

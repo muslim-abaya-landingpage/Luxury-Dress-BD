@@ -334,7 +334,8 @@ test('admin login check is cached briefly, never caches failures, and staff chan
     verifyAdminSessionUncached_: () => { reads++; return sessionOk ? { ok: true, role: 'admin', email: 'o@x.com', expires } : { ok: false, error: 'INVALID_TOKEN' }; },
   };
   box.require = require; vm.createContext(box);
-  vm.runInContext(['var ADMIN_AUTH_CACHE_SECONDS_ = 60;', extractFrom(CODE, 'adminAuthCacheKey_'), extractFrom(CODE, 'bumpAdminAuthGeneration_'), extractFrom(CODE, 'verifyAdminSession_')].join('\n'), box);
+  vm.runInContext(['var ADMIN_AUTH_CACHE_SECONDS_ = 60;', extractFrom(CODE, 'adminAuthCacheKey_'), extractFrom(CODE, 'bumpAdminAuthGeneration_'), extractFrom(CODE, 'verifyAdminSession_'),
+    "var adminCurrentRequestType_ = '';", extractFrom(CODE, 'staffRoleGate_'), extractFrom(CODE, 'verifyAdminSessionCached_')].join('\n'), box);
   assert.equal(box.verifyAdminSession_('tok').ok, true); assert.equal(reads, 1);
   assert.equal(box.verifyAdminSession_('tok').ok, true); assert.equal(reads, 1, 'second call served from cache');
   assert.ok(Object.keys(store).every(k => !k.includes('tok')), 'raw token never used as a cache key');
