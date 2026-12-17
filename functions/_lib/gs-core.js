@@ -2024,7 +2024,10 @@ function handleOnlineOrderPost_(e) {
 
   var now = new Date();
   var timestamp = Utilities.formatDate(now, 'GMT+6', 'dd-MM-yyyy HH:mm:ss');
-  var orderId = generateOrderId_();
+  // The Worker may already have shown the customer an ID (when this script answered slowly); use the same one,
+  // so the customer's number matches the sheet. The unique-ID step inside the order lock still replaces it if it is taken.
+  var preferredOrderId = String(param_(e, 'PreferredOrderId') || '').trim();
+  var orderId = /^MA-\d{8}-\d{4}$/.test(preferredOrderId) ? preferredOrderId : generateOrderId_();
   var eventID = param_(e, 'EventID') || ('order_' + orderId);
 
   var charge = 0;

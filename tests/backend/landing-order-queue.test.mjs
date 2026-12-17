@@ -61,7 +61,7 @@ assert.equal(row(env, 'lp_2').status, 'rejected');
 originResponder = ok('<html>Error 1101</html>', 500);
 r = await worker.fetch(req('lp_3'), env, ctx);
 assert.equal(r.status, 200); assert.equal(r.headers.get('X-MA-Queued'), '1');
-const t3 = await r.text(); assert.match(t3, /^Success\|MA-[A-Z0-9]+$/);
+const t3 = await r.text(); assert.match(t3, /^Success\|MA-\d{8}-\d{4}$/);
 assert.equal(row(env, 'lp_3').status, 'retry'); assert.equal(row(env, 'lp_3').target, 'landing:https://muslimabaya-shop-landing.pages.dev/api/order');
 // "Success|" with empty id counts as failure for the landing page, so it is queued too
 originResponder = ok('Success|');

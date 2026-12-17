@@ -559,6 +559,7 @@ function pairValue(pairs, key) {
 
 // Returns {kind:'success'|'rejected'|'duplicate'|'transient', text, orderId}
 async function forwardOrder(target, pairs) {
+  pairs = withPreferredOrderId(pairs);
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ORDER_TIMEOUT_MS);
   try {
@@ -643,7 +644,7 @@ async function assessWorkerOrderRisk(env, eventId, ip, phoneRaw, now, deviceHash
 }
 
 function encodeOrderPayload(pairs, risk, riskEventId) {
-  return JSON.stringify({ version: 2, pairs, risk: risk || null, riskEventId: riskEventId || '' });
+  return JSON.stringify({ version: 2, pairs: withPreferredOrderId(pairs), risk: risk || null, riskEventId: riskEventId || '' });
 }
 
 function decodeOrderPayload(raw, fallbackEventId) {
@@ -920,8 +921,25 @@ async function forwardLandingRetry(pairs) {
   }
 }
 
+// The order ID the customer is shown when the Worker answers before the Apps Script does. It has the sheet's own
+// format (MA-yyyyMMdd-NNNN) and is sent to the Apps Script as PreferredOrderId, which saves the order under it
+// (unless that ID is already taken that day), so the customer's number and the admin's number are the same.
+// Built only from the EventID, so a retry of the same order always gets the same ID.
 function landingRef(eventId) {
-  return 'MA-' + String(eventId).replace(/[^A-Za-z0-9]/g, '').slice(-8).toUpperCase();
+  const id = String(eventId || '');
+  const m = /(\d{13})/.exec(id);
+  const ms = m ? Number(m[1]) : Date.now();
+  const d = new Date(ms + 6 * 3600 * 1000); // Asia/Dhaka (UTC+6, no DST)
+  const date = d.getUTCFullYear() + String(d.getUTCMonth() + 1).padStart(2, '0') + String(d.getUTCDate()).padStart(2, '0');
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return 'MA-' + date + '-' + (1000 + (h % 9000));
+}
+
+function withPreferredOrderId(pairs) {
+  const eventId = pairValue(pairs, 'EventID');
+  if (!eventId || pairs.some((x) => x[0] === 'PreferredOrderId')) return pairs;
+  return pairs.concat([['PreferredOrderId', landingRef(eventId)]]);
 }
 
 async function handleLandingOrder(request, env, ctx) {
