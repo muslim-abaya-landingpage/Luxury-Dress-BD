@@ -803,7 +803,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "প্রিমিয়াম টু-পিস",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Cotton","Navy Blue","নেভি ব্লু","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-08-19",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-18"
     },
     {
       id: "TP-17",
