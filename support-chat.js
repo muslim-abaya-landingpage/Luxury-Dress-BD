@@ -101,13 +101,18 @@
     ".ma-chat-message{max-width:88%;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid #e9e7e2;box-shadow:0 1px 2px rgba(0,0,0,.03);overflow-wrap:anywhere}" +
     ".ma-chat-message.is-customer{align-self:flex-end;background:#171717;color:#fff;border-color:#171717;border-radius:14px 14px 4px 14px}" +
     ".ma-chat-message.is-agent{align-self:flex-start;border-radius:14px 14px 14px 4px}" +
-    ".ma-chat-product-msg{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:86%;max-width:330px}" +
-    ".ma-chat-product-card{display:block;width:100%;padding:10px;border:1px solid #e8e3d9;border-radius:16px;background:#fff;color:#111;text-decoration:none;box-shadow:0 1px 3px rgba(0,0,0,.05)}" +
-    ".ma-chat-product-photo{position:relative;border-radius:10px;overflow:hidden;background:#f1eee8}" +
-    ".ma-chat-product-photo img{display:block;width:100%;aspect-ratio:4/5;max-height:300px;object-fit:cover}" +
-    ".ma-chat-product-badge{position:absolute;left:8px;top:8px;padding:4px 10px;border-radius:999px;background:#1d1d1d;color:#fff;font:700 10px/1.2 system-ui;letter-spacing:.06em;text-transform:uppercase}" +
-    ".ma-chat-product-meta{display:flex;flex-direction:column;gap:4px;padding:12px 4px 10px;font-size:15px}.ma-chat-product-meta b{font-weight:700;line-height:1.3}.ma-chat-product-meta span{color:#1f8a4c;font-weight:800;font-size:16px}" +
-    ".ma-chat-product-btn{display:flex;align-items:center;justify-content:center;gap:6px;padding:11px 12px;border-radius:999px;background:#111;color:#fff;font:800 13px/1 system-ui;letter-spacing:.08em}" +
+    ".ma-chat-product-msg{align-self:flex-end;display:flex;flex-direction:column;align-items:flex-end;gap:4px;width:88%;max-width:310px;min-width:0}" +
+    /* Compact card for every screen: small photo on the left, name, price and button on the right. */
+    ".ma-chat-product-card{display:grid;grid-template-columns:76px minmax(0,1fr);grid-template-rows:1fr auto;column-gap:10px;row-gap:6px;width:100%;box-sizing:border-box;padding:8px;border:1px solid #e8e3d9;border-radius:14px;background:#fff;color:#111;text-decoration:none;box-shadow:0 1px 3px rgba(0,0,0,.05)}" +
+    ".ma-chat-product-card.no-photo{grid-template-columns:minmax(0,1fr)}" +
+    ".ma-chat-product-photo{grid-row:1/3;width:76px;align-self:start;border-radius:10px;overflow:hidden;background:#f1eee8}" +
+    ".ma-chat-product-photo img{display:block;width:76px;height:95px;object-fit:cover;object-position:center top}" +
+    ".ma-chat-product-meta{display:flex;flex-direction:column;gap:2px;min-width:0;font-size:14px}" +
+    ".ma-chat-product-badge{align-self:flex-start;max-width:100%;padding:2px 8px;border-radius:999px;background:#f3efe7;color:#5b4a2e;font:700 10px/1.4 system-ui;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".ma-chat-product-meta b{font-weight:700;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}" +
+    ".ma-chat-product-meta span.ma-chat-product-price{color:#1f8a4c;font-weight:800;font-size:15px}" +
+    ".ma-chat-product-btn{align-self:end;display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 10px;border-radius:999px;background:#111;color:#fff;font:700 12px/1 system-ui;white-space:nowrap}" +
+    ".ma-chat-product-card.no-photo .ma-chat-product-btn{grid-row:auto}" +
     ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
     ".ma-chat-auto-row{align-self:flex-start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.ma-chat-auto-row .ma-chat-message{max-width:100%}" +
     ".ma-chat-auto-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid #e8e3d9;background:#fff center/70% no-repeat}" +
@@ -1297,19 +1302,22 @@
       if (!pp) return;
       Array.prototype.forEach.call(transcript.querySelectorAll(".ma-chat-product-msg,.ma-chat-auto-row"), function (n) { n.remove(); });
       var wrap = el("div", "ma-chat-product-msg");
-      var card = el("a", "ma-chat-product-card");
+      var card = el("a", "ma-chat-product-card" + (pp.img ? "" : " no-photo"));
       if (pp.link) card.href = pp.link;
+      var keepBottom = function () { try { transcript.scrollTop = transcript.scrollHeight; body.scrollTop = body.scrollHeight; } catch (_) {} };
       if (pp.img) {
         var photo = el("div", "ma-chat-product-photo");
-        var im = el("img"); im.src = pp.img; im.alt = pp.name; im.loading = "lazy"; photo.appendChild(im);
-        if (pp.cat) photo.appendChild(txt("span", "ma-chat-product-badge", pp.cat));
+        var im = el("img"); im.src = pp.img; im.alt = pp.name; im.width = 76; im.height = 95; im.decoding = "async";
+        im.addEventListener("load", keepBottom);
+        photo.appendChild(im);
         card.appendChild(photo);
       }
       var meta = el("div", "ma-chat-product-meta");
+      if (pp.cat) meta.appendChild(txt("span", "ma-chat-product-badge", pp.cat));
       meta.appendChild(txt("b", "", pp.name));
-      if (pp.priceText) meta.appendChild(txt("span", "", pp.priceText));
+      if (pp.priceText) meta.appendChild(txt("span", "ma-chat-product-price", pp.priceText));
       card.appendChild(meta);
-      if (pp.link) card.appendChild(txt("span", "ma-chat-product-btn", "VIEW DETAILS ↗"));
+      if (pp.link) card.appendChild(txt("span", "ma-chat-product-btn", "বিস্তারিত দেখুন ↗"));
       wrap.appendChild(card);
       wrap.appendChild(txt("span", "ma-chat-product-time", pp.time + " ✓"));
       var row = el("div", "ma-chat-auto-row");
