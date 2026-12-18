@@ -1416,9 +1416,13 @@
     function sheetImg(u) {
       u = String(u || "").trim();
       if (!u) return "";
-      try { if (global.maCatalog && typeof global.maCatalog.resolveImageUrl === "function") return global.maCatalog.resolveImageUrl(u) || u; } catch (_) {}
-      try { if (typeof global.resolveAbsoluteStoreImageUrl === "function") return global.resolveAbsoluteStoreImageUrl(u) || u; } catch (_) {}
-      return u;
+      var r = u;
+      try { if (global.maCatalog && typeof global.maCatalog.resolveImageUrl === "function") r = global.maCatalog.resolveImageUrl(u) || u; } catch (_) {}
+      // Only real web addresses (http/https) become a photo.
+      try {
+        var url = new URL(r, global.location.href);
+        return url.protocol === "https:" || url.protocol === "http:" ? url.href : "";
+      } catch (_) { return ""; }
     }
     // The product page's own size options and add-to-bag code (category-renderer.js + product-utils.js). Category
     // and product pages already have them; elsewhere (home page) they are loaded once, on first use.
@@ -1507,6 +1511,7 @@
       if (pics.length) { mainImg.src = pics[0]; main.appendChild(mainImg); bodyEl.appendChild(main); }
       var thumbs = el("div", "ma-psheet-thumbs");
       function showPic(u) {
+        u = sheetImg(u);
         if (!u) return; mainImg.src = u;
         var i = pics.indexOf(u); if (i >= 0) picIdx = i;
         if (counter) counter.textContent = (picIdx + 1) + " / " + pics.length;
