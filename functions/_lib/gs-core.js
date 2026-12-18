@@ -2197,7 +2197,13 @@ function handleOnlineOrderPost_(e) {
       if (trackingId === 'order_' + orderId) trackingId = 'order_' + uniqueOrderId;
       orderId = uniqueOrderId;
     }
-    reservedVariantCount = testOrder ? 0 : reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake');
+    var untrackedStock = [];
+    try { untrackedStock = untrackedStockVariantLabels_(validated.cartItems, ensureStockVariantsSheet_().getDataRange().getValues()); } catch (untrackedErr) {}
+    if (untrackedStock.length) {
+      var stockNote = 'STOCK_SETUP_MISSING: ' + untrackedStock.join('; ') + ' — এই সাইজ স্টক প্যানেলে সেট করা নেই, স্টক নিজে মিলিয়ে নিন';
+      notes = notes ? (notes + ' | ' + stockNote) : stockNote;
+    }
+    reservedVariantCount = testOrder ? 0 : reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake', { allowUntracked: true });
     newRow = appendOnlineOrderRowLocked_(sheet, [
       timestamp,
       validated.name,
@@ -2265,8 +2271,11 @@ function handleOnlineOrderPost_(e) {
         'Order ID: ' + orderId + '\n' +
         'Customer: ' + validated.name + '\n' +
         'Phone: ' + validated.phone + '\n' +
+        'ঠিকানা: ' + String(validated.address || '').slice(0, 300) + (district ? ' (' + district + ')' : '') + '\n' +
+        'পণ্য: ' + String(formatOnlineOrderSizes_(validated.cartItems, validated.design) ? (validated.design + '\nসাইজ: ' + formatOnlineOrderSizes_(validated.cartItems, validated.design)) : validated.design).slice(0, 600) + '\n' +
         'Total: ৳' + totalStr + '\n' +
         'Status: Pending' +
+        (untrackedStock.length ? '\n⚠️ স্টক সেটআপে নেই: ' + untrackedStock.join('; ') + ' — স্টক নিজে মিলিয়ে নিন' : '') +
         (riskLine ? '\n' + riskLine : '')
       );
     }
@@ -7740,6 +7749,27 @@ function trackedStockRequirements_(cartItems, data, strictMissingVariant) {
   return requirements;
 }
 
+/**
+ * Lines of a cart whose product has tracked stock but whose chosen size/colour has no tracked
+ * StockVariants row (e.g. the product page offers Palazzo 40 but only Palazzo 44 is set up).
+ * Returns human labels like "Elegant Dubai Silk Long Shirt (black · Palazzo 40)"; [] when all lines
+ * are covered. Used to flag such orders instead of refusing them.
+ */
+function untrackedStockVariantLabels_(cartItems, data) {
+  var labels = [];
+  try { trackedStockRequirements_(cartItems, data, true); return labels; } catch (strictErr) {
+    if (!strictErr || String(strictErr.message || '').indexOf('VARIANT_NOT_TRACKED:') !== 0) return labels;
+  }
+  // Strict mode stops at the first gap; find every gap by checking one line at a time.
+  (cartItems || []).forEach(function (item) {
+    try { trackedStockRequirements_([item], data, true); } catch (lineErr) {
+      var m = String((lineErr && lineErr.message) || '');
+      if (m.indexOf('VARIANT_NOT_TRACKED:') === 0) labels.push(m.slice('VARIANT_NOT_TRACKED:'.length));
+    }
+  });
+  return labels;
+}
+
 function assertStockRequirementsAvailable_(requirements) {
   (requirements || []).forEach(function (req) {
     if (req.available < req.qty) {
@@ -7815,12 +7845,16 @@ function assertStockAvailableForOrder_(cartItems) {
 }
 
 /** Confirmed → রিজার্ভ করা */
-function reserveStockForOrderItems_(cartItems, orderId, admin) {
+function reserveStockForOrderItems_(cartItems, orderId, admin, opts) {
   // No live-stock switch check here: an order placed before a product was switched off must still be
   // confirmable. New orders are stopped at intake (handleOnlineOrderPost_).
+  // opts.allowUntracked (website order intake only): a size/colour that has no StockVariants row is a
+  // stock-setup gap, not a sold-out item, so it must never cost a sale. Such lines are not reserved
+  // (the order is flagged instead, see untrackedStockVariantLabels_); tracked lines are still reserved
+  // and a real OUT_OF_STOCK still refuses the order.
   var sheet = ensureStockVariantsSheet_();
   var data = sheet.getDataRange().getValues();
-  var requirements = trackedStockRequirements_(cartItems, data, true);
+  var requirements = trackedStockRequirements_(cartItems, data, !(opts && opts.allowUntracked));
   assertStockRequirementsAvailable_(requirements);
   var legacySheet = ensureStockSheet_();
   var legacyData = legacySheet.getDataRange().getValues();
