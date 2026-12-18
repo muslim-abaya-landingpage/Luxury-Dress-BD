@@ -19,7 +19,7 @@ window.SITE_FOOTER_CONFIG = {
   },
 
   social: {
-    facebook: "https://www.facebook.com/muslimabayaofficial/",
+    facebook: "https://www.facebook.com/muslimabayaa",
     instagram: "https://www.instagram.com/muslimabaya.shop/",
     youtube: "https://www.youtube.com/@luxurydress_shop",
     tiktok: "https://www.tiktok.com/@muslimabaya.shop",

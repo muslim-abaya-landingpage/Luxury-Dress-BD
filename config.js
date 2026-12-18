@@ -15,7 +15,7 @@ const SITE_CONFIG = {
     
     // সোশ্যাল মিডিয়া ও সাপোর্ট
     supportWhatsApp: "https://wa.me/8801551642683",
-    facebookPage: "https://facebook.com/muslimabaya",
+    facebookPage: "https://www.facebook.com/muslimabayaa",
     
     // এপিআই বা ডাটাবেজ পাথ
     apiEndpoint: "YOUR_GOOGLE_APPS_SCRIPT_URL_HERE"
