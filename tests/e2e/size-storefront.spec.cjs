@@ -105,7 +105,8 @@ test('category card: a product with the new fields opens its page instead of add
   await page.goto('/abaya');
   const card = page.locator('#productGrid .premium-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
   await expect(card).toBeVisible();
-  await card.locator('.card-cta').first().click();
+  // The card's button now opens the chat; the product name opens the product page.
+  await card.locator('.card-title-btn').first().click();
   await expect(page).toHaveURL(/\/product\/ABY-MAROON-1$/);
   expect(await cartLines(page)).toHaveLength(0);
 });
@@ -186,7 +187,7 @@ test('home page: a product with fields opens its page from the card (no blind ad
   // Homepage cards have a single order link straight to the product page; a product with
   // required size/measurement fields is no exception — there is no separate "add" button to
   // bypass, so it never adds a default size blindly.
-  const target = page.locator('.ah-card[data-pid="' + pid + '"] .ah-card-cta').first();
+  const target = page.locator('.ah-card[data-pid="' + pid + '"] .ah-card-name').first();
   await expect(target).toBeVisible({ timeout: 15000 });
   await expect.poll(() => page.evaluate(() => !!(window.maSizeStore && window.MA_SIZE_CONFIG))).toBe(true);
   await target.click();

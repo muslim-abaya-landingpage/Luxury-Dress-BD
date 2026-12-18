@@ -215,15 +215,21 @@ test('home page: each card shows its real category label above the name', async 
   await expect(sectionTitle).toHaveText('ABAYA');
 });
 
-test('home page: one clean order button per card, no Add to Cart button', async ({ page }) => {
+test('home page: one "চ্যাটে অর্ডার" button per card that opens the chat with the product, no Add to Cart button', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/');
   const maroon = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
   await expect(maroon.locator('button[data-action="add"]')).toHaveCount(0);
   const cta = maroon.locator('.ah-card-cta');
   await expect(cta).toHaveCount(1);
-  await expect(cta).toHaveText('অর্ডার করুন');
-  await expect(cta).toHaveAttribute('href', '/product/ABY-MAROON-1');
+  await expect(cta).toHaveText('💬 চ্যাটে অর্ডার');
+  await expect(cta).toHaveAttribute('data-ma-chat-product', '1');
+  await expect(cta).toHaveAttribute('data-chat-url', '/product/ABY-MAROON-1');
+  await expect(cta).toHaveAttribute('data-chat-name', 'Maroon Abaya Set');
+  await cta.click();
+  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#maChatPanel .ma-chat-product-card')).toContainText('Maroon Abaya Set');
+  expect(page.url()).not.toContain('wa.me');
   // price and the button sit on the same bottom row, next to each other
   const row = maroon.locator('.ah-card-bottom');
   await expect(row.locator('.ah-card-price')).toBeVisible();
@@ -245,7 +251,7 @@ test('home page: a short one-line name sits close to the price, no big empty gap
   expect(gap).toBeLessThanOrEqual(16);
 });
 
-test('product page Related Products cards work like the homepage cards: category, name, price + one "অর্ডার করুন" to the product page', async ({ page }) => {
+test('product page Related Products cards work like the homepage cards: category, name, price + one "চ্যাটে অর্ডার" chat button', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/product/DR-8');
   const cards = page.locator('.pqv-home-related article.ah-card');
@@ -256,15 +262,14 @@ test('product page Related Products cards work like the homepage cards: category
     const card = cards.nth(i);
     const pid = await card.getAttribute('data-pid');
     await expect(card.locator('button[data-action="add"], .ah-btn-cart, .ah-btn-msg')).toHaveCount(0); // no Add to Cart
-    if (await card.locator('.ah-card-stock.is-oos').count()) continue; // sold out: no order button, like home
     await expect(card.locator('.ah-card-cat')).not.toBeEmpty();
     const cta = card.locator('.ah-card-bottom .ah-card-cta');
-    await expect(cta).toHaveText('অর্ডার করুন');
-    await expect(cta).toHaveAttribute('href', new RegExp('/product/' + encodeURIComponent(pid) + '$'));
+    await expect(cta).toHaveText('💬 চ্যাটে অর্ডার');
+    await expect(cta).toHaveAttribute('data-chat-url', new RegExp('/product/' + encodeURIComponent(pid) + '$'));
   }
   // same look as the homepage button: black pill
   const cta = page.locator('.pqv-home-related .ah-card-cta').first();
   expect(await cta.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(17, 17, 17)');
   await cta.click();
-  await expect(page).toHaveURL(/\/product\/[^/]+$/);
+  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
 });

@@ -324,13 +324,16 @@
       "<span class='ah-card-price'>" +
       priceHtml(p) +
       "</span>" +
-      (outOfStock
-        ? ""
-        : // One clean button: straight to the product page, where size/colour
-          // are chosen and the popup checkout opens (cart stays available there too).
-          "<a class='ah-card-cta' href='" +
-          escapeHtml(dHref) +
-          "'>অর্ডার করুন</a>") +
+      // Like the reference store: the card's button opens the live chat with this product (size, price and order
+      // are settled there; also when out of stock, to ask when it is back). Photo and name open the product page.
+      "<button type='button' class='ah-card-cta ah-card-chat' style='border:0;cursor:pointer;gap:4px' data-ma-chat-product='1'" +
+      " data-chat-name='" + escapeHtml(p.name || "") + "'" +
+      " data-chat-price='" + escapeHtml(String(listingPrice(p) || p.price || "")) + "'" +
+      " data-chat-img='" + escapeHtml(p.imageCard || p.image || "") + "'" +
+      " data-chat-url='" + escapeHtml(dHref) + "'" +
+      " data-chat-stock='" + (outOfStock ? "out" : "in") + "'" +
+      " data-chat-cat='" + escapeHtml(sec.menu || sec.key || "") + "'>" +
+      "<span aria-hidden='true'>💬</span> চ্যাটে অর্ডার</button>" +
       "</div>" +
       "</div>" +
       "</article>"
