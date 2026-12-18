@@ -1,6 +1,7 @@
 import { scoreFraudRisk } from './fraud-risk.js';
 import { persistFraudReview } from './fraud-review.js';
 import { handleFraudAdmin } from './fraud-admin.js';
+import { checkOrderPairs, edgeErrorText } from './order-validate.js';
 import { handleTrackingAdmin, resolveTrackingProfile, decryptTrackingToken, claimTrackingEvent, releaseTrackingEvent, logTrackingEvent, enqueueTrackingRetry, decryptTrackingPayload } from './tracking-admin.js';
 // Muslim Abaya first-party tracking worker.
 // Routes: muslimabaya.com/gtm.js*  (GTM loader, unchanged)
@@ -933,6 +934,25 @@ async function handleOrder(request, env, ctx) {
   }
   const priorAttempts = existing ? Number(existing.attempts) || 0 : 0;
 
+  // Phase 1 of orders-in-a-database: the Worker checks product, size, variation, measurements and price itself,
+  // with the Apps Script's own rules (order-validate.js, generated from apps-script/*.gs). Switch in D1
+  // site_settings "edge_order_validation": off (as before) | shadow (check and record only) | on (refuse a wrong
+  // order at once, instead of saying "Success" and having the Apps Script reject it later). A problem of the
+  // check itself (catalog not loading, timeout) never refuses an order: the Apps Script decides as before.
+  const edgeMode = await edgeValidationMode(env);
+  if (edgeMode === 'shadow') {
+    ctx.waitUntil(runEdgeCheck(env, eventId, pairs, edgeMode).catch((e) => console.log('edge_check_error', String(e).slice(0, 160))));
+  } else if (edgeMode === 'on') {
+    const edge = await runEdgeCheck(env, eventId, pairs, edgeMode).catch(() => null);
+    if (edge && !edge.ok && !edge.infra && priorAttempts === 0) {
+      const text = edgeErrorText(edge.code);
+      await env.DB.prepare("UPDATE order_inbox SET status = 'rejected', last_response = ?, updated_at = ? WHERE event_id = ?")
+        .bind(text, Date.now(), eventId).run();
+      ctx.waitUntil(setOrderIpOutcome(env, eventId, 'rejected', ''));
+      return textOut(text);
+    }
+  }
+
   // The Apps Script usually needs 8–25 s. The order is already stored above, so the customer does not wait for
   // it: if Google has not answered within FAST_ORDER_WAIT_MS, answer "Success" now and let the request finish in
   // the background (settleBackgroundOrder). A later rejection is sent to the owner as an alert to call the
@@ -1115,6 +1135,97 @@ async function handleLandingOrder(request, env, ctx) {
   const h = new Headers(res.headers);
   h.delete('Content-Length'); h.delete('Content-Encoding');
   return new Response(text, { status: res.status, headers: h });
+}
+
+// ---------------- Worker-side order check (phase 1) ----------------
+const EDGE_MODES = ['off', 'shadow', 'on'];
+const EDGE_CHECK_TIMEOUT_MS = 2500;
+const EDGE_CATALOG_TTL_MS = 60 * 1000;
+const EDGE_CATALOG_LAST_GOOD_MS = 6 * 60 * 60 * 1000;
+let edgeModeCache = { value: 'off', at: 0 };
+let edgeCatalogCache = { data: null, at: 0 };
+let edgeSizeCache = { data: null, at: 0 };
+
+async function edgeValidationMode(env) {
+  const now = Date.now();
+  if (now - edgeModeCache.at < 30 * 1000) return edgeModeCache.value;
+  const v = String(await getSiteSetting(env, 'edge_order_validation') || 'off').trim().toLowerCase();
+  edgeModeCache = { value: EDGE_MODES.includes(v) ? v : 'off', at: now };
+  return edgeModeCache.value;
+}
+
+async function fetchJsonWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { 'Cache-Control': 'no-cache' } });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch (e) {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+// The same catalog file the Apps Script reads (opsCatalog_: 60 s cache, last good copy for 6 h).
+async function edgeCatalog() {
+  const now = Date.now();
+  if (edgeCatalogCache.data && now - edgeCatalogCache.at < EDGE_CATALOG_TTL_MS) return edgeCatalogCache.data;
+  const data = await fetchJsonWithTimeout('https://muslimabaya.com/catalog-validation.json?catalog_check=' + now, 1500);
+  if (data && data.version === 1 && Array.isArray(data.products) && data.products.length) {
+    edgeCatalogCache = { data, at: now };
+    return data;
+  }
+  return edgeCatalogCache.data && now - edgeCatalogCache.at < EDGE_CATALOG_LAST_GOOD_MS ? edgeCatalogCache.data : null;
+}
+
+// Size Manager configuration (opsSizeConfig_), only needed when a cart line carries measurement choices.
+async function edgeSizeConfig() {
+  const now = Date.now();
+  if (edgeSizeCache.data && now - edgeSizeCache.at < EDGE_CATALOG_TTL_MS) return edgeSizeCache.data;
+  const data = await fetchJsonWithTimeout('https://muslimabaya.com/api/size-config?check=' + now, 1500);
+  if (data && data.ok === true) {
+    edgeSizeCache = { data: data.config || null, at: now };
+    return edgeSizeCache.data;
+  }
+  return edgeSizeCache.data && now - edgeSizeCache.at < EDGE_CATALOG_LAST_GOOD_MS ? edgeSizeCache.data : null;
+}
+
+async function edgeCheckOrder(pairs) {
+  const catalog = await edgeCatalog();
+  if (!catalog) return { ok: false, code: 'CATALOG_UNAVAILABLE', infra: true };
+  const needsSize = /"measurements"\s*:\s*\[\s*\{/.test(pairValue(pairs, 'CartJSON'));
+  const sizeConfig = needsSize ? await edgeSizeConfig() : null;
+  return checkOrderPairs(pairs, catalog, sizeConfig);
+}
+
+/** Runs the check (bounded by EDGE_CHECK_TIMEOUT_MS), records it, and stores an accepted order in D1 "orders". */
+async function runEdgeCheck(env, eventId, pairs, mode) {
+  const started = Date.now();
+  const result = await Promise.race([
+    edgeCheckOrder(pairs),
+    new Promise((resolve) => setTimeout(() => resolve({ ok: false, code: 'EDGE_TIMEOUT', infra: true }), EDGE_CHECK_TIMEOUT_MS))
+  ]);
+  const ms = Date.now() - started;
+  const verdict = result.ok ? 'ok' : (result.infra ? 'skip' : 'reject');
+  try {
+    await env.DB.prepare('INSERT OR REPLACE INTO order_edge_checks (event_id, created_at, mode, verdict, code, ms) VALUES (?, ?, ?, ?, ?, ?)')
+      .bind(eventId, started, mode, verdict, String(result.code || '').slice(0, 80), ms).run();
+  } catch (e) { console.log('edge_check_log_error', String(e).slice(0, 160)); }
+  if (result.ok) {
+    try {
+      const total = Math.round(Number(String(pairValue(pairs, 'Total')).replace(/[^\d.]/g, '')) || 0);
+      const items = (result.items || []).map((it) => ({ id: it.id, name: it.name, qty: it.qty, price: it.price, size: it.size, color: it.color, productType: it.productType }));
+      await env.DB.prepare('INSERT OR IGNORE INTO orders (event_id, created_at, status, name, phone, address, district, items_json, qty, subtotal, delivery_charge, total, coupon_code, payment_method, note, source) VALUES (?, ?, \'new\', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .bind(eventId, started, pairValue(pairs, 'Name').slice(0, 120), pairValue(pairs, 'Phone').slice(0, 40), pairValue(pairs, 'Address').slice(0, 500),
+          pairValue(pairs, 'District').slice(0, 60), JSON.stringify(items).slice(0, 20000), items.reduce((s, it) => s + (Number(it.qty) || 0), 0),
+          Math.round(result.subtotal || 0), Math.round(result.charge || 0), total, pairValue(pairs, 'CouponCode').slice(0, 40),
+          pairValue(pairs, 'PaymentMethod').slice(0, 60), pairValue(pairs, 'SpecialNotes').slice(0, 500), pairValue(pairs, 'Source').slice(0, 60))
+        .run();
+    } catch (e) { console.log('edge_order_store_error', String(e).slice(0, 160)); }
+  }
+  return result;
 }
 
 /**
