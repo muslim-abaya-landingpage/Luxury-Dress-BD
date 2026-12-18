@@ -113,6 +113,35 @@
     ".ma-chat-product-meta span.ma-chat-product-price{color:#1f8a4c;font-weight:800;font-size:15px}" +
     ".ma-chat-product-btn{align-self:end;display:flex;align-items:center;justify-content:center;gap:4px;padding:8px 10px;border-radius:999px;background:#111;color:#fff;font:700 12px/1 system-ui;white-space:nowrap}" +
     ".ma-chat-product-card.no-photo .ma-chat-product-btn{grid-row:auto}" +
+    // Product details popup opened from the chat's product card (reference store style): photos, price, stock,
+    // colours, sizes and description over the page; the chat stays open behind it.
+    ".ma-psheet{position:fixed;inset:0;z-index:1000300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,20,20,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:14px/1.5 'Hind Siliguri',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+    ".ma-psheet-box{position:relative;display:flex;flex-direction:column;width:min(480px,100%);max-height:min(760px,calc(100vh - 32px));background:#fff;color:#111;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden}" +
+    ".ma-psheet-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #f0f0f0}" +
+    ".ma-psheet-badge{background:#111;color:#fff;border-radius:999px;padding:3px 10px;font:700 10px/1.4 system-ui;letter-spacing:.06em;text-transform:uppercase}" +
+    ".ma-psheet-x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #e5e5e5;background:#fff;font-size:20px;line-height:1;cursor:pointer;color:#111}" +
+    ".ma-psheet-body{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}" +
+    ".ma-psheet-main{border:1px solid #eee;border-radius:16px;background:#fafafa;display:flex;justify-content:center;overflow:hidden}" +
+    ".ma-psheet-main img{display:block;width:100%;max-height:420px;object-fit:contain}" +
+    ".ma-psheet-thumbs{display:flex;gap:8px;overflow-x:auto}" +
+    ".ma-psheet-thumbs button{flex:0 0 auto;width:56px;height:56px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f3f3f3;cursor:pointer}" +
+    ".ma-psheet-thumbs button.is-on{border-color:#111}" +
+    ".ma-psheet-thumbs img{width:100%;height:100%;object-fit:cover;display:block}" +
+    ".ma-psheet-name{margin:0;font:800 19px/1.3 system-ui,'Hind Siliguri',sans-serif}" +
+    ".ma-psheet-row{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
+    ".ma-psheet-price{font:800 24px/1.2 system-ui}" +
+    ".ma-psheet-stock{border-radius:999px;padding:3px 10px;font:700 12px/1.4 system-ui;background:#eaf7ef;color:#1b7a4a;border:1px solid #cfe9da}" +
+    ".ma-psheet-stock.is-out{background:#fdecec;color:#b91c1c;border-color:#f5c2c2}" +
+    ".ma-psheet-label{margin:4px 0 0;font:700 13px/1.4 system-ui,'Hind Siliguri',sans-serif;border-top:1px solid #f0f0f0;padding-top:12px}" +
+    ".ma-psheet-chips{display:flex;flex-wrap:wrap;gap:8px}" +
+    ".ma-psheet-chips button{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid #ddd;background:#fff;color:#111;font:700 13px/1 system-ui,'Hind Siliguri',sans-serif;cursor:pointer}" +
+    ".ma-psheet-chips button.is-on{background:#111;color:#fff;border-color:#111}" +
+    ".ma-psheet-desc{margin:0;padding:12px;border:1px solid #eee;border-radius:12px;color:#444;font-size:13px;white-space:pre-line}" +
+    ".ma-psheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #f0f0f0}" +
+    ".ma-psheet-foot a,.ma-psheet-foot button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;font:700 14px/1.2 system-ui,'Hind Siliguri',sans-serif;text-decoration:none;cursor:pointer}" +
+    ".ma-psheet-send{background:#111;color:#fff;border:0}" +
+    ".ma-psheet-full{background:#fff;color:#111;border:1px solid #ddd}" +
+    "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet-main img{max-height:46vh}}" +
     ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
     ".ma-chat-auto-row{align-self:flex-start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.ma-chat-auto-row .ma-chat-message{max-width:100%}" +
     ".ma-chat-auto-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid #e8e3d9;background:#fff center/70% no-repeat}" +
@@ -1318,6 +1347,12 @@
       if (pp.priceText) meta.appendChild(txt("span", "ma-chat-product-price", pp.priceText));
       card.appendChild(meta);
       if (pp.link) card.appendChild(txt("span", "ma-chat-product-btn", "বিস্তারিত দেখুন ↗"));
+      // Open the details popup over the page (the chat stays open). Ctrl/⌘-click or a missing catalog entry
+      // keeps the normal link to the product page.
+      card.addEventListener("click", function (ev) {
+        if (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1) return;
+        if (openProductSheet(pp)) ev.preventDefault();
+      });
       wrap.appendChild(card);
       wrap.appendChild(txt("span", "ma-chat-product-time", pp.time + " ✓"));
       var row = el("div", "ma-chat-auto-row");
@@ -1336,6 +1371,120 @@
       body.classList.add("has-conversation", "has-messages");
       try { transcript.scrollTop = transcript.scrollHeight; body.scrollTop = body.scrollHeight; } catch (_) {}
     }
+    function catalogProductById(id) {
+      var cats = global.CATEGORY_PRODUCTS || {};
+      var keys = Object.keys(cats);
+      for (var i = 0; i < keys.length; i++) {
+        var list = Array.isArray(cats[keys[i]]) ? cats[keys[i]] : [];
+        for (var j = 0; j < list.length; j++) if (list[j] && String(list[j].id) === id) return list[j];
+      }
+      return null;
+    }
+    function sheetText(html) {
+      // DOMParser: catalog HTML becomes plain text without running anything in it (no scripts, no onerror).
+      var src = String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|li|div|h\d)>/gi, "\n");
+      var t = "";
+      try { t = new global.DOMParser().parseFromString(src, "text/html").body.textContent || ""; } catch (_) { t = ""; }
+      return t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    var sheetEl = null;
+    function closeProductSheet() {
+      if (!sheetEl) return;
+      sheetEl.remove(); sheetEl = null;
+      doc.removeEventListener("keydown", sheetKey, true);
+    }
+    function sheetKey(ev) { if (ev.key === "Escape") { ev.stopPropagation(); closeProductSheet(); } }
+    // Details popup for the product in the chat: built from the page's catalog (category-products.js).
+    // Returns false when the product is not in the catalog, so the card link opens the product page instead.
+    function openProductSheet(pp) {
+      var id = "";
+      try { var m = /^\/product\/([^/?#]+)/.exec(new URL(pp.link, global.location.href).pathname); if (m) id = decodeURIComponent(m[1]); } catch (_) {}
+      var p = id ? catalogProductById(id) : null;
+      if (!p) return false;
+      closeProductSheet();
+      var pics = [], seen = {};
+      function addPic(u) { u = String(u || "").trim(); if (u && !seen[u]) { seen[u] = 1; pics.push(u); } }
+      addPic(p.image); (p.colorVariants || []).forEach(function (v) { addPic(v && v.image); }); (p.images || []).forEach(addPic);
+      var colors = (p.colorVariants || []).map(function (v) { return { label: String((v && (v.colorLabel || v.color)) || "").trim(), img: v && v.image }; }).filter(function (c) { return c.label; });
+      if (!colors.length && (p.colorLabel || p.color)) colors = [{ label: String(p.colorLabel || p.color), img: p.image }];
+      var sizes = (Array.isArray(p.sizes) ? p.sizes : []).map(function (x) { return String(x || "").trim(); }).filter(Boolean);
+      var pick = { color: colors.length === 1 ? colors[0].label : "", size: sizes.length === 1 ? sizes[0] : "" };
+
+      var overlay = el("div", "ma-psheet");
+      overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", pp.name);
+      var box = el("div", "ma-psheet-box");
+      var head = el("div", "ma-psheet-head");
+      if (pp.cat) head.appendChild(txt("span", "ma-psheet-badge", pp.cat));
+      head.appendChild(txt("span", "", "পণ্যের বিস্তারিত"));
+      var x = txt("button", "ma-psheet-x", "×"); x.type = "button"; x.setAttribute("aria-label", "বন্ধ করুন");
+      x.addEventListener("click", closeProductSheet);
+      head.appendChild(x);
+      var bodyEl = el("div", "ma-psheet-body");
+      var main = el("div", "ma-psheet-main"), mainImg = el("img");
+      mainImg.alt = pp.name; mainImg.decoding = "async";
+      if (pics.length) { mainImg.src = pics[0]; main.appendChild(mainImg); bodyEl.appendChild(main); }
+      var thumbs = el("div", "ma-psheet-thumbs");
+      function showPic(u) {
+        if (!u) return; mainImg.src = u;
+        Array.prototype.forEach.call(thumbs.children, function (b) { b.classList.toggle("is-on", b.getAttribute("data-src") === u); });
+      }
+      if (pics.length > 1) {
+        pics.forEach(function (u, i) {
+          var b = el("button", i ? "" : "is-on"); b.type = "button"; b.setAttribute("data-src", u); b.setAttribute("aria-label", "ছবি " + (i + 1));
+          var t = el("img"); t.src = u; t.alt = ""; t.loading = "lazy"; b.appendChild(t);
+          b.addEventListener("click", function () { showPic(u); });
+          thumbs.appendChild(b);
+        });
+        bodyEl.appendChild(thumbs);
+      }
+      bodyEl.appendChild(txt("h3", "ma-psheet-name", pp.name));
+      var row = el("div", "ma-psheet-row");
+      row.appendChild(txt("span", "ma-psheet-price", pp.priceText || ""));
+      var out = pp.stock === "out" || p.soldOut === true;
+      row.appendChild(txt("span", "ma-psheet-stock" + (out ? " is-out" : ""), out ? "স্টকে নেই" : "✓ স্টকে আছে"));
+      bodyEl.appendChild(row);
+      function chipGroup(title, items, key, onPick) {
+        if (!items.length) return;
+        var label = txt("p", "ma-psheet-label", title + (pick[key] ? ": " + pick[key] : ""));
+        var chips = el("div", "ma-psheet-chips");
+        items.forEach(function (it) {
+          var b = txt("button", pick[key] === it.label ? "is-on" : "", it.label); b.type = "button";
+          b.addEventListener("click", function () {
+            pick[key] = it.label; label.textContent = title + ": " + it.label;
+            Array.prototype.forEach.call(chips.children, function (c) { c.classList.toggle("is-on", c === b); });
+            if (onPick) onPick(it);
+          });
+          chips.appendChild(b);
+        });
+        bodyEl.appendChild(label); bodyEl.appendChild(chips);
+      }
+      chipGroup("রং", colors, "color", function (c) { if (c.img) showPic(String(c.img)); });
+      chipGroup("সাইজ", sizes.map(function (s) { return { label: s }; }), "size");
+      var desc = sheetText(p.shortDescription) || sheetText(p.descriptionHtml) || sheetText(p.detailNote);
+      if (desc) { bodyEl.appendChild(txt("p", "ma-psheet-label", "বিবরণ")); bodyEl.appendChild(txt("p", "ma-psheet-desc", desc.slice(0, 900))); }
+      var foot = el("div", "ma-psheet-foot");
+      var sendB = txt("button", "ma-psheet-send", "💬 চ্যাটে পাঠান"); sendB.type = "button";
+      sendB.addEventListener("click", function () {
+        var msg = "এই পণ্যটি অর্ডার করতে চাই: " + pp.name + (pick.color ? "\nরং: " + pick.color : "") + (pick.size ? "\nসাইজ: " + pick.size : "");
+        closeProductSheet();
+        setOpen(true);
+        input.value = msg;
+        updateLinks();
+        try { input.focus(); } catch (_) {}
+        send.click();
+      });
+      var full = txt("a", "ma-psheet-full", "পুরো পেজ দেখুন ↗"); full.href = pp.link;
+      foot.appendChild(sendB); foot.appendChild(full);
+      box.appendChild(head); box.appendChild(bodyEl); box.appendChild(foot);
+      overlay.appendChild(box);
+      overlay.addEventListener("click", function (ev) { if (ev.target === overlay) closeProductSheet(); });
+      doc.body.appendChild(overlay);
+      sheetEl = overlay;
+      doc.addEventListener("keydown", sheetKey, true);
+      try { x.focus(); } catch (_) {}
+      return true;
+    }
+    global.maOpenChatProductSheet = function (info) { return !!(pendingProduct && openProductSheet(pendingProduct)); };
     // The customer's first message after the card carries the product, so the team knows which one is meant.
     function productPrefix() {
       var pp = pendingProduct;

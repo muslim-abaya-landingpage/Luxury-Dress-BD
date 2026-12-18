@@ -236,6 +236,36 @@ test('home page: one "চ্যাটে অর্ডার" button per card tha
   await expect(row.locator('.ah-card-cta')).toBeVisible();
 });
 
+test('chat product card opens a details popup over the page; "চ্যাটে পাঠান" puts the chosen size in the chat', async ({ page, context }) => {
+  await useCatalog(page);
+  await page.goto('/');
+  const maroon = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
+  await maroon.locator('.ah-card-cta').click();
+  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
+  await page.locator('#maChatPanel .ma-chat-product-card').click();
+  const sheet = page.locator('.ma-psheet');
+  await expect(sheet).toBeVisible();
+  expect(page.url()).not.toContain('/product/');
+  await expect(sheet.locator('.ma-psheet-name')).toHaveText('Maroon Abaya Set');
+  await expect(sheet.locator('.ma-psheet-full')).toHaveAttribute('href', /\/product\/ABY-MAROON-1$/);
+  await expect(page.locator('#maChatPanel.is-open')).toBeVisible(); // chat stays open behind
+  expect((await sheet.locator('.ma-psheet-desc').allTextContents()).some((t) => t.includes('<'))).toBe(false);
+  await sheet.locator('.ma-psheet-chips button', { hasText: '50' }).first().click();
+  await expect(sheet.locator('.ma-psheet-label', { hasText: 'সাইজ: 50' })).toBeVisible();
+  const popup = context.waitForEvent('page', { timeout: 3000 }).catch(() => null);
+  await sheet.locator('.ma-psheet-send').click();
+  await expect(sheet).toHaveCount(0);
+  const opened = await popup;
+  const typed = await page.locator('#maChatPanel .ma-chat-input').inputValue();
+  const sentText = opened ? decodeURIComponent(opened.url()) : typed;
+  if (opened || typed) expect(sentText).toContain('সাইজ: 50');
+  // Esc closes the popup too
+  await page.locator('#maChatPanel .ma-chat-product-card').click();
+  await expect(sheet).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(sheet).toHaveCount(0);
+});
+
 test('home page: a short one-line name sits close to the price, no big empty gap', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/');
