@@ -93,7 +93,6 @@ async function openCheckoutWithCart(page, cart = TEST_CART) {
 async function fillValidDeliveryDetails(page) {
   await page.locator('#userName').fill('E2E Test Customer');
   await page.locator('#userPhone').fill('01712345678');
-  await page.locator('#userEmail').fill('e2e@example.invalid');
   await page.locator('#userAddr').fill('House 12, Road 4, Mirpur, Dhaka');
   await page.locator('[data-zone="inside"]').click();
 }
