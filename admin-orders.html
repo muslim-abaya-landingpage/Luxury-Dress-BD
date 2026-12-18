@@ -840,7 +840,7 @@
         });
         return qpCatalog;
       }
-      function qpNameKey(name){return String(name||"").replace(/^\s*\d+\.\s*/,"").replace(/\s*[×x]\s*\d+.*$/i,"").replace(/\s+/g," ").trim().toLowerCase();}
+      function qpNameKey(name){return String(name||"").replace(/^\s*\d+\.\s*/,"").replace(/\s*[×x]\s*\d+.*$/i,"").replace(/(\s*\[[^\]]*\])+\s*$/,"").replace(/\s+/g," ").trim().toLowerCase();}
       function qpFindPhoto(idx,id,name){
         id=String(id||"");
         if(id){if(idx.byId[id])return idx.byId[id];var base=id.split(/::|\||#/)[0];if(idx.byId[base])return idx.byId[base];}
