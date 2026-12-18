@@ -47,7 +47,7 @@ test('after an order the customer contact data is kept for later GTM events with
   expect(later.next.external_id).not.toContain('1712345678');
 });
 
-test('InitiateCheckout sends valid entered name, normalized phone and optional normalized email', async ({ page }) => {
+test('InitiateCheckout sends valid entered name and normalized phone (checkout has no email field)', async ({ page }) => {
   await page.route('https://script.google.com/**', (r) => r.fulfill({ status: 200, body: '' }));
   await page.goto('/checkout.html', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => typeof window.applyMetaTrackingFields === 'function');
@@ -61,8 +61,9 @@ test('InitiateCheckout sends valid entered name, normalized phone and optional n
   });
   await page.locator('#userName').fill('Rina Akter');
   await page.locator('#userPhone').fill('01712345678');
-  await page.locator('#userEmail').fill(' Buyer@Example.com ');
-  await page.locator('#userEmail').dispatchEvent('input');
+  // The owner removed the optional email field from checkout (18 Dec 2026); phone is the contact key.
+  await expect(page.locator('#userEmail')).toHaveCount(0);
+  await page.locator('#userPhone').dispatchEvent('input');
   await expect.poll(async () => page.evaluate(() => {
     return window.__capturedCheckoutEvent || null;
   }), { timeout: 5000 }).not.toBeNull();
@@ -70,9 +71,9 @@ test('InitiateCheckout sends valid entered name, normalized phone and optional n
   expect(event.user_first_name).toBe('Rina');
   expect(event.user_last_name).toBe('Akter');
   expect(event.user_phone).toBe('8801712345678');
-  expect(event.user_email).toBe('buyer@example.com');
+  expect(event.user_email).toBeUndefined();
   expect(event.eventModel.user_data.ph).toBe('8801712345678');
-  expect(event.eventModel.user_data.em).toBe('buyer@example.com');
+  expect(event.eventModel.user_data.em).toBeUndefined();
   expect(event.external_id).toMatch(/^v\.[a-f0-9]{24}$/);
   expect(event.external_id).not.toContain('1712345678');
 });
