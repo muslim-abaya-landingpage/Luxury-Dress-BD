@@ -502,7 +502,7 @@ window.CATEGORY_PRODUCTS = {
       name: "China Popcorn Two-Piece Set for Women",
       image: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-card-51a1ab1b0ada501cc5b8.webp",
-      images: ["/images/uploads/tp-6-1793221132905-g4.webp", "/images/uploads/tp-6-1793227684221-g5.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016351696-1-d11cf15d00a946da94e0.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016350607-0-3a629f97010e3edc0e7e.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797533408661-0-0067c4f7b16bffdc4858.webp"],
+      images: ["/images/uploads/tp-6-1793221132905-g4.webp", "/images/uploads/tp-6-1793227684221-g5.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016351696-1-d11cf15d00a946da94e0.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016350607-0-3a629f97010e3edc0e7e.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797533408661-0-0067c4f7b16bffdc4858.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797619522115-0-19fa7307d8a06bbac34a.webp"],
       price: 1200,
       stock: 18,
       color: "black-baby-pink-rust-brown-burgundy-maroon-white-olive-rose-charcoal",
