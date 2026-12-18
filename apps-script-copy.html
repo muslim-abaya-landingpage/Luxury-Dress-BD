@@ -2475,6 +2475,19 @@ function setOrderImageCellPreview_(cell, url) {
   return true;
 }
 
+// Product photo placed INSIDE the cell (moves and sorts with its row). Returns false if not possible.
+function setOrderImageInCell_(cell, url) {
+  var normalized = normalizeOrderImageUrl_(url);
+  if (!normalized || normalized.indexOf('http') !== 0) return false;
+  if (typeof SpreadsheetApp.newCellImage !== 'function') return false;
+  var image = SpreadsheetApp.newCellImage()
+    .setSourceUrl(normalized)
+    .setAltTextTitle('Product photo')
+    .build();
+  cell.setValue(image);
+  return true;
+}
+
 function setOrderProductImages_(sheet, row, urls) {
   if (!sheet || !row || row &lt; 2 || !urls || !urls.length) return;
   var hasAny = false;
@@ -2485,10 +2498,11 @@ function setOrderProductImages_(sheet, row, urls) {
     var cell = sheet.getRange(row, col);
     try {
       cell.clearContent();
-      var blob = fetchOrderImageBlob_(url);
-      if (blob) {
-        var img = sheet.insertImage(blob, col, row);
-        img.setWidth(72).setHeight(72);
+      try { cell.setHorizontalAlignment('center').setVerticalAlignment('middle'); } catch (alignErr) {}
+      // In-cell image first; =IMAGE() formula (also in the cell) if that fails.
+      var placed = false;
+      try { placed = setOrderImageInCell_(cell, url); } catch (inCellErr) { placed = false; }
+      if (placed) {
         hasAny = true;
         continue;
       }
