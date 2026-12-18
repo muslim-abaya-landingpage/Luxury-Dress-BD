@@ -14,60 +14,55 @@
     return String(o.design || "").split(/\n/).map(function (s) { return s.replace(/^\d+\.\s*/, "").trim(); }).filter(Boolean);
   }
 
+  // Compact A6 invoice (105 × 148 mm): black/gold, no thank-you line.
   var CSS =
-    "@page{size:A5;margin:0}*{box-sizing:border-box}" +
-    "body{margin:0;font-family:'Hind Siliguri','Segoe UI',Arial,sans-serif;color:#1b1a1f;font-size:12px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-    ".inv{width:148mm;min-height:210mm;margin:0 auto;position:relative;overflow:hidden;background:#fff}" +
-    ".top{background:#14121a;color:#f3ecda;padding:20px 22px 18px;position:relative}" +
-    ".top:after{content:'';position:absolute;right:-40px;top:-50px;width:150px;height:150px;border-radius:50%;border:1px solid rgba(212,167,44,.45);box-shadow:0 0 0 18px rgba(212,167,44,.08)}" +
-    ".brand{display:flex;align-items:center;gap:10px;position:relative;z-index:1}" +
-    ".brand svg{width:38px;height:38px}.brand b{display:block;font:700 19px Georgia,serif;color:#fff;line-height:1.1}" +
-    ".brand small{font-size:8.5px;letter-spacing:.3em;color:#d4a72c;font-weight:700}" +
-    ".title{margin-top:14px;display:flex;justify-content:space-between;align-items:flex-end;position:relative;z-index:1}" +
-    ".title h1{margin:0;font:700 22px Georgia,serif;letter-spacing:.14em;color:#d4a72c}" +
-    ".title div{text-align:right;font-size:11px;color:#d9d2bf}.title div b{color:#fff;font-size:12.5px}" +
-    ".gold{height:4px;background:linear-gradient(90deg,#b8860b,#e2b83d,#b8860b)}" +
-    ".body{padding:16px 22px 0}" +
-    ".meta{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}" +
-    ".box{border:1px solid #e8e1cf;background:#fdfaf2;border-radius:8px;padding:9px 12px}" +
-    ".box h4{margin:0 0 3px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f7428}" +
-    ".box p{margin:0}.box .n{font-weight:700;font-size:13.5px}" +
-    "table{width:100%;border-collapse:collapse;margin-bottom:10px}" +
-    "th{background:#14121a;color:#f3ecda;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;padding:7px 9px;text-align:left}" +
-    "th:first-child{border-radius:6px 0 0 6px;width:26px}th:last-child{border-radius:0 6px 6px 0}" +
-    "td{padding:8px 9px;border-bottom:1px solid #eee7d6;vertical-align:top}td:first-child{color:#8f7428;font-weight:700}" +
-    ".sum{margin-left:auto;width:58%}.sum div{display:flex;justify-content:space-between;padding:3px 0;color:#555}" +
-    ".sum .t{margin-top:4px;padding:8px 10px;border-radius:8px;background:#14121a;color:#fff;font-weight:700;font-size:14px}.sum .t span:last-child{color:#e2b83d}" +
-    ".pay{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:99px;border:1px solid #d4a72c;color:#7a5c08;font-weight:700;font-size:10.5px;background:#fbf3df}" +
-    ".cour{display:flex;justify-content:space-between;gap:12px;border:1.5px solid #14121a;border-radius:8px;padding:9px 12px;margin-bottom:14px}" +
-    ".cour h4{margin:0 0 4px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f7428}" +
-    ".cour p{margin:0;font-size:9.5px;color:#6b6450;text-transform:uppercase;letter-spacing:.08em}.cour b{display:block;font-size:12.5px;margin-bottom:3px}" +
-    ".cour .cid{font-size:20px;letter-spacing:.04em;font-family:'Courier New',monospace}.cour .r{text-align:right}" +
-    ".foot{position:absolute;left:0;right:0;bottom:0;padding:12px 22px;text-align:center;border-top:1px dashed #d9cfae;background:#fdfaf2;color:#6b6450;font-size:10.5px}" +
-    ".foot b{display:block;font:700 13px Georgia,serif;color:#14121a;margin-bottom:2px}";
+    "@page{size:105mm 148mm;margin:0}*{box-sizing:border-box}" +
+    "body{margin:0;font-family:'Inter','Hind Siliguri','Segoe UI',Arial,sans-serif;color:#17151c;font-size:9px;line-height:1.45;-webkit-print-color-adjust:exact;print-color-adjust:exact;background:#fff}" +
+    ".inv{width:105mm;min-height:148mm;margin:0 auto;padding:7mm 6.5mm 6mm;display:flex;flex-direction:column;background:#fff}" +
+    ".hd{display:flex;justify-content:space-between;align-items:center;padding-bottom:9px;border-bottom:1.5px solid #17151c}" +
+    ".brand{display:flex;align-items:center;gap:7px}.brand svg{width:26px;height:26px;display:block}" +
+    ".brand small{display:block;font-size:6px;letter-spacing:.38em;color:#a8841f;font-weight:700;line-height:1}" +
+    ".brand b{display:block;font:700 15px Georgia,'Times New Roman',serif;letter-spacing:.01em;line-height:1.1}" +
+    ".ttl{text-align:right}.ttl h1{margin:0;font:600 8px/1 'Inter',Arial,sans-serif;letter-spacing:.42em;color:#a8841f}" +
+    ".ttl b{display:block;margin-top:4px;font-size:10.5px;letter-spacing:.02em}.ttl span{display:block;color:#77706a;font-size:7.5px}" +
+    ".gl{height:1px;background:linear-gradient(90deg,#a8841f,#e6c55a 50%,#a8841f);margin-top:2px}" +
+    ".lbl{font-size:6.5px;letter-spacing:.2em;text-transform:uppercase;color:#a8841f;font-weight:700;margin:0 0 2px}" +
+    ".row{display:flex;justify-content:space-between;gap:10px;margin-top:10px}" +
+    ".row .c{flex:1;min-width:0}.row .r{text-align:right;flex:0 0 auto}" +
+    ".nm{font-size:10.5px;font-weight:700}.mut{color:#5d5750}" +
+    ".st{display:inline-block;padding:1px 7px;border-radius:99px;background:#17151c;color:#e6c55a;font-size:7px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}" +
+    ".cour{margin-top:10px;background:#17151c;color:#f2ead6;border-radius:5px;padding:8px 10px;display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:end}" +
+    ".cour .lbl{color:#c9a73e}.cour .cid{font:700 15px/1.1 'Courier New',monospace;letter-spacing:.06em;color:#fff}" +
+    ".cour .k{font-size:6.5px;letter-spacing:.14em;text-transform:uppercase;color:#a59d8b}.cour .v{font-weight:700;font-size:8.5px;color:#fff;letter-spacing:.02em}" +
+    ".cour .r{text-align:right}" +
+    "table{width:100%;border-collapse:collapse;margin-top:10px}" +
+    "th{font-size:6.5px;letter-spacing:.2em;text-transform:uppercase;color:#a8841f;text-align:left;padding:0 0 4px;border-bottom:1px solid #17151c;font-weight:700}" +
+    "td{padding:5px 0;border-bottom:1px solid #ece6d8;vertical-align:top}td.i{width:14px;color:#a8841f;font-weight:700}" +
+    ".sum{margin:8px 0 0 auto;width:62%}.sum div{display:flex;justify-content:space-between;padding:1.5px 0;color:#5d5750}" +
+    ".sum .t{margin-top:4px;padding-top:5px;border-top:1.5px solid #17151c;color:#17151c;font-weight:800;font-size:12px}.sum .t span:last-child{color:#17151c}" +
+    ".pay{margin-top:6px;text-align:right}.pay span{display:inline-block;border:1px solid #a8841f;color:#7a5c08;border-radius:99px;padding:1px 8px;font-size:7px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}" +
+    ".ft{margin-top:auto;padding-top:9px;border-top:1px solid #ece6d8;display:flex;justify-content:space-between;color:#8a837b;font-size:7px;letter-spacing:.04em}";
 
-  var LOGO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0e0d10"/><circle cx="32" cy="32" r="22" fill="none" stroke="#d4a72c" stroke-width="2"/><path d="M32 16c7 8 10 14 10 20a10 10 0 0 1-20 0c0-6 3-12 10-20Z" fill="none" stroke="#d4a72c" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+  var LOGO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17151c"/><circle cx="32" cy="32" r="21" fill="none" stroke="#d4a72c" stroke-width="2"/><path d="M32 17c7 8 10 14 10 20a10 10 0 0 1-20 0c0-6 3-12 10-20Z" fill="none" stroke="#d4a72c" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 
-  // Courier details printed on the invoice so the parcel can be matched without opening the courier panel.
   function courierName(o) {
     var c = String(o.courier || o.courierName || "").trim();
     if (c) return c;
-    var t = String(o.tracking || "").toUpperCase();
-    if (/^SF/.test(t)) return "Steadfast";
-    return "";
+    return /^SF/i.test(String(o.tracking || "").trim()) ? "Steadfast" : "";
   }
   // The shop's own Steadfast merchant ID (shown in the Steadfast panel profile). Not a secret.
   var STEADFAST_MERCHANT_ID = "0WIZJ8SF";
+  // Courier details printed on the invoice so the parcel can be matched without opening the courier panel.
   function courierBox(o) {
     var cid = String(o.consignmentId || o.consignment_id || "").trim();
     var trk = String(o.tracking || "").trim();
     if (!cid && !trk) return "";
     var name = courierName(o);
-    return "<div class='cour'><div><h4>Courier" + (name ? " · " + esc(name) : "") + "</h4>" +
-      (cid ? "<p>Consignment ID</p><b class='cid'>" + esc(cid) + "</b>" : "") +
-      (name === "Steadfast" ? "<p>Merchant ID</p><b>" + STEADFAST_MERCHANT_ID + "</b>" : "") + "</div>" +
-      "<div class='r'>" + (trk ? "<p>Tracking code</p><b>" + esc(trk) + "</b>" : "") +
-      "<p>Merchant invoice</p><b>" + esc(o.orderId || "—") + "</b></div></div>";
+    var right = (trk ? "<div class='k'>Tracking</div><div class='v'>" + esc(trk) + "</div>" : "") +
+      (name === "Steadfast" ? "<div class='k' style='margin-top:3px'>Merchant ID</div><div class='v'>" + STEADFAST_MERCHANT_ID + "</div>" : "");
+    return "<div class='cour'><div><p class='lbl'>Courier" + (name ? " · " + esc(name) : "") + "</p>" +
+      (cid ? "<div class='k'>Consignment ID</div><div class='cid'>" + esc(cid) + "</div>" : "") + "</div>" +
+      "<div class='r'>" + right + "</div></div>";
   }
 
   function html(o) {
@@ -76,25 +71,28 @@
     var advance = num(o.advance), discount = num(o.discount) + num(o.couponDiscount);
     var subtotal = o.subtotal != null ? num(o.subtotal) : Math.max(0, total - charge);
     var due = o.due != null ? num(o.due) : Math.max(0, total - advance);
-    var rows = items.length ? items.map(function (it, i) {
-      return "<tr><td>" + (i + 1) + "</td><td>" + esc(it) + "</td></tr>";
-    }).join("") : '<tr><td>1</td><td>' + esc(o.design || "—") + "</td></tr>";
+    var list = items.length ? items : [o.design || "—"];
+    var rows = list.map(function (it, i) { return "<tr><td class='i'>" + (i + 1) + "</td><td>" + esc(it) + "</td></tr>"; }).join("");
     var sum = '<div><span>Subtotal</span><span>' + money(subtotal) + "</span></div>" +
-      '<div><span>Delivery charge</span><span>' + money(charge) + "</span></div>" +
+      '<div><span>Delivery</span><span>' + money(charge) + "</span></div>" +
       (discount ? '<div><span>Discount</span><span>−' + money(discount) + "</span></div>" : "") +
-      (advance ? '<div><span>Advance paid</span><span>' + money(advance) + "</span></div>" : "") +
+      (advance ? '<div><span>Advance paid</span><span>−' + money(advance) + "</span></div>" : "") +
       '<div class="t"><span>' + (advance ? "Due" : "Total") + "</span><span>" + money(advance ? due : total) + "</span></div>";
     return "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Invoice " + esc(o.orderId) + "</title><style>" + CSS + "</style></head><body>" +
-      "<div class='inv'><div class='top'><div class='brand'>" + LOGO + "<div><small>MUSLIM</small><b>Abaya</b></div></div>" +
-      "<div class='title'><h1>INVOICE</h1><div><b>#" + esc(o.orderId || "—") + "</b><br>" + esc(o.time || "") + "</div></div></div><div class='gold'></div>" +
-      "<div class='body'><div class='meta'>" +
-      "<div class='box'><h4>Bill to</h4><p class='n'>" + esc(o.name || "—") + "</p><p>" + esc(o.phone || "") + "</p><p>" + esc([o.address, o.district].filter(Boolean).join(", ")) + "</p></div>" +
-      "<div class='box'><h4>Order</h4><p>Status: <b>" + esc(o.status || "Pending") + "</b></p><p>Qty: <b>" + esc(o.qty || items.length || 1) + "</b></p>" + "</div></div>" +
+      "<div class='inv'>" +
+      "<div class='hd'><div class='brand'>" + LOGO + "<div><small>MUSLIM</small><b>Abaya</b></div></div>" +
+      "<div class='ttl'><h1>INVOICE</h1><b>#" + esc(o.orderId || "—") + "</b><span>" + esc(o.time || "") + "</span></div></div>" +
+      "<div class='gl'></div>" +
+      "<div class='row'><div class='c'><p class='lbl'>Bill to</p><div class='nm'>" + esc(o.name || "—") + "</div>" +
+      "<div>" + esc(o.phone || "") + "</div><div class='mut'>" + esc([o.address, o.district].filter(Boolean).join(", ")) + "</div></div>" +
+      "<div class='r'><p class='lbl'>Order</p><span class='st'>" + esc(o.status || "Pending") + "</span>" +
+      "<div class='mut' style='margin-top:3px'>Qty " + esc(o.qty || items.length || 1) + "</div></div></div>" +
       courierBox(o) +
-      "<table><thead><tr><th>#</th><th>Product</th></tr></thead><tbody>" + rows + "</tbody></table>" +
+      "<table><thead><tr><th colspan='2'>Product</th></tr></thead><tbody>" + rows + "</tbody></table>" +
       "<div class='sum'>" + sum + "</div>" +
-      "<span class='pay'>" + esc(o.payment || "Cash on Delivery") + "</span></div>" +
-      "<div class='foot'><b>ধন্যবাদ — Thank you for shopping with us</b>muslimabaya.com · WhatsApp 01551642683</div></div></body></html>";
+      "<div class='pay'><span>" + esc(o.payment || "Cash on Delivery") + "</span></div>" +
+      "<div class='ft'><span>muslimabaya.com</span><span>WhatsApp 01551642683</span></div>" +
+      "</div></body></html>";
   }
 
   function print(o) {
