@@ -39,15 +39,10 @@ async function openFromProductPage(page, id, pick) {
 }
 
 async function fill(page, o) {
-  o = Object.assign({ name: 'Fatema Akter', phone: '01712345678', district: 'ঢাকা', area: 1, address: 'House 12, Road 5, Block C' }, o || {});
+  o = Object.assign({ name: 'Fatema Akter', phone: '01712345678', zone: 'inside', address: 'House 12, Road 5, Block C' }, o || {});
   if (o.name != null) await page.fill('#ma-cop-name', o.name);
   if (o.phone != null) await page.fill('#ma-cop-phone', o.phone);
-  if (o.district) {
-    const idx = await page.locator('#ma-cop-district option').evaluateAll((els, bn) => els.findIndex((e) => e.textContent.indexOf(bn) === 0), o.district);
-    await page.selectOption('#ma-cop-district', { index: idx });
-    if (await page.locator('#ma-cop-area-text').count()) await page.fill('#ma-cop-area-text', 'Sadar');
-    else await page.selectOption('#ma-cop-area', { index: o.area });
-  }
+  if (o.zone) await page.click(`[data-cop-zone="${o.zone}"]`);
   if (o.address != null) await page.fill('#ma-cop-address', o.address);
   if (o.note) await page.fill('#ma-cop-note', o.note);
 }
@@ -55,7 +50,7 @@ async function fill(page, o) {
 const total = (page) => page.locator('[data-cop-total]').innerText();
 const fee = (page) => page.locator('[data-cop-fee]').innerText();
 
-test('abaya: popup shows the chosen size, totals follow qty + district, order saved, then optional WhatsApp', async ({ page }) => {
+test('abaya: popup shows the chosen size, totals follow qty + delivery area, order saved, then optional WhatsApp', async ({ page }) => {
   const posts = await setup(page);
   const pop = await openFromProductPage(page, 'ABY-MAROON-1', async (root) => {
     await root.locator('.pqv-length-opt[data-length-value="54"]').first().click();
@@ -65,12 +60,15 @@ test('abaya: popup shows the chosen size, totals follow qty + district, order sa
   await expect(pop.locator('.ma-cop__img')).toHaveAttribute('src', /\S/);
   const unit = parseInt((await pop.locator('[data-cop-unit]').innerText()).replace(/\D/g, ''), 10);
   expect(unit).toBeGreaterThan(0);
-  await expect(page.locator('[data-cop-fee]')).toHaveText('জেলা বাছাই করুন');
+  // No district or thana lists: Inside Dhaka is chosen from the start.
+  await expect(page.locator('#ma-cop-district')).toHaveCount(0);
+  await expect(page.locator('#ma-cop-area')).toHaveCount(0);
+  await expect(page.locator('[data-cop-fee]')).toHaveText('৳80');
   await fill(page);
   await expect(page.locator('[data-cop-fee]')).toHaveText('৳80');
   await page.click('[data-cop-qty="1"]');
   expect((await total(page)).replace(/\D/g, '')).toBe(String(unit * 2 + 80));
-  await fill(page, { name: null, phone: null, address: null, district: 'চট্টগ্রাম' });
+  await fill(page, { name: null, phone: null, address: null, zone: 'outside' });
   expect(await fee(page)).toBe('৳150');
   await page.click('[data-cop-qty="1"]');
   expect(await fee(page)).toBe('ফ্রি');
@@ -84,12 +82,13 @@ test('abaya: popup shows the chosen size, totals follow qty + district, order sa
   const p = posts[0];
   expect(p.get('RecordType')).toBe('Order');
   expect(p.get('Phone')).toBe('01712345678');
-  expect(p.get('District')).toBe('চট্টগ্রাম');
+  expect(p.get('District')).toBe('ঢাকার বাইরে');
+  expect(p.get('Thana')).toBeNull();
   expect(p.get('Quantity')).toBe('2');
   expect(p.get('Total')).toBe(String(unit * 2 + 150));
   expect(p.get('PaymentMethod')).toBe('Cash On Delivery');
   expect(p.get('SpecialNotes')).toContain('ডেলিভারির আগে কল করবেন');
-  expect(p.get('Address')).toContain('চট্টগ্রাম');
+  expect(p.get('Address')).toBe('House 12, Road 5, Block C');
   expect(p.get('EventID')).toMatch(/^order_\d+_[a-z0-9]+$/);
   const cart = JSON.parse(p.get('CartJSON'));
   expect(cart).toHaveLength(1);
@@ -131,7 +130,7 @@ test('validation: missing fields and a wrong mobile number are shown and nothing
   const posts = await setup(page);
   await openFromProductPage(page, 'KURTI-02');
   await page.click('[data-cop-go]');
-  for (const k of ['name', 'phone', 'district', 'area', 'address']) {
+  for (const k of ['name', 'phone', 'address']) {
     await expect(page.locator(`[data-cop-f="${k}"]`)).toHaveClass(/is-bad/);
   }
   await fill(page, { phone: '0171234' });

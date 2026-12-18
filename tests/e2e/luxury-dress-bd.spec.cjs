@@ -83,9 +83,11 @@ async function openCheckoutWithCart(page, cart = TEST_CART) {
   await page.goto('/checkout.html');
   await expect.poll(() => page.evaluate(() => window.getSiteApiUrl?.() || '')).not.toBe('');
   await expect(page.locator('#orderSummary')).toBeVisible();
-  await expect(page.locator('#userArea option[value="80"]')).toBeAttached({ timeout: 10_000 });
-  await page.locator('#userArea').selectOption('80');
-  await expect(page.locator('#userThana option').nth(1)).toBeAttached({ timeout: 10_000 });
+  // No district or thana lists: delivery is Inside / Outside Dhaka.
+  await expect(page.locator('#userArea')).toHaveCount(0);
+  await expect(page.locator('#userThana')).toHaveCount(0);
+  // Inside Dhaka is chosen from the start (a price-update notice may be open here, so no click).
+  await expect(page.locator('[data-zone="inside"]')).toHaveClass(/is-active/);
 }
 
 async function fillValidDeliveryDetails(page) {
@@ -93,9 +95,7 @@ async function fillValidDeliveryDetails(page) {
   await page.locator('#userPhone').fill('01712345678');
   await page.locator('#userEmail').fill('e2e@example.invalid');
   await page.locator('#userAddr').fill('House 12, Road 4, Mirpur, Dhaka');
-  await page.locator('#userArea').selectOption('80');
-  await expect(page.locator('#userThana option').nth(1)).toBeAttached();
-  await page.locator('#userThana').selectOption({ index: 1 });
+  await page.locator('[data-zone="inside"]').click();
 }
 
 test.describe('Luxury Dress BD — integration / E2E', () => {
@@ -122,7 +122,7 @@ test.describe('Luxury Dress BD — integration / E2E', () => {
     }
   });
 
-  test('checkout reads cart and calculates district delivery and free shipping at 3 items', async ({ page }) => {
+  test('checkout reads cart and calculates Inside/Outside Dhaka delivery and free shipping at 3 items', async ({ page }) => {
     await mockAppsScript(page, async () => 'Success|E2E-NOT-USED');
     await openCheckoutWithCart(page, [
       { id: 'E2E-ITEM-1', name: 'E2E Fixture Dress', price: 550, quantity: 2, selected: true },
@@ -130,7 +130,9 @@ test.describe('Luxury Dress BD — integration / E2E', () => {
     ]);
 
     await expect(page.locator('#side-subtotal')).toContainText('1,100');
-    await page.locator('#userArea').selectOption('80');
+    await page.locator('[data-zone="outside"]').click();
+    await expect(page.locator('#side-delivery')).toContainText('150');
+    await page.locator('[data-zone="inside"]').click();
     await expect(page.locator('#side-delivery')).toContainText('80');
     await expect(page.locator('#side-total')).toContainText('1,180');
 
@@ -154,7 +156,7 @@ test.describe('Luxury Dress BD — integration / E2E', () => {
     expect(orders[0].Name).toBe('E2E Test Customer');
     expect(orders[0].Phone).toBe('01712345678');
     expect(orders[0].District).toBe('ঢাকা');
-    expect(orders[0].Thana).toBeTruthy();
+    expect(orders[0].Thana).toBeUndefined();
     expect(orders[0].Quantity).toBe('1');
     expect(orders[0].Total).toBe('630'); // ৳550 item + ৳80 Dhaka delivery
     expect(orders[0].PaymentMethod).toBe('Cash On Delivery');

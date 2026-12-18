@@ -24,13 +24,11 @@ test('abaya: Buy Now still sends the chosen abaya length', async ({ page }) => {
   await expect(page.locator('.ma-cop').getByText(/সাইজ:/).first()).toContainText(/Length \d\d/);
 });
 
-test('order form: the total says it has no delivery charge until a district is chosen', async ({ page }) => {
+test('order form: Inside Dhaka is chosen from the start, so the total includes delivery', async ({ page }) => {
   await page.goto('/product/DR-02');
   await page.locator('[data-action="buy-now"]:visible, #pdBuyNow:visible').first().click();
-  const label = page.locator('.ma-cop [data-cop-totallabel]');
-  await expect(label).toHaveText('সর্বমোট (ডেলিভারি চার্জ ছাড়া)');
-  await page.selectOption('#ma-cop-district', { index: 1 });
-  await expect(label).toHaveText('সর্বমোট');
+  await expect(page.locator('.ma-cop [data-cop-totallabel]')).toHaveText('সর্বমোট');
+  await expect(page.locator('.ma-cop [data-cop-zone="inside"]')).toHaveClass(/is-on/);
   await expect(page.locator('.ma-cop [data-cop-fee]')).toContainText('৳');
 });
 
