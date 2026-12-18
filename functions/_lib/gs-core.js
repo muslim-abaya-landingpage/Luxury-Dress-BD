@@ -2247,7 +2247,7 @@ function handleOnlineOrderPost_(e) {
   if (!testOrder) {
     try {
       saveOnlineOrderTrackingClient_(sheet, newRow, param_(e, 'ClientIP'), param_(e, 'ClientUserAgent'),
-        { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') });
+        { clientId: param_(e, 'GaClientId'), sessionId: param_(e, 'GaSessionId') }, param_(e, 'ExternalID'));
     } catch (trackClientErr) {}
   }
 
@@ -3417,9 +3417,18 @@ function cleanTrackingClientUa_(value) {
   return String(value || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 400);
 }
 
+// The site's first-party visitor ID (cart-utils.js visitorId(): "v." + hex). Every browser and Worker
+// event already sends it to Meta as external_id, so the later Purchase must send the same value or
+// Meta cannot tie the sale to the visit. Only this opaque format is kept: never a phone or email.
+function cleanTrackingExternalId_(value) {
+  var id = String(value || '').trim().toLowerCase();
+  return /^v\.[a-z0-9]{8,40}$/.test(id) ? id : '';
+}
+
 // ga = { clientId, sessionId } from the shopper's GA cookies (optional). v:2 + t mark orders
 // placed after server-side GA4 Purchase went live (see ServerConversions.gs).
-function saveOnlineOrderTrackingClient_(sheet, row, ip, ua, ga) {
+// ext = the browser's visitor ID (ExternalID), stored as x for the Purchase's external_id.
+function saveOnlineOrderTrackingClient_(sheet, row, ip, ua, ga, ext) {
   if (!sheet || !(row > 1)) return false;
   var cleanIp = cleanTrackingClientIp_(ip);
   var cleanUa = cleanTrackingClientUa_(ua);
@@ -3436,6 +3445,8 @@ function saveOnlineOrderTrackingClient_(sheet, row, ip, ua, ga) {
   var gs = String(ga && ga.sessionId || '').trim();
   if (/^\d{1,20}\.\d{1,20}$/.test(gc)) info.gc = gc;
   if (/^\d{6,20}$/.test(gs)) info.gs = gs;
+  var cleanExt = cleanTrackingExternalId_(ext);
+  if (cleanExt) info.x = cleanExt;
   sheet.getRange(row, col).setValue(JSON.stringify(info));
   return true;
 }
@@ -3468,7 +3479,7 @@ function readOnlineOrderTrackingClient_(sheet, row) {
   if (String(sheet.getRange(1, col).getValue() || '').trim() !== ONLINE_ORDER_TRACKING_CLIENT_HEADER) return {};
   try {
     var parsed = JSON.parse(String(sheet.getRange(row, col).getValue() || '') || '{}') || {};
-    return { ip: cleanTrackingClientIp_(parsed.ip), ua: cleanTrackingClientUa_(parsed.ua) };
+    return { ip: cleanTrackingClientIp_(parsed.ip), ua: cleanTrackingClientUa_(parsed.ua), x: cleanTrackingExternalId_(parsed.x) };
   } catch (err) { return {}; }
 }
 
@@ -3541,6 +3552,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
       var client = readOnlineOrderTrackingClient_(sheet, row);
       if (client.ip) data.ClientIP = client.ip;
       if (client.ua) data.ClientUserAgent = client.ua;
+      if (client.x) data.ExternalID = client.x;
       data.Contents = purchaseContentsFromCartJson_(sheet.getRange(row, onlineOrderColumn_(sheet, 33)).getValue());
     } catch (clientErr) {}
     var metaCode = metaSent ? 'ALREADY_SENT' : 'UNKNOWN';
@@ -3553,6 +3565,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
         if (metaSent) { appendAutoCourierNote_(sheet, row, 'CAPI_OK'); appendAutoCourierNote_(sheet, row, 'META_PURCHASE_SENT'); }
         if (typeof trackingLogMetaPurchase_ === 'function') trackingLogMetaPurchase_(orderId, eventID, data.Total, meta);
         else appendAutoCourierNote_(sheet, row, 'CAPI_FAIL:' + metaCode);
+        if (!metaSent) capiPurchaseFailureAlert_(orderId, metaCode, meta && meta.message);
       } catch (metaErr) { metaCode = 'EXCEPTION'; appendAutoCourierNote_(sheet, row, 'CAPI_ERR:EXCEPTION'); }
     }
     if (!tiktokSent) {
@@ -3979,6 +3992,28 @@ function sendToFacebookCAPI(data, eventID, eventName) {
     pixelId: cfg.pixelId,
     test: !!testEventCode
   };
+}
+
+/**
+ * Tells the owner on Telegram when Meta refuses a sale's Purchase (expired or wrong token, wrong pixel,
+ * Meta outage), so a broken setup is noticed the same day instead of weeks later in Ads Manager.
+ * At most one message every 3 hours (script cache), so a long outage cannot flood the chat.
+ * Never throws: an alert failure must never break the order update.
+ */
+var CAPI_FAIL_ALERT_CACHE_KEY_ = 'capi_purchase_fail_alert';
+function capiPurchaseFailureAlert_(orderId, code, message) {
+  try {
+    var cache = CacheService.getScriptCache();
+    if (cache.get(CAPI_FAIL_ALERT_CACHE_KEY_)) return false;
+    cache.put(CAPI_FAIL_ALERT_CACHE_KEY_, '1', 3 * 3600);
+    if (typeof sendTelegramText_ !== 'function') return false;
+    var text = '⚠️ Muslim Abaya: Meta-তে Purchase পাঠানো যায়নি।\n' +
+      'অর্ডার: ' + String(orderId || '') + '\nকোড: ' + String(code || '') + '\n' +
+      'Meta বলেছে: ' + String(message || '').slice(0, 300) + '\n\n' +
+      'সাধারণ কারণ: টোকেন বাতিল/মেয়াদ শেষ, বা ভুল পিক্সেলের টোকেন। Script Properties-এ FB_ACCESS_TOKEN ও FB_PIXEL_ID দেখুন। ' +
+      'বিস্তারিত: অর্ডার শিটের "CAPI Debug Log" ট্যাব। ১৫ মিনিট পরপর স্বয়ংক্রিয়ভাবে আবার চেষ্টা হবে।';
+    return !!(sendTelegramText_(text) || {}).ok;
+  } catch (err) { return false; }
 }
 
 // TEMPORARY DIAGNOSTIC (see sendToFacebookCAPI above) — safe to delete along with that call once
