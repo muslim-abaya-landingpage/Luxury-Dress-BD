@@ -138,7 +138,15 @@
     ".ma-psheet-chips button.is-on{background:#111;color:#fff;border-color:#111}" +
     ".ma-psheet-desc{margin:0;padding:12px;border:1px solid #eee;border-radius:12px;color:#444;font-size:13px;white-space:pre-line}" +
     ".ma-psheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #f0f0f0}" +
-    ".ma-psheet-foot .ma-psheet-bag{grid-column:1 / -1;background:#111;color:#fff;border:0;font-size:15px;letter-spacing:.02em}" +
+    ".ma-psheet-foot .ma-psheet-bag{grid-column:1 / -1;background:#111;color:#fff;border:0;font-size:15px;letter-spacing:.04em}" +
+    ".ma-psheet-foot .ma-psheet-bag[disabled]{background:#9a9a9a;cursor:not-allowed}" +
+    ".ma-psheet-opts .pqv-field{display:block;border-top:1px solid #f0f0f0;padding-top:12px;margin-top:12px}" +
+    ".ma-psheet-opts .pqv-field-label{display:block;margin:0 0 8px;font:700 13px/1.4 system-ui,'Hind Siliguri',sans-serif;color:#111}" +
+    ".ma-psheet-opts .pqv-opt-group{display:flex;flex-wrap:wrap;gap:8px}" +
+    ".ma-psheet-opts .pqv-opt-btn{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid #ddd;background:#fff;color:#111;font:700 13px/1 system-ui,'Hind Siliguri',sans-serif;cursor:pointer}" +
+    ".ma-psheet-opts .pqv-opt-btn.is-active{background:#111;color:#fff;border-color:#111}" +
+    ".ma-psheet-opts .pqv-field-unit,.ma-psheet-opts .pqv-size-guide,.ma-psheet-opts .pqv-size-help{display:none}" +
+    ".ma-psheet-msg{margin:0;color:#b91c1c;font-size:13px;font-weight:600}" +
     ".ma-psheet-main{position:relative}" +
     ".ma-psheet-count{position:absolute;top:10px;left:10px;background:rgba(17,17,17,.75);color:#fff;border-radius:999px;padding:2px 9px;font:700 11px/1.6 system-ui}" +
     ".ma-psheet-nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;line-height:1;cursor:pointer;color:#111}" +
@@ -1403,6 +1411,59 @@
       try { t = new global.DOMParser().parseFromString(src, "text/html").body.textContent || ""; } catch (_) { t = ""; }
       return t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     }
+    // The catalog stores "/images/uploads/..." paths; the site's own resolver turns them into the photo server's
+    // address (images.muslimabaya.com). Without it the popup photo stays empty.
+    function sheetImg(u) {
+      u = String(u || "").trim();
+      if (!u) return "";
+      try { if (global.maCatalog && typeof global.maCatalog.resolveImageUrl === "function") return global.maCatalog.resolveImageUrl(u) || u; } catch (_) {}
+      try { if (typeof global.resolveAbsoluteStoreImageUrl === "function") return global.resolveAbsoluteStoreImageUrl(u) || u; } catch (_) {}
+      return u;
+    }
+    // The product page's own size options and add-to-bag code (category-renderer.js + product-utils.js). Category
+    // and product pages already have them; elsewhere (home page) they are loaded once, on first use.
+    var shopEngineWaiters = null;
+    function shopEngineReady() {
+      return typeof global.buildQuickViewPanelHtml === "function" && typeof global.shopAddProductToCart === "function" &&
+        typeof global.getSelectedSizeForIdx === "function" && global.shopCartCtx;
+    }
+    function ensureShopEngine(cb) {
+      if (shopEngineReady()) { cb(true); return; }
+      if (shopEngineWaiters) { shopEngineWaiters.push(cb); return; }
+      shopEngineWaiters = [cb];
+      var done = function (ok) { var w = shopEngineWaiters || []; shopEngineWaiters = null; w.forEach(function (f) { try { f(ok); } catch (_) {} }); };
+      var files = [];
+      if (typeof global.isAbayaProduct !== "function") files.push("/product-utils.js");
+      if (typeof global.buildQuickViewPanelHtml !== "function") files.push("/category-renderer.js");
+      (function next() {
+        if (!files.length) { done(!!shopEngineReady()); return; }
+        var sc = doc.createElement("script");
+        sc.src = files.shift();
+        sc.async = false;
+        sc.onload = next;
+        sc.onerror = function () { done(false); };
+        (doc.head || doc.documentElement).appendChild(sc);
+      })();
+      global.setTimeout(function () { if (shopEngineWaiters) done(!!shopEngineReady()); }, 12000);
+    }
+    function catalogListFor(id) {
+      var cats = global.CATEGORY_PRODUCTS || {};
+      var keys = Object.keys(cats);
+      for (var i = 0; i < keys.length; i++) {
+        var list = Array.isArray(cats[keys[i]]) ? cats[keys[i]] : [];
+        for (var j = 0; j < list.length; j++) if (list[j] && String(list[j].id) === id) return { key: keys[i], list: list, idx: j };
+      }
+      return null;
+    }
+    // Run fn with the product page engine pointed at this product's category list, then put the page's own
+    // context back (a category grid keeps its cards, cart badges and indexes).
+    function withShopContext(where, fn) {
+      var ctx = global.shopCartCtx, saved = { products: ctx.products, categoryKey: ctx.categoryKey, root: ctx.root };
+      ctx.products = where.list; ctx.categoryKey = where.key; ctx.root = null;
+      try { return fn(); } finally {
+        ctx.products = saved.products; ctx.categoryKey = saved.categoryKey; ctx.root = saved.root;
+      }
+    }
     var sheetEl = null;
     function closeProductSheet() {
       if (!sheetEl) return;
@@ -1419,10 +1480,10 @@
       if (!p) return false;
       closeProductSheet();
       var pics = [], seen = {};
-      function addPic(u) { u = String(u || "").trim(); if (u && !seen[u]) { seen[u] = 1; pics.push(u); } }
+      function addPic(u) { u = sheetImg(u); if (u && !seen[u]) { seen[u] = 1; pics.push(u); } }
       addPic(p.image); (p.colorVariants || []).forEach(function (v) { addPic(v && v.image); }); (p.images || []).forEach(addPic);
-      var colors = (p.colorVariants || []).map(function (v) { return { label: String((v && (v.colorLabel || v.color)) || "").trim(), img: v && v.image }; }).filter(function (c) { return c.label; });
-      if (!colors.length && (p.colorLabel || p.color)) colors = [{ label: String(p.colorLabel || p.color), img: p.image }];
+      var colors = (p.colorVariants || []).map(function (v) { return { label: String((v && (v.colorLabel || v.color)) || "").trim(), img: sheetImg(v && v.image) }; }).filter(function (c) { return c.label; });
+      if (!colors.length && (p.colorLabel || p.color)) colors = [{ label: String(p.colorLabel || p.color), img: sheetImg(p.image) }];
       var sizes = (Array.isArray(p.sizes) ? p.sizes : []).map(function (x) { return String(x || "").trim(); }).filter(Boolean);
       var pick = { color: colors.length === 1 ? colors[0].label : "", size: sizes.length === 1 ? sizes[0] : "" };
 
@@ -1438,6 +1499,10 @@
       var bodyEl = el("div", "ma-psheet-body");
       var main = el("div", "ma-psheet-main"), mainImg = el("img");
       mainImg.alt = pp.name; mainImg.decoding = "async";
+      mainImg.addEventListener("error", function () {
+        var alt = sheetImg(p.imageCard);
+        if (alt && mainImg.getAttribute("src") !== alt && !mainImg.dataset.triedCard) { mainImg.dataset.triedCard = "1"; mainImg.src = alt; }
+      });
       var picIdx = 0, counter = null;
       if (pics.length) { mainImg.src = pics[0]; main.appendChild(mainImg); bodyEl.appendChild(main); }
       var thumbs = el("div", "ma-psheet-thumbs");
@@ -1468,11 +1533,14 @@
       }
       bodyEl.appendChild(txt("h3", "ma-psheet-name", pp.name));
       var row = el("div", "ma-psheet-row");
-      row.appendChild(txt("span", "ma-psheet-price", pp.priceText || ""));
+      var priceEl = txt("span", "ma-psheet-price", pp.priceText || "");
+      row.appendChild(priceEl);
       var out = pp.stock === "out" || p.soldOut === true;
       var stockN = typeof p.stock === "number" && p.stock > 0 ? p.stock : null;
       row.appendChild(txt("span", "ma-psheet-stock" + (out ? " is-out" : ""), out ? "স্টকে নেই" : "✓ স্টকে আছে" + (stockN ? " (" + stockN + ")" : "")));
       bodyEl.appendChild(row);
+      var opts = el("div", "ma-psheet-opts");
+      bodyEl.appendChild(opts);
       function chipGroup(title, items, key, onPick) {
         if (!items.length) return;
         var label = txt("p", "ma-psheet-label", title + (pick[key] ? ": " + pick[key] : ""));
@@ -1486,7 +1554,7 @@
           });
           chips.appendChild(b);
         });
-        bodyEl.appendChild(label); bodyEl.appendChild(chips);
+        opts.appendChild(label); opts.appendChild(chips);
       }
       chipGroup("রং", colors, "color", function (c) { if (c.img) showPic(String(c.img)); });
       chipGroup("সাইজ", sizes.map(function (s) { return { label: s }; }), "size");
@@ -1496,7 +1564,10 @@
       var foot = el("div", "ma-psheet-foot");
       var sendB = txt("button", "ma-psheet-send", "💬 চ্যাটে পাঠান"); sendB.type = "button";
       sendB.addEventListener("click", function () {
-        var msg = "এই পণ্যটি অর্ডার করতে চাই: " + pp.name + (pick.color ? "\nরং: " + pick.color : "") + (pick.size ? "\nসাইজ: " + pick.size : "");
+        var chosen = engine ? engineChoice() : null;
+        var msg = chosen
+          ? "এই পণ্যটি অর্ডার করতে চাই: " + pp.name + (chosen.line.colorLabel || chosen.line.color ? "\nরং: " + (chosen.line.colorLabel || chosen.line.color) : "") + (chosen.line.size ? "\nসাইজ: " + chosen.line.size : "") + (chosen.type ? "\nটাইপ: " + chosen.type : "")
+          : "এই পণ্যটি অর্ডার করতে চাই: " + pp.name + (pick.color ? "\nরং: " + pick.color : "") + (pick.size ? "\nসাইজ: " + pick.size : "");
         closeProductSheet();
         setOpen(true);
         input.value = msg;
@@ -1505,10 +1576,102 @@
         send.click();
       });
       var full = txt("a", "ma-psheet-full", "পুরো পেজ দেখুন ↗"); full.href = pp.link;
-      // Order: our sizes combine several measurements (Body · Length · Palazzo), so the bag line is made on the
-      // product page, which knows each product's exact size rules (Buy Now / Add to Cart → bag → checkout).
-      var bag = txt("a", "ma-psheet-bag", out ? "পুরো পেজে দেখুন" : "🛍️ সাইজ বেছে অর্ডার করুন"); bag.href = pp.link;
-      bag.addEventListener("click", function () { closeProductSheet(); });
+      // ADD TO BAG, like the reference store: puts the product with the chosen options in the bag and opens the
+      // bag drawer (→ checkout). The options and the bag line come from the product page's own code, so the size
+      // text in the order is exactly what the product page would send. Products that need typed measurements
+      // (Size Manager fields) are finished on the product page.
+      var engine = null;
+      var msgEl = txt("p", "ma-psheet-msg", ""); msgEl.hidden = true;
+      bodyEl.insertBefore(msgEl, opts.nextSibling);
+      var bag = txt("button", "ma-psheet-bag", out ? "স্টকে নেই" : "🛍️ ব্যাগে যোগ করুন"); bag.type = "button";
+      if (out) bag.disabled = true;
+      function engineChoice() {
+        var where = engine.where, idx = where.idx, scope = engine.scope;
+        return withShopContext(where, function () {
+          var size = global.getSelectedSizeForIdx(scope, idx);
+          var pal = Array.isArray(p.palazzoLengths) ? p.palazzoLengths : [];
+          if (pal.length === 1 && !/\bPalazzo\b/i.test(String(size || ""))) size = (String(size || "").trim() ? String(size).trim() + " \u00b7 " : "") + "Palazzo " + pal[0];
+          var body = typeof global.getSelectedBodyValueForIdx === "function" ? global.getSelectedBodyValueForIdx(scope, idx) : "";
+          var type = typeof global.getSelectedTypeForIdx === "function" ? global.getSelectedTypeForIdx(scope, idx) : "";
+          var variant = typeof global.getSelectedColorVariantForIdx === "function" ? global.getSelectedColorVariantForIdx(scope, idx, p) : null;
+          var item = Object.assign({}, p, { _cartType: type, _measureText: "" });
+          if (variant && typeof global.applySelectedColorToProduct === "function") item = global.applySelectedColorToProduct(item, variant);
+          var line = typeof global.buildShopCartLineItem === "function" ? global.buildShopCartLineItem(item, 1, size, where.key, type, body, null) : { size: size };
+          return { item: item, size: size, body: body, type: type, line: line || {} };
+        });
+      }
+      function cartQty() {
+        try { return typeof global.cartTotalQty === "function" ? global.cartTotalQty(global.loadStoreCart({ readOnly: true })) : 0; } catch (_) { return 0; }
+      }
+      bag.addEventListener("click", function () {
+        if (out) return;
+        if (!engine) {
+          if (engineFailed) { global.location.href = pp.link; return; }
+          bag.textContent = "লোড হচ্ছে…"; return;
+        }
+        if (engine.needsMeasure) { global.location.href = pp.link; return; }
+        var before = cartQty();
+        var chosen = engineChoice();
+        withShopContext(engine.where, function () {
+          global.shopAddProductToCart(chosen.item, 1, chosen.size, engine.where.key, chosen.body, null);
+        });
+        try { if (typeof global.refreshShopCardsAfterCartChange === "function") global.refreshShopCardsAfterCartChange(); } catch (_) {}
+        if (cartQty() <= before) { msgEl.textContent = "এই সাইজটি এখন ব্যাগে যোগ করা গেল না — অন্য সাইজ বেছে নিন অথবা চ্যাটে জানান।"; msgEl.hidden = false; return; }
+        closeProductSheet();
+        // On a phone the chat fills the screen and would cover the bag drawer; on a computer both stay visible.
+        if ((global.innerWidth || 1024) < 640) setOpen(false);
+        try { if (typeof global.ensureCartDrawerHtml === "function") global.ensureCartDrawerHtml(); } catch (_) {}
+        try { if (typeof global.openCartDrawer === "function") global.openCartDrawer(); } catch (_) {}
+      });
+      var engineFailed = false;
+      // Deferred: on category/product pages the engine is ready at once, before this popup is in the page.
+      if (!out) global.setTimeout(function () { ensureShopEngine(function (ok) {
+        if (sheetEl !== overlay) return;
+        var where = ok ? catalogListFor(String(p.id)) : null;
+        if (!where) { engineFailed = true; bag.textContent = "🛍️ সাইজ বেছে অর্ডার করুন"; return; }
+        try {
+          var needsMeasure = !!(global.maSizeStore && typeof global.maSizeStore.resolveFor === "function" && global.maSizeStore.resolveFor(p, where.key));
+          if (needsMeasure) { engine = { where: where, needsMeasure: true }; bag.textContent = "🛍️ মাপ দিয়ে অর্ডার করুন"; return; }
+          var html = withShopContext(where, function () {
+            var wa = (global.SITE_MEDIA && global.SITE_MEDIA.whatsappOrderLink) || "https://wa.me/8801551642683";
+            return global.buildQuickViewPanelHtml(where.list[where.idx], where.idx, wa, where.key, where.list);
+          });
+          // DOMParser: an inert copy (nothing in it runs or loads); only the option rows are taken from it.
+          var parsed = new global.DOMParser().parseFromString(String(html || ""), "text/html");
+          var fields = Array.prototype.filter.call(parsed.querySelectorAll(".pqv-field"), function (f) {
+            return f.querySelector(".pqv-opt-btn") && !f.parentElement.closest(".pqv-field");
+          });
+          var holder = el("div", "ma-psheet-opts");
+          fields.forEach(function (f) { holder.appendChild(doc.importNode(f, true)); });
+          var nameEl = holder.querySelector(".pqv-color-name"), onColor = holder.querySelector(".pqv-color-opt.is-active");
+          if (nameEl && onColor && !nameEl.textContent) nameEl.textContent = onColor.getAttribute("data-color-label") || "";
+          holder.addEventListener("click", function (ev) {
+            var btn = ev.target.closest && ev.target.closest(".pqv-opt-btn");
+            if (!btn || !holder.contains(btn)) return;
+            var cls = ["pqv-type-opt", "pqv-color-opt", "pqv-length-opt", "pqv-palazzo-opt", "pqv-body-opt", "pqv-size-opt"].filter(function (c) { return btn.classList.contains(c); })[0];
+            if (!cls) return;
+            var group = btn.closest(".pqv-opt-group") || holder;
+            Array.prototype.forEach.call(group.querySelectorAll("." + cls), function (b) { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+            msgEl.hidden = true;
+            if (cls === "pqv-color-opt") {
+              var nm = holder.querySelector(".pqv-color-name"); if (nm) nm.textContent = btn.getAttribute("data-color-label") || "";
+              var ci = sheetImg(btn.getAttribute("data-color-image")); if (ci) { if (pics.indexOf(ci) < 0) pics.push(ci); showPic(ci); }
+            }
+            if (cls === "pqv-type-opt" && p.prices && typeof p.prices === "object") {
+              var tp = Number(p.prices[btn.getAttribute("data-type-value") || btn.textContent.trim()]);
+              if (tp > 0) priceEl.textContent = "৳" + tp.toLocaleString("en-IN");
+            }
+          });
+          if (!fields.length) holder.hidden = true;
+          opts.replaceWith(holder);
+          opts = holder;
+          engine = { where: where, scope: holder };
+          bag.textContent = "🛍️ ব্যাগে যোগ করুন";
+          bag.setAttribute("data-ready", "1");
+        } catch (err) {
+          engineFailed = true; bag.textContent = "🛍️ সাইজ বেছে অর্ডার করুন";
+        }
+      }); }, 0);
       foot.appendChild(sendB); foot.appendChild(full); foot.appendChild(bag);
       box.appendChild(head); box.appendChild(bodyEl); box.appendChild(foot);
       overlay.appendChild(box);

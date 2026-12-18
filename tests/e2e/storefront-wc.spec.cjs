@@ -250,15 +250,16 @@ test('chat product card opens a details popup over the page; "চ্যাটে
   await expect(sheet.locator('.ma-psheet-full')).toHaveAttribute('href', /\/product\/ABY-MAROON-1$/);
   await expect(page.locator('#maChatPanel.is-open')).toBeVisible(); // chat stays open behind
   expect((await sheet.locator('.ma-psheet-desc').allTextContents()).some((t) => t.includes('<'))).toBe(false);
-  await sheet.locator('.ma-psheet-chips button', { hasText: '50' }).first().click();
-  await expect(sheet.locator('.ma-psheet-label', { hasText: 'সাইজ: 50' })).toBeVisible();
+  await expect(sheet.locator('.ma-psheet-bag[data-ready="1"]')).toBeVisible({ timeout: 15000 });
+  await sheet.locator('.ma-psheet-opts .pqv-length-opt[data-length-value="52"]').click();
+  await expect(sheet.locator('.ma-psheet-opts .pqv-length-opt.is-active')).toHaveAttribute('data-length-value', '52');
   const popup = context.waitForEvent('page', { timeout: 3000 }).catch(() => null);
   await sheet.locator('.ma-psheet-send').click();
   await expect(sheet).toHaveCount(0);
   const opened = await popup;
   const typed = await page.locator('#maChatPanel .ma-chat-input').inputValue();
   const sentText = opened ? decodeURIComponent(opened.url()) : typed;
-  if (opened || typed) expect(sentText).toContain('সাইজ: 50');
+  if (opened || typed) expect(sentText).toMatch(/সাইজ: .*52/);
   // Esc closes the popup too
   await page.locator('#maChatPanel .ma-chat-product-card').click();
   await expect(sheet).toBeVisible();
@@ -266,7 +267,7 @@ test('chat product card opens a details popup over the page; "চ্যাটে
   await expect(sheet).toHaveCount(0);
 });
 
-test('chat product popup: photo arrows and counter, quick questions, and the order button opens the product page', async ({ page }) => {
+test('chat product popup on a category page: photo arrows and counter, quick questions, and ADD TO BAG', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/abaya');
   const card = page.locator('#productGrid .premium-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
@@ -282,11 +283,52 @@ test('chat product popup: photo arrows and counter, quick questions, and the ord
     await sheet.locator('.ma-psheet-nav.next').click();
     await expect(sheet.locator('.ma-psheet-count')).toHaveText(/^2 \/ \d+$/);
   }
-  await expect(sheet.locator('.ma-psheet-bag')).toHaveText('🛍️ সাইজ বেছে অর্ডার করুন');
+  // On a category page the popup's ADD TO BAG works too, and the page's own grid stays as it was.
+  await page.evaluate(() => window.clearStoreCart && window.clearStoreCart());
+  const cardsBefore = await page.locator('#productGrid .premium-card').count();
+  await expect(sheet.locator('.ma-psheet-bag[data-ready="1"]')).toHaveText('🛍️ ব্যাগে যোগ করুন', { timeout: 15000 });
   await sheet.locator('.ma-psheet-bag').click();
-  await expect(page).toHaveURL(/\/product\/ABY-MAROON-1$/);
-  await expect(page.locator('.pqv-muslim-abaya .pqv-act-buy').first()).toBeVisible({ timeout: 10000 });
+  await expect(sheet).toHaveCount(0);
+  await expect(page.locator('[class*="cart-drawer"].is-open').first()).toBeVisible();
+  expect(await page.evaluate(() => window.loadStoreCart({ readOnly: true }).map((l) => l.id))).toEqual(['ABY-MAROON-1']);
+  expect(page.url()).not.toContain('/product/');
+  expect(await page.locator('#productGrid .premium-card').count()).toBe(cardsBefore);
 });
+
+const BAG_CASES = [
+  { pid: 'ABY-MAROON-1' },
+  { pid: 'ABY-MAROON-1', pick: '.pqv-type-opt', nth: 1 },
+  { pid: 'DR-01' },
+  { pid: 'DR-8', pick: '.pqv-body-opt', nth: 2 },
+  { pid: 'P-197025F0B8FF4107', pick: '.pqv-color-opt', nth: 2 },
+];
+for (const { pid, pick, nth } of BAG_CASES) {
+  test(`chat popup ADD TO BAG (${pid}${pick ? ' ' + pick + ' #' + nth : ''}): same bag line as the product page's Add to Cart, then the bag drawer opens`, async ({ page }) => {
+    await useCatalog(page);
+    const readCart = () => page.evaluate(() => (window.loadStoreCart({ readOnly: true }) || []).map((l) => ({ id: l.id, size: l.size, color: l.color || '', price: l.price, quantity: l.quantity })));
+    // 1) What the product page puts in the bag with its default choices.
+    await page.goto('/product/' + pid);
+    if (pick) await page.locator('.pqv-muslim-abaya ' + pick).nth(nth).click();
+    await page.locator('.pqv-muslim-abaya .pqv-act-cart').first().click();
+    const fromProductPage = await readCart();
+    expect(fromProductPage).toHaveLength(1);
+    await page.evaluate(() => window.clearStoreCart && window.clearStoreCart());
+    // 2) The same product from the chat popup on the home page.
+    await page.goto('/');
+    await page.evaluate(() => window.clearStoreCart && window.clearStoreCart());
+    const card = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/' + pid + '"]') }).first();
+    await card.locator('.ah-card-cta').click();
+    await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
+    await page.locator('#maChatPanel .ma-chat-product-card').click();
+    const sheet = page.locator('.ma-psheet');
+    await expect(sheet.locator('.ma-psheet-bag[data-ready="1"]')).toHaveText('🛍️ ব্যাগে যোগ করুন', { timeout: 15000 });
+    if (pick) await sheet.locator(pick).nth(nth).click();
+    await sheet.locator('.ma-psheet-bag').click();
+    await expect(sheet).toHaveCount(0);
+    await expect(page.locator('.cart-drawer.is-open, #cartDrawer.is-open, [class*="cart-drawer"].is-open').first()).toBeVisible();
+    expect(await readCart()).toEqual(fromProductPage);
+  });
+}
 
 test('home page: a short one-line name sits close to the price, no big empty gap', async ({ page }) => {
   await useCatalog(page);
