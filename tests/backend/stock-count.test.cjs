@@ -55,7 +55,7 @@ test('Tracked=false (no quantity) turns counting off; a quantity turns it on', (
 
 test('every website order reserves (takes off) stock inside the order lock', () => {
   const body = fnSource('handleOnlineOrderPost_');
-  const r = body.indexOf("reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake')");
+  const r = body.indexOf("reserveStockForOrderItems_(validated.cartItems, orderId, 'order-intake', { allowUntracked: true })");
   assert.ok(r > body.indexOf('orderLock.waitLock'));
   assert.match(fnSource('reserveStockForOrderItems_'), /deltaAvailable: -req\.qty/);
 });

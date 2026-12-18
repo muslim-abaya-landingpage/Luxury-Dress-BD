@@ -612,12 +612,43 @@ async function sendAlert(env, text) {
   } catch (e) { console.log('telegram_error', String(e)); }
 }
 
-function orderSummary(row) {
-  return 'নাম: ' + (row.name || '') + '\nফোন: ' + (row.phone || '') + '\nমোট: ৳' + (row.total || '') + '\nEventID: ' + row.event_id;
+export function orderSummary(row) {
+  // Everything the owner needs to call the customer and enter the order by hand, without opening D1.
+  let pairs = row.pairs || null;
+  if (!pairs && row.payload) pairs = decodeOrderPayload(row.payload, row.event_id).pairs;
+  const get = (k) => (Array.isArray(pairs) ? String(pairValue(pairs, k) || '') : '').trim();
+  let sizes = '';
+  try {
+    const cart = JSON.parse(get('CartJSON') || '[]');
+    if (Array.isArray(cart)) sizes = cart.map((it) => String((it && it.size) || '').trim()).filter(Boolean).join(' | ');
+  } catch (e) { sizes = ''; }
+  const lines = ['নাম: ' + (row.name || get('Name')), 'ফোন: ' + (row.phone || get('Phone'))];
+  const address = get('Address'), district = get('District') || get('Thana');
+  if (address) lines.push('ঠিকানা: ' + address.slice(0, 300) + (district ? ' (' + district + ')' : ''));
+  const design = get('Design');
+  if (design) lines.push('পণ্য: ' + design.slice(0, 400));
+  if (sizes) lines.push('সাইজ: ' + sizes.slice(0, 300));
+  const pay = get('PaymentMethod'), note = get('SpecialNotes');
+  if (pay) lines.push('পেমেন্ট: ' + pay);
+  if (note) lines.push('নোট: ' + note.slice(0, 200));
+  lines.push('মোট: ৳' + (row.total || get('Total')));
+  lines.push('EventID: ' + row.event_id);
+  return lines.join('\n');
 }
 
 function orderSummaryFromPairs(eventId, pairs) {
-  return orderSummary({ event_id: eventId, name: pairValue(pairs, 'Name'), phone: pairValue(pairs, 'Phone'), total: pairValue(pairs, 'Total') });
+  return orderSummary({ event_id: eventId, name: pairValue(pairs, 'Name'), phone: pairValue(pairs, 'Phone'), total: pairValue(pairs, 'Total'), pairs });
+}
+
+// A queued order is retried minutes or hours later, but Apps Script refuses an order whose page
+// timestamp (SiteTs) is older than 30 minutes (EXPIRED, an anti-bot check). The Worker already accepted
+// this order when it was fresh, so a retry carries a fresh SiteTs instead of losing the order.
+export function refreshSiteTsForRetry(pairs, now) {
+  const ts = String((now || Date.now()) - 5000);
+  let found = false;
+  const out = (pairs || []).map(([k, v]) => { if (k === 'SiteTs') { found = true; return [k, ts]; } return [k, v]; });
+  if (!found) out.push(['SiteTs', ts]);
+  return out;
 }
 
 function scoreWorkerOrderRisk(signals) {
@@ -1063,8 +1094,9 @@ async function processOrderQueue(env) {
   const due = await env.DB.prepare("SELECT * FROM order_inbox WHERE status = 'retry' AND next_at <= ? ORDER BY created_at LIMIT 10").bind(now).all();
   for (const row of (due.results || [])) {
     const decoded = decodeOrderPayload(row.payload, row.event_id);
-    const pairs = decoded.pairs;
+    const pairs = Array.isArray(decoded.pairs) ? refreshSiteTsForRetry(decoded.pairs, now) : null;
     if (!Array.isArray(pairs)) continue;
+    row.pairs = pairs;
     const r = String(row.target || '').indexOf('landing:') === 0 ? await forwardLandingRetry(pairs) : await forwardOrder(row.target, pairs);
     const attempts = (Number(row.attempts) || 0) + 1;
     const t = Date.now();
