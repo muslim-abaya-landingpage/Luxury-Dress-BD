@@ -1134,6 +1134,27 @@ function buildSizeChartTableHtml(data) {
    সাইজ চার্ট, রিলেটেড প্রোডাক্ট ইত্যাদির HTML এখান থেকে তৈরি হয়।
    ---------------------------------------------------------------------- */
 function collectGalleryImages(product, allProducts) {
+  return withColorPhotos(product, collectGalleryImagesBase(product, allProducts));
+}
+// Same photo written two ways ("/images/x.webp", "images/x.webp", or with the site address) counts once.
+function pqvPhotoKey(src) {
+  return String(src || "").replace(/^https?:\/\/(www\.)?muslimabaya\.com/i, "").replace(/[?#].*$/, "").replace(/^\.?\/+/, "");
+}
+function pqvSamePhoto(a, b) { return !!a && !!b && pqvPhotoKey(a) === pqvPhotoKey(b); }
+// Every colour's own photo (Product Manager colour photos and variation photos) belongs in the gallery,
+// so choosing a colour can always show it, even when the photo was not added to the product's photo list.
+function withColorPhotos(product, list) {
+  var out = (list || []).slice();
+  var extra = [];
+  (Array.isArray(product && product.colorVariants) ? product.colorVariants : []).forEach(function (v) { if (v && v.image) extra.push(v.image); });
+  (Array.isArray(product && product.variations) ? product.variations : []).forEach(function (v) { if (v && v.image) extra.push(v.image); });
+  extra.forEach(function (u) {
+    var src = resolveCardImageSrc({ image: u });
+    if (src && !out.some(function (x) { return pqvSamePhoto(x, src); })) out.push(src);
+  });
+  return out;
+}
+function collectGalleryImagesBase(product, allProducts) {
   if (Array.isArray(product.images) && product.images.length) {
     var gallery = [resolveCardImageSrc(product)].concat(product.images.map(function (u) {
       return resolveCardImageSrc({ image: u });
@@ -1906,7 +1927,7 @@ function pqvApplyColorFilter(modal) {
   var img = on ? on.getAttribute("data-color-image") || "" : "";
   if (!img) return; // a colour without its own photo: keep every photo visible
   box.querySelectorAll(".pqv-thumb[data-pqv-color-photo]").forEach(function (t) {
-    t.classList.toggle("is-color-hidden", t.getAttribute("data-src") !== img);
+    t.classList.toggle("is-color-hidden", !pqvSamePhoto(t.getAttribute("data-src"), img));
   });
 }
 function pqvLayoutThumbs(modal) {
@@ -1994,7 +2015,9 @@ function initPqvThumbOrganiser(modal, p) {
     if (PQV_FILTER_BY_COLOR) box.setAttribute("data-color-filter", "1");
     box.querySelectorAll(".pqv-thumb").forEach(function (t) {
       var src = t.getAttribute("data-src") || "";
-      if (map[src]) t.setAttribute("data-pqv-color-photo", map[src]);
+      var hit = map[src];
+      if (!hit) Object.keys(map).forEach(function (k) { if (!hit && pqvSamePhoto(k, src)) hit = map[k]; });
+      if (hit) t.setAttribute("data-pqv-color-photo", hit);
     });
     // Start on the colour that matches the photo shown first, so photo and colour agree.
     var thumbs = modal.querySelectorAll(".pqv-thumb");
@@ -2111,11 +2134,18 @@ function bindPqvInteractions(p, idx, categoryKey, scopeRoot) {
       refreshPqvVariation(modal, p, categoryKey, idx);
       var img = btn.getAttribute("data-color-image") || "";
       var thumbs = modal.querySelectorAll(".pqv-thumb");
+      var shown = false;
       for (var t = 0; t < thumbs.length; t++) {
-        if (thumbs[t].getAttribute("data-src") === img) {
+        if (pqvSamePhoto(thumbs[t].getAttribute("data-src"), img)) {
           setPqvGallerySlide(modal, t);
+          shown = true;
           break;
         }
+      }
+      // Last resort: the colour photo is not in the gallery at all — show it as the main photo anyway.
+      if (!shown && img) {
+        var mainImg = modal.querySelector("#pqvMainImg");
+        if (mainImg) setPqvMainPhoto(mainImg, resolveCardImageSrc({ image: img }) || img);
       }
     });
   });

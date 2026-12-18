@@ -784,8 +784,10 @@ if (typeof document !== 'undefined') {
       .then(function (res) { if (!res.ok) throw new Error('CATALOG_' + res.status); return res.json(); });
   }
 
-  // Current photo for a product from the page's live catalog (category/product pages load it).
-  function livePhoto(id) {
+  // Current photo for a cart line from the page's live catalog (category/product pages load it): the
+  // chosen colour's own photo when the line has a colour that has one, otherwise the product photo.
+  function colorKey(v) { return String(v || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); }
+  function livePhoto(id, line) {
     var all = window.CATEGORY_PRODUCTS;
     if (!all || typeof all !== 'object') return '';
     for (var key in all) {
@@ -793,7 +795,17 @@ if (typeof document !== 'undefined') {
       if (!Array.isArray(list)) continue;
       for (var i = 0; i < list.length; i++) {
         var p = list[i];
-        if (p && String(p.id) === id) return String(p.imageCard || p.image || '');
+        if (!p || String(p.id) !== id) continue;
+        var want = colorKey(line && (line.color || line.colorLabel));
+        var rows = Array.isArray(p.colorVariants) ? p.colorVariants : [];
+        if (want && rows.length) {
+          for (var c = 0; c < rows.length; c++) {
+            var row = rows[c];
+            if (row && row.image && (colorKey(row.color) === want || colorKey(row.colorLabel) === want)) return String(row.image);
+          }
+          return ''; // a colour line whose colour has no photo of its own: keep the line's photo
+        }
+        return String(p.imageCard || p.image || '');
       }
     }
     return '';
@@ -826,7 +838,7 @@ if (typeof document !== 'undefined') {
       }
       var name = shopName(p.name);
       if (name && name !== String(line.name || '')) out = Object.assign({}, out, { name: name });
-      var photo = livePhoto(id);
+      var photo = livePhoto(String(p.id), line);
       if (photo && photo !== String(line.image || '')) out = Object.assign({}, out, { image: photo });
       if (out !== line) changed = true;
       return out;
