@@ -138,8 +138,16 @@
     ".ma-psheet-chips button.is-on{background:#111;color:#fff;border-color:#111}" +
     ".ma-psheet-desc{margin:0;padding:12px;border:1px solid #eee;border-radius:12px;color:#444;font-size:13px;white-space:pre-line}" +
     ".ma-psheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #f0f0f0}" +
+    ".ma-psheet-foot .ma-psheet-bag{grid-column:1 / -1;background:#111;color:#fff;border:0;font-size:15px;letter-spacing:.02em}" +
+    ".ma-psheet-main{position:relative}" +
+    ".ma-psheet-count{position:absolute;top:10px;left:10px;background:rgba(17,17,17,.75);color:#fff;border-radius:999px;padding:2px 9px;font:700 11px/1.6 system-ui}" +
+    ".ma-psheet-nav{position:absolute;top:50%;transform:translateY(-50%);width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.92);box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:20px;line-height:1;cursor:pointer;color:#111}" +
+    ".ma-psheet-nav.prev{left:10px}.ma-psheet-nav.next{right:10px}" +
+    ".ma-psheet-trust{margin:0;padding:10px 12px;border:1px solid #eee;border-radius:12px;color:#555;font-size:12px}" +
+    ".ma-chat-quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px 34px}" +
+    ".ma-chat-quick button{border:1px solid #ddd;background:#fff;color:#111;border-radius:999px;padding:6px 11px;font:600 12px/1.2 'Hind Siliguri',system-ui,sans-serif;cursor:pointer}" +
     ".ma-psheet-foot a,.ma-psheet-foot button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;font:700 14px/1.2 system-ui,'Hind Siliguri',sans-serif;text-decoration:none;cursor:pointer}" +
-    ".ma-psheet-send{background:#111;color:#fff;border:0}" +
+    ".ma-psheet-send{background:#fff;color:#111;border:1px solid #ddd}" +
     ".ma-psheet-full{background:#fff;color:#111;border:1px solid #ddd}" +
     "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet-main img{max-height:46vh}}" +
     ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
@@ -1368,6 +1376,14 @@
       row.appendChild(auto);
       transcript.appendChild(wrap);
       transcript.appendChild(row);
+      // Quick questions under the automatic answer (one tap sends them), like the reference store's chat.
+      var quick = el("div", "ma-chat-quick ma-chat-auto-row");
+      ["📏 সাইজ গাইড", "🛒 কিভাবে অর্ডার করবো?", "🚚 ডেলিভারি চার্জ কত?"].forEach(function (q) {
+        var qb = txt("button", "", q); qb.type = "button";
+        qb.addEventListener("click", function () { input.value = q.replace(/^\S+\s/, ""); updateLinks(); send.click(); });
+        quick.appendChild(qb);
+      });
+      transcript.appendChild(quick);
       body.classList.add("has-conversation", "has-messages");
       try { transcript.scrollTop = transcript.scrollHeight; body.scrollTop = body.scrollHeight; } catch (_) {}
     }
@@ -1422,11 +1438,24 @@
       var bodyEl = el("div", "ma-psheet-body");
       var main = el("div", "ma-psheet-main"), mainImg = el("img");
       mainImg.alt = pp.name; mainImg.decoding = "async";
+      var picIdx = 0, counter = null;
       if (pics.length) { mainImg.src = pics[0]; main.appendChild(mainImg); bodyEl.appendChild(main); }
       var thumbs = el("div", "ma-psheet-thumbs");
       function showPic(u) {
         if (!u) return; mainImg.src = u;
+        var i = pics.indexOf(u); if (i >= 0) picIdx = i;
+        if (counter) counter.textContent = (picIdx + 1) + " / " + pics.length;
         Array.prototype.forEach.call(thumbs.children, function (b) { b.classList.toggle("is-on", b.getAttribute("data-src") === u); });
+      }
+      if (pics.length > 1) {
+        counter = txt("span", "ma-psheet-count", "1 / " + pics.length);
+        main.appendChild(counter);
+        [["prev", "‹", -1], ["next", "›", 1]].forEach(function (d) {
+          var nb = txt("button", "ma-psheet-nav " + d[0], d[1]); nb.type = "button";
+          nb.setAttribute("aria-label", d[2] < 0 ? "আগের ছবি" : "পরের ছবি");
+          nb.addEventListener("click", function () { showPic(pics[(picIdx + d[2] + pics.length) % pics.length]); });
+          main.appendChild(nb);
+        });
       }
       if (pics.length > 1) {
         pics.forEach(function (u, i) {
@@ -1441,7 +1470,8 @@
       var row = el("div", "ma-psheet-row");
       row.appendChild(txt("span", "ma-psheet-price", pp.priceText || ""));
       var out = pp.stock === "out" || p.soldOut === true;
-      row.appendChild(txt("span", "ma-psheet-stock" + (out ? " is-out" : ""), out ? "স্টকে নেই" : "✓ স্টকে আছে"));
+      var stockN = typeof p.stock === "number" && p.stock > 0 ? p.stock : null;
+      row.appendChild(txt("span", "ma-psheet-stock" + (out ? " is-out" : ""), out ? "স্টকে নেই" : "✓ স্টকে আছে" + (stockN ? " (" + stockN + ")" : "")));
       bodyEl.appendChild(row);
       function chipGroup(title, items, key, onPick) {
         if (!items.length) return;
@@ -1462,6 +1492,7 @@
       chipGroup("সাইজ", sizes.map(function (s) { return { label: s }; }), "size");
       var desc = sheetText(p.shortDescription) || sheetText(p.descriptionHtml) || sheetText(p.detailNote);
       if (desc) { bodyEl.appendChild(txt("p", "ma-psheet-label", "বিবরণ")); bodyEl.appendChild(txt("p", "ma-psheet-desc", desc.slice(0, 900))); }
+      bodyEl.appendChild(txt("p", "ma-psheet-trust", "🛡️ ১০০% অরিজিনাল কাপড় • সারা বাংলাদেশে ক্যাশ অন ডেলিভারি"));
       var foot = el("div", "ma-psheet-foot");
       var sendB = txt("button", "ma-psheet-send", "💬 চ্যাটে পাঠান"); sendB.type = "button";
       sendB.addEventListener("click", function () {
@@ -1474,7 +1505,11 @@
         send.click();
       });
       var full = txt("a", "ma-psheet-full", "পুরো পেজ দেখুন ↗"); full.href = pp.link;
-      foot.appendChild(sendB); foot.appendChild(full);
+      // Order: our sizes combine several measurements (Body · Length · Palazzo), so the bag line is made on the
+      // product page, which knows each product's exact size rules (Buy Now / Add to Cart → bag → checkout).
+      var bag = txt("a", "ma-psheet-bag", out ? "পুরো পেজে দেখুন" : "🛍️ সাইজ বেছে অর্ডার করুন"); bag.href = pp.link;
+      bag.addEventListener("click", function () { closeProductSheet(); });
+      foot.appendChild(sendB); foot.appendChild(full); foot.appendChild(bag);
       box.appendChild(head); box.appendChild(bodyEl); box.appendChild(foot);
       overlay.appendChild(box);
       overlay.addEventListener("click", function (ev) { if (ev.target === overlay) closeProductSheet(); });

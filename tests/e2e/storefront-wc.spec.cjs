@@ -266,6 +266,28 @@ test('chat product card opens a details popup over the page; "চ্যাটে
   await expect(sheet).toHaveCount(0);
 });
 
+test('chat product popup: photo arrows and counter, quick questions, and the order button opens the product page', async ({ page }) => {
+  await useCatalog(page);
+  await page.goto('/abaya');
+  const card = page.locator('#productGrid .premium-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
+  await card.locator('.card-cta').click();
+  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#maChatPanel .ma-chat-quick button')).toHaveCount(3);
+  await page.locator('#maChatPanel .ma-chat-product-card').click();
+  const sheet = page.locator('.ma-psheet');
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator('.ma-psheet-trust')).toBeVisible();
+  if (await sheet.locator('.ma-psheet-count').count()) {
+    await expect(sheet.locator('.ma-psheet-count')).toHaveText(/^1 \/ \d+$/);
+    await sheet.locator('.ma-psheet-nav.next').click();
+    await expect(sheet.locator('.ma-psheet-count')).toHaveText(/^2 \/ \d+$/);
+  }
+  await expect(sheet.locator('.ma-psheet-bag')).toHaveText('🛍️ সাইজ বেছে অর্ডার করুন');
+  await sheet.locator('.ma-psheet-bag').click();
+  await expect(page).toHaveURL(/\/product\/ABY-MAROON-1$/);
+  await expect(page.locator('.pqv-muslim-abaya .pqv-act-buy').first()).toBeVisible({ timeout: 10000 });
+});
+
 test('home page: a short one-line name sits close to the price, no big empty gap', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/');
