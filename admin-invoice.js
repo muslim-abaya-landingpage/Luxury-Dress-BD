@@ -39,10 +39,33 @@
     ".sum{margin-left:auto;width:58%}.sum div{display:flex;justify-content:space-between;padding:3px 0;color:#555}" +
     ".sum .t{margin-top:4px;padding:8px 10px;border-radius:8px;background:#14121a;color:#fff;font-weight:700;font-size:14px}.sum .t span:last-child{color:#e2b83d}" +
     ".pay{display:inline-block;margin-top:10px;padding:3px 10px;border-radius:99px;border:1px solid #d4a72c;color:#7a5c08;font-weight:700;font-size:10.5px;background:#fbf3df}" +
+    ".cour{display:flex;justify-content:space-between;gap:12px;border:1.5px solid #14121a;border-radius:8px;padding:9px 12px;margin-bottom:14px}" +
+    ".cour h4{margin:0 0 4px;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:#8f7428}" +
+    ".cour p{margin:0;font-size:9.5px;color:#6b6450;text-transform:uppercase;letter-spacing:.08em}.cour b{display:block;font-size:12.5px;margin-bottom:3px}" +
+    ".cour .cid{font-size:20px;letter-spacing:.04em;font-family:'Courier New',monospace}.cour .r{text-align:right}" +
     ".foot{position:absolute;left:0;right:0;bottom:0;padding:12px 22px;text-align:center;border-top:1px dashed #d9cfae;background:#fdfaf2;color:#6b6450;font-size:10.5px}" +
     ".foot b{display:block;font:700 13px Georgia,serif;color:#14121a;margin-bottom:2px}";
 
   var LOGO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="16" fill="#0e0d10"/><circle cx="32" cy="32" r="22" fill="none" stroke="#d4a72c" stroke-width="2"/><path d="M32 16c7 8 10 14 10 20a10 10 0 0 1-20 0c0-6 3-12 10-20Z" fill="none" stroke="#d4a72c" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+
+  // Courier details printed on the invoice so the parcel can be matched without opening the courier panel.
+  function courierName(o) {
+    var c = String(o.courier || o.courierName || "").trim();
+    if (c) return c;
+    var t = String(o.tracking || "").toUpperCase();
+    if (/^SF/.test(t)) return "Steadfast";
+    return "";
+  }
+  function courierBox(o) {
+    var cid = String(o.consignmentId || o.consignment_id || "").trim();
+    var trk = String(o.tracking || "").trim();
+    if (!cid && !trk) return "";
+    var name = courierName(o);
+    return "<div class='cour'><div><h4>Courier" + (name ? " · " + esc(name) : "") + "</h4>" +
+      (cid ? "<p>Consignment ID</p><b class='cid'>" + esc(cid) + "</b>" : "") + "</div>" +
+      "<div class='r'>" + (trk ? "<p>Tracking code</p><b>" + esc(trk) + "</b>" : "") +
+      "<p>Merchant invoice</p><b>" + esc(o.orderId || "—") + "</b></div></div>";
+  }
 
   function html(o) {
     var items = itemsOf(o);
@@ -63,7 +86,8 @@
       "<div class='title'><h1>INVOICE</h1><div><b>#" + esc(o.orderId || "—") + "</b><br>" + esc(o.time || "") + "</div></div></div><div class='gold'></div>" +
       "<div class='body'><div class='meta'>" +
       "<div class='box'><h4>Bill to</h4><p class='n'>" + esc(o.name || "—") + "</p><p>" + esc(o.phone || "") + "</p><p>" + esc([o.address, o.district].filter(Boolean).join(", ")) + "</p></div>" +
-      "<div class='box'><h4>Order</h4><p>Status: <b>" + esc(o.status || "Pending") + "</b></p><p>Qty: <b>" + esc(o.qty || items.length || 1) + "</b></p>" + (o.tracking ? "<p>Tracking: <b>" + esc(o.tracking) + "</b></p>" : "") + "</div></div>" +
+      "<div class='box'><h4>Order</h4><p>Status: <b>" + esc(o.status || "Pending") + "</b></p><p>Qty: <b>" + esc(o.qty || items.length || 1) + "</b></p>" + "</div></div>" +
+      courierBox(o) +
       "<table><thead><tr><th>#</th><th>Product</th></tr></thead><tbody>" + rows + "</tbody></table>" +
       "<div class='sum'>" + sum + "</div>" +
       "<span class='pay'>" + esc(o.payment || "Cash on Delivery") + "</span></div>" +
