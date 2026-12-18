@@ -56,13 +56,16 @@
     if (/^SF/.test(t)) return "Steadfast";
     return "";
   }
+  // The shop's own Steadfast merchant ID (shown in the Steadfast panel profile). Not a secret.
+  var STEADFAST_MERCHANT_ID = "0WIZJ8SF";
   function courierBox(o) {
     var cid = String(o.consignmentId || o.consignment_id || "").trim();
     var trk = String(o.tracking || "").trim();
     if (!cid && !trk) return "";
     var name = courierName(o);
     return "<div class='cour'><div><h4>Courier" + (name ? " · " + esc(name) : "") + "</h4>" +
-      (cid ? "<p>Consignment ID</p><b class='cid'>" + esc(cid) + "</b>" : "") + "</div>" +
+      (cid ? "<p>Consignment ID</p><b class='cid'>" + esc(cid) + "</b>" : "") +
+      (name === "Steadfast" ? "<p>Merchant ID</p><b>" + STEADFAST_MERCHANT_ID + "</b>" : "") + "</div>" +
       "<div class='r'>" + (trk ? "<p>Tracking code</p><b>" + esc(trk) + "</b>" : "") +
       "<p>Merchant invoice</p><b>" + esc(o.orderId || "—") + "</b></div></div>";
   }
