@@ -147,7 +147,8 @@ function scMetaDataForRow_(sheet, row, vals, info) {
     FBC: String(metaVals[1] || '').trim(), FBP: String(metaVals[2] || '').trim(),
     Total: String(vals[7] || '0'), Design: String(vals[6] || ''),
     EventSourceUrl: 'https://muslimabaya.com/checkout',
-    ClientIP: info.ip || '', ClientUserAgent: info.ua || ''
+    ClientIP: info.ip || '', ClientUserAgent: info.ua || '',
+    ExternalID: typeof cleanTrackingExternalId_ === 'function' ? cleanTrackingExternalId_(info.x) : ''
   };
 }
 

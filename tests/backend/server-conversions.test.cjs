@@ -11,7 +11,7 @@ const scGs = fs.readFileSync(path.join(__dirname, '../../apps-script/ServerConve
 const pick = (name) => { const m = codeGs.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n\\}', 'm')); assert.ok(m, name); return m[0]; };
 const code = [
   'var ONLINE_ORDER_TRACKING_CLIENT_COL = 39;', "var ONLINE_ORDER_TRACKING_CLIENT_HEADER = 'Tracking Client';",
-  pick('cleanTrackingClientIp_'), pick('cleanTrackingClientUa_'), pick('saveOnlineOrderTrackingClient_'),
+  pick('cleanTrackingClientIp_'), pick('cleanTrackingClientUa_'), pick('cleanTrackingExternalId_'), pick('saveOnlineOrderTrackingClient_'),
   pick('readOnlineOrderTrackingInfo_'), pick('setOnlineOrderTrackingFlags_'), pick('parseOrderValue_'), scGs,
 ].join('\n');
 

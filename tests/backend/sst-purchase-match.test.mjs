@@ -107,14 +107,15 @@ test('Apps Script stores and reads back the shopper IP + browser in "Tracking Cl
   const { ctx } = loadCode();
   ctx.onlineOrderColumn_ = (_, c) => c;
   const sheet = fakeSheet([Array(38).fill('h'), Array(38).fill('')]);
-  assert.equal(ctx.saveOnlineOrderTrackingClient_(sheet, 2, '103.4.5.6', 'Mozilla/5.0 test'), true);
+  assert.equal(ctx.saveOnlineOrderTrackingClient_(sheet, 2, '103.4.5.6', 'Mozilla/5.0 test', {}, 'v.0123456789abcdef01234567'), true);
   assert.equal(sheet.rows[0][38], 'Tracking Client');
   const saved = JSON.parse(sheet.rows[1][38]);
   assert.equal(saved.ip, '103.4.5.6');
   assert.equal(saved.ua, 'Mozilla/5.0 test');
   assert.equal(saved.v, 2, 'v2 marks orders that get the server-side GA4 Purchase');
   assert.ok(saved.t > 0);
-  assert.equal(JSON.stringify(ctx.readOnlineOrderTrackingClient_(sheet, 2)), JSON.stringify({ ip: '103.4.5.6', ua: 'Mozilla/5.0 test' }));
+  assert.equal(JSON.stringify(ctx.readOnlineOrderTrackingClient_(sheet, 2)), JSON.stringify({ ip: '103.4.5.6', ua: 'Mozilla/5.0 test', x: 'v.0123456789abcdef01234567' }));
+  assert.equal(saved.x, 'v.0123456789abcdef01234567', 'the browser visitor ID is kept for the Purchase external_id');
   // Bad IP is ignored; a foreign header in that column is never overwritten.
   assert.equal(ctx.cleanTrackingClientIp_('1.2.3.4<script>'), '');
   const other = fakeSheet([Array(39).fill('h'), Array(39).fill('')]);
