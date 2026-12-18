@@ -37,6 +37,8 @@ const ALLOWED_HOSTS = ['muslimabaya.com', 'www.muslimabaya.com', 'shop.muslimaba
 // Landing-page hosts (same landing-shop template): get the server-side relay script injected into their HTML.
 const LANDING_HOSTS = ['shop.muslimabaya.com', 'luluatunnoor.muslimabaya.com'];
 const ALLOWED_EVENTS = ['PageView', 'ViewContent', 'AddToCart', 'InitiateCheckout', 'Purchase', 'Lead'];
+// Events the muslimabaya.com browser may not send through /_ma/e (Purchase comes only from Apps Script on Confirmed).
+const BROWSER_BLOCKED_EVENTS = ['Purchase'];
 const MAX_BODY_BYTES = 16384;
 const DEFAULT_ADMIN_API_URL = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtHmEgW2ggkTxAoQKjO6on1cactlDgJDhoRLndCh3kK_hz/exec';
 
@@ -1846,6 +1848,9 @@ async function handleEvent(request, env, ctx, url) {
   const eventName = String(body.event_name || '');
   const eventId = cleanStr(body.event_id, 120);
   if (!ALLOWED_EVENTS.includes(eventName) || !eventId) return new Response('Bad request', { status: 400 });
+  // Owner rule: Meta/TikTok get a Purchase only from the order sheet (Apps Script) once an order is
+  // Confirmed. A Purchase posted by a browser could be a fake or test order, so it is never forwarded.
+  if (BROWSER_BLOCKED_EVENTS.includes(eventName)) return noContent({ 'X-MA-CAPI': 'purchase-server-only' });
 
   const debug = env.MA_DEBUG === '1';
   if (!env.META_CAPI_TOKEN) return debug ? json({ skipped: 'META_CAPI_TOKEN not set' }) : noContent({ 'X-MA-CAPI': 'no-token' });
