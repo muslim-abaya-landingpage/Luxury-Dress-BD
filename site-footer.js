@@ -611,10 +611,41 @@ esc(SOCIAL.pinterest) +
   function loadSupportChat() {
     if (window.__maSupportChat || shouldSkipChat()) return;
     var s = document.createElement("script");
-    s.src = footerAssetAbs("support-chat.js?v=a0041822ebbc5531");
+    s.src = footerAssetAbs("support-chat.js?v=a481a34f33e1d939");
     s.async = true;
     (document.head || document.documentElement).appendChild(s);
   }
+
+  // "💬 চ্যাটে অর্ডার" buttons on product cards and product pages ([data-ma-chat-product]): open the live chat
+  // with that product's card (support-chat.js maOpenSupportChatAbout). The chat script loads late, so load it
+  // now if needed; if it cannot load (or chat is off on this page), fall back to WhatsApp with the same text.
+  function bindProductChatButtons() {
+    if (window.__maProductChatBound) return;
+    window.__maProductChatBound = true;
+    document.addEventListener("click", function (ev) {
+      var b = ev.target && ev.target.closest && ev.target.closest("[data-ma-chat-product]");
+      if (!b) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      var info = { name: b.getAttribute("data-chat-name"), price: b.getAttribute("data-chat-price"),
+        img: b.getAttribute("data-chat-img"), url: b.getAttribute("data-chat-url"), stock: b.getAttribute("data-chat-stock"),
+        cat: b.getAttribute("data-chat-cat") };
+      var wa = function () {
+        var link = info.url || ""; try { link = new URL(link, location.href).href; } catch (e) {}
+        var waBase = (window.SITE_FOOTER_CONFIG && window.SITE_FOOTER_CONFIG.contact && window.SITE_FOOTER_CONFIG.contact.whatsapp) || "https://wa.me/8801551642683";
+        window.location.href = String(waBase).split("?")[0] + "?text=" + encodeURIComponent("এই পণ্যটি অর্ডার করতে চাই: " + (info.name || "") + "\n" + link);
+      };
+      if (typeof window.maOpenSupportChatAbout === "function") { window.maOpenSupportChatAbout(info); return; }
+      if (shouldSkipChat()) { wa(); return; }
+      loadSupportChat();
+      var tries = 0;
+      (function go() {
+        if (typeof window.maOpenSupportChatAbout === "function") { window.maOpenSupportChatAbout(info); return; }
+        if (++tries < 40) setTimeout(go, 100); else wa();
+      })();
+    }, true);
+  }
+  bindProductChatButtons();
 
   function scheduleSupportChat() {
     function go() {
@@ -636,7 +667,7 @@ esc(SOCIAL.pinterest) +
       return;
     }
     var s = document.createElement("script");
-    s.src = footerAssetAbs("customer-reviews.js?v=fa7cb3124d06fa42");
+    s.src = footerAssetAbs("customer-reviews.js?v=edfad1a3db375284");
     s.onload = function () {
       if (window.MaCustomerReviews && typeof window.MaCustomerReviews.mount === "function") {
         window.MaCustomerReviews.mount();

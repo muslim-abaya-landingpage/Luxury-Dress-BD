@@ -100,7 +100,7 @@ function ensureCategoryStyles() {
     link = document.createElement("link");
     link.id = "category-sidebar-css";
     link.rel = "stylesheet";
-    link.href = "/category-sidebar.css?v=3c76955e979b087e";
+    link.href = "/category-sidebar.css?v=a2802331aca08263";
     document.head.appendChild(link);
   }
   var qtyLink =
@@ -120,7 +120,7 @@ function ensureCategoryStyles() {
   if (!shopLink) {
     shopLink = document.createElement("link");
     shopLink.rel = "stylesheet";
-    shopLink.href = "/shop-page.css?v=474313ab9fc66a60";
+    shopLink.href = "/shop-page.css?v=f0ba02db5efc956f";
     document.head.appendChild(shopLink);
   }
 }
@@ -1613,11 +1613,24 @@ function pqvHomeCardHtml(p) {
     "<span class='ah-card-price'>" +
     formatCardPriceText(p) +
     "</span>" +
-    (outOfStock ? "" : "<a class='ah-card-cta' href='" + escapeHtml(dHref) + "'>অর্ডার করুন</a>") +
+    // Like the reference store: the card's button opens the live chat with this product (size, price, order
+    // are settled there). The photo and name still open the product page with its Buy Now checkout.
+    "<button type='button' class='ah-card-cta ah-card-chat' style='border:0;cursor:pointer;gap:4px'" + maChatProductAttrs(p, catName) + "><span aria-hidden='true'>💬</span> চ্যাটে অর্ডার</button>" +
     "</div>" +
     "</div>" +
     "</article>"
   );
+}
+/* Data for a "💬 চ্যাটে অর্ডার" button: a click opens the site's live chat with this product's card
+   (support-chat.js maOpenSupportChatAbout, wired in site-footer.js on every page). */
+function maChatProductAttrs(p, cat) {
+  return ' data-ma-chat-product="1"' +
+    ' data-chat-name="' + escapeHtml(String((p && p.name) || "")) + '"' +
+    ' data-chat-price="' + escapeHtml(String(listingCardPrice(p) || (p && p.price) || "")) + '"' +
+    ' data-chat-img="' + escapeHtml(String((p && (p.imageCard || p.image)) || "")) + '"' +
+    ' data-chat-url="' + escapeHtml("/product/" + encodeURIComponent((p && p.id) || "")) + '"' +
+    ' data-chat-stock="' + (p && p.soldOut ? "out" : "in") + '"' +
+    ' data-chat-cat="' + escapeHtml(String(cat || (p && (p.categoryLabel || p.category)) || "")) + '"';
 }
 /* Same as addToCart() in index-home-muslim-abaya.js */
 function pqvHomeAddToCart(sec, p) {
@@ -2747,7 +2760,7 @@ function ensureReviewsWidgetLoaded() {
   if (window.MAReviews || document.getElementById("ma-reviews-widget-script")) return;
   var s = document.createElement("script");
   s.id = "ma-reviews-widget-script";
-  s.src = "/reviews-widget.js?v=547bc050b5f29a07";
+  s.src = "/reviews-widget.js?v=ec6db8f138a02527";
   document.head.appendChild(s);
 }
 function callMAReviewsMount(root, p, tries) {
@@ -3198,7 +3211,7 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     ' data-chat-url="' + escapeHtml("/product/" + encodeURIComponent(p.id || "")) + '"' +
     ' data-chat-stock="' + (stock.inStock ? "in" : "out") + '"' +
     ' data-chat-cat="' + escapeHtml(String(p.categoryLabel || categoryKey || p.category || "")) + '">' +
-    '<span aria-hidden="true">💬</span> এই পণ্য নিয়ে চ্যাট করুন</button>' +
+    '<span aria-hidden="true">💬</span> চ্যাটে অর্ডার করুন / প্রশ্ন করুন</button>' +
     '<div class="pqv-impression">' +
     '<div class="pqv-impression-head"><span class="pqv-dot-label">Your Impression</span><span class="pqv-impression-hint">Tap to rate</span></div>' +
     '<div class="pqv-impression-row"><div class="pqv-impression-stars" role="group" aria-label="Rate this product">' +
@@ -4534,13 +4547,9 @@ waOrderText +
     '<span class="card-price">' +
     priceText +
     "</span>" +
-    '<button type="button" class="card-cta" data-product-idx="' +
-    idx +
-    '" data-action="buy-now"' +
-    (stock.inStock ? "" : " disabled") +
-    "><span lang='bn'>" +
-    (stock.inStock ? "অর্ডার করুন" : "Out of Stock") +
-    "</span></button>" +
+    // Like the reference store: the card's button opens the live chat with this product (also when it is out of
+    // stock, to ask when it comes back). The photo and name open the product page with its Buy Now checkout.
+    '<button type="button" class="card-cta card-chat"' + maChatProductAttrs(p, pqvCategoryName(categoryKey)) + "><span lang='bn'>💬 চ্যাটে অর্ডার</span></button>" +
 "</div></div></article>"
 );
 
@@ -5341,7 +5350,7 @@ function refreshVisibleShopStockCards() {
     var buyButton = card.querySelector(".detail-actions .btn-buy-now");
     if (buyButton) buyButton.disabled = !status.inStock;
 
-    var cta = card.querySelector(".card-cta");
+    var cta = card.querySelector(".card-cta:not([data-ma-chat-product])");
     if (cta) {
       cta.disabled = !status.inStock;
       var ctaLabel = cta.querySelector("[lang='bn']");
@@ -5474,7 +5483,7 @@ window.addEventListener("load", function () {
       try { sessionStorage.setItem("maChatAbout", JSON.stringify(info)); location.reload(); return; } catch (e) { wa(); return; }
     }
     var s = document.createElement("script");
-    s.src = "/support-chat.js?v=1"; // the build stamps the real content hash here (build-catalog-asset-versions.mjs)
+    s.src = "/support-chat.js?v=a481a34f33e1d939"; // the build stamps the real content hash here (build-catalog-asset-versions.mjs)
     s.async = true;
     s.onload = function () {
       var tries = 0;

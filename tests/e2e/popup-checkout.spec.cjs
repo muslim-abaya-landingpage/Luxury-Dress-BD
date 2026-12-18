@@ -198,29 +198,27 @@ test('out of stock product: Order Now on the product page is disabled', async ({
   await expect(page.locator('.pqv-act-buy').first()).toBeDisabled();
 });
 
-test('shop grid card "অর্ডার করুন" no longer leaves for WhatsApp: it opens the quick view or the popup', async ({ page }) => {
+test('shop grid card button opens the live chat with that product (like the reference store), not checkout or WhatsApp', async ({ page }) => {
   await setup(page);
   await page.goto('/tops-kurti');
   const btn = page.locator('.card-cta').first();
   await expect(btn).toBeVisible();
   expect(await btn.evaluate((el) => el.tagName)).toBe('BUTTON');
+  await expect(btn).toHaveText('💬 চ্যাটে অর্ডার');
+  const name = await btn.getAttribute('data-chat-name');
   await btn.click();
-  // Kurti has two sizes, so the product view opens first for the size; nothing goes to WhatsApp.
-  await expect(page.locator('.pqv-muslim-abaya .pqv-act-buy').first()).toBeVisible();
+  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
+  await expect(page.locator('#maChatPanel .ma-chat-product-card')).toContainText(name);
   expect(page.url()).not.toContain('wa.me');
-  await expect(page.locator('.ma-cop')).toHaveCount(0);
-  // Then Buy Now there opens the popup.
-  await page.locator('.pqv-muslim-abaya .pqv-act-buy').first().click();
-  await expect(page.locator('.ma-cop.is-open')).toBeVisible();
+  await expect(page.locator('.ma-cop.is-open')).toHaveCount(0);
 });
 
-test('shop grid card for a one-size product opens the popup straight away', async ({ page }) => {
+test('shop grid card: the product name still leads to Buy Now and the popup checkout', async ({ page }) => {
   await setup(page);
   await page.goto('/hijab');
-  const btn = page.locator('.card-cta').first();
-  await btn.click();
+  await page.locator('.card-title-btn').first().click();
+  await page.locator('.pqv-muslim-abaya .pqv-act-buy').first().click();
   await expect(page.locator('.ma-cop.is-open')).toBeVisible();
-  await expect(page.locator('.ma-cop__item')).toContainText('Free Size');
 });
 
 test('popup script cannot load: Buy Now falls back to the checkout page as before', async ({ page }) => {
