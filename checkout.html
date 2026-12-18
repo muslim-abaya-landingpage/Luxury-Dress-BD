@@ -1844,6 +1844,39 @@
         @media (max-width: 900px) {
             .checkout-grid { grid-template-columns: 1fr; gap: 14px; }
         }
+
+        /* 18 Dec 2026 — clearer checkout (owner: the page looked too white and faint).
+           Colours and borders only; layout, sizes and corner shapes are unchanged. */
+        body { background: #f2f2f2; }
+        .gb-panel,
+        .card-block,
+        .card-block-premium {
+            border-color: #d6d6d6;
+            box-shadow: 0 1px 3px rgba(17, 17, 17, 0.08);
+        }
+        .gb-panel-title,
+        .card-block h2,
+        .card-block h3,
+        .section-label { color: #111; }
+        label { color: #1a1a1a; font-weight: 700; }
+        input:not([type="checkbox"]):not([type="radio"]), textarea, select {
+            background: #ffffff;
+            border: 1px solid #bdbdbd;
+            color: #111;
+        }
+        input:not([type="checkbox"]):not([type="radio"]):hover, textarea:hover, select:hover { border-color: #8a8a8a; }
+        input:focus, select:focus, textarea:focus {
+            border-color: #111;
+            box-shadow: 0 0 0 3px rgba(17, 17, 17, 0.12);
+        }
+        input::placeholder, textarea::placeholder { color: #6e6e6e; opacity: 1; }
+        .phone-code { background: #ececec; color: #111; border-color: #bdbdbd; }
+        .ship-cards .delivery-zone-option { border-color: #bdbdbd; }
+        .checkout-step-label { color: #444; }
+        .checkout-step-num { border-color: #9e9e9e; color: #444; }
+        .gb-order-detail { color: #3d3d3d; }
+        .checkout-clear-cart-btn,
+        .gb-order-delete { border-color: #bdbdbd; }
     </style>
 <link rel="stylesheet" href="remove-confirm-modal.css?v=d8bf16ace5553f76" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="remove-confirm-modal.css?v=d8bf16ace5553f76"></noscript>
