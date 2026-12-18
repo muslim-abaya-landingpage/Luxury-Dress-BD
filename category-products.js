@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-17
+ * আপডেট: 2026-12-18
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -499,7 +499,6 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "china-popcorn-two-piece-set-for-women",
-      formerIds: ["TP-6"],
       name: "China Popcorn Two-Piece Set for Women",
       image: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-card-51a1ab1b0ada501cc5b8.webp",
@@ -525,6 +524,7 @@ window.CATEGORY_PRODUCTS = {
       shortDescription: "<p>প্রিমিয়াম চায়না পপকর্ন কাপড়ের আরামদায়ক টু-পিস সেট। জামার লম্বা ৪৬ ইঞ্চি, সালোয়ার ৪০ ইঞ্চি। বডি সাইজ ৪৬–৫২ ইঞ্চি। পাওয়া যাচ্ছে ৭টি আকর্ষণীয় কালারে।</p>",
       descriptionHtml: "<p>মুসলিম আবায়া নিয়ে এসেছে আরামদায়ক ও স্টাইলিশ ডিজাইনের প্রিমিয়াম চায়না পপকর্ন টু-পিস সেট। উন্নতমানের পপকর্ন কাপড়ে তৈরি এই পোশাকটি দৈনন্দিন ব্যবহার, ঘোরাঘুরি এবং ক্যাজুয়াল অনুষ্ঠানের জন্য উপযোগী।</p><p><strong>পণ্যের বিবরণ:</strong></p><ul><li><p>কাপড়: চায়না পপকর্ন</p></li><li><p>জামার লম্বা: ৪৬ ইঞ্চি</p></li><li><p>বডি সাইজ: ৪৬, ৪৮, ৫০ ও ৫২ ইঞ্চি</p></li><li><p>সালোয়ারের লম্বা: ৪০ ইঞ্চি</p></li><li><p>থাই: ২৯ ইঞ্চি</p></li><li><p>হাতার লম্বা: ১৮ ইঞ্চি</p></li><li><p>হাইট: ১৭–১৮ ইঞ্চি</p></li></ul><p><strong>কালার:</strong> অলিভ গ্রিন, কালো, সাদা, বেবি পিংক, রাস্ট ব্রাউন, বারগান্ডি ও লাল।</p><p>সারা বাংলাদেশে অনলাইনে অর্ডার করতে পারবেন।</p><p>ওয়েবসাইট: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>WhatsApp: 01551642683</p>",
       productType: "variable",
+      formerIds: ["TP-6"],
       tags: ["China Popcorn","Popcorn Two Piece","Women Two Piece","Ladies Dress","Two Piece Set","Plus Size Dress","Muslim Abaya","Bangladesh Fashion"],
       brand: "Muslim Abaya",
       dateAdded: "2026-08-07",
@@ -580,7 +580,8 @@ window.CATEGORY_PRODUCTS = {
       dateAdded: "2026-08-01",
       seoTitle: "Charcoal Black CY Fabric Dress | Muslim Abaya",
       seoDescription: "Shop elegant Charcoal Black CY Fabric Dress at Muslim Abaya. Available in sizes 46, 48, 50 and 52 inches. Order online across Bangladesh.",
-      productUrl: "/"
+      productUrl: "/",
+      variationAttributes: ["color","body","length","sleeve","palazzo"]
     },
     {
       id: "jafran-cuff-sleeve-kameez",
@@ -692,7 +693,6 @@ window.CATEGORY_PRODUCTS = {
     },
     {
       id: "single-abaya-micro-stripes",
-      formerIds: ["DR-12"],
       name: "Single Abaya – Micro Stripes",
       image: "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-card-4e20326bc6a6be788fd5.webp",
@@ -716,6 +716,7 @@ window.CATEGORY_PRODUCTS = {
       shortDescription: "<p><strong>Single Abaya – Micro Stripes</strong></p><ul><li><p>Premium Micro Stripes Fabric</p></li><li><p>Dress Length: 50 Inches</p></li><li><p>Body Size: 48 / 50 / 52</p></li><li><p>Cash on Delivery Available All Over Bangladesh</p></li></ul><p>WhatsApp: 01551642683</p>",
       descriptionHtml: "<p>মার্জিত ও রুচিশীল ডিজাইনের সিঙ্গেল আবায়া। প্রিমিয়াম মাইক্রোস্ট্রাইপস ফেব্রিকের এই আবায়াটি আরামদায়ক ও পরিপাটি লুকের জন্য উপযুক্ত।</p><p><strong>Product Details</strong></p><ul><li><p>Fabric: Premium Micro Stripes</p></li><li><p>Dress Length: 50 Inches</p></li><li><p>Available Body Sizes: 48, 50, 52</p></li></ul><p><strong>Order Information</strong></p><p>Muslim Abaya<br>Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a><br>WhatsApp: 01551642683</p><p>সারা বাংলাদেশে Cash on Delivery সুবিধা।</p>",
       productType: "variable",
+      formerIds: ["DR-12"],
       tags: ["Single Abaya","Micro Stripes Abaya","Women's Abaya","Black White Abaya","Long Abaya","Modest Fashion","Muslim Fashion","Premium Abaya","Muslim Abaya Bangladesh"],
       brand: "Muslim Abaya",
       dateAdded: "2026-08-01",
