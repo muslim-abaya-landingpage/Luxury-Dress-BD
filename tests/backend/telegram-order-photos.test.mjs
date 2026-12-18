@@ -45,7 +45,7 @@ test('new-order alert sends the text, then a captioned photo of the product', ()
     return url.endsWith('category-products.js') ? resp(200, catalog) : resp(200);
   });
   ctx.sendNewOrderAlertOnce_('MA-TEST-1', 'নতুন online order এসেছে', [{ id: ID, name: 'Elegant Dubai Silk Long Shirt for Women', qty: 1, color: 'black', size: 'Body 48 · Length 48 · Palazzo 40' }]);
-  const tg = calls.filter((c) => c.url.includes('api.telegram.org'));
+  const tg = calls.filter((c) => new URL(c.url).hostname === 'api.telegram.org');
   assert.ok(tg[0].url.endsWith('/sendMessage'));
   const photo = tg.find((c) => c.url.endsWith('/sendPhoto'));
   assert.ok(photo, 'a photo is sent');
