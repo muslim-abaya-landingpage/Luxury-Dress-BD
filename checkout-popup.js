@@ -533,6 +533,7 @@
         if (text.indexOf("Success") === 0) {
           var oid = text.indexOf("|") !== -1 ? text.split("|")[1].trim() : "";
           onSuccess(v, oid);
+          watchOrderOutcome(state.eventId);
           return;
         }
         var msg = text.indexOf("Error|") === 0 ? text.slice(6).trim() : "অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।";
@@ -549,6 +550,18 @@
           ? "ইন্টারনেট সংযোগ নেই। সংযোগ ঠিক হলে আবার \"অর্ডার কনফার্ম করুন\" চাপুন — একই অর্ডার দুবার হবে না।"
           : "সার্ভারে পৌঁছানো যায়নি। কিছুক্ষণ পর আবার \"অর্ডার কনফার্ম করুন\" চাপুন — একই অর্ডার দুবার হবে না।");
       });
+  }
+
+  // The Worker may answer "Success" before the Apps Script has checked the order; keep asking for a short
+  // while and tell the customer if it was rejected after all (order-status-watch.js).
+  function watchOrderOutcome(eventId) {
+    if (!isLiveHost() || !eventId) return;
+    if (typeof window.maWatchOrder === "function") { window.maWatchOrder(eventId); return; }
+    var s = document.createElement("script");
+    s.src = "/order-status-watch.js?v=20261219a";
+    s.async = true;
+    s.onload = function () { if (typeof window.maWatchOrder === "function") window.maWatchOrder(eventId); };
+    document.head.appendChild(s);
   }
 
   function onSuccess(v, orderId) {

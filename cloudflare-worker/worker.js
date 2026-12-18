@@ -389,6 +389,9 @@ export default {
     if (path === '/_ma/order') {
       return handleOrder(request, env, ctx);
     }
+    if (path === '/_ma/order-status') {
+      return handleOrderStatus(env, url);
+    }
     if (path === '/_ma/otp/send') {
       return handleOtpSend(request, env);
     }
@@ -1112,6 +1115,35 @@ async function handleLandingOrder(request, env, ctx) {
   const h = new Headers(res.headers);
   h.delete('Content-Length'); h.delete('Content-Encoding');
   return new Response(text, { status: res.status, headers: h });
+}
+
+/**
+ * Final outcome of an order the customer was told "Success" for before the Apps Script answered.
+ * The checkout page asks this for a short while so a later rejection is shown to the customer instead of
+ * only reaching the owner as an alert. Answers only a state and the Apps Script's own customer-facing
+ * message — never names, phones or other order details.
+ */
+function orderStatusFromRow(row) {
+  if (!row) return { state: 'unknown' };
+  const status = String(row.status || '');
+  const resp = String(row.last_response || '');
+  if (status === 'saved') return { state: 'saved', orderId: String(row.order_id || '') };
+  if (status === 'sending' || status === 'retry') return { state: 'pending' };
+  if ((status === 'needs_attention' || status === 'rejected') && resp.indexOf('Error|') === 0) {
+    // "Duplicate" usually means the earlier attempt was saved: not something to alarm the customer about.
+    if (resp.indexOf('DUPLICATE_ORDER') !== -1) return { state: 'check' };
+    const message = resp.slice(6).replace(/\s*\([A-Z_]{3,40}\)\s*$/, '').trim().slice(0, 300);
+    return { state: 'rejected', message };
+  }
+  if (status === 'needs_attention' || status === 'rejected' || status === 'failed') return { state: 'check' };
+  return { state: 'pending' };
+}
+
+async function handleOrderStatus(env, url) {
+  const id = String(url.searchParams.get('id') || '');
+  if (!/^order_[A-Za-z0-9_-]{6,80}$/.test(id) || !env.DB) return jsonOut({ state: 'unknown' }, 200);
+  const row = await env.DB.prepare('SELECT status, last_response, order_id FROM order_inbox WHERE event_id = ?').bind(id).first();
+  return jsonOut(orderStatusFromRow(row), 200);
 }
 
 /** Outcome of an order the customer was already told "Success" for (FAST_ORDER_WAIT_MS passed). */

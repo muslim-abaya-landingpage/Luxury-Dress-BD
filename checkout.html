@@ -2491,6 +2491,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             try { sessionStorage.setItem('ma_last_order_id', orderId); } catch (e) {}
         }
         if (typeof saveOrderNotes === 'function') saveOrderNotes(orderedLinesForNotes);
+        try { sessionStorage.setItem('ma_watch_order', eventId + '|' + Date.now()); } catch (watchErr) {}
         window.location.href = pageLink('/thank-you');
     }
 
