@@ -15,8 +15,7 @@ async function open(page, payment) {
   }, CART);
   await page.goto('/checkout.html');
   await expect(page.locator('#orderSummary')).toBeVisible();
-  await expect(page.locator('#userArea option[value="80"]')).toBeAttached({ timeout: 10_000 });
-  await page.locator('#userArea').selectOption('80');
+  await page.locator('[data-zone="inside"]').click();
 }
 
 test('checkout shows every plan with taka amounts and the now/due split by default', async ({ page }) => {

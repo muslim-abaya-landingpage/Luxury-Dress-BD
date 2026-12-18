@@ -74,12 +74,13 @@ test('website uses the saved delivery charge: order form and checkout page', asy
   await page.locator('[data-action="buy-now"]:visible, #pdBuyNow:visible').first().click();
   const pop = page.locator('.ma-cop');
   await expect(pop).toContainText('ঢাকা ৳70 · ঢাকার বাইরে ৳130 · 4টি বা বেশি পণ্যে ফ্রি ডেলিভারি');
-  const dhakaValue = await page.$eval('#ma-cop-district', (sel) => [...sel.options].find((o) => /ঢাকা/.test(o.textContent)).value);
-  await page.selectOption('#ma-cop-district', dhakaValue);
   await expect(pop.locator('[data-cop-fee]')).toHaveText('৳70');
+  await page.click('[data-cop-zone="outside"]');
+  await expect(pop.locator('[data-cop-fee]')).toHaveText('৳130');
   await page.goto('/checkout.html');
-  await expect(page.locator('#deliveryFeeHint')).toHaveText('Dhaka ৳70 · Other districts ৳130 · Free delivery on 4+ items');
-  await expect(page.locator('#userArea option[data-district="ঢাকা"]')).toHaveText('Dhaka (৳70)');
+  await expect(page.locator('#deliveryFeeHint')).toHaveText('Inside Dhaka ৳70 · Outside Dhaka ৳130 · Free delivery on 4+ items');
+  await expect(page.locator('[data-zone-label="inside"]')).toHaveText('৳70');
+  await expect(page.locator('[data-zone-label="outside"]')).toHaveText('৳130');
 });
 
 test('announcement bar follows the free-delivery setting', async ({ page }) => {

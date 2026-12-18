@@ -415,6 +415,16 @@
             transition: color 0.25s ease;
         }
         .delivery-zone-option.is-active { color: #ffffff; font-weight: 700; }
+        /* Shipping method cards (Inside / Outside Dhaka) in the delivery form */
+        .ship-cards { display: grid; gap: 10px; padding: 0; background: none; border: 0; border-radius: 0; box-shadow: none; margin-bottom: 10px; }
+        .ship-cards .delivery-zone-option { justify-content: flex-start; gap: 14px; min-height: 60px; padding: 12px 16px; border: 1px solid #e7e2da; border-radius: 10px; background: #fff; color: #111; font-size: 15px; text-align: left; }
+        .ship-cards .delivery-zone-option.is-active { color: #111; border-color: #c0603a; }
+        .ship-radio { width: 24px; height: 24px; flex: 0 0 24px; border-radius: 50%; border: 2px solid #aaa; display: inline-flex; align-items: center; justify-content: center; }
+        .ship-cards .is-active .ship-radio { border-color: #222; }
+        .ship-cards .is-active .ship-radio::after { content: ''; width: 12px; height: 12px; border-radius: 50%; background: #222; }
+        .ship-cards input:focus-visible + .ship-radio { outline: 2px solid #a8875c; outline-offset: 2px; }
+        .ship-name { flex: 1; font-weight: 700; }
+        .ship-fee { font-weight: 500; color: #333; }
         @media (max-width: 380px) {
             .delivery-zone-option { font-size: 11px; padding: 9px 4px; }
         }
@@ -1913,21 +1923,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 </div>
             </div>
             <div class="card-block">
-                <h3 class="section-label"><span>Delivery option</span></h3>
-                <div class="form-group">
-                    <label for="userArea">Delivery district</label>
-                    <select id="userArea" required>
-                        <option value="">Select district</option>
-                    </select>
-                    <p class="delivery-fee-hint" id="deliveryFeeHint">Dhaka ৳80 &middot; Other districts ৳150 &middot; Free delivery on 3+ items</p>
+                <h3 class="section-label"><span>Shipping method</span></h3>
+                <div class="delivery-zone-select ship-cards" id="deliveryZoneSelect" role="radiogroup" aria-label="Shipping method" data-active="inside">
+                    <label class="delivery-zone-option is-active" data-zone="inside">
+                        <input type="radio" name="deliveryZone" value="inside" checked class="visually-hidden">
+                        <span class="ship-radio" aria-hidden="true"></span>
+                        <span class="ship-name">Inside Dhaka</span>
+                        <span class="ship-fee" data-zone-label="inside">৳80</span>
+                    </label>
+                    <label class="delivery-zone-option" data-zone="outside">
+                        <input type="radio" name="deliveryZone" value="outside" class="visually-hidden">
+                        <span class="ship-radio" aria-hidden="true"></span>
+                        <span class="ship-name">Outside Dhaka</span>
+                        <span class="ship-fee" data-zone-label="outside">৳150</span>
+                    </label>
                 </div>
-                <div class="form-group form-group-last">
-                    <label for="userThana">Thana / Upazila</label>
-                    <select id="userThana" required>
-                        <option value="">Select upazila / thana</option>
-                    </select>
-                    <p class="field-error" id="userThanaError" style="display:none;color:#c0392b;font-size:12.5px;margin:6px 0 0;">Please select your Thana/Upazila.</p>
-                </div>
+                <p class="delivery-fee-hint" id="deliveryFeeHint">Inside Dhaka ৳80 &middot; Outside Dhaka ৳150 &middot; Free delivery on 3+ items</p>
             </div>
         </div>
         <aside class="checkout-aside">
@@ -1958,17 +1969,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             </div>
             <div class="gb-panel gb-panel-summary">
                     <h3 class="gb-panel-title">Order summary</h3>
-                    <div class="delivery-zone-select" id="deliveryZoneSelect" role="radiogroup" aria-label="Delivery charge" data-active="inside">
-                        <span class="delivery-zone-thumb" aria-hidden="true"></span>
-                        <label class="delivery-zone-option is-active" data-zone="inside">
-                            <input type="radio" name="deliveryZone" value="inside" checked class="visually-hidden">
-                            <span data-zone-label="inside">Inside Dhaka — ৳80</span>
-                        </label>
-                        <label class="delivery-zone-option" data-zone="outside">
-                            <input type="radio" name="deliveryZone" value="outside" class="visually-hidden">
-                            <span data-zone-label="outside">Outside Dhaka — ৳150</span>
-                        </label>
-                    </div>
                     <div class="gb-order-summary">
                         <div class="summary-item"><span>Subtotal</span><strong id="side-subtotal">&#2547;0</strong></div>
                         <div class="summary-item"><span>Delivery cost</span><strong id="side-delivery">&#2547;0</strong></div>
@@ -2175,8 +2175,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <script src="cart-reprice.js?v=c42308e1f774ecee"></script>
 <script src="cart-toast.js?v=e9cff3857f9ebdf1"></script>
 <script src="cart-drawer.js?v=8a0d2d850d4a01e6"></script>
-<script src="checkout-location-labels.js?v=1d04956cd4baedee"></script>
-<script src="checkout-locations.js?v=f33df14e7a66da3e"></script>
 <script>
     const ORDER_SCRIPT_URL =
       (typeof getSiteApiUrl === 'function' && getSiteApiUrl()) ||
@@ -2416,7 +2414,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             'Name: ' + order.name,
             'Mobile: ' + order.phone,
             'Address: ' + order.address,
-            'District: ' + order.district
+            'Delivery: ' + (order.district === 'ঢাকা' ? 'Inside Dhaka' : 'Outside Dhaka')
         ];
         if (order.thana) lines.push('Thana: ' + order.thana);
         lines.push('Qty: ' + order.qty, 'Total: ৳' + order.total, 'Products:', order.products);
@@ -2978,16 +2976,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         return uniq;
     }
 
-    (function initDistrictSelect() {
-        if (typeof window.populateCheckoutDistrictSelect === 'function') {
-            window.populateCheckoutDistrictSelect();
-        }
-        if (typeof window.initCheckoutLocationSelects === 'function') {
-            window.initCheckoutLocationSelects();
-        } else if (typeof window.refreshCheckoutThanaSelect === 'function') {
-            window.refreshCheckoutThanaSelect();
-        }
-    })();
 
     function loadCart() {
         if (typeof loadStoreCart === 'function') {
@@ -3037,7 +3025,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             }
         });
     }
-    var areaSelect = document.getElementById('userArea');
 
     function cartQty() {
         var totalQty = 0;
@@ -3130,10 +3117,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     var DELIVERY_ZONE_RATES = { inside: DELIVERY_SET.dhaka, outside: DELIVERY_SET.outside };
     (function () {
         var hint = document.getElementById('deliveryFeeHint');
-        if (hint) hint.textContent = 'Dhaka \u09F3' + DELIVERY_SET.dhaka + ' \u00B7 Other districts \u09F3' + DELIVERY_SET.outside + (DELIVERY_SET.freeQty > 0 ? ' \u00B7 Free delivery on ' + DELIVERY_SET.freeQty + '+ items' : '');
+        if (hint) hint.textContent = 'Inside Dhaka \u09F3' + DELIVERY_SET.dhaka + ' \u00B7 Outside Dhaka \u09F3' + DELIVERY_SET.outside + (DELIVERY_SET.freeQty > 0 ? ' \u00B7 Free delivery on ' + DELIVERY_SET.freeQty + '+ items' : '');
         var inside = document.querySelector('[data-zone-label="inside"]'), outside = document.querySelector('[data-zone-label="outside"]');
-        if (inside) inside.textContent = 'Inside Dhaka \u2014 \u09F3' + DELIVERY_SET.dhaka;
-        if (outside) outside.textContent = 'Outside Dhaka \u2014 \u09F3' + DELIVERY_SET.outside;
+        if (inside) inside.textContent = '\u09F3' + DELIVERY_SET.dhaka;
+        if (outside) outside.textContent = '\u09F3' + DELIVERY_SET.outside;
         var meta = document.getElementById('sideFreeMeta');
         if (meta) { if (DELIVERY_SET.freeQty > 0) meta.textContent = 'Free delivery on ' + DELIVERY_SET.freeQty + ' or more items'; else meta.hidden = true; }
     })();
@@ -3154,14 +3141,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         return DELIVERY_ZONE_RATES[getDeliveryZone()] || DELIVERY_ZONE_RATES.inside;
     }
 
-    function districtZoneFromValue(val) {
-        if (!val) return null;
-        var opt = areaSelect && areaSelect.options[areaSelect.selectedIndex];
-        var zone = opt && opt.value === val && opt.getAttribute('data-zone');
-        if (zone) return zone;
-        return (parseInt(val, 10) === DELIVERY_ZONE_RATES.inside) ? 'inside' : 'outside';
-    }
-
     function applyDeliveryZoneUI(zone) {
         var wrap = document.getElementById('deliveryZoneSelect');
         if (!wrap) return;
@@ -3178,10 +3157,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         var q = cartQty();
         if (q === 0 || (DELIVERY_SET.freeQty > 0 && q >= DELIVERY_SET.freeQty)) return 0; // এতগুলো বা বেশি পণ্যে বিনামূল্যে ডেলিভারি
         if (typeof allLinesVirtual === 'function' && allLinesVirtual(orderLines())) return 0; // Virtual পণ্য: ডেলিভারি নেই
-        // জেলা বাছাই করা থাকলে চার্জ জেলা থেকেই নেওয়া হয় (Apps Script-ও জেলা দেখে চার্জ লেখে),
-        // যাতে টগল/localStorage আর জেলার মধ্যে অমিল হলে ভুল টোটাল না যায়।
-        var districtZone = areaSelect ? districtZoneFromValue(areaSelect.value) : null;
-        if (districtZone) return DELIVERY_ZONE_RATES[districtZone];
         return deliveryZoneCharge();
     }
 
@@ -3813,54 +3788,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     /* =============== end Customers also bought =============== */
 
-    if (areaSelect) {
-        areaSelect.addEventListener('change', function () {
-            var districtZone = districtZoneFromValue(areaSelect.value);
-            if (districtZone) {
-                setDeliveryZone(districtZone);
-                applyDeliveryZoneUI(districtZone);
-            }
-            // A district change means whatever Thana was previously picked
-            // (if any) no longer necessarily belongs to it, so surface the
-            // requirement again until the customer re-picks one.
-            var thanaSelectOnChange = document.getElementById('userThana');
-            var thanaErrorOnChange = document.getElementById('userThanaError');
-            if (thanaSelectOnChange) thanaSelectOnChange.classList.remove('field-invalid');
-            if (thanaErrorOnChange) thanaErrorOnChange.style.display = 'none';
-            displayOrder();
-        });
-    }
-    (function initThanaValidationClear() {
-        var thanaSelectEl = document.getElementById('userThana');
-        var thanaErrorEl = document.getElementById('userThanaError');
-        if (!thanaSelectEl) return;
-        thanaSelectEl.addEventListener('change', function () {
-            if (thanaSelectEl.value) {
-                thanaSelectEl.classList.remove('field-invalid');
-                if (thanaErrorEl) thanaErrorEl.style.display = 'none';
-            }
-        });
-    })();
     (function initDeliveryZoneSelect() {
         var wrap = document.getElementById('deliveryZoneSelect');
         if (!wrap) return;
-        applyDeliveryZoneUI((areaSelect && districtZoneFromValue(areaSelect.value)) || getDeliveryZone());
+        applyDeliveryZoneUI(getDeliveryZone());
         wrap.addEventListener('change', function (e) {
             var input = e.target.closest('input[name="deliveryZone"]');
             if (!input) return;
             var newZone = input.value;
             setDeliveryZone(newZone);
             applyDeliveryZoneUI(newZone);
-            // Keep the district field honest: if it no longer matches the
-            // chosen zone (e.g. district = Dhaka but customer just picked
-            // "Outside Dhaka"), clear it so they re-pick the right district
-            // instead of submitting a mismatched address + fee.
-            if (areaSelect && areaSelect.value && districtZoneFromValue(areaSelect.value) !== newZone) {
-                areaSelect.value = '';
-                var thanaSelect = document.getElementById('userThana');
-                if (thanaSelect && thanaSelect.options.length) thanaSelect.selectedIndex = 0;
-                areaSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
             displayOrder();
         });
     })();
@@ -4097,25 +4034,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 checkoutAlert('Please enter your full delivery address.', addrInput);
                 return;
             }
-            if (!areaSelect.value) {
-                checkoutAlert('Please select a delivery district.', areaSelect);
-                return;
-            }
-            // Thana/Upazila is required once a district is selected. This is
-            // the last check before the order payload is built and sent to
-            // postOrderToSheet below, so nothing after this point can add a
-            // Thana value on its own — it's the final client-side gate.
-            var thanaSelect = document.getElementById('userThana');
-            var thanaErrorEl = document.getElementById('userThanaError');
-            var thanaValue = (thanaSelect && thanaSelect.value || '').trim();
-            if (!thanaValue) {
-                if (thanaSelect) thanaSelect.classList.add('field-invalid');
-                if (thanaErrorEl) thanaErrorEl.style.display = '';
-                checkoutAlert('Please select your Thana/Upazila.', thanaSelect);
-                return;
-            }
-            if (thanaSelect) thanaSelect.classList.remove('field-invalid');
-            if (thanaErrorEl) thanaErrorEl.style.display = 'none';
             var agreeTerms = document.getElementById('agreeTerms');
             var termsError = document.getElementById('termsError');
             if (agreeTerms && !agreeTerms.checked) {
@@ -4181,9 +4099,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
             var qTotal = cartQty();
             var gTotal = String(grandTotal());
-            var areaOpt = areaSelect.options[areaSelect.selectedIndex];
-            var districtParam = areaOpt.getAttribute('data-district') ||
-                areaOpt.textContent.split('(')[0].split('?')[0].trim();
+            // No district / thana lists: the server prices delivery from District
+            // ("ঢাকা" = Dhaka rate, anything else = outside rate).
+            var districtParam = getDeliveryZone() === 'outside' ? 'ঢাকার বাইরে' : 'ঢাকা';
 
             const formData = new URLSearchParams();
             formData.append('RecordType', 'Order');if (window.MaTestOrderMode === true) formData.append('TestOrder', '1');
@@ -4202,7 +4120,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             } catch (e) {}
             formData.append('Address', addrValue);
             formData.append('District', districtParam);
-            formData.append('Thana', (document.getElementById('userThana').value || '').trim());
             formData.append('Quantity', String(qTotal));
             formData.append('Design', productsLabel());
             formData.append('Total', String(gTotal));
@@ -4304,7 +4221,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 phone: phoneValue,
                 address: addrValue,
                 district: districtParam,
-                thana: (document.getElementById('userThana').value || '').trim(),
                 qty: String(qTotal),
                 total: gTotal,
                 products: buildWhatsAppProductsList()

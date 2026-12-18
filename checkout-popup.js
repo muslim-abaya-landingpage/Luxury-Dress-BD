@@ -82,20 +82,23 @@
     }).join(", ");
   }
 
-  function districts() {
-    var list = window.CHECKOUT_DISTRICTS;
-    return Array.isArray(list) ? list : [];
+  // Delivery is chosen as Inside / Outside Dhaka (no district or thana lists). The server prices
+  // delivery from District: "ঢাকা" is the Dhaka rate, anything else the outside rate.
+  var ZONES = {
+    inside: { label: "ঢাকার ভেতরে", district: "ঢাকা" },
+    outside: { label: "ঢাকার বাইরে", district: "ঢাকার বাইরে" }
+  };
+  function zoneFee(zone, qty) {
+    var rule = window.maDelivery;
+    var district = (ZONES[zone] || ZONES.inside).district;
+    if (rule) return rule.fee(district, qty);
+    if (FREE_DELIVERY_QTY > 0 && qty >= FREE_DELIVERY_QTY) return 0;
+    return zone === "outside" ? FEE_OUTSIDE : FEE_DHAKA;
   }
-  function upazilasFor(bnDistrict) {
-    var map = window.CHECKOUT_UPAZILAS_BY_DISTRICT || {};
-    var list = map[bnDistrict];
-    if (!Array.isArray(list)) return [];
-    var seen = {};
-    return list.map(function (x) { return String(x || "").trim(); }).filter(function (x) {
-      if (!x || seen[x]) return false;
-      seen[x] = true;
-      return true;
-    });
+  function zoneRate(zone) {
+    var rule = window.maDelivery;
+    var set = rule ? rule.settings() : { dhaka: FEE_DHAKA, outside: FEE_OUTSIDE };
+    return zone === "outside" ? set.outside : set.dhaka;
   }
 
   function apiUrl() {
@@ -122,7 +125,7 @@
     var freeQty = rule ? rule.settings().freeQty : FREE_DELIVERY_QTY;
     if (freeQty > 0 && qty >= freeQty) fee = 0;
     else if (typeof window.allLinesVirtual === "function" && window.allLinesVirtual([state.line])) fee = 0;
-    else if (state.district) fee = rule ? rule.fee(state.district.bn, qty) : (state.district.fee === FEE_DHAKA ? FEE_DHAKA : (parseInt(state.district.fee, 10) || FEE_OUTSIDE));
+    else fee = zoneFee(state.zone, qty);
     return { qty: qty, unit: unit, subtotal: subtotal, fee: fee, total: subtotal + (fee || 0) };
   }
 
@@ -193,6 +196,32 @@
       ".ma-cop__btn2{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;font:inherit;font-size:15.5px;font-weight:700;text-decoration:none;cursor:pointer;border:1px solid #111;background:#fff;color:#111}",
       ".ma-cop__btn2--dark{background:#111;color:#fff}",
       ".ma-cop__btn2--wa{border-color:#1f8f4e;color:#1f6e3f}",
+      /* Simple cash-on-delivery form: warm panel, icon fields, delivery-area cards, dark brown button */
+      ".ma-cop__panel{background:#f3efe9}.ma-cop__head{background:#f3efe9;border-bottom:1px solid #e3ddd3;padding:16px 16px 14px 18px}",
+      ".ma-cop__title{display:flex;align-items:center;gap:12px;font-size:20px;letter-spacing:.3px}",
+      ".ma-cop__homeico{display:inline-flex;width:28px;height:28px;color:#222}.ma-cop__homeico svg{width:28px;height:28px}",
+      ".ma-cop__x{background:transparent;font-size:28px}",
+      ".ma-cop__lead{text-align:center;font-weight:700;font-size:16px;margin:4px 0 16px;color:#111}",
+      ".ma-cop__f label{font-weight:500;font-size:14.5px;color:#222}",
+      ".ma-cop__in{position:relative}.ma-cop__ico{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;height:20px;color:#222;pointer-events:none}.ma-cop__ico svg{width:20px;height:20px;fill:currentColor}",
+      ".ma-cop__in input{padding-left:46px!important;border-radius:10px!important;background:#e9e6e1!important;border:1px solid #ddd8cf!important;box-shadow:0 2px 3px rgba(0,0,0,.12)}",
+      ".ma-cop__in input:focus{background:#fff!important;border-color:#a8875c!important}",
+      ".ma-cop__f.is-bad .ma-cop__in input{border-color:#c0392b!important}",
+      ".ma-cop__item{margin:4px 0 4px;border-radius:12px;padding:14px;border-color:#e6e1d8}",
+      ".ma-cop__h{font-size:19px;font-weight:500;margin:20px 0 10px}",
+      ".ma-cop__ships{display:grid;gap:10px;margin:0 0 16px}",
+      ".ma-cop__ship{display:flex;align-items:center;gap:14px;min-height:62px;padding:12px 16px;border:1px solid #ebe6de;border-radius:10px;background:#fff;cursor:pointer}",
+      ".ma-cop__ship.is-on{border-color:#c0603a}",
+      ".ma-cop__ship input{position:absolute;opacity:0;width:1px;height:1px}",
+      ".ma-cop__radio{width:26px;height:26px;flex:0 0 26px;border-radius:50%;border:2px solid #aaa;display:inline-flex;align-items:center;justify-content:center}",
+      ".ma-cop__ship.is-on .ma-cop__radio{border-color:#222}.ma-cop__ship.is-on .ma-cop__radio:after{content:'';width:14px;height:14px;border-radius:50%;background:#222}",
+      ".ma-cop__ship input:focus-visible+.ma-cop__radio{outline:2px solid #a8875c;outline-offset:2px}",
+      ".ma-cop__shipname{flex:1;font-weight:700;font-size:15.5px;color:#111}.ma-cop__shipfee{font-size:15px;color:#333}",
+      ".ma-cop__sum{background:#dcdad7;border:0;border-radius:6px;padding:16px 20px;font-size:16px;color:#222}",
+      ".ma-cop__row{padding:4px 0}.ma-cop__row span:last-child{font-weight:500}",
+      ".ma-cop__row--total{border-top:0;margin-top:10px;padding-top:6px;font-size:20px}.ma-cop__row--total span:last-child{font-size:22px}",
+      ".ma-cop__foot{background:#f3efe9;border-top:0;box-shadow:none}",
+      ".ma-cop__go{background:#3a1d14;border-radius:8px;min-height:60px;font-weight:600;letter-spacing:.3px}.ma-cop__go:hover{background:#2b140d}",
       "html.ma-cop-lock,html.ma-cop-lock body{overflow:hidden!important}",
       "html.ma-cop-lock #maChatFab,html.ma-cop-lock #stickyOrderBar{visibility:hidden!important}"
     ].join("");
@@ -224,36 +253,47 @@
       "</div></div>";
   }
 
-  function formHtml() {
-    var opts = districts().map(function (d, i) {
-      return "<option value='" + i + "'>" + esc(d.bn) + (d.en ? " (" + esc(d.en) + ")" : "") + "</option>";
-    }).join("");
+  var ICON = {
+    user: "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10zm0 2c-4.4 0-9 2.2-9 5.5V22h18v-2.5C21 16.2 16.4 14 12 14z'/></svg>",
+    phone: "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1z'/></svg>",
+    pin: "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z'/></svg>",
+    note: "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M3 6h18v2H3zm0 5h18v2H3zm0 5h12v2H3z'/></svg>",
+    home: "<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M12 3 2 11h3v10h6v-6h2v6h6V11h3z' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linejoin='round'/></svg>"
+  };
+  function zoneHtml(zone, checked) {
+    return "<label class='ma-cop__ship" + (checked ? " is-on" : "") + "' data-cop-zone='" + zone + "'>" +
+      "<input type='radio' name='zone' value='" + zone + "'" + (checked ? " checked" : "") + ">" +
+      "<span class='ma-cop__radio' aria-hidden='true'></span>" +
+      "<span class='ma-cop__shipname'>" + esc(ZONES[zone].label) + "</span>" +
+      "<span class='ma-cop__shipfee' data-cop-zonefee='" + zone + "'>" + money(zoneRate(zone)) + "</span></label>";
+  }
+  function formHtml(line) {
     var hint = window.maDelivery ? window.maDelivery.hintBn() : "ঢাকা ৳" + FEE_DHAKA + " · ঢাকার বাইরে ৳" + FEE_OUTSIDE + " · " + FREE_DELIVERY_QTY + "টি বা বেশি পণ্যে ফ্রি ডেলিভারি";
     return "<form class='ma-cop__form' novalidate autocomplete='on'>" +
       "<input type='text' name='_hp' tabindex='-1' autocomplete='off' aria-hidden='true' style='position:absolute;left:-9999px;width:1px;height:1px;opacity:0'>" +
-      "<p class='ma-cop__h'><span aria-hidden='true'>১</span>আপনার তথ্য</p>" +
-      field("name", "আপনার নাম", true, "<input id='ma-cop-name' name='name' type='text' autocomplete='name' maxlength='80' placeholder='যেমন: ফাতেমা আক্তার'>", "আপনার নাম লিখুন।") +
-      field("phone", "মোবাইল নম্বর", true, "<input id='ma-cop-phone' name='phone' type='tel' inputmode='numeric' autocomplete='tel' maxlength='17' placeholder='01XXXXXXXXX'><p class='ma-cop__hint'>অর্ডার কনফার্ম করতে এই নম্বরে কল করা হবে।</p><p id='ma-cop-repeat' style='display:none;margin:6px 0 0;font-size:12px;color:#15803d;font-weight:600'>স্বাগতম, আবার এসেছেন! 🎉</p>", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।") +
-      "<p class='ma-cop__h'><span aria-hidden='true'>২</span>ডেলিভারি ঠিকানা</p>" +
-      "<div class='ma-cop__2'>" +
-      field("district", "জেলা", true, "<select id='ma-cop-district' name='district'><option value=''>জেলা বাছাই করুন</option>" + opts + "</select>", "জেলা বাছাই করুন।") +
-      field("area", "উপজেলা / এলাকা", true, "<select id='ma-cop-area' name='area' disabled><option value=''>আগে জেলা বাছাই করুন</option></select>", "উপজেলা / এলাকা বাছাই করুন।") +
-      "</div>" +
-      field("address", "বাসা ও রাস্তার ঠিকানা", true, "<textarea id='ma-cop-address' name='address' maxlength='300' autocomplete='street-address' placeholder='বাসা/হোল্ডিং নং, রোড, গ্রাম/মহল্লা'></textarea>", "পূর্ণ ঠিকানা লিখুন (কমপক্ষে ৮ অক্ষর)।") +
-      field("note", "নোট (ঐচ্ছিক)", false, "<textarea id='ma-cop-note' name='note' maxlength='300' rows='1' placeholder='যেমন: ডেলিভারির আগে কল করবেন'></textarea>", "") +
+      "<p class='ma-cop__lead'>অর্ডার কনফার্ম করতে ফর্মটি পূরণ করুন</p>" +
+      field("name", "আপনার নাম", true, iconInput("user", "<input id='ma-cop-name' name='name' type='text' autocomplete='name' maxlength='80' placeholder='পুরো নাম'>"), "আপনার নাম লিখুন।") +
+      field("phone", "মোবাইল নম্বর", true, iconInput("phone", "<input id='ma-cop-phone' name='phone' type='tel' inputmode='numeric' autocomplete='tel' maxlength='17' placeholder='01XXXXXXXXX'>") + "<p id='ma-cop-repeat' style='display:none;margin:6px 0 0;font-size:12px;color:#15803d;font-weight:600'>স্বাগতম, আবার এসেছেন! 🎉</p>", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।") +
+      field("address", "ঠিকানা", true, iconInput("pin", "<input id='ma-cop-address' name='address' type='text' maxlength='300' autocomplete='street-address' placeholder='বাসা/রোড, এলাকা, থানা, জেলা'>"), "পূর্ণ ঠিকানা লিখুন (কমপক্ষে ৮ অক্ষর)।") +
+      itemHtml(line) +
+      "<p class='ma-cop__h'>ডেলিভারি এলাকা</p>" +
+      "<div class='ma-cop__ships' role='radiogroup' aria-label='ডেলিভারি এলাকা'>" + zoneHtml("inside", true) + zoneHtml("outside", false) + "</div>" +
+      field("note", "অর্ডার নোট (ঐচ্ছিক)", false, iconInput("note", "<input id='ma-cop-note' name='note' type='text' maxlength='300' placeholder='অর্ডার নোট'>"), "") +
       "<div class='ma-cop__sum' aria-live='polite'>" +
-      "<div class='ma-cop__row'><span>পণ্যের দাম</span><span data-cop-sub></span></div>" +
+      "<div class='ma-cop__row'><span>সাবটোটাল</span><span data-cop-sub></span></div>" +
       "<div class='ma-cop__row'><span>ডেলিভারি চার্জ</span><span data-cop-fee></span></div>" +
       "<div class='ma-cop__row ma-cop__row--total'><span data-cop-totallabel>সর্বমোট</span><span data-cop-total></span></div>" +
       "<p class='ma-cop__fine'>" + esc(hint) + "</p>" +
       "</div>" +
-      "<div class='ma-cop__pay'><span aria-hidden='true'>✓</span><span><b>ক্যাশ অন ডেলিভারি</b> — পণ্য হাতে পেয়ে টাকা দিন, অগ্রিম লাগবে না</span></div>" +
       "<div class='ma-cop__foot'>" +
       "<div class='ma-cop__alert' role='alert' data-cop-alert></div>" +
       "<button type='submit' class='ma-cop__go' data-cop-go><span class='ma-cop__spin' aria-hidden='true'></span><span data-cop-golabel>অর্ডার কনফার্ম করুন</span></button>" +
-      "<p class='ma-cop__fine'>অর্ডার করার পর আমরা কল করে কনফার্ম করব। WhatsApp লাগবে না।</p>" +
+      "<p class='ma-cop__fine'>পণ্য হাতে পেয়ে টাকা দিন। অর্ডারের পর আমরা কল করে কনফার্ম করব।</p>" +
       "</div>" +
       "</form>";
+  }
+  function iconInput(icon, input) {
+    return "<div class='ma-cop__in'><span class='ma-cop__ico'>" + ICON[icon] + "</span>" + input + "</div>";
   }
   function field(key, label, required, control, err) {
     return "<div class='ma-cop__f" + (key === "note" ? " ma-cop__f--note" : "") + "' data-cop-f='" + key + "'><label for='ma-cop-" + key + "'>" + esc(label) + (required ? " <i>*</i>" : "") + "</label>" +
@@ -266,11 +306,14 @@
     var root = state.root;
     $("[data-cop-qtyv]", root).textContent = String(t.qty);
     $("[data-cop-sub]", root).textContent = money(t.subtotal);
-    $("[data-cop-fee]", root).textContent = t.fee === null ? "জেলা বাছাই করুন" : (t.fee === 0 ? "ফ্রি" : money(t.fee));
+    $("[data-cop-fee]", root).textContent = t.fee === 0 ? "ফ্রি" : money(t.fee);
     $("[data-cop-total]", root).textContent = money(t.total);
-    // Before a district is chosen the total has no delivery charge yet: say so, so it is not a surprise later.
-    var totalLabel = $("[data-cop-totallabel]", root);
-    if (totalLabel) totalLabel.textContent = t.fee === null ? "সর্বমোট (ডেলিভারি চার্জ ছাড়া)" : "সর্বমোট";
+    Array.prototype.forEach.call(root.querySelectorAll("[data-cop-zone]"), function (el) {
+      var z = el.getAttribute("data-cop-zone");
+      el.classList.toggle("is-on", z === state.zone);
+      var feeEl = $("[data-cop-zonefee='" + z + "']", el);
+      if (feeEl) feeEl.textContent = zoneFee(z, t.qty) === 0 ? "ফ্রি" : money(zoneRate(z));
+    });
     var minus = $("[data-cop-qty='-1']", root);
     var plus = $("[data-cop-qty='1']", root);
     if (minus) minus.disabled = state.busy || t.qty <= 1;
@@ -281,39 +324,7 @@
       note.hidden = !showCap;
       note.textContent = showCap ? "এই সাইজে স্টকে আছে " + state.stockCap + "টি।" : "";
     }
-    if (!state.busy) $("[data-cop-golabel]", root).textContent = "অর্ডার কনফার্ম করুন · " + money(t.total);
-  }
-
-  function fillAreas() {
-    var sel = $("#ma-cop-area", state.root);
-    var fWrap = sel.parentNode;
-    var list = state.district ? upazilasFor(state.district.bn) : [];
-    var existingText = $("#ma-cop-area-text", state.root);
-    if (state.district && !list.length) {
-      // No upazila list for this district: let the customer type the area.
-      sel.style.display = "none";
-      sel.disabled = true;
-      if (!existingText) {
-        var inp = document.createElement("input");
-        inp.id = "ma-cop-area-text";
-        inp.type = "text";
-        inp.maxLength = 80;
-        inp.placeholder = "উপজেলা / থানা / এলাকা লিখুন";
-        fWrap.insertBefore(inp, sel.nextSibling);
-      }
-      return;
-    }
-    if (existingText) existingText.parentNode.removeChild(existingText);
-    sel.style.display = "";
-    sel.disabled = !state.district;
-    sel.innerHTML = "<option value=''>" + (state.district ? "উপজেলা / এলাকা বাছাই করুন" : "আগে জেলা বাছাই করুন") + "</option>" +
-      list.map(function (u) { return "<option>" + esc(u) + "</option>"; }).join("");
-  }
-
-  function areaValue() {
-    var t = $("#ma-cop-area-text", state.root);
-    if (t) return t.value.trim();
-    return ($("#ma-cop-area", state.root).value || "").trim();
+    if (!state.busy) $("[data-cop-golabel]", root).textContent = "অর্ডার কনফার্ম করুন - " + money(t.total);
   }
 
   function setBad(key, bad) {
@@ -337,8 +348,7 @@
     return {
       name: $("#ma-cop-name", r).value.replace(/\s+/g, " ").trim(),
       phone: phone,
-      district: state.district,
-      area: areaValue(),
+      zone: state.zone,
       address: $("#ma-cop-address", r).value.replace(/\s+/g, " ").trim(),
       note: $("#ma-cop-note", r).value.replace(/\s+/g, " ").trim(),
       hp: ($("input[name='_hp']", r).value || "")
@@ -349,12 +359,10 @@
     var bad = {
       name: v.name.length < 2 || v.name.length > 80,
       phone: !isValidBdPhone(v.phone),
-      district: !v.district,
-      area: !v.area,
       address: v.address.length < 8
     };
     Object.keys(bad).forEach(function (k) { setBad(k, bad[k]); });
-    var first = ["name", "phone", "district", "area", "address"].filter(function (k) { return bad[k]; })[0];
+    var first = ["name", "phone", "address"].filter(function (k) { return bad[k]; })[0];
     if (first) {
       var el = $("[data-cop-f='" + first + "'] input:not([type=hidden]), [data-cop-f='" + first + "'] select:not([disabled]), [data-cop-f='" + first + "'] textarea", state.root);
       if (el) try { el.focus(); } catch (e) {}
@@ -370,10 +378,7 @@
     var base = lineBaseName(line);
     var color = String(line.colorLabel || line.color || "").trim();
     var slot = "1. " + base + (color ? " [Color: " + color.replace(/[\[\]\r\n]/g, " ").trim() + "]" : "");
-    var fullAddress = v.address;
-    if (v.area && fullAddress.toLowerCase().indexOf(v.area.toLowerCase()) === -1) fullAddress += ", " + v.area;
-    if (v.district && fullAddress.indexOf(v.district.bn) === -1) fullAddress += ", " + v.district.bn;
-    fullAddress = fullAddress.slice(0, 400);
+    var fullAddress = v.address.slice(0, 400);
     var fd = new URLSearchParams();
     if (Date.now() - state.openedAt > MAX_SITE_AGE_MS) state.openedAt = Date.now() - 5000;
     fd.append("RecordType", "Order");
@@ -382,8 +387,7 @@
     fd.append("Name", v.name);
     fd.append("Phone", v.phone);
     fd.append("Address", fullAddress);
-    fd.append("District", v.district.bn);
-    fd.append("Thana", v.area);
+    fd.append("District", ZONES[v.zone].district);
     fd.append("Quantity", String(t.qty));
     fd.append("Design", slot);
     fd.append("Total", String(t.total));
@@ -502,7 +506,7 @@
     if (on) $("[data-cop-golabel]", state.root).textContent = "অর্ডার পাঠানো হচ্ছে…";
     Array.prototype.forEach.call(state.root.querySelectorAll(".ma-cop__form input, .ma-cop__form select, .ma-cop__form textarea"), function (el) {
       if (el.name === "_hp") return;
-      el.readOnly = on;
+      if (el.type === "radio") el.disabled = on; else el.readOnly = on;
     });
     renderTotals();
   }
@@ -517,7 +521,7 @@
     if (t.total < 100) { showAlert("ন্যূনতম অর্ডার ৳১০০।"); return; }
     // Same attempt keeps its EventID (a retry after a lost answer returns the saved order);
     // a changed order (qty / details) is a new attempt.
-    var sig = [t.qty, v.phone, v.district.bn, v.area, v.address, v.note].join("|");
+    var sig = [t.qty, v.phone, v.zone, v.address, v.note].join("|");
     if (!state.eventId || state.attemptSig !== sig) {
       state.eventId = newEventId();
       state.attemptSig = sig;
@@ -575,7 +579,7 @@
     var size = lineSizeLabel(line);
     var color = String(line.colorLabel || line.color || "").trim();
     var meas = measurementText(line);
-    var addr = v.address + (v.area ? ", " + v.area : "") + ", " + v.district.bn;
+    var addr = v.address + " (" + ZONES[v.zone].label + ")";
     var waText = [
       "আসসালামু আলাইকুম, আমি ওয়েবসাইটে অর্ডার করেছি।",
       "অর্ডার আইডি: " + shownId,
@@ -617,7 +621,7 @@
       "<button type='button' class='ma-cop__btn2 ma-cop__btn2--dark' data-cop-close>কেনাকাটা চালিয়ে যান</button>" +
       "<a class='ma-cop__btn2 ma-cop__btn2--wa' data-cop-wa target='_blank' rel='noopener' href='https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(waText) + "'>WhatsApp-এ অর্ডারের বিবরণ পাঠান (ঐচ্ছিক)</a>" +
       "</div></div>";
-    $(".ma-cop__title", state.root).innerHTML = "<b>✓</b> অর্ডার সম্পন্ন";
+    $(".ma-cop__title", state.root).innerHTML = "<span class='ma-cop__homeico'>✓</span>অর্ডার সম্পন্ন";
     body.scrollTop = 0;
     var first = $("[data-cop-close]", body);
     if (first) try { first.focus(); } catch (e) {}
@@ -686,9 +690,9 @@
     root.innerHTML =
       "<div class='ma-cop__back' data-cop-close></div>" +
       "<div class='ma-cop__panel'>" +
-      "<div class='ma-cop__head'><div><h2 class='ma-cop__title' id='ma-cop-title'>অর্ডার <b>করুন</b></h2><p class='ma-cop__sub'>ক্যাশ অন ডেলিভারি · সারা দেশে হোম ডেলিভারি</p></div>" +
+      "<div class='ma-cop__head'><h2 class='ma-cop__title' id='ma-cop-title'><span class='ma-cop__homeico'>" + ICON.home + "</span>ক্যাশ অন ডেলিভারি</h2>" +
       "<button type='button' class='ma-cop__x' data-cop-close aria-label='বন্ধ করুন'>&times;</button></div>" +
-      "<div class='ma-cop__body'>" + itemHtml(line) + formHtml() + "</div>" +
+      "<div class='ma-cop__body'>" + formHtml(line) + "</div>" +
       "</div>";
     state = {
       root: root,
@@ -696,7 +700,7 @@
       qty: Math.max(1, Math.min(maxQty, parseInt(line.quantity, 10) || 1)),
       maxQty: maxQty,
       stockCap: cap,
-      district: null,
+      zone: "inside",
       busy: false,
       done: false,
       eventId: "",
@@ -711,12 +715,11 @@
     var form = $(".ma-cop__form", root);
     form.addEventListener("submit", submit);
     form.addEventListener("focusin", fireInitiateCheckoutOnce);
-    $("#ma-cop-district", root).addEventListener("change", function () {
-      var i = this.value === "" ? -1 : parseInt(this.value, 10);
-      state.district = i >= 0 ? districts()[i] || null : null;
-      setBad("district", false);
-      fillAreas();
-      renderTotals();
+    form.addEventListener("change", function (e) {
+      if (e.target && e.target.name === "zone" && !state.busy) {
+        state.zone = e.target.value === "outside" ? "outside" : "inside";
+        renderTotals();
+      }
     });
     form.addEventListener("input", function (e) {
       var f = e.target.closest("[data-cop-f]");

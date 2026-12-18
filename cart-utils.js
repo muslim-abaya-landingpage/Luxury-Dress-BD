@@ -649,12 +649,11 @@
   }
 
   /* ---------- Order Now popup checkout (lazy) ----------
-     The popup and the district / upazila lists load on the first Order Now click only, so no page
-     gets heavier. Returns true when the popup takes over; opts.fallback() runs if it cannot load. */
+     The popup loads on the first Order Now click only, so no page gets heavier. It asks only
+     Inside / Outside Dhaka (no district or thana lists to download).
+     Returns true when the popup takes over; opts.fallback() runs if it cannot load. */
   var POPUP_ASSETS = [
-    ["CHECKOUT_DISTRICTS", "/checkout-location-labels.js?v=1d04956cd4baedee"],
-    ["CHECKOUT_UPAZILAS_BY_DISTRICT", "/checkout-locations.js?v=f33df14e7a66da3e"],
-    ["maCheckoutPopup", "/checkout-popup.js?v=20261102a"]
+    ["maCheckoutPopup", "/checkout-popup.js?v=20261218a"]
   ];
   var popupLoading = null;
   function loadPopupScript(globalName, src) {
