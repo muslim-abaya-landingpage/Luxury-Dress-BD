@@ -1384,7 +1384,7 @@
       // DOMParser: catalog HTML becomes plain text without running anything in it (no scripts, no onerror).
       var src = String(html || "").replace(/<br\s*\/?>/gi, "\n").replace(/<\/(p|li|div|h\d)>/gi, "\n");
       var t = "";
-      try { t = new global.DOMParser().parseFromString(src, "text/html").body.textContent || ""; } catch (_) { t = src.replace(/<[^>]*>/g, ""); }
+      try { t = new global.DOMParser().parseFromString(src, "text/html").body.textContent || ""; } catch (_) { t = ""; }
       return t.replace(/[ \t]+\n/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
     }
     var sheetEl = null;
