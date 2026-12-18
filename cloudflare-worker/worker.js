@@ -601,7 +601,7 @@ function backoffMs(attempts) {
   return Math.min(Math.pow(2, attempts), 60) * 60 * 1000; // 2,4,8,...,60 minutes
 }
 
-async function sendAlert(env, text) {
+async function sendAlert(env, text, pairs) {
   console.log('order_alert', text.slice(0, 500));
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return;
   try {
@@ -610,6 +610,62 @@ async function sendAlert(env, text) {
       body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 3500) })
     });
   } catch (e) { console.log('telegram_error', String(e)); }
+  if (Array.isArray(pairs)) await sendOrderPhotos(env, pairs);
+}
+
+// Product id -> absolute photo URL from the live catalog file (same parsing as Apps Script).
+export function parseCatalogImages(text) {
+  const map = {};
+  const blocks = String(text || '').split(/\bid:\s*"/);
+  for (let i = 1; i < blocks.length; i++) {
+    const id = blocks[i].slice(0, blocks[i].indexOf('"'));
+    const m = /\bimage:\s*"([^"]+)"/.exec(blocks[i]);
+    if (!id || !m || map[id]) continue;
+    let url = m[1].trim();
+    if (!/^https?:\/\//i.test(url)) url = 'https://muslimabaya.com' + (url.startsWith('/') ? '' : '/') + url;
+    try { url = encodeURI(decodeURI(url)); } catch (e) {}
+    map[id] = url;
+  }
+  return map;
+}
+
+// One photo per ordered product (max 4) after an order alert, so the owner can see what was ordered.
+// Falls back to a text line with the product link if Telegram refuses the photo. Never throws.
+async function sendOrderPhotos(env, pairs) {
+  try {
+    let cart = [];
+    try { cart = JSON.parse(String(pairValue(pairs, 'CartJSON') || '[]')); } catch (e) { cart = []; }
+    const items = (Array.isArray(cart) ? cart : []).filter((it) => it && (it.id || it.name)).slice(0, 4);
+    if (!items.length) return;
+    let images = {};
+    try {
+      const res = await fetch('https://muslimabaya.com/category-products.js', { cf: { cacheTtl: 3600, cacheEverything: true } });
+      if (res.ok) images = parseCatalogImages(await res.text());
+    } catch (e) { images = {}; }
+    const api = 'https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN;
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const link = it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '';
+      const caption = '🛍️ পণ্য ' + (i + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
+        (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
+        '\nপরিমাণ: ' + (Number(it.qty) || 1) + (link ? '\n' + link : '');
+      const photo = it.id ? images[String(it.id)] : '';
+      let ok = false;
+      if (photo) {
+        try {
+          const r = await fetch(api + '/sendPhoto', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, photo, caption }) });
+          ok = r.ok;
+        } catch (e) { ok = false; }
+      }
+      if (!ok && link) {
+        try {
+          await fetch(api + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: caption }) });
+        } catch (e) {}
+      }
+    }
+  } catch (e) { console.log('telegram_photo_error', String(e)); }
 }
 
 export function orderSummary(row) {
@@ -1077,7 +1133,7 @@ async function settleBackgroundOrder(env, eventId, pairs, risk, attempts, r) {
     await sendAlert(env, (r.kind === 'duplicate'
       ? '🔎 একটা অর্ডার শিটে আছে কিনা মিলিয়ে দেখুন ("ডুপ্লিকেট" বলছে)। না থাকলে গ্রাহককে ফোন করুন।\n'
       : '⚠️ একটা অর্ডার শিটে ঢোকেনি (Apps Script ফিরিয়ে দিয়েছে)। গ্রাহক "সফল" দেখেছেন — ফোন করুন।\n') +
-      orderSummaryFromPairs(eventId, pairs) + '\nকারণ: ' + r.text);
+      orderSummaryFromPairs(eventId, pairs) + '\nকারণ: ' + r.text, pairs);
     return;
   }
   await env.DB.prepare("UPDATE order_inbox SET status = 'retry', attempts = ?, next_at = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
@@ -1110,16 +1166,16 @@ async function processOrderQueue(env) {
     } else if (r.kind === 'duplicate') {
       await env.DB.prepare("UPDATE order_inbox SET status = 'needs_attention', attempts = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
         .bind(attempts, r.text, t, row.event_id).run();
-      await sendAlert(env, '🔎 একটা অর্ডার শিটে আছে কিনা মিলিয়ে দেখুন (আগের চেষ্টার উত্তর আসেনি, এখন "ডুপ্লিকেট" বলছে)। না থাকলে গ্রাহককে ফোন করুন।\n' + orderSummary(row));
+      await sendAlert(env, '🔎 একটা অর্ডার শিটে আছে কিনা মিলিয়ে দেখুন (আগের চেষ্টার উত্তর আসেনি, এখন "ডুপ্লিকেট" বলছে)। না থাকলে গ্রাহককে ফোন করুন।\n' + orderSummary(row), row.pairs);
     } else if (r.kind === 'rejected') {
       // The customer was already told the order went through — a human must follow up.
       await env.DB.prepare("UPDATE order_inbox SET status = 'needs_attention', attempts = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
         .bind(attempts, r.text, t, row.event_id).run();
-      await sendAlert(env, '⚠️ একটা অর্ডার শিটে ঢোকেনি (Apps Script ফিরিয়ে দিয়েছে)। গ্রাহককে ফোন করুন।\n' + orderSummary(row) + '\nকারণ: ' + r.text);
+      await sendAlert(env, '⚠️ একটা অর্ডার শিটে ঢোকেনি (Apps Script ফিরিয়ে দিয়েছে)। গ্রাহককে ফোন করুন।\n' + orderSummary(row) + '\nকারণ: ' + r.text, row.pairs);
     } else if (attempts >= ORDER_MAX_ATTEMPTS) {
       await env.DB.prepare("UPDATE order_inbox SET status = 'needs_attention', attempts = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
         .bind(attempts, r.text, t, row.event_id).run();
-      await sendAlert(env, '⚠️ একটা অর্ডার অনেকবার চেষ্টার পরও শিটে পাঠানো যায়নি। অর্ডারটা Cloudflare D1-এ নিরাপদে আছে।\n' + orderSummary(row) + '\nশেষ উত্তর: ' + r.text);
+      await sendAlert(env, '⚠️ একটা অর্ডার অনেকবার চেষ্টার পরও শিটে পাঠানো যায়নি। অর্ডারটা Cloudflare D1-এ নিরাপদে আছে।\n' + orderSummary(row) + '\nশেষ উত্তর: ' + r.text, row.pairs);
     } else {
       await env.DB.prepare("UPDATE order_inbox SET status = 'retry', attempts = ?, next_at = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
         .bind(attempts, t + backoffMs(attempts), r.text, t, row.event_id).run();
