@@ -280,13 +280,10 @@
   var PM_SORT_KEYS = ["", "name", "sku", "stock", "sold", "price", "date"];
   var listPrefs = (function () { try { var v = JSON.parse(localStorage.getItem(PM_PREFS_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (e) { return {}; } })();
   // A search link (?q=) starts from a clean list so the match is not hidden by an old filter.
+  // The list always opens on ALL products in every category: category, stock, type, status and page
+  // filters are NOT brought back from an earlier visit (an old filter silently hid products).
   if (!allSearchTerm) {
-    if (typeof listPrefs.cat === "string") overviewCategory = listPrefs.cat;
-    if (["", "in", "out", "restock", "incomplete"].indexOf(listPrefs.stock) !== -1) overviewStock = listPrefs.stock;
-    if (["", "simple", "variable"].indexOf(listPrefs.type) !== -1) overviewType = listPrefs.type;
-    if (["", "publish", "draft", "pending", "trash"].indexOf(listPrefs.status) !== -1) overviewStatus = listPrefs.status;
     if (listPrefs.sort && PM_SORT_KEYS.indexOf(listPrefs.sort.key) !== -1 && (listPrefs.sort.dir === 1 || listPrefs.sort.dir === -1)) overviewSort = { key: listPrefs.sort.key, dir: listPrefs.sort.dir };
-    if (Number(listPrefs.page) >= 1) overviewPage = Math.floor(Number(listPrefs.page));
   }
   if (PM_PAGE_SIZES.indexOf(Number(listPrefs.size)) !== -1) overviewPageSize = Number(listPrefs.size);
   function hiddenCols() {
@@ -2944,6 +2941,15 @@
         draw();
       });
     });
+    if (!window.__pmShowAllBound) {
+      window.__pmShowAllBound = true;
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest || !e.target.closest("[data-pm-show-all]")) return;
+        overviewCategory = ""; overviewStock = ""; overviewType = ""; overviewStatus = ""; overviewPage = 1;
+        saveListPrefs();
+        location.href = location.pathname; // reload without ?q= so every control starts at "All"
+      });
+    }
     function draw() {
       var term = allSearchTerm.trim().toLowerCase();
       var visible = rows.filter(function (row) {
@@ -2989,7 +2995,15 @@
       var pageRows = visible.slice(pageStart, pageStart + overviewPageSize);
       var pageFirstItem = visible.length ? pageStart + 1 : 0;
       var pageLastItem = Math.min(pageStart + overviewPageSize, visible.length);
-      var itemsLabel = visible.length + ' items';
+      var filtersOn = [];
+      if (overviewCategory) filtersOn.push("category");
+      if (overviewStock) filtersOn.push("stock");
+      if (overviewType) filtersOn.push("product type");
+      if (overviewStatus) filtersOn.push("status");
+      if (term) filtersOn.push("search");
+      var itemsLabel = filtersOn.length
+        ? '<strong class="pm-filter-warn" style="color:#b32d2e">Showing ' + visible.length + ' of ' + rows.length + ' products (filter on: ' + filtersOn.join(", ") + ')</strong> <button type="button" class="button" data-pm-show-all>Show all products</button>'
+        : visible.length + ' items';
       var pagerMarkup = '<span class="displaying-num">' + itemsLabel + '</span>' + (pageCount > 1 ?
         '<span class="pagination-links">' +
         '<button type="button" data-pm-page="1" aria-label="First page"' + (overviewPage <= 1 ? ' disabled' : '') + '>«</button>' +
