@@ -25,7 +25,7 @@ async function run(eventName) {
     const pending = [];
     const res = await worker.fetch(post(eventName), { META_CAPI_TOKEN: 'x'.repeat(60), DB: db }, { waitUntil: (p) => pending.push(p) });
     await Promise.all(pending);
-    return { res, meta: calls.filter((u) => u.includes('graph.facebook.com')) };
+    return { res, meta: calls.filter((u) => new URL(u).hostname === 'graph.facebook.com') };
   } finally {
     globalThis.fetch = realFetch;
   }
