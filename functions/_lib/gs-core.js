@@ -2276,7 +2276,8 @@ function handleOnlineOrderPost_(e) {
         'Total: ৳' + totalStr + '\n' +
         'Status: Pending' +
         (untrackedStock.length ? '\n⚠️ স্টক সেটআপে নেই: ' + untrackedStock.join('; ') + ' — স্টক নিজে মিলিয়ে নিন' : '') +
-        (riskLine ? '\n' + riskLine : '')
+        (riskLine ? '\n' + riskLine : ''),
+        validated.cartItems
       );
     }
   } catch (alertErr) {}
