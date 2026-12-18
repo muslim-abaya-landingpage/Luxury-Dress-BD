@@ -104,7 +104,7 @@ test('units sold in the last 30 days: shown, sortable, and a dash when the data 
   await expect(other.locator('#pmAllRows tr').first().locator('.column-sold')).toHaveText('–');
 });
 
-test('Screen Options hides columns and sets rows per page; filters, columns and page size are remembered', async ({ page }) => {
+test('Screen Options hides columns and sets rows per page; columns and page size are remembered, filters are not', async ({ page }) => {
   await stub(page);
   await page.goto('/product-manager.html');
   await expect(page.locator('#pmScreenOptsPanel')).toBeHidden();
@@ -114,13 +114,22 @@ test('Screen Options hides columns and sets rows per page; filters, columns and 
   await page.selectOption('#pmPerPage', '50');
   await expect(page.locator('#pmAllRows tr')).toHaveCount(50);
   await page.selectOption('#pmOverviewCategory', 'abaya');
-  const abayaRows = await page.locator('#pmAllRows tr').count();
+  // A filter that hides products says so, with a one-click way back to every product.
+  await expect(page.locator('.pm-filter-warn').first()).toContainText('filter on: category');
+  await expect(page.locator('[data-pm-show-all]').first()).toBeVisible();
 
+  // The list always reopens on all products in every category (an old filter used to hide products).
   await page.reload();
-  await expect(page.locator('#pmOverviewCategory')).toHaveValue('abaya');
-  await expect(page.locator('#pmAllRows tr')).toHaveCount(abayaRows);
+  await expect(page.locator('#pmOverviewCategory')).toHaveValue('');
+  await expect(page.locator('#pmAllRows tr')).toHaveCount(50);
+  await expect(page.locator('.pm-filter-warn')).toHaveCount(0);
   await expect(page.locator('#pmAllRows tr').first().locator('.column-tags')).toBeHidden();
   await expect(page.locator('#pmPerPage')).toHaveValue('50');
+
+  // "Show all products" clears a filter set in this visit.
+  await page.selectOption('#pmOverviewCategory', 'abaya');
+  await page.locator('[data-pm-show-all]').first().click();
+  await expect(page.locator('#pmOverviewCategory')).toHaveValue('');
 
   // A search link starts from a clean list.
   await page.goto('/product-manager.html?q=maroon');
