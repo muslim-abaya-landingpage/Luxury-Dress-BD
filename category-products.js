@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-18
+ * আপডেট: 2026-12-19
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -536,22 +536,38 @@ window.CATEGORY_PRODUCTS = {
       seoKeywords: ["Popcorn Two Piece","China Popcorn Dress","Women Two Piece Set","Ladies Two Piece Bangladesh","Plus Size Two Piece","Muslim Abaya"]
     },
     {
-      id: "DR-7",
-      name: "Premium White Pink Floral Print Women's Co-ord Set",
+      id: "white-pink-floral-two-piece",
+      name: "Premium White Pink Floral Print Women's Two-Piece Set",
       image: "/images/white-pink-floral-print-womens-co-ord-set-premium.webp",
+      images: ["https://images.muslimabaya.com/images/uploads/dr-7-1797706508176-0-a41af464351cbc8d33ef.webp", "https://images.muslimabaya.com/images/uploads/dr-7-1797706511510-1-ca0752451aec0d253db4.webp", "https://images.muslimabaya.com/images/uploads/dr-7-1797706520094-0-9c6f931887c83297cf25.webp"],
       price: 650,
-      color: "pink",
-      colorLabel: "White & Pink",
+      color: "white-pink-white",
+      colorLabel: "White & Pink, White",
       fabric: "Alex Soft Georgette",
-      sizes: ["Body 42 (Free Size)"],
-      detailNote: "Length: 37–38 Inches",
+      sizes: ["Body 42"],
+      detailNote: "Premium White Pink Floral Print Women's Two-Piece Set\n\nগরমের দিনে স্টাইল ও আরামের সুন্দর সমন্বয়!\n\nপ্রিমিয়াম সফট জর্জেট ফেব্রিকে তৈরি আকর্ষণীয় ফ্লোরাল প্রিন্টের এই টু-পিস সেটটি আপনাকে দেবে আরামদায়ক অনুভূতি ও স্মার্ট লুক।\n\nProduct Features\n\n• Premium Soft Georgette Fabric\n\n• সুন্দর Pink Floral Print\n\n• আরামদায়ক ও স্টাইলিশ ডিজাইন\n\n• Button Front Top\n\n• Matching Pajama\n\n• দৈনন্দিন ব্যবহার, অফিস ও আউটিংয়ের জন্য উপযোগী।\n\nSize Details\n\n• Free Size: 42 পর্যন্ত ফিট\n\n• Top Length: 37–38 Inches\n\n• Pajama Length: 37–38 Inches\n\nDelivery Charge\n\n• ঢাকা সিটি: ৮০ টাকা\n\n• ঢাকার বাইরে: ১৫০ টাকা\n\nসারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।\n\nপছন্দের ড্রেসটি অর্ডার করতে এখনই Add to Cart করুন।",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Print","White & Pink","গোলাপি","Alex Soft Georgette","Muslim Abaya"],
       dateAdded: "2026-08-01",
-      productUrl: "/"
+      productUrl: "/",
+      colorVariants: [{"color":"white-pink","colorLabel":"White & Pink","image":"/images/white-pink-floral-print-womens-co-ord-set-premium.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/dr-7-1797706508176-0-a41af464351cbc8d33ef.webp"}],
+      regularPrice: 700,
+      brand: "Muslim Abaya",
+      descriptionHtml: "<h2>Premium White Pink Floral Print Women's Two-Piece Set</h2><h2><p>গরমের দিনে স্টাইল ও আরামের সুন্দর সমন্বয়!</p><p>প্রিমিয়াম সফট জর্জেট ফেব্রিকে তৈরি আকর্ষণীয় ফ্লোরাল প্রিন্টের এই টু-পিস সেটটি আপনাকে দেবে আরামদায়ক অনুভূতি ও স্মার্ট লুক।</p></h2><h3>Product Features</h3><h2><ul><li><p>Premium Soft Georgette Fabric</p></li><li><p>সুন্দর Pink Floral Print</p></li><li><p>আরামদায়ক ও স্টাইলিশ ডিজাইন</p></li><li><p>Button Front Top</p></li><li><p>Matching Pajama</p></li><li><p>দৈনন্দিন ব্যবহার, অফিস ও আউটিংয়ের জন্য উপযোগী।</p></li></ul></h2><h3>Size Details</h3><h2><ul><li><p>Free Size: 42 পর্যন্ত ফিট</p></li><li><p>Top Length: 37–38 Inches</p></li><li><p>Pajama Length: 37–38 Inches</p></li></ul></h2><h3>Delivery Charge</h3><h2><ul><li><p>ঢাকা সিটি: ৮০ টাকা</p></li><li><p>ঢাকার বাইরে: ১৫০ টাকা</p></li></ul><p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।</p><p>পছন্দের ড্রেসটি অর্ডার করতে এখনই Add to Cart করুন।</p></h2>",
+      productType: "variable",
+      sleeveSizes: ["15"],
+      bodySizes: ["42"],
+      dressLengths: ["37"],
+      palazzoLengths: ["37"],
+      shortDescription: "<p>প্রিমিয়াম সফট জর্জেট ফেব্রিকের সুন্দর White Pink Floral Print Women's Two-Piece Set। স্টাইলিশ বাটন-ফ্রন্ট টপ ও ম্যাচিং পায়জামা। ফ্রি সাইজ (৪২ পর্যন্ত ফিট)। টপ ও পায়জামার দৈর্ঘ্য ৩৭–৩৮ ইঞ্চি। অফার মূল্য মাত্র ৬৫০ টাকা। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।</p>",
+      seoTitle: "White Pink Floral Two-Piece Set | Muslim Abaya",
+      seoDescription: "Premium White Pink Floral Women's Two-Piece Set. Soft Georgette Fabric, Free Size up to 42. Special Price ৳650 with Cash on Delivery across Bangladesh.",
+      seoKeyword: "White Pink Floral Two Piece",
+      seoKeywords: ["Women's Two Piece","Floral Print Dress","Premium Two Piece","Georgette Two Piece","Ladies Pajama Set","Pink Floral Dress"],
+      tags: ["Two Piece","Women's Two Piece","টু-পিস","Co-ord Set","Floral Print","White & Pink","Georgette Two Piece","Ladies Dress","Muslim Abaya"],
+      formerIds: ["DR-7"]
     },
     {
       id: "DR-8",
