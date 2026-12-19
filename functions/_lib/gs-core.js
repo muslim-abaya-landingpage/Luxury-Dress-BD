@@ -3072,6 +3072,39 @@ function getAutoCourierMode_() {
   return String(raw).toLowerCase().trim();
 }
 
+/**
+ * Adds one part to the order note and keeps it within max characters WITHOUT losing the short markers the code
+ * reads back (META_PURCHASE_SENT, TIKTOK_PURCHASE_SENT, CAPI_OK, Fake …). The old way cut the end of the note at
+ * 220 characters, so on an order whose note was already long (e.g. a STOCK_SETUP_MISSING message) the
+ * META_PURCHASE_SENT marker was cut off: Meta got the Purchase again every 15 minutes and the owner was alerted
+ * "not sent" (MA-20261218-3973, 19-12-2026). Now long free-text parts are shortened first, then dropped.
+ */
+function fitOrderNote_(prev, clean, max) {
+  var parts = prev ? String(prev).split(' | ') : [];
+  parts.push(clean);
+  var keep = function (p) { return (p.length <= 40 && /^[A-Za-z0-9_]{3,40}(:|$)/.test(p)) || /Fake/i.test(p); };
+  var size = function () { return parts.join(' | ').length; };
+  var i;
+  for (i = 0; size() > max && i < parts.length - 1; i++) {
+    if (!keep(parts[i]) && parts[i].length > 40) parts[i] = parts[i].slice(0, 37) + '…';
+  }
+  for (i = 0; size() > max && i < parts.length - 1;) {
+    if (!keep(parts[i])) parts.splice(i, 1); else i++;
+  }
+  // Still too long: shorten a long "Fake …" text (the word Fake stays first), then drop the oldest markers that
+  // nothing depends on staying (e.g. an old CAPI_FAIL), never the ones the code reads back.
+  var vital = function (p) { return /Fake/i.test(p) || /^(META_PURCHASE_SENT|TIKTOK_PURCHASE_SENT|CAPI_OK|GA4_PURCHASE_SENT)$/.test(p); };
+  for (i = 0; size() > max && i < parts.length; i++) {
+    if (/Fake/i.test(parts[i]) && parts[i].length > 40) parts[i] = 'Fake: ' + parts[i].replace(/Fake:?\s*/i, '').slice(0, 30) + '…';
+  }
+  for (i = 0; size() > max && i < parts.length - 1;) {
+    if (!vital(parts[i])) parts.splice(i, 1); else i++;
+  }
+  var next = parts.join(' | ');
+  // Only markers left and still too long: keep the newest end, where the part just added is.
+  return next.length > max ? next.slice(next.length - max) : next;
+}
+
 function appendAutoCourierNote_(sheet, row, note) {
   if (!sheet || !row || !note) return;
   try {
@@ -3079,9 +3112,7 @@ function appendAutoCourierNote_(sheet, row, note) {
     if (!clean) return;
     var prev = String(sheet.getRange(row, onlineOrderColumn_(sheet, 17)).getValue() || '');
     if (prev.indexOf(clean) !== -1) return;
-    var next = prev ? (prev + ' | ' + clean) : clean;
-    if (next.length > 220) next = next.slice(0, 220);
-    sheet.getRange(row, onlineOrderColumn_(sheet, 17)).setValue(next);
+    sheet.getRange(row, onlineOrderColumn_(sheet, 17)).setValue(fitOrderNote_(prev, clean, 220));
   } catch (err) {}
 }
 
@@ -3551,6 +3582,16 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     } catch (ga4Err) { ga4Code = 'EXCEPTION'; }
     var metaSent = notes.indexOf('META_PURCHASE_SENT') !== -1;
     var tiktokSent = notes.indexOf('TIKTOK_PURCHASE_SENT') !== -1;
+    // Meta already accepted this order's Purchase (logged OK) but the marker never reached the note (it used to be
+    // cut off on long notes): write the marker now instead of sending the same Purchase again.
+    if (!metaSent && typeof trackingPurchaseLogMap_ === 'function') {
+      var loggedId = String(vals[8] || '').trim();
+      var logged = loggedId ? trackingPurchaseLogMap_()[loggedId] : null;
+      if (logged && logged.result === 'OK' && !logged.test) {
+        metaSent = true;
+        appendAutoCourierNote_(sheet, row, 'META_PURCHASE_SENT');
+      }
+    }
     if (metaSent && tiktokSent) return { ok: true, code: 'ALREADY_SENT', ga4Code: ga4Code };
     var metaVals = sheet.getRange(row, onlineOrderColumn_(sheet, 30), 1, 3).getValues()[0];
     var orderId = String(vals[8] || ('MA-ROW-' + row)).trim();
