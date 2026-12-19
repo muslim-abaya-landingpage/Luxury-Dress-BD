@@ -116,36 +116,41 @@
     // Product details popup opened from the chat's product card (reference store style): photos, price, stock,
     // colours, sizes and description over the page; the chat stays open behind it.
     ".ma-psheet{position:fixed;inset:0;z-index:1000300;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,20,20,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);font:14px/1.5 'Hind Siliguri',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
-    ".ma-psheet-box{position:relative;display:flex;flex-direction:column;width:min(480px,100%);max-height:min(760px,calc(100vh - 32px));background:#fff;color:#111;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden}" +
-    ".ma-psheet-head{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid #f0f0f0}" +
+    ".ma-psheet-box{position:relative;display:flex;flex-direction:column;width:min(440px,100%);max-height:min(760px,calc(100vh - 32px));background:#fff;color:#111;border-radius:22px;box-shadow:0 24px 70px rgba(0,0,0,.3);overflow:hidden}" +
+    ".ma-psheet-head{display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid #f0f0f0;font-size:12px;color:#555}" +
     ".ma-psheet-badge{background:#111;color:#fff;border-radius:999px;padding:3px 10px;font:700 10px/1.4 system-ui;letter-spacing:.06em;text-transform:uppercase}" +
     ".ma-psheet-x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #e5e5e5;background:#fff;font-size:20px;line-height:1;cursor:pointer;color:#111}" +
-    ".ma-psheet-body{overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px;overscroll-behavior:contain}" +
-    ".ma-psheet-main{border:1px solid #eee;border-radius:16px;background:#fafafa;display:flex;justify-content:center;overflow:hidden}" +
-    ".ma-psheet-main img{display:block;width:100%;max-height:420px;object-fit:contain}" +
+    ".ma-psheet-body{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}" +
+    ".ma-psheet-main{border:1px solid #eee;border-radius:16px;background:#fafafa;display:flex;justify-content:center;overflow:hidden;padding:10px;min-height:220px}" +
+    ".ma-psheet-main img{display:block;width:100%;height:340px;object-fit:contain;border-radius:10px}" +
     ".ma-psheet-thumbs{display:flex;gap:8px;overflow-x:auto}" +
-    ".ma-psheet-thumbs button{flex:0 0 auto;width:56px;height:56px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f3f3f3;cursor:pointer}" +
+    ".ma-psheet-thumbs button{flex:0 0 auto;width:50px;height:50px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f3f3f3;cursor:pointer}" +
     ".ma-psheet-thumbs button.is-on{border-color:#111}" +
     ".ma-psheet-thumbs img{width:100%;height:100%;object-fit:cover;display:block}" +
-    ".ma-psheet-name{margin:0;font:800 19px/1.3 system-ui,'Hind Siliguri',sans-serif}" +
+    ".ma-psheet-name{margin:2px 0 0;font:800 17px/1.3 system-ui,'Hind Siliguri',sans-serif}" +
     ".ma-psheet-row{display:flex;align-items:center;justify-content:space-between;gap:8px}" +
-    ".ma-psheet-price{font:800 24px/1.2 system-ui}" +
-    ".ma-psheet-stock{border-radius:999px;padding:3px 10px;font:700 12px/1.4 system-ui;background:#eaf7ef;color:#1b7a4a;border:1px solid #cfe9da}" +
+    ".ma-psheet-price{font:800 22px/1.2 system-ui}" +
+    ".ma-psheet-stock{border-radius:999px;padding:2px 9px;font:700 11px/1.4 system-ui;background:#eaf7ef;color:#1b7a4a;border:1px solid #cfe9da}" +
     ".ma-psheet-stock.is-out{background:#fdecec;color:#b91c1c;border-color:#f5c2c2}" +
     ".ma-psheet-label{margin:4px 0 0;font:700 13px/1.4 system-ui,'Hind Siliguri',sans-serif;border-top:1px solid #f0f0f0;padding-top:12px}" +
     ".ma-psheet-chips{display:flex;flex-wrap:wrap;gap:8px}" +
     ".ma-psheet-chips button{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid #ddd;background:#fff;color:#111;font:700 13px/1 system-ui,'Hind Siliguri',sans-serif;cursor:pointer}" +
     ".ma-psheet-chips button.is-on{background:#111;color:#fff;border-color:#111}" +
-    ".ma-psheet-desc{margin:0;padding:12px;border:1px solid #eee;border-radius:12px;color:#444;font-size:13px;white-space:pre-line}" +
-    ".ma-psheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));border-top:1px solid #f0f0f0}" +
-    ".ma-psheet-foot .ma-psheet-bag{grid-column:1 / -1;background:#111;color:#fff;border:0;font-size:15px;letter-spacing:.04em}" +
+    ".ma-psheet-desc{margin:0;padding:10px 12px;border:1px solid #eee;border-radius:12px;color:#555;font-size:12px;line-height:1.6;white-space:pre-line;max-height:180px;overflow:auto}" +
+    ".ma-psheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #f0f0f0}" +
+    ".ma-psheet-foot .ma-psheet-bag{grid-column:1 / -1;min-height:44px;background:#111;color:#fff;border:0;font-size:14px;letter-spacing:.04em}" +
     ".ma-psheet-foot .ma-psheet-bag[disabled]{background:#9a9a9a;cursor:not-allowed}" +
-    ".ma-psheet-opts .pqv-field{display:block;border-top:1px solid #f0f0f0;padding-top:12px;margin-top:12px}" +
-    ".ma-psheet-opts .pqv-field-label{display:block;margin:0 0 8px;font:700 13px/1.4 system-ui,'Hind Siliguri',sans-serif;color:#111}" +
-    ".ma-psheet-opts .pqv-opt-group{display:flex;flex-wrap:wrap;gap:8px}" +
-    ".ma-psheet-opts .pqv-opt-btn{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid #ddd;background:#fff;color:#111;font:700 13px/1 system-ui,'Hind Siliguri',sans-serif;cursor:pointer}" +
-    ".ma-psheet-opts .pqv-opt-btn.is-active{background:#111;color:#fff;border-color:#111}" +
-    ".ma-psheet-opts .pqv-field-unit,.ma-psheet-opts .pqv-size-guide,.ma-psheet-opts .pqv-size-help{display:none}" +
+    // Compact, reference-style option rows. The category page's own CSS turns these rows into a two-column grid of
+    // wide buttons on phones, so these rules are scoped to the popup and win over it.
+    ".ma-psheet .ma-psheet-opts .pqv-field{display:block!important;border-top:1px solid #f0f0f0;padding:12px 0 0!important;margin:12px 0 0!important}" +
+    ".ma-psheet .ma-psheet-opts .pqv-field-label{display:flex!important;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px!important;font:700 11px/1.4 system-ui,'Hind Siliguri',sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase;color:#111!important}" +
+    ".ma-psheet .ma-psheet-opts .pqv-field-label b,.ma-psheet .ma-psheet-opts .ma-psheet-pick{font-weight:800;color:#111;text-transform:none;letter-spacing:0}" +
+    ".ma-psheet .ma-psheet-opts .ma-psheet-hint{margin-left:auto;font:500 10px/1.4 system-ui!important;letter-spacing:0;text-transform:none;color:#8a8a8a}" +
+    ".ma-psheet .ma-psheet-opts .pqv-opt-group{display:flex!important;flex-wrap:wrap!important;gap:6px!important;grid-template-columns:none!important}" +
+    ".ma-psheet .ma-psheet-opts .pqv-opt-btn{display:inline-flex!important;align-items:center;justify-content:center;width:auto!important;min-width:0!important;flex:0 0 auto!important;height:auto!important;min-height:32px!important;padding:6px 13px!important;border-radius:999px!important;border:1px solid #e2e2e2!important;background:#fff!important;color:#111!important;font:700 12px/1.2 system-ui,'Hind Siliguri',sans-serif!important;box-shadow:none!important;cursor:pointer}" +
+    ".ma-psheet .ma-psheet-opts .pqv-opt-btn.is-active{background:#111!important;color:#fff!important;border-color:#111!important}" +
+    ".ma-psheet .ma-psheet-opts .pqv-opt-btn.pqv-swatch{padding-left:13px!important}" +
+    ".ma-psheet .ma-psheet-opts .pqv-field-unit,.ma-psheet .ma-psheet-opts .pqv-size-guide,.ma-psheet .ma-psheet-opts .pqv-size-help{display:none!important}" +
     ".ma-psheet-msg{margin:0;color:#b91c1c;font-size:13px;font-weight:600}" +
     ".ma-psheet-main{position:relative}" +
     ".ma-psheet-count{position:absolute;top:10px;left:10px;background:rgba(17,17,17,.75);color:#fff;border-radius:999px;padding:2px 9px;font:700 11px/1.6 system-ui}" +
@@ -154,10 +159,10 @@
     ".ma-psheet-trust{margin:0;padding:10px 12px;border:1px solid #eee;border-radius:12px;color:#555;font-size:12px}" +
     ".ma-chat-quick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px 34px}" +
     ".ma-chat-quick button{border:1px solid #ddd;background:#fff;color:#111;border-radius:999px;padding:6px 11px;font:600 12px/1.2 'Hind Siliguri',system-ui,sans-serif;cursor:pointer}" +
-    ".ma-psheet-foot a,.ma-psheet-foot button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:12px;font:700 14px/1.2 system-ui,'Hind Siliguri',sans-serif;text-decoration:none;cursor:pointer}" +
+    ".ma-psheet-foot a,.ma-psheet-foot button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;font:700 13px/1.2 system-ui,'Hind Siliguri',sans-serif;text-decoration:none;cursor:pointer}" +
     ".ma-psheet-send{background:#fff;color:#111;border:1px solid #ddd}" +
     ".ma-psheet-full{background:#fff;color:#111;border:1px solid #ddd}" +
-    "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet-main img{max-height:46vh}}" +
+    "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet-main img{height:min(300px,40vh)}}" +
     ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
     ".ma-chat-auto-row{align-self:flex-start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.ma-chat-auto-row .ma-chat-message{max-width:100%}" +
     ".ma-chat-auto-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid #e8e3d9;background:#fff center/70% no-repeat}" +
@@ -1650,6 +1655,26 @@
           fields.forEach(function (f) { holder.appendChild(doc.importNode(f, true)); });
           var nameEl = holder.querySelector(".pqv-color-name"), onColor = holder.querySelector(".pqv-color-opt.is-active");
           if (nameEl && onColor && !nameEl.textContent) nameEl.textContent = onColor.getAttribute("data-color-label") || "";
+          // Like the reference store: each row's label shows the chosen value ("SIZE: Small - 52") and a short hint.
+          function markPicks() {
+            Array.prototype.forEach.call(holder.querySelectorAll(".pqv-field"), function (f) {
+              var lab = f.querySelector(".pqv-field-label"), on = f.querySelector(".pqv-opt-btn.is-active");
+              if (!lab || !on || lab.querySelector(".pqv-color-name")) return;
+              var pk = lab.querySelector(".ma-psheet-pick");
+              if (!pk) {
+                var base = lab.textContent.replace(/[:\s]+$/, "");
+                lab.textContent = base + ": ";
+                pk = el("span", "ma-psheet-pick"); lab.appendChild(pk);
+              }
+              pk.textContent = on.textContent.trim();
+            });
+            Array.prototype.forEach.call(holder.querySelectorAll(".pqv-field"), function (f) {
+              var lab = f.querySelector(".pqv-field-label"), n = f.querySelectorAll(".pqv-opt-btn").length;
+              if (!lab || lab.querySelector(".ma-psheet-hint")) return;
+              if (f.querySelector(".pqv-color-opt")) lab.appendChild(txt("span", "ma-psheet-hint", n + "টি রং"));
+            });
+          }
+          markPicks();
           holder.addEventListener("click", function (ev) {
             var btn = ev.target.closest && ev.target.closest(".pqv-opt-btn");
             if (!btn || !holder.contains(btn)) return;
@@ -1658,6 +1683,7 @@
             var group = btn.closest(".pqv-opt-group") || holder;
             Array.prototype.forEach.call(group.querySelectorAll("." + cls), function (b) { b.classList.toggle("is-active", b === btn); b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
             msgEl.hidden = true;
+            markPicks();
             if (cls === "pqv-color-opt") {
               var nm = holder.querySelector(".pqv-color-name"); if (nm) nm.textContent = btn.getAttribute("data-color-label") || "";
               var ci = sheetImg(btn.getAttribute("data-color-image")); if (ci) { if (pics.indexOf(ci) < 0) pics.push(ci); showPic(ci); }
