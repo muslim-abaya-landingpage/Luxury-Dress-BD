@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { handleTelegramHook, telegramHookSecret, ensureTelegramHook } = await import(path.join(root, 'cloudflare-worker/worker.js'));
+const { handleTelegramHook, telegramHookSecret, ensureTelegramHook, supabaseServerHeaders } = await import(path.join(root, 'cloudflare-worker/worker.js'));
 
 function memDb(seedMap = {}) {
   const map = new Map(Object.entries(seedMap).map(([k, v]) => [Number(k), v]));
@@ -49,7 +49,7 @@ test('a Reply to a chat alert is saved as a team message in that conversation, a
   const calls = fetchMock();
   assert.equal((await hook(env, replyUpdate(1, 'জি আপু, ৪৪ সাইজ আছে'))).status, 200);
   const ins = calls.find((c) => c.url.endsWith('/rest/v1/support_messages'));
-  assert.equal(ins.o.headers.Authorization, 'Bearer SERVICE');
+  assert.equal(ins.o.headers.apikey, 'SERVICE');
   const row = JSON.parse(ins.o.body);
   assert.deepEqual([row.conversation_id, row.sender_role, row.body], ['conv-1', 'agent', 'জি আপু, ৪৪ সাইজ আছে']);
   const confirm = calls.find((c) => c.url.endsWith('/sendMessage'));
@@ -95,4 +95,11 @@ test('webhook setup: sets it when the bot has none, leaves another address alone
   await ensureTelegramHook(env);
   assert.equal(calls.filter((c) => c.url.endsWith('/setWebhook')).length, 0);
   assert.equal(env.DB.flags.get('tg_hook_other').v, 'https://example.supabase.co/functions/v1/telegram-support');
+});
+
+test('server key headers: new sb_secret key only as apikey; legacy JWT key also as Bearer', () => {
+  const n = supabaseServerHeaders('sb_secret_abc123');
+  assert.equal(n.apikey, 'sb_secret_abc123'); assert.equal(n.Authorization, undefined);
+  const j = supabaseServerHeaders('aaa.bbb.ccc');
+  assert.equal(j.Authorization, 'Bearer aaa.bbb.ccc');
 });

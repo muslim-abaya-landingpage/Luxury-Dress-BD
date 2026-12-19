@@ -2427,6 +2427,15 @@ async function tgReply(env, chatId, replyTo, text) {
   } catch (e) {}
 }
 
+// New-style secret keys (sb_secret_…) go only in the apikey header (they are not JWTs and are refused as a Bearer
+// token); a legacy service_role key is a JWT and also goes in Authorization.
+export function supabaseServerHeaders(key) {
+  const k = String(key || '').trim();
+  const h = { apikey: k, 'Content-Type': 'application/json', Prefer: 'return=minimal' };
+  if (/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(k)) h.Authorization = 'Bearer ' + k;
+  return h;
+}
+
 export async function handleTelegramHook(request, env) {
   const ok = () => new Response('ok', { status: 200 });
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return ok();
@@ -2449,7 +2458,7 @@ export async function handleTelegramHook(request, env) {
   if (!env.SUPABASE_SERVICE_ROLE_KEY) { await tgReply(env, m.chat.id, m.message_id, '⚙️ উত্তরটি এখনো গ্রাহকের কাছে যায়নি: Cloudflare Worker-এ SUPABASE_SERVICE_ROLE_KEY সেট করা বাকি।'); return ok(); }
   const res = await fetch(CHAT_SUPABASE_URL + '/rest/v1/support_messages', {
     method: 'POST',
-    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    headers: supabaseServerHeaders(env.SUPABASE_SERVICE_ROLE_KEY),
     body: JSON.stringify({ conversation_id: row.conversation_id, sender_role: 'agent', sender_id: null, sender_external_id: 'telegram:' + String((m.from && m.from.id) || ''), body: text.slice(0, 4000) })
   }).catch(() => null);
   if (res && res.ok) {
