@@ -24,7 +24,8 @@ function setup(msg, conv) {
     const u = new URL(String(url));
     if (u.hostname === 'aajeqlgwlracqnfycdnb.supabase.co' && u.pathname.endsWith('/support_messages')) return new Response(JSON.stringify(msg ? [msg] : []), { status: 200 });
     if (u.hostname === 'aajeqlgwlracqnfycdnb.supabase.co' && u.pathname.endsWith('/support_conversations')) return new Response(JSON.stringify(conv ? [conv] : []), { status: 200 });
-    if (u.hostname === 'api.telegram.org') return new Response('{"ok":true}', { status: 200 });
+    if (u.hostname === 'aajeqlgwlracqnfycdnb.supabase.co' && u.pathname.startsWith('/storage/v1/object/sign/support-attachments/')) return new Response(JSON.stringify({ signedURL: '/object/sign/support-attachments/c1/a.jpg?token=abc' }), { status: 200 });
+    if (u.hostname === 'api.telegram.org') return new Response('{"ok":true}', { status: globalThis.__tgPhotoFails && /sendPhoto/.test(u.pathname) ? 400 : 200 });
     return new Response('nope', { status: 404 });
   };
   return calls;
@@ -70,4 +71,29 @@ test('bad input is refused; missing Telegram settings are skipped', async () => 
 
 test('a photo-only message says so', () => {
   assert.match(chatNotifyText({ body: '', attachment_path: 'x.jpg' }, null), /📎 ছবি\/ফাইল/);
+});
+
+test('a photo from the customer reaches Telegram as a photo, with the alert as caption', async () => {
+  globalThis.__tgPhotoFails = false;
+  const calls = setup({ ...fresh, body: '', attachment_path: 'c1/a.jpg', attachment_mime: 'image/jpeg' }, null);
+  const r = await (await handleChatNotify(req({ message_id: MID, access_token: TOKEN }), env())).json();
+  assert.equal(r.ok, true);
+  const sign = calls.find((c) => c.url.includes('/storage/v1/object/sign/'));
+  assert.equal(sign.opts.headers.Authorization, 'Bearer ' + TOKEN);
+  const photo = calls.find((c) => new URL(c.url).pathname.endsWith('/sendPhoto'));
+  const sent = JSON.parse(photo.opts.body);
+  assert.equal(sent.photo, 'https://aajeqlgwlracqnfycdnb.supabase.co/storage/v1/object/sign/support-attachments/c1/a.jpg?token=abc');
+  assert.match(sent.caption, /📎 ছবি\/ফাইল/);
+  assert.equal(calls.filter((c) => new URL(c.url).pathname.endsWith('/sendMessage')).length, 0);
+});
+
+test('if Telegram refuses the photo, the text alert still goes; a PDF goes as a document', async () => {
+  globalThis.__tgPhotoFails = true;
+  let calls = setup({ ...fresh, attachment_path: 'c1/a.jpg', attachment_mime: 'image/jpeg' }, null);
+  assert.equal((await (await handleChatNotify(req({ message_id: MID, access_token: TOKEN }), env())).json()).ok, true);
+  assert.equal(calls.filter((c) => new URL(c.url).pathname.endsWith('/sendMessage')).length, 1);
+  globalThis.__tgPhotoFails = false;
+  calls = setup({ ...fresh, attachment_path: 'c1/order.pdf', attachment_mime: 'application/pdf' }, null);
+  await handleChatNotify(req({ message_id: MID, access_token: TOKEN }), env());
+  assert.ok(calls.some((c) => new URL(c.url).pathname.endsWith('/sendDocument')));
 });

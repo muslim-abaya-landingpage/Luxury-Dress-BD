@@ -2305,6 +2305,22 @@ async function buildTikTok(request, env, body, u, cookies, customData, sourceUrl
 const CHAT_SUPABASE_URL = 'https://aajeqlgwlracqnfycdnb.supabase.co';
 const CHAT_SUPABASE_KEY = 'sb_publishable_U0lwxeyIQnccV8kMWUResw_drNDxbfM';
 
+export async function chatAttachmentSignedUrl(attachmentPath, headers) {
+  const p = String(attachmentPath || '');
+  if (!p || p.length > 500 || p.indexOf('..') >= 0) return '';
+  try {
+    const encoded = p.split('/').map(encodeURIComponent).join('/');
+    const res = await fetch(CHAT_SUPABASE_URL + '/storage/v1/object/sign/support-attachments/' + encoded, {
+      method: 'POST', headers: Object.assign({ 'Content-Type': 'application/json' }, headers), body: JSON.stringify({ expiresIn: 600 })
+    });
+    if (!res.ok) return '';
+    const data = await res.json().catch(() => null);
+    const signed = String((data && (data.signedURL || data.signedUrl)) || '');
+    if (!signed) return '';
+    return /^https:\/\//.test(signed) ? signed : CHAT_SUPABASE_URL + '/storage/v1' + (signed.startsWith('/') ? '' : '/') + signed;
+  } catch (e) { return ''; }
+}
+
 export function chatNotifyText(msg, conv) {
   const lines = ['💬 ওয়েবসাইট চ্যাটে নতুন মেসেজ'];
   const name = String((conv && conv.customer_name) || '').trim();
@@ -2343,10 +2359,26 @@ export async function handleChatNotify(request, env) {
       const crow = cRes.ok ? await cRes.json().catch(() => []) : [];
       conv = Array.isArray(crow) ? crow[0] : null;
     } catch (e) { conv = null; }
-    const tg = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: chatNotifyText(msg, conv).slice(0, 4000) })
-    });
+    const api = 'https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN;
+    const text = chatNotifyText(msg, conv);
+    let tg = null;
+    // A photo or file the customer sent: a 10-minute signed link, made with the customer's own session (storage
+    // policies let them read only their own conversation folder), is handed to Telegram, which fetches it once and
+    // keeps its own copy. Photos arrive as photos; other files (PDF, voice) as documents. Fallback: the text alert.
+    const attachUrl = msg.attachment_path ? await chatAttachmentSignedUrl(msg.attachment_path, headers) : '';
+    if (attachUrl) {
+      const isImage = /^image\//i.test(String(msg.attachment_mime || ''));
+      tg = await fetch(api + (isImage ? '/sendPhoto' : '/sendDocument'), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.assign({ chat_id: env.TELEGRAM_CHAT_ID, caption: text.slice(0, 1000) }, isImage ? { photo: attachUrl } : { document: attachUrl }))
+      }).catch(() => null);
+    }
+    if (!tg || !tg.ok) {
+      tg = await fetch(api + '/sendMessage', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 4000) })
+      });
+    }
     if (!tg.ok && env.DB) await env.DB.prepare('DELETE FROM chat_notify WHERE message_id = ?').bind(messageId).run();
     return out({ ok: tg.ok });
   } catch (e) {
