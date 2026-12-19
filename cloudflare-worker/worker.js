@@ -396,6 +396,9 @@ export default {
     if (path === '/_ma/chat-notify' && request.method === 'POST') {
       return handleChatNotify(request, env);
     }
+    if (path === '/_ma/tg-hook' && request.method === 'POST') {
+      return handleTelegramHook(request, env);
+    }
     if (path === '/_ma/otp/send') {
       return handleOtpSend(request, env);
     }
@@ -522,6 +525,7 @@ export default {
   // Cron trigger: deliver queued orders that could not reach the Apps Script yet.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(processOrderQueue(env));
+    if (!env.IS_PREVIEW) ctx.waitUntil(ensureTelegramHook(env).catch((e) => console.log('tg_hook_setup_error', String(e))));
     ctx.waitUntil(processTrackingRetryQueue(env));
     // Reliable clock for the website's scheduled jobs (sale start/end and scheduled-publish rebuilds, daily SEO
     // audit): /api/cron-tick decides what is due. Separate from the order queue; a failure here changes nothing else.
@@ -2330,7 +2334,8 @@ export function chatNotifyText(msg, conv) {
   if (pagePath) lines.push('পেজ: https://muslimabaya.com' + (pagePath.startsWith('/') ? '' : '/') + pagePath.slice(0, 200));
   const body = String((msg && msg.body) || '').trim();
   lines.push('মেসেজ: ' + (body ? body.slice(0, 1500) : (msg && msg.attachment_path ? '📎 ছবি/ফাইল' : '—')));
-  lines.push('উত্তর দিন: https://muslimabaya.com/admin-support-inbox');
+  lines.push('↩️ উত্তর দিতে এই মেসেজে Reply করুন — গ্রাহক চ্যাটেই দেখবেন');
+  lines.push('ইনবক্স: https://muslimabaya.com/admin-support-inbox');
   return lines.join('\n');
 }
 
@@ -2376,13 +2381,108 @@ export async function handleChatNotify(request, env) {
     if (!tg || !tg.ok) {
       tg = await fetch(api + '/sendMessage', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 4000) })
+        body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: text.slice(0, 4000), link_preview_options: { is_disabled: true } })
       });
     }
     if (!tg.ok && env.DB) await env.DB.prepare('DELETE FROM chat_notify WHERE message_id = ?').bind(messageId).run();
+    // Remember which chat this Telegram message belongs to, so a Telegram Reply to it goes back to that customer.
+    if (tg.ok && env.DB) {
+      try {
+        const sent = await tg.clone().json();
+        const tgId = sent && sent.result && sent.result.message_id;
+        if (tgId) {
+          await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_tg_map (tg_message_id INTEGER PRIMARY KEY, conversation_id TEXT NOT NULL, customer_message_id TEXT, created_at INTEGER)').run();
+          await env.DB.prepare('INSERT OR REPLACE INTO chat_tg_map (tg_message_id, conversation_id, customer_message_id, created_at) VALUES (?, ?, ?, ?)').bind(tgId, String(msg.conversation_id), messageId, Date.now()).run();
+        }
+      } catch (e) { console.log('chat_tg_map_error', String(e)); }
+    }
     return out({ ok: tg.ok });
   } catch (e) {
     console.log('chat_notify_error', String(e));
     return out({ ok: false, error: 'failed' }, 500);
   }
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Owner replies from Telegram → the customer's website chat. Telegram posts the owner's messages to /_ma/tg-hook
+// (set up by ensureTelegramHook). Only a Reply, in the alert chat (TELEGRAM_CHAT_ID), to a chat alert this Worker
+// sent (chat_tg_map) is used; it is saved in Supabase as a team (agent) message, which the customer's open chat
+// shows at once. Writing a team message needs Supabase's server key: Worker secret SUPABASE_SERVICE_ROLE_KEY.
+// The webhook's secret token is derived from the bot token, so no extra secret is needed for Telegram itself.
+const TG_HOOK_URL = 'https://muslimabaya.com/_ma/tg-hook';
+
+export async function telegramHookSecret(env) {
+  const data = new TextEncoder().encode(String(env.TELEGRAM_BOT_TOKEN || '') + '|muslimabaya-tg-hook');
+  const hash = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(hash)).map((b) => b.toString(16).padStart(2, '0')).join('').slice(0, 48);
+}
+
+async function tgReply(env, chatId, replyTo, text) {
+  try {
+    await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: chatId, text, reply_parameters: { message_id: replyTo, allow_sending_without_reply: true }, link_preview_options: { is_disabled: true } })
+    });
+  } catch (e) {}
+}
+
+export async function handleTelegramHook(request, env) {
+  const ok = () => new Response('ok', { status: 200 });
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return ok();
+  const got = request.headers.get('X-Telegram-Bot-Api-Secret-Token') || '';
+  if (!got || got !== await telegramHookSecret(env)) return new Response('forbidden', { status: 403 });
+  const update = await request.json().catch(() => null);
+  const m = update && update.message;
+  if (!m || !m.chat || String(m.chat.id) !== String(env.TELEGRAM_CHAT_ID)) return ok();
+  const replied = m.reply_to_message;
+  if (!replied || !replied.message_id || !env.DB) return ok();
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_tg_map (tg_message_id INTEGER PRIMARY KEY, conversation_id TEXT NOT NULL, customer_message_id TEXT, created_at INTEGER)').run();
+  const row = await env.DB.prepare('SELECT conversation_id FROM chat_tg_map WHERE tg_message_id = ?').bind(replied.message_id).first();
+  if (!row) return ok(); // a reply to an order alert or anything else: not a chat, ignore
+  // Telegram can deliver an update twice; each update is used once.
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_tg_updates (update_id INTEGER PRIMARY KEY, created_at INTEGER)').run();
+  const fresh = await env.DB.prepare('INSERT OR IGNORE INTO chat_tg_updates (update_id, created_at) VALUES (?, ?)').bind(Number(update.update_id) || 0, Date.now()).run();
+  if (!fresh.meta || !fresh.meta.changes) return ok();
+  const text = String(m.text || m.caption || '').trim();
+  if (!text) { await tgReply(env, m.chat.id, m.message_id, '⚠️ এখন Telegram থেকে শুধু লেখা উত্তর গ্রাহকের কাছে যায়। ছবি পাঠাতে ইনবক্স ব্যবহার করুন: https://muslimabaya.com/admin-support-inbox'); return ok(); }
+  if (!env.SUPABASE_SERVICE_ROLE_KEY) { await tgReply(env, m.chat.id, m.message_id, '⚙️ উত্তরটি এখনো গ্রাহকের কাছে যায়নি: Cloudflare Worker-এ SUPABASE_SERVICE_ROLE_KEY সেট করা বাকি।'); return ok(); }
+  const res = await fetch(CHAT_SUPABASE_URL + '/rest/v1/support_messages', {
+    method: 'POST',
+    headers: { apikey: env.SUPABASE_SERVICE_ROLE_KEY, Authorization: 'Bearer ' + env.SUPABASE_SERVICE_ROLE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+    body: JSON.stringify({ conversation_id: row.conversation_id, sender_role: 'agent', sender_id: null, sender_external_id: 'telegram:' + String((m.from && m.from.id) || ''), body: text.slice(0, 4000) })
+  }).catch(() => null);
+  if (res && res.ok) {
+    // Later replies to this confirmation also go to the same customer.
+    await env.DB.prepare('INSERT OR REPLACE INTO chat_tg_map (tg_message_id, conversation_id, customer_message_id, created_at) VALUES (?, ?, NULL, ?)').bind(m.message_id, row.conversation_id, Date.now()).run();
+    await tgReply(env, m.chat.id, m.message_id, '✅ গ্রাহকের চ্যাটে পাঠানো হয়েছে');
+  } else {
+    const detail = res ? res.status : 'network';
+    console.log('tg_reply_insert_failed', detail, res ? (await res.text().catch(() => '')).slice(0, 200) : '');
+    await tgReply(env, m.chat.id, m.message_id, '❌ উত্তরটি পাঠানো যায়নি (' + detail + ')। ইনবক্স থেকে পাঠান: https://muslimabaya.com/admin-support-inbox');
+  }
+  return ok();
+}
+
+// Points the alert bot's webhook at /_ma/tg-hook, at most once an hour. If the bot already sends its updates to some
+// other address, that is left alone and only recorded (D1 kv_flags 'tg_hook_other'), so nothing else breaks.
+export async function ensureTelegramHook(env) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.DB) return;
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS kv_flags (k TEXT PRIMARY KEY, v TEXT, updated_at INTEGER)').run();
+  const last = await env.DB.prepare("SELECT updated_at FROM kv_flags WHERE k = 'tg_hook_checked'").first();
+  if (last && Date.now() - Number(last.updated_at || 0) < 3600 * 1000) return;
+  await env.DB.prepare("INSERT OR REPLACE INTO kv_flags (k, v, updated_at) VALUES ('tg_hook_checked', '1', ?)").bind(Date.now()).run();
+  const api = 'https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN;
+  const info = await (await fetch(api + '/getWebhookInfo')).json().catch(() => null);
+  const current = String((info && info.result && info.result.url) || '');
+  if (current === TG_HOOK_URL) return;
+  if (current) {
+    await env.DB.prepare("INSERT OR REPLACE INTO kv_flags (k, v, updated_at) VALUES ('tg_hook_other', ?, ?)").bind(current.replace(/[?#].*$/, ''), Date.now()).run();
+    return;
+  }
+  const set = await (await fetch(api + '/setWebhook', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ url: TG_HOOK_URL, secret_token: await telegramHookSecret(env), allowed_updates: ['message'] })
+  })).json().catch(() => null);
+  await env.DB.prepare("INSERT OR REPLACE INTO kv_flags (k, v, updated_at) VALUES ('tg_hook_set', ?, ?)").bind(set && set.ok ? 'ok' : 'failed', Date.now()).run();
 }
