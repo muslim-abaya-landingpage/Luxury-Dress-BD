@@ -121,8 +121,10 @@
     ".ma-psheet-badge{background:#111;color:#fff;border-radius:999px;padding:3px 10px;font:700 10px/1.4 system-ui;letter-spacing:.06em;text-transform:uppercase}" +
     ".ma-psheet-x{margin-left:auto;width:34px;height:34px;border-radius:50%;border:1px solid #e5e5e5;background:#fff;font-size:20px;line-height:1;cursor:pointer;color:#111}" +
     ".ma-psheet-body{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}" +
-    ".ma-psheet-main{border:1px solid #eee;border-radius:16px;background:#fafafa;display:flex;justify-content:center;overflow:hidden;padding:10px;min-height:220px}" +
-    ".ma-psheet-main img{display:block;width:100%;height:340px;object-fit:contain;border-radius:10px}" +
+    // Rows keep their full height and the body scrolls; without this the photo box was squeezed and the photo cut.
+    ".ma-psheet-body>*{flex-shrink:0}" +
+    ".ma-psheet-main{border:1px solid #eee;border-radius:16px;background:#f6f6f6;display:flex;align-items:center;justify-content:center;overflow:hidden;padding:0;min-height:260px}" +
+    ".ma-psheet .ma-psheet-main img{display:block!important;width:100%!important;height:auto!important;max-width:100%!important;max-height:460px!important;object-fit:contain!important;margin:0 auto}" +
     ".ma-psheet-thumbs{display:flex;gap:8px;overflow-x:auto}" +
     ".ma-psheet-thumbs button{flex:0 0 auto;width:50px;height:50px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#f3f3f3;cursor:pointer}" +
     ".ma-psheet-thumbs button.is-on{border-color:#111}" +
@@ -133,17 +135,18 @@
     ".ma-psheet-stock{border-radius:999px;padding:2px 9px;font:700 11px/1.4 system-ui;background:#eaf7ef;color:#1b7a4a;border:1px solid #cfe9da}" +
     ".ma-psheet-stock.is-out{background:#fdecec;color:#b91c1c;border-color:#f5c2c2}" +
     ".ma-psheet-label{margin:4px 0 0;font:700 13px/1.4 system-ui,'Hind Siliguri',sans-serif;border-top:1px solid #f0f0f0;padding-top:12px}" +
+    ".ma-psheet-desc-title{font-size:12px;letter-spacing:.04em;color:#111}" +
     ".ma-psheet-chips{display:flex;flex-wrap:wrap;gap:8px}" +
     ".ma-psheet-chips button{min-height:38px;padding:6px 14px;border-radius:999px;border:1px solid #ddd;background:#fff;color:#111;font:700 13px/1 system-ui,'Hind Siliguri',sans-serif;cursor:pointer}" +
     ".ma-psheet-chips button.is-on{background:#111;color:#fff;border-color:#111}" +
-    ".ma-psheet-desc{margin:0;padding:10px 12px;border:1px solid #eee;border-radius:12px;color:#555;font-size:12px;line-height:1.6;white-space:pre-line;max-height:180px;overflow:auto}" +
+    ".ma-psheet-desc{margin:0;padding:12px 14px;border:1px solid #e6e6e6;border-radius:12px;background:#fff;color:#222;font-size:13.5px;line-height:1.7;white-space:pre-line}" +
     ".ma-psheet-foot{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid #f0f0f0}" +
     ".ma-psheet-foot .ma-psheet-bag{grid-column:1 / -1;min-height:44px;background:#111;color:#fff;border:0;font-size:14px;letter-spacing:.04em}" +
     ".ma-psheet-foot .ma-psheet-bag[disabled]{background:#9a9a9a;cursor:not-allowed}" +
     // Compact, reference-style option rows. The category page's own CSS turns these rows into a two-column grid of
     // wide buttons on phones, so these rules are scoped to the popup and win over it.
     ".ma-psheet .ma-psheet-opts .pqv-field{display:block!important;border-top:1px solid #f0f0f0;padding:12px 0 0!important;margin:12px 0 0!important}" +
-    ".ma-psheet .ma-psheet-opts .pqv-field-label{display:flex!important;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 8px!important;font:700 11px/1.4 system-ui,'Hind Siliguri',sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase;color:#111!important}" +
+    ".ma-psheet .ma-psheet-opts .pqv-field-label{display:flex!important;align-items:baseline;justify-content:flex-start;gap:4px;margin:0 0 8px!important;font:700 11px/1.4 system-ui,'Hind Siliguri',sans-serif!important;letter-spacing:.06em!important;text-transform:uppercase;color:#111!important}" +
     ".ma-psheet .ma-psheet-opts .pqv-field-label b,.ma-psheet .ma-psheet-opts .ma-psheet-pick{font-weight:800;color:#111;text-transform:none;letter-spacing:0}" +
     ".ma-psheet .ma-psheet-opts .ma-psheet-hint{margin-left:auto;font:500 10px/1.4 system-ui!important;letter-spacing:0;text-transform:none;color:#8a8a8a}" +
     ".ma-psheet .ma-psheet-opts .pqv-opt-group{display:flex!important;flex-wrap:wrap!important;gap:6px!important;grid-template-columns:none!important}" +
@@ -162,7 +165,7 @@
     ".ma-psheet-foot a,.ma-psheet-foot button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:40px;border-radius:10px;font:700 13px/1.2 system-ui,'Hind Siliguri',sans-serif;text-decoration:none;cursor:pointer}" +
     ".ma-psheet-send{background:#fff;color:#111;border:1px solid #ddd}" +
     ".ma-psheet-full{background:#fff;color:#111;border:1px solid #ddd}" +
-    "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet-main img{height:min(300px,40vh)}}" +
+    "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet .ma-psheet-main img{max-height:52vh!important}}" +
     ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
     ".ma-chat-auto-row{align-self:flex-start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.ma-chat-auto-row .ma-chat-message{max-width:100%}" +
     ".ma-chat-auto-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid #e8e3d9;background:#fff center/70% no-repeat}" +
@@ -1569,7 +1572,7 @@
       chipGroup("রং", colors, "color", function (c) { if (c.img) showPic(String(c.img)); });
       chipGroup("সাইজ", sizes.map(function (s) { return { label: s }; }), "size");
       var desc = sheetText(p.shortDescription) || sheetText(p.descriptionHtml) || sheetText(p.detailNote);
-      if (desc) { bodyEl.appendChild(txt("p", "ma-psheet-label", "বিবরণ")); bodyEl.appendChild(txt("p", "ma-psheet-desc", desc.slice(0, 900))); }
+      if (desc) { bodyEl.appendChild(txt("p", "ma-psheet-label ma-psheet-desc-title", "ⓘ বিবরণ ও বৈশিষ্ট্য")); bodyEl.appendChild(txt("p", "ma-psheet-desc", desc.slice(0, 1500))); }
       bodyEl.appendChild(txt("p", "ma-psheet-trust", "🛡️ ১০০% অরিজিনাল কাপড় • সারা বাংলাদেশে ক্যাশ অন ডেলিভারি"));
       var foot = el("div", "ma-psheet-foot");
       var sendB = txt("button", "ma-psheet-send", "💬 চ্যাটে পাঠান"); sendB.type = "button";
