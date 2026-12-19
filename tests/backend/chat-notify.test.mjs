@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const { handleChatNotify, chatNotifyText } = await import(path.join(root, 'cloudflare-worker/worker.js'));
+const { handleChatNotify, chatNotifyText, chatProductId, tgSendImage } = await import(path.join(root, 'cloudflare-worker/worker.js'));
 const MID = '11111111-2222-4333-8444-555555555555';
 const TOKEN = 'eyJhbGciOiJIUzI1NiJ9.payload.signature';
 
@@ -87,13 +87,45 @@ test('a photo from the customer reaches Telegram as a photo, with the alert as c
   assert.equal(calls.filter((c) => new URL(c.url).pathname.endsWith('/sendMessage')).length, 0);
 });
 
-test('if Telegram refuses the photo, the text alert still goes; a PDF goes as a document', async () => {
+test('if Telegram refuses the photo link, the Worker uploads the image itself; a PDF goes as a document', async () => {
   globalThis.__tgPhotoFails = true;
   let calls = setup({ ...fresh, attachment_path: 'c1/a.jpg', attachment_mime: 'image/jpeg' }, null);
   assert.equal((await (await handleChatNotify(req({ message_id: MID, access_token: TOKEN }), env())).json()).ok, true);
-  assert.equal(calls.filter((c) => new URL(c.url).pathname.endsWith('/sendMessage')).length, 1);
+  const doc = calls.find((c) => new URL(c.url).pathname.endsWith('/sendDocument'));
+  assert.ok(doc && doc.opts.body instanceof FormData, 'image uploaded as a file');
+  assert.equal(doc.opts.body.get('chat_id'), '42');
+  assert.match(String(doc.opts.body.get('caption')), /এই সাইজটা আছে/);
+  assert.equal(calls.filter((c) => new URL(c.url).pathname.endsWith('/sendMessage')).length, 0);
   globalThis.__tgPhotoFails = false;
   calls = setup({ ...fresh, attachment_path: 'c1/order.pdf', attachment_mime: 'application/pdf' }, null);
   await handleChatNotify(req({ message_id: MID, access_token: TOKEN }), env());
   assert.ok(calls.some((c) => new URL(c.url).pathname.endsWith('/sendDocument')));
+});
+
+test('a message about a product arrives as that product\'s photo, with the alert as caption', async () => {
+  globalThis.__tgPhotoFails = false;
+  const calls = setup({ ...fresh, body: 'পণ্য: Co-ord Set (৳650)\nhttps://muslimabaya.com/product/DR-7' }, { page_path: '/' });
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url) === 'https://muslimabaya.com/category-products.js') { calls.push({ url: String(url), opts }); return new Response('[{\n id: "DR-7",\n name: "Co-ord",\n image: "/images/co-ord.webp",\n}]', { status: 200 }); }
+    return realFetch(url, opts);
+  };
+  const r = await (await handleChatNotify(req({ message_id: MID, access_token: TOKEN }), env())).json();
+  assert.equal(r.ok, true);
+  const photo = calls.find((c) => new URL(c.url).pathname.endsWith('/sendPhoto'));
+  const sent = JSON.parse(photo.opts.body);
+  assert.equal(sent.photo, 'https://muslimabaya.com/images/co-ord.webp');
+  assert.match(sent.caption, /↩️ উত্তর দিতে/);
+  assert.equal(calls.filter((c) => new URL(c.url).pathname.endsWith('/sendMessage')).length, 0);
+});
+
+test('product id comes from a product link in the text, else the product page the customer was on', () => {
+  assert.equal(chatProductId({ body: 'https://muslimabaya.com/product/DR-7 hi' }, { page_path: '/product/X' }), 'DR-7');
+  assert.equal(chatProductId({ body: 'hi' }, { page_path: '/product/elegant-set' }), 'elegant-set');
+  assert.equal(chatProductId({ body: 'hi' }, { page_path: '/premium-two-piece' }), '');
+});
+
+test('image sender: if every way fails it returns null (caller then sends the text alert)', async () => {
+  globalThis.fetch = async () => new Response('no', { status: 400 });
+  assert.equal(await tgSendImage('https://api.telegram.org/botX', '42', 'https://muslimabaya.com/a.webp', 'cap'), null);
 });

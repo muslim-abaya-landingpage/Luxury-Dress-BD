@@ -662,13 +662,7 @@ async function sendOrderPhotos(env, pairs) {
         '\nপরিমাণ: ' + (Number(it.qty) || 1) + (link ? '\n' + link : '');
       const photo = it.id ? images[String(it.id)] : '';
       let ok = false;
-      if (photo) {
-        try {
-          const r = await fetch(api + '/sendPhoto', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, photo, caption }) });
-          ok = r.ok;
-        } catch (e) { ok = false; }
-      }
+      if (photo) ok = !!(await tgSendImage(api, env.TELEGRAM_CHAT_ID, photo, caption));
       if (!ok && link) {
         try {
           await fetch(api + '/sendMessage', { method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -2339,6 +2333,57 @@ export function chatNotifyText(msg, conv) {
   return lines.join('\n');
 }
 
+// Send an image to Telegram so it arrives even when Telegram can't use the link itself (webp, or a host it can't
+// reach): 1) photo by URL; 2) the Worker downloads it (max 10 MB) and uploads it as a photo; 3) uploaded as a file
+// (document), which Telegram accepts for any image type. Returns Telegram's response, or null if all failed.
+export async function tgSendImage(api, chatId, url, caption, extra) {
+  const base = Object.assign({ chat_id: chatId }, caption ? { caption: String(caption).slice(0, 1000) } : {}, extra || {});
+  try {
+    const r = await fetch(api + '/sendPhoto', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ photo: url }, base)) });
+    if (r.ok) return r;
+  } catch (e) {}
+  let blob = null, type = '';
+  try {
+    const img = await fetch(url);
+    type = String(img.headers.get('content-type') || '').split(';')[0];
+    const len = Number(img.headers.get('content-length') || 0);
+    if (img.ok && (!len || len <= 10 * 1024 * 1024)) {
+      const buf = await img.arrayBuffer();
+      if (buf.byteLength && buf.byteLength <= 10 * 1024 * 1024) blob = new Blob([buf], { type: type || 'application/octet-stream' });
+    }
+  } catch (e) { blob = null; }
+  if (!blob) return null;
+  const ext = (/image\/(jpeg|png|webp|gif)/.exec(type) || [, 'jpg'])[1].replace('jpeg', 'jpg');
+  for (const field of ['photo', 'document']) {
+    try {
+      const form = new FormData();
+      for (const k of Object.keys(base)) form.append(k, typeof base[k] === 'object' ? JSON.stringify(base[k]) : String(base[k]));
+      form.append(field, blob, 'image.' + ext);
+      const r = await fetch(api + (field === 'photo' ? '/sendPhoto' : '/sendDocument'), { method: 'POST', body: form });
+      if (r.ok) return r;
+    } catch (e) {}
+  }
+  return null;
+}
+
+// Product id from a chat message: a /product/<id> link in the text, else the page the customer was on.
+export function chatProductId(msg, conv) {
+  const fromText = /muslimabaya\.com\/product\/([A-Za-z0-9._-]{1,120})/.exec(String((msg && msg.body) || ''));
+  if (fromText) return decodeURIComponent(fromText[1]);
+  const fromPage = /^\/?product\/([A-Za-z0-9._%-]{1,120})/.exec(String((conv && conv.page_path) || '').trim());
+  if (fromPage) { try { return decodeURIComponent(fromPage[1]); } catch (e) { return fromPage[1]; } }
+  return '';
+}
+
+async function catalogImageFor(productId) {
+  if (!productId) return '';
+  try {
+    const res = await fetch('https://muslimabaya.com/category-products.js', { cf: { cacheTtl: 3600, cacheEverything: true } });
+    if (!res.ok) return '';
+    return parseCatalogImages(await res.text())[productId] || '';
+  } catch (e) { return ''; }
+}
+
 export async function handleChatNotify(request, env) {
   const out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
   try {
@@ -2373,10 +2418,18 @@ export async function handleChatNotify(request, env) {
     const attachUrl = msg.attachment_path ? await chatAttachmentSignedUrl(msg.attachment_path, headers) : '';
     if (attachUrl) {
       const isImage = /^image\//i.test(String(msg.attachment_mime || ''));
-      tg = await fetch(api + (isImage ? '/sendPhoto' : '/sendDocument'), {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(Object.assign({ chat_id: env.TELEGRAM_CHAT_ID, caption: text.slice(0, 1000) }, isImage ? { photo: attachUrl } : { document: attachUrl }))
-      }).catch(() => null);
+      if (isImage) tg = await tgSendImage(api, env.TELEGRAM_CHAT_ID, attachUrl, text);
+      else {
+        tg = await fetch(api + '/sendDocument', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, caption: text.slice(0, 1000), document: attachUrl })
+        }).catch(() => null);
+      }
+    } else if (text.length <= 1000) {
+      // A message about a product (order button, "বিস্তারিত", or sent from a product page): the product's photo
+      // with the alert as its caption, so the owner sees which item the customer means.
+      const photo = await catalogImageFor(chatProductId(msg, conv));
+      if (photo) tg = await tgSendImage(api, env.TELEGRAM_CHAT_ID, photo, text);
     }
     if (!tg || !tg.ok) {
       tg = await fetch(api + '/sendMessage', {
