@@ -514,3 +514,62 @@ button,input,select,textarea{font-family:inherit}
 .conv-avatar{flex:0 0 36px;width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#f1ead9;color:#7a5a24;font-weight:700;font-size:15px;line-height:1;margin-top:2px}
 .conversation.selected .conv-avatar{background:#b58a48;color:#fff}
 .conversation-content{flex:1 1 auto;min-width:0;display:block}
+
+
+/* ============================================================
+   Phone layout, clean pass (last rule set, wins over the ones above).
+   - The premium rule earlier gives the grid two columns at every width; on a phone only one panel shows,
+     so the chat sat in a 310px column with an empty strip beside it. One full-width column now.
+   - Top bar on one row: title + small icon buttons (the Messenger link is already the second tab).
+   - Inside an open chat the channel tabs hide (← goes back), the chat header is two short lines,
+     and the action buttons become one swipeable row of small pills instead of a 3-row grid.
+   ============================================================ */
+.lbl-short{display:none}
+@media(max-width:760px){
+  .workspace{grid-template-columns:minmax(0,1fr)!important}
+  .lbl-full{display:none}.lbl-short{display:inline}
+
+  .topbar{flex-wrap:nowrap!important;min-height:50px!important;padding:6px 10px!important;gap:6px!important}
+  .top-left{flex:1 1 auto;min-width:0}
+  .top-left>div{min-width:0}
+  .top-title{font-size:15px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top-actions{flex:none;flex-wrap:nowrap!important;gap:4px!important}
+  .top-actions .messenger-inbox-link{display:none!important}
+  html .top-actions .maqs-btn{width:34px!important;min-width:0!important;height:34px;min-height:34px;padding:0!important;display:inline-grid;place-items:center;border-radius:9px}
+  .top-actions .maqs-btn span,.top-actions .maqs-btn kbd{display:none!important}
+  .alert-btn,.plain-btn{height:34px!important;min-height:34px!important;padding:0 9px!important;font-size:12px!important;white-space:nowrap}
+  .alert-btn .ico{margin:0!important}
+  .connection{padding:0 2px}
+
+  .unified-channel-tabs{flex-wrap:nowrap!important;gap:4px!important;padding:6px 10px!important;background:#fff}
+  .unified-tab{flex:1 1 0!important;min-width:0;padding:7px 6px!important;font-size:12.5px!important;border-radius:8px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shell:has(.workspace.show-thread) .unified-channel-tabs{display:none!important}
+
+  .thread-head{display:block!important;padding:8px 10px 6px!important}
+  .thread-id{width:100%;gap:8px!important}
+  .thread-id>div{min-width:0;flex:1}
+  .back-btn{flex:none;width:34px!important;height:34px!important;border-radius:50%!important}
+  .thread-name{font-size:14.5px!important;flex-wrap:nowrap!important;white-space:nowrap;overflow:hidden}
+  .thread-name .pill{flex:none}
+  .thread-meta{font-size:11px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:0!important}
+  .thread-controls{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;margin:8px -10px 0;padding:0 10px 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .thread-controls::-webkit-scrollbar{display:none}
+  .thread-controls select,.thread-controls button,.thread-controls a{flex:none!important;height:30px!important;min-height:30px;padding:0 12px!important;font-size:12px!important;border-radius:999px!important;white-space:nowrap}
+  .thread-controls select{padding-right:26px!important;border-radius:999px!important;-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%)!important;background-position:calc(100% - 14px) 13px,calc(100% - 10px) 13px!important;background-size:4px 4px,4px 4px!important;background-repeat:no-repeat!important}
+  #assignBtn{box-shadow:none!important}
+
+  .messages{padding:12px 10px 8px!important}
+  .message{max-width:86%!important}
+
+  .events{flex-wrap:nowrap!important;overflow-x:auto;white-space:nowrap;padding:4px 10px!important;scrollbar-width:none}
+  .events::-webkit-scrollbar{display:none}
+  .canned{padding:6px 10px 0!important;scrollbar-width:none}
+  .canned::-webkit-scrollbar{display:none}
+  .canned button{height:30px!important;min-height:30px!important;font-size:12px!important}
+
+  /* The site-wide "turn on order sound" button sat on top of the reply box. */
+  body #maSoundPill{bottom:calc(132px + env(safe-area-inset-bottom,0px))!important;padding:7px 14px!important;font-size:12px!important;white-space:nowrap;max-width:calc(100vw - 24px)}
+
+  .side-head{padding:10px 10px 8px!important}
+  .filters{gap:5px!important}
+}
