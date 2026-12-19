@@ -20,7 +20,7 @@ window.LANDING_CONFIG = {
     siteUrl: 'https://shop.muslimabaya.com/', // চূড়ান্ত প্রকাশিত ডোমেইন; নতুন ক্লায়েন্টের জন্য বদলান
     agencyName: 'Webzo BD',
     agencyUrl: 'https://www.facebook.com/webzobd/',
-    facebookUrl: 'https://www.facebook.com/luxurydress.shop/',
+    facebookUrl: 'https://www.facebook.com/muslimabayaa',
     tiktokUrl: 'https://www.tiktok.com/@muslimabaya.shop',
     phone: '01551642683' // কল করার নম্বর
   },

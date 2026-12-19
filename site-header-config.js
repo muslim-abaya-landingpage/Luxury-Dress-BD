@@ -6,7 +6,7 @@
 window.SITE_HEADER_CONFIG = {
   /** টপ বার — Facebook লিংক (SITE_SEO.social.facebook না থাকলে এটা ব্যবহার হবে) + বাকি লিংকগুলো */
   topBar: {
-    facebookUrl: "https://www.facebook.com/muslimabayaofficial",
+    facebookUrl: "https://www.facebook.com/muslimabayaa",
     links: [
       { label: "Help", href: "/help" },
       { label: "Track Order", href: "/order-track" },

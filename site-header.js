@@ -64,7 +64,7 @@
 
   var TOP_BAR_FACEBOOK_FALLBACK =
     (HEADER_CFG.topBar && HEADER_CFG.topBar.facebookUrl) ||
-    'https://www.facebook.com/muslimabayaofficial';
+    'https://www.facebook.com/muslimabayaa';
   var TOP_BAR_LINKS =
     (HEADER_CFG.topBar && Array.isArray(HEADER_CFG.topBar.links) && HEADER_CFG.topBar.links.length)
       ? HEADER_CFG.topBar.links

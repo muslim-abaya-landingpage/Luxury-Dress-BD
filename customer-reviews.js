@@ -693,7 +693,7 @@
 
     var fbUrl =
       (global.SITE_SEO && global.SITE_SEO.social && global.SITE_SEO.social.facebook) ||
-      "https://www.facebook.com/luxurydressofficial";
+      "https://www.facebook.com/muslimabayaa";
     var waUrl =
       (global.SITE_SEO && global.SITE_SEO.social && global.SITE_SEO.social.whatsapp) ||
       "https://wa.me/8801551642683";

@@ -3,7 +3,7 @@
   var FOOTER_CFG = window.SITE_FOOTER_CONFIG || {};
 
   var SOCIAL = SEO.social || FOOTER_CFG.social || {
-  facebook: "https://www.facebook.com/muslimabayaofficial/",
+  facebook: "https://www.facebook.com/muslimabayaa",
   instagram: "https://www.instagram.com/muslimabaya.shop/",
   youtube: "https://www.youtube.com/@luxurydress_shop",
   tiktok: "https://www.tiktok.com/@muslimabaya.shop",

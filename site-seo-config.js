@@ -11,7 +11,7 @@ window.SITE_SEO = {
   locale: "bn_BD",
   phone: "+8801551642683",
   social: {
-    facebook: "https://www.facebook.com/muslimabayaofficial/", // মেইন ফেসবুক পেজ
+    facebook: "https://www.facebook.com/muslimabayaa", // মেইন ফেসবুক পেজ
     instagram: "https://www.instagram.com/muslimabaya.shop/",
     youtube: "https://www.youtube.com/@luxurydress_shop",
     tiktok: "https://www.tiktok.com/@muslimabaya.shop",
