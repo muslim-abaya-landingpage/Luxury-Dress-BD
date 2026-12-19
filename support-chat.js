@@ -964,9 +964,18 @@
       typingChannel.send({ type: "broadcast", event: "typing", payload: { role: "customer" } }).catch(function () {});
     }
     function notifyTeam(client, messageId) {
-      // Best effort: asks the server to alert the team on Telegram. Failure never affects the chat.
+      // Best effort: the site's Worker (/_ma/chat-notify) sends the message to the owner's Telegram with the same bot
+      // and chat as the order alerts. It reads the message back with this visitor's own session, so only their own
+      // message can be reported. Failure never affects the chat.
       try {
-        client.functions.invoke("telegram-support/notify", { body: { message_id: messageId } }).catch(function () {});
+        client.auth.getSession().then(function (res) {
+          var token = res && res.data && res.data.session && res.data.session.access_token;
+          if (!token || typeof global.fetch !== "function") return;
+          global.fetch("/_ma/chat-notify", {
+            method: "POST", headers: { "Content-Type": "application/json" }, keepalive: true,
+            body: JSON.stringify({ message_id: messageId, access_token: token })
+          }).catch(function () {});
+        }).catch(function () {});
       } catch (_) {}
     }
     async function loadThread(client) {

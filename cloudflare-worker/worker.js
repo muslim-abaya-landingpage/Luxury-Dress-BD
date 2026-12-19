@@ -393,6 +393,9 @@ export default {
     if (path === '/_ma/order-status') {
       return handleOrderStatus(env, url);
     }
+    if (path === '/_ma/chat-notify' && request.method === 'POST') {
+      return handleChatNotify(request, env);
+    }
     if (path === '/_ma/otp/send') {
       return handleOtpSend(request, env);
     }
@@ -2290,4 +2293,64 @@ async function buildTikTok(request, env, body, u, cookies, customData, sourceUrl
   };
   if (env.TIKTOK_TEST_EVENT_CODE) payload.test_event_code = env.TIKTOK_TEST_EVENT_CODE;
   return { method: 'POST', headers: { 'Content-Type': 'application/json', 'Access-Token': env.TIKTOK_EAPI_TOKEN }, body: JSON.stringify(payload) };
+}
+
+
+// ---------------------------------------------------------------------------------------------------------------
+// Website chat → Telegram. The customer's browser posts the id of the message it just sent, with its own Supabase
+// session token. The message is read back from Supabase with that token, so row-level security only lets a customer
+// report their own message; only fresh customer messages are sent, and each message once (D1). The Telegram bot and
+// chat are the ones the order alerts already use (TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID secrets), so nothing new has
+// to be set up. Supabase URL and key below are the public (publishable) ones the website already ships.
+const CHAT_SUPABASE_URL = 'https://aajeqlgwlracqnfycdnb.supabase.co';
+const CHAT_SUPABASE_KEY = 'sb_publishable_U0lwxeyIQnccV8kMWUResw_drNDxbfM';
+
+export function chatNotifyText(msg, conv) {
+  const lines = ['💬 ওয়েবসাইট চ্যাটে নতুন মেসেজ'];
+  const name = String((conv && conv.customer_name) || '').trim();
+  const phone = String((conv && conv.customer_phone) || '').trim();
+  if (name || phone) lines.push('গ্রাহক: ' + [name, phone].filter(Boolean).join(' · '));
+  const pagePath = String((conv && conv.page_path) || '').trim();
+  if (pagePath) lines.push('পেজ: https://muslimabaya.com' + (pagePath.startsWith('/') ? '' : '/') + pagePath.slice(0, 200));
+  const body = String((msg && msg.body) || '').trim();
+  lines.push('মেসেজ: ' + (body ? body.slice(0, 1500) : (msg && msg.attachment_path ? '📎 ছবি/ফাইল' : '—')));
+  lines.push('উত্তর দিন: https://muslimabaya.com/admin-support-inbox');
+  return lines.join('\n');
+}
+
+export async function handleChatNotify(request, env) {
+  const out = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  try {
+    const body = await request.json().catch(() => null);
+    const messageId = String((body && body.message_id) || '');
+    const token = String((body && body.access_token) || '');
+    if (!/^[0-9a-f-]{36}$/i.test(messageId) || !/^[A-Za-z0-9._-]{20,4000}$/.test(token)) return out({ ok: false, error: 'bad_request' }, 400);
+    if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return out({ ok: false, skipped: 'not_configured' });
+    const headers = { apikey: CHAT_SUPABASE_KEY, Authorization: 'Bearer ' + token };
+    const mRes = await fetch(CHAT_SUPABASE_URL + '/rest/v1/support_messages?id=eq.' + messageId + '&select=*', { headers });
+    const rows = mRes.ok ? await mRes.json().catch(() => []) : [];
+    const msg = Array.isArray(rows) ? rows[0] : null;
+    if (!msg || msg.sender_role !== 'customer') return out({ ok: false, error: 'not_found' }, 404);
+    if (Date.now() - Date.parse(msg.created_at || 0) > 10 * 60 * 1000) return out({ ok: false, skipped: 'old' });
+    if (env.DB) {
+      await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_notify (message_id TEXT PRIMARY KEY, created_at INTEGER)').run();
+      const ins = await env.DB.prepare('INSERT OR IGNORE INTO chat_notify (message_id, created_at) VALUES (?, ?)').bind(messageId, Date.now()).run();
+      if (!ins.meta || !ins.meta.changes) return out({ ok: true, skipped: 'already_sent' });
+    }
+    let conv = null;
+    try {
+      const cRes = await fetch(CHAT_SUPABASE_URL + '/rest/v1/support_conversations?id=eq.' + encodeURIComponent(msg.conversation_id) + '&select=*', { headers });
+      const crow = cRes.ok ? await cRes.json().catch(() => []) : [];
+      conv = Array.isArray(crow) ? crow[0] : null;
+    } catch (e) { conv = null; }
+    const tg = await fetch('https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN + '/sendMessage', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ chat_id: env.TELEGRAM_CHAT_ID, text: chatNotifyText(msg, conv).slice(0, 4000) })
+    });
+    if (!tg.ok && env.DB) await env.DB.prepare('DELETE FROM chat_notify WHERE message_id = ?').bind(messageId).run();
+    return out({ ok: tg.ok });
+  } catch (e) {
+    console.log('chat_notify_error', String(e));
+    return out({ ok: false, error: 'failed' }, 500);
+  }
 }
