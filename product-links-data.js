@@ -38,7 +38,7 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
     "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp",
     "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp",
-    "/images/two-piece-dress/yellow-womens-kurti-3-piece-dress-green-flower-design.webp",
+    "https://images.muslimabaya.com/images/uploads/dr-20-1797786968734-0-5dce69695e1ce296f429.webp",
     "/images/embroidery/charcoal-black-embroidered-kurti.webp",
     "/images/embroidery/mustard-yellow-embroidered-kurti.webp",
     "/images/embroidery/pastel-pink-embroidered-kurti.webp",
