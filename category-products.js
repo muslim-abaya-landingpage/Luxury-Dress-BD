@@ -387,7 +387,7 @@ window.CATEGORY_PRODUCTS = {
   ],
   "premium-two-piece": [
     {
-      id: "DR-01",
+      id: "white-leaf-print-long-shirt-two-piece-set",
       name: "White Leaf Print Long Shirt Two-Piece Set for Women",
       image: "/images/uploads/dr-01-1793126083919.webp",
       imageCard: "/images/uploads/dr-01-1793126083919-card.webp",
@@ -398,7 +398,7 @@ window.CATEGORY_PRODUCTS = {
       colorLabel: "White / Black, White",
       fabric: "Premium Cotton Fabric",
       sizes: ["44"],
-      detailNote: "✨ MUSLIM ABAYA | Premium Long Shirt Collection ✨\n\nDiscover effortless elegance with our White Leaf Print Long Shirt Two-Piece Set. Featuring a beautiful white shirt with delicate leaf prints paired with classic black pants, this outfit offers a simple, stylish, and sophisticated look.\n\nPerfect for everyday wear, office, university, casual outings, and other occasions.\n\nProduct Details\n\nProduct Type: Women's Long Shirt Two-Piece Set\n\nShirt Color: White\n\nPrint Design: Elegant Leaf Print\n\nPant Color: Black\n\nStyle: Modern, Modest & Elegant\n\nLook: Simple, Smart & Stylish\n\nWhy You'll Love It\n\nElegant and attractive print\n\nBeautiful white and black color combination\n\nStylish design for everyday wear\n\nComfortable and versatile outfit\n\nSuitable for casual and semi-casual occasions\n\n✨ Upgrade your everyday wardrobe with this elegant two-piece set!\n\n🛍️ Order Now\n\nWebsite: https://muslimabaya.com\nWhatsApp: 01551642683\n\nFor orders and product inquiries, please message us on WhatsApp.\n\nMUSLIM ABAYA — Your Trusted Destination for Elegant Fashion.",
+      detailNote: "✨ MUSLIM ABAYA | প্রিমিয়াম লং শার্ট কালেকশন ✨\n\nWhite Leaf Print Long Shirt Two-Piece Set\n\nসাদামাটা সৌন্দর্য আর আধুনিক ফ্যাশনের অপূর্ব সমন্বয়ে নিয়ে এলাম আমাদের White Leaf Print Long Shirt Two-Piece Set।\n\nসুন্দর সাদা রঙের লং শার্টের ওপর আকর্ষণীয় লিফ প্রিন্ট এবং সঙ্গে ক্লাসিক ব্ল্যাক প্যান্ট। যারা মার্জিত, স্মার্ট ও রুচিশীল পোশাক পছন্দ করেন, তাদের জন্য এটি একটি চমৎকার কালেকশন।\n\nঅফিস, বিশ্ববিদ্যালয়, দৈনন্দিন ব্যবহার, ক্যাজুয়াল আউটিংসহ বিভিন্ন উপলক্ষে পরার উপযোগী।\n\nপ্রোডাক্টের বিবরণ\n\n• প্রোডাক্ট: উইমেন্স লং শার্ট টু-পিস\n\n• শার্টের রং: সাদা\n\n• প্রিন্ট: এলিগ্যান্ট লিফ প্রিন্ট\n\n• প্যান্টের রং: কালো\n\n• স্টাইল: মডার্ন ও মার্জিত\n\n• সেট: লং শার্ট + প্যান্ট\n\nকেন পছন্দ করবেন?\n\n• আকর্ষণীয় ও রুচিশীল লিফ প্রিন্ট।\n\n• সাদা ও কালোর সুন্দর কালার কম্বিনেশন।\n\n• স্মার্ট ও এলিগ্যান্ট ডিজাইন।\n\n• দৈনন্দিন ব্যবহার ও বিভিন্ন অনুষ্ঠানের জন্য উপযোগী।\n\n• আধুনিক ও মার্জিত লুক।\n\n✨ আপনার প্রতিদিনের ফ্যাশনে যোগ করুন নতুন মাত্রা!\n\nঅর্ডার করতে\n\n🌐 Website: https://muslimabaya.com\n\n📱 WhatsApp: 01551642683\n\nMUSLIM ABAYA — মার্জিত ফ্যাশনে আপনার বিশ্বস্ত ঠিকানা।",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
@@ -407,14 +407,19 @@ window.CATEGORY_PRODUCTS = {
       sleeveSizes: ["19"],
       dressLengths: ["44"],
       palazzoLengths: ["40"],
-      tags: ["Long Shirt","Leaf Print","Two Piece","Women's Clothing","White Shirt","Black Pants","Muslim Abaya"],
       brand: "Muslim Abaya",
       dateAdded: "2026-05-28",
       seoTitle: "White Leaf Print Two-Piece Set | Muslim Abaya",
-      seoDescription: "Shop the White Leaf Print Long Shirt Two-Piece Set at Muslim Abaya. Elegant white printed shirt with black pants for a stylish, modest look. Order online in Bangladesh.",
+      seoDescription: "সাদা লিফ প্রিন্ট লং শার্ট ও কালো প্যান্টের স্টাইলিশ টু-পিস সেট কিনুন MUSLIM ABAYA থেকে। বাংলাদেশে অনলাইনে অর্ডার করুন।",
       productUrl: "/",
       colorVariants: [{"color":"white-black","colorLabel":"White / Black","image":"/images/uploads/dr-01-1793126083919.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/dr-01-1797791767975-0-bda03ce09eefe458e08b.webp"}],
-      regularPrice: 1700
+      regularPrice: 1700,
+      descriptionHtml: "<p>✨ <strong>MUSLIM ABAYA | প্রিমিয়াম লং শার্ট কালেকশন</strong> ✨</p><h3>White Leaf Print Long Shirt Two-Piece Set</h3><p>সাদামাটা সৌন্দর্য আর আধুনিক ফ্যাশনের অপূর্ব সমন্বয়ে নিয়ে এলাম আমাদের White Leaf Print Long Shirt Two-Piece Set।</p><p>সুন্দর সাদা রঙের লং শার্টের ওপর আকর্ষণীয় লিফ প্রিন্ট এবং সঙ্গে ক্লাসিক ব্ল্যাক প্যান্ট। যারা মার্জিত, স্মার্ট ও রুচিশীল পোশাক পছন্দ করেন, তাদের জন্য এটি একটি চমৎকার কালেকশন।</p><p>অফিস, বিশ্ববিদ্যালয়, দৈনন্দিন ব্যবহার, ক্যাজুয়াল আউটিংসহ বিভিন্ন উপলক্ষে পরার উপযোগী।</p><h3>প্রোডাক্টের বিবরণ</h3><ul><li><p><strong>প্রোডাক্ট:</strong> উইমেন্স লং শার্ট টু-পিস</p></li><li><p><strong>শার্টের রং:</strong> সাদা</p></li><li><p><strong>প্রিন্ট:</strong> এলিগ্যান্ট লিফ প্রিন্ট</p></li><li><p><strong>প্যান্টের রং:</strong> কালো</p></li><li><p><strong>স্টাইল:</strong> মডার্ন ও মার্জিত</p></li><li><p><strong>সেট:</strong> লং শার্ট + প্যান্ট</p></li></ul><h3>কেন পছন্দ করবেন?</h3><ul><li><p>আকর্ষণীয় ও রুচিশীল লিফ প্রিন্ট।</p></li><li><p>সাদা ও কালোর সুন্দর কালার কম্বিনেশন।</p></li><li><p>স্মার্ট ও এলিগ্যান্ট ডিজাইন।</p></li><li><p>দৈনন্দিন ব্যবহার ও বিভিন্ন অনুষ্ঠানের জন্য উপযোগী।</p></li><li><p>আধুনিক ও মার্জিত লুক।</p></li></ul><p>✨ আপনার প্রতিদিনের ফ্যাশনে যোগ করুন নতুন মাত্রা!</p><h3>অর্ডার করতে</h3><p>🌐 Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>📱 WhatsApp: 01551642683</p><p><strong>MUSLIM ABAYA — মার্জিত ফ্যাশনে আপনার বিশ্বস্ত ঠিকানা।</strong></p>",
+      shortDescription: "<p>সাদা রঙের আকর্ষণীয় লিফ প্রিন্ট লং শার্টের সঙ্গে ক্লাসিক ব্ল্যাক প্যান্টের সুন্দর টু-পিস সেট। অফিস, বিশ্ববিদ্যালয় ও দৈনন্দিন ব্যবহারের জন্য স্মার্ট ও মার্জিত কালেকশন।</p>",
+      seoKeyword: "White Leaf Print Two Piece",
+      seoKeywords: ["White Long Shirt","Leaf Print Dress","Women's Two Piece","Long Shirt Two Piece","White Printed Kurti","Black Pant Set","Ladies Two Piece Bangladesh"],
+      tags: ["Long Shirt","Leaf Print","Two Piece","Women's Clothing","White Shirt","Black Pants","Printed Two Piece","Muslim Abaya"],
+      formerIds: ["DR-01"]
     },
     {
       id: "DR-02",
