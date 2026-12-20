@@ -36,7 +36,7 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp",
     "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp",
     "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
-    "https://images.muslimabaya.com/images/uploads/dr-12-1797530650817-0-f92f94279fd878f498c8.webp",
+    "https://images.muslimabaya.com/images/uploads/single-abaya-micro-stripes-1797789831776-0-00b563b074912e8e60bd.webp",
     "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp",
     "https://images.muslimabaya.com/images/uploads/dr-20-1797786968734-0-5dce69695e1ce296f429.webp",
     "/images/embroidery/charcoal-black-embroidered-kurti.webp",
