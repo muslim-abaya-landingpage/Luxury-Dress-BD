@@ -391,7 +391,7 @@ window.CATEGORY_PRODUCTS = {
       name: "White Leaf Print Long Shirt Two-Piece Set for Women",
       image: "/images/uploads/dr-01-1793126083919.webp",
       imageCard: "/images/uploads/dr-01-1793126083919-card.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/dr-01-1797791767975-0-bda03ce09eefe458e08b.webp"],
+      images: ["https://images.muslimabaya.com/images/uploads/dr-01-1797791767975-0-bda03ce09eefe458e08b.webp", "https://images.muslimabaya.com/images/uploads/dr-01-1797791978163-0-aa6a2baad3877332433a.webp"],
       price: 1450,
       stock: 12,
       color: "white-black-white",
