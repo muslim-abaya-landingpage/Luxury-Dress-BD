@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-19
+ * আপডেট: 2026-12-20
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -550,24 +550,24 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      dateAdded: "2026-08-01",
-      productUrl: "/",
       colorVariants: [{"color":"white-pink","colorLabel":"White & Pink","image":"/images/white-pink-floral-print-womens-co-ord-set-premium.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/dr-7-1797706508176-0-a41af464351cbc8d33ef.webp"}],
-      regularPrice: 700,
-      brand: "Muslim Abaya",
-      descriptionHtml: "<h2>Premium White Pink Floral Print Women's Two-Piece Set</h2><h2><p>গরমের দিনে স্টাইল ও আরামের সুন্দর সমন্বয়!</p><p>প্রিমিয়াম সফট জর্জেট ফেব্রিকে তৈরি আকর্ষণীয় ফ্লোরাল প্রিন্টের এই টু-পিস সেটটি আপনাকে দেবে আরামদায়ক অনুভূতি ও স্মার্ট লুক।</p></h2><h3>Product Features</h3><h2><ul><li><p>Premium Soft Georgette Fabric</p></li><li><p>সুন্দর Pink Floral Print</p></li><li><p>আরামদায়ক ও স্টাইলিশ ডিজাইন</p></li><li><p>Button Front Top</p></li><li><p>Matching Pajama</p></li><li><p>দৈনন্দিন ব্যবহার, অফিস ও আউটিংয়ের জন্য উপযোগী।</p></li></ul></h2><h3>Size Details</h3><h2><ul><li><p>Free Size: 42 পর্যন্ত ফিট</p></li><li><p>Top Length: 37–38 Inches</p></li><li><p>Pajama Length: 37–38 Inches</p></li></ul></h2><h3>Delivery Charge</h3><h2><ul><li><p>ঢাকা সিটি: ৮০ টাকা</p></li><li><p>ঢাকার বাইরে: ১৫০ টাকা</p></li></ul><p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।</p><p>পছন্দের ড্রেসটি অর্ডার করতে এখনই Add to Cart করুন।</p></h2>",
-      productType: "variable",
-      sleeveSizes: ["15"],
       bodySizes: ["42"],
+      sleeveSizes: ["15"],
       dressLengths: ["37"],
       palazzoLengths: ["37"],
+      regularPrice: 700,
       shortDescription: "<p>প্রিমিয়াম সফট জর্জেট ফেব্রিকের সুন্দর White Pink Floral Print Women's Two-Piece Set। স্টাইলিশ বাটন-ফ্রন্ট টপ ও ম্যাচিং পায়জামা। ফ্রি সাইজ (৪২ পর্যন্ত ফিট)। টপ ও পায়জামার দৈর্ঘ্য ৩৭–৩৮ ইঞ্চি। অফার মূল্য মাত্র ৬৫০ টাকা। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।</p>",
+      descriptionHtml: "<h2>Premium White Pink Floral Print Women's Two-Piece Set</h2><h2><p>গরমের দিনে স্টাইল ও আরামের সুন্দর সমন্বয়!</p><p>প্রিমিয়াম সফট জর্জেট ফেব্রিকে তৈরি আকর্ষণীয় ফ্লোরাল প্রিন্টের এই টু-পিস সেটটি আপনাকে দেবে আরামদায়ক অনুভূতি ও স্মার্ট লুক।</p></h2><h3>Product Features</h3><h2><ul><li><p>Premium Soft Georgette Fabric</p></li><li><p>সুন্দর Pink Floral Print</p></li><li><p>আরামদায়ক ও স্টাইলিশ ডিজাইন</p></li><li><p>Button Front Top</p></li><li><p>Matching Pajama</p></li><li><p>দৈনন্দিন ব্যবহার, অফিস ও আউটিংয়ের জন্য উপযোগী।</p></li></ul></h2><h3>Size Details</h3><h2><ul><li><p>Free Size: 42 পর্যন্ত ফিট</p></li><li><p>Top Length: 37–38 Inches</p></li><li><p>Pajama Length: 37–38 Inches</p></li></ul></h2><h3>Delivery Charge</h3><h2><ul><li><p>ঢাকা সিটি: ৮০ টাকা</p></li><li><p>ঢাকার বাইরে: ১৫০ টাকা</p></li></ul><p>সারা বাংলাদেশে ক্যাশ অন ডেলিভারি সুবিধা।</p><p>পছন্দের ড্রেসটি অর্ডার করতে এখনই Add to Cart করুন।</p></h2>",
+      productType: "variable",
+      formerIds: ["DR-7"],
+      tags: ["Two Piece","Women's Two Piece","টু-পিস","Co-ord Set","Floral Print","White & Pink","Georgette Two Piece","Ladies Dress","Muslim Abaya"],
+      brand: "Muslim Abaya",
+      dateAdded: "2026-08-01",
       seoTitle: "White Pink Floral Two-Piece Set | Muslim Abaya",
       seoDescription: "Premium White Pink Floral Women's Two-Piece Set. Soft Georgette Fabric, Free Size up to 42. Special Price ৳650 with Cash on Delivery across Bangladesh.",
+      productUrl: "/",
       seoKeyword: "White Pink Floral Two Piece",
-      seoKeywords: ["Women's Two Piece","Floral Print Dress","Premium Two Piece","Georgette Two Piece","Ladies Pajama Set","Pink Floral Dress"],
-      tags: ["Two Piece","Women's Two Piece","টু-পিস","Co-ord Set","Floral Print","White & Pink","Georgette Two Piece","Ladies Dress","Muslim Abaya"],
-      formerIds: ["DR-7"]
+      seoKeywords: ["Women's Two Piece","Floral Print Dress","Premium Two Piece","Georgette Two Piece","Ladies Pajama Set","Pink Floral Dress"]
     },
     {
       id: "DR-8",
@@ -575,7 +575,6 @@ window.CATEGORY_PRODUCTS = {
       image: "/images/uploads/dr-8-1793388836531.webp",
       imageCard: "/images/uploads/dr-8-1793388836531-card.webp",
       price: 1305,
-      stock: 6,
       color: "charcoal-black",
       colorLabel: "Charcoal Black",
       fabric: "CY Fabric Dress",
