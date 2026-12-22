@@ -1,7 +1,7 @@
 /**
  * ═══ সব ক্যাটাগরির প্রোডাক্ট ছবির লিংক — এক জায়গা ═══
  * এডিট: product-manager.html (প্রতি প্রোডাক্টে ছবির URL) → সেভ
- * আপডেট: 2026-12-20
+ * আপডেট: 2026-12-22
  */
 window.PRODUCT_LINKS_DATA = {
   abaya: [
@@ -39,7 +39,7 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/single-abaya-micro-stripes-1797790808379-0-053ae839aeaabfaa9f5c.webp",
     "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp",
     "https://images.muslimabaya.com/images/uploads/dr-20-1797786968734-0-5dce69695e1ce296f429.webp",
-    "/images/embroidery/charcoal-black-embroidered-kurti.webp",
+    "https://images.muslimabaya.com/images/uploads/premium-long-zafran-abaya-1797965230178-0-19b8c16550b172364540.webp",
     "/images/embroidery/mustard-yellow-embroidered-kurti.webp",
     "/images/embroidery/pastel-pink-embroidered-kurti.webp",
     "/images/embroidery/maroon-embroidered-kurti-for-women.webp",

@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-20
+ * আপডেট: 2026-12-22
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -822,22 +822,40 @@ window.CATEGORY_PRODUCTS = {
       variationAttributes: ["color","body","length","sleeve"]
     },
     {
-      id: "KURTI-EMB-01",
-      name: "Charcoal Black Embroidered Kurti",
-      image: "/images/embroidery/charcoal-black-embroidered-kurti.webp",
-      price: 750,
-      color: "charcoal-black",
-      colorLabel: "Charcoal Black",
-      fabric: "Premium Cotton (Hand Embroidery)",
+      id: "premium-long-zafran-abaya",
+      name: "Premium Long Zafran Abaya",
+      image: "https://images.muslimabaya.com/images/uploads/premium-long-zafran-abaya-1797965230178-0-19b8c16550b172364540.webp",
+      imageCard: "https://images.muslimabaya.com/images/uploads/premium-long-zafran-abaya-1797965230178-0-card-19ecdf5c3449ce3f6e51.webp",
+      price: 900,
+      stock: 6,
+      color: "navy-blue-multicolor-print",
+      colorLabel: "Navy Blue & Multicolor Print",
+      fabric: "Navy Blue & Multicolor Print",
       sizes: ["Free Size"],
-      detailNote: "Gold thread hand embroidery on chest and sleeves, tassel string design at the neckline. Free Size (Body up to 42 inches). Soft, comfortable and breathable fabric - suitable for daily wear and party wear.",
+      detailNote: "🌸 প্রিমিয়াম লং আবায়া | Premium Long Abaya\n\nমার্জিত ও আকর্ষণীয় ডিজাইনের প্রিমিয়াম লং আবায়া। উন্নতমানের জাফরান কাপড়ের সুন্দর ফিনিশিং এবং আরামদায়ক ডিজাইন আপনাকে দেবে স্টাইলিশ ও এলিগ্যান্ট লুক। দৈনন্দিন ব্যবহার কিংবা বিশেষ অনুষ্ঠানের জন্য চমৎকার একটি কালেকশন।\n\nপণ্যের বিবরণ:\n\n• কাপড়: জাফরান\n\n• জামার লং: ৫২ ইঞ্চি\n\n• বডি সাইজ: ৩৬–৪৮ ইঞ্চি\n\n• সাইজ: ফ্রি সাইজ\n\n• পকেট: ২টি\n\nঅর্ডার করতে যোগাযোগ করুন:\n\nMUSLIM ABAYA\n\nWebsite: https://muslimabaya.com\n\nWhatsApp: 01551642683\n\n🚚 সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Charcoal Black","চারকোল কালো","Premium Cotton","Muslim Abaya"],
       dateAdded: "2026-09-10",
-      productUrl: "/"
+      productUrl: "/",
+      descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম লং আবায়া | Premium Long Abaya</strong></p><p>মার্জিত ও আকর্ষণীয় ডিজাইনের প্রিমিয়াম লং আবায়া। উন্নতমানের জাফরান কাপড়ের সুন্দর ফিনিশিং এবং আরামদায়ক ডিজাইন আপনাকে দেবে স্টাইলিশ ও এলিগ্যান্ট লুক। দৈনন্দিন ব্যবহার কিংবা বিশেষ অনুষ্ঠানের জন্য চমৎকার একটি কালেকশন।</p><p><strong>পণ্যের বিবরণ:</strong></p><ul><li><p>কাপড়: জাফরান</p></li><li><p>জামার লং: ৫২ ইঞ্চি</p></li><li><p>বডি সাইজ: ৩৬–৪৮ ইঞ্চি</p></li><li><p>সাইজ: ফ্রি সাইজ</p></li><li><p>পকেট: ২টি</p></li></ul><p><strong>অর্ডার করতে যোগাযোগ করুন:</strong></p><p>MUSLIM ABAYA</p><p>Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>WhatsApp: 01551642683</p><p>🚚 সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।</p>",
+      shortDescription: "<p>Premium Long Saffron Abaya with elegant design and comfortable finishing.</p><ul><li><p>Fabric: Saffron</p></li><li><p>Length: 52 Inches</p></li><li><p>Body Size: 36–48 Inches</p></li><li><p>Size: Free Size</p></li><li><p>Pockets: 2</p></li></ul><p>সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি।</p>",
+      seoTitle: "Premium Long Zafran Abaya | Muslim Abaya Bangladesh",
+      seoDescription: "Buy Premium Long Zafran Abaya in Bangladesh. Elegant design, 52-inch length, free size (36–48), and 2 pockets. Order online from MUSLIM ABAYA.",
+      seoKeyword: "Premium Long Abaya",
+      seoKeywords: ["Zafran Fabric Abaya","Long Abaya Bangladesh","Free Size Abaya","জাফরান কাপড়ের আবায়া","প্রিমিয়াম লং আবায়া"],
+      formerIds: ["KURTI-EMB-01","premium-long-kaffron-abaya","premium-long-saffron-abaya","premium-long-Zafran-abaya","premium-long-afran-abaya"],
+      brand: "Muslim Abaya",
+      tags: ["Premium Abaya","Long Abaya","Free Size","52 Inch Abaya","প্রিমিয়াম আবায়া","লং আবায়া","জাফরান","Zafran"],
+      extraCategories: ["abaya","cover-up"],
+      regularPrice: 1000,
+      manageStock: true,
+      backorders: "notify",
+      bodySizes: ["36–48"],
+      dressLengths: ["52"],
+      colorVariants: [{"color":"navy-blue-multicolor-print","colorLabel":"Navy Blue & Multicolor Print","image":"https://images.muslimabaya.com/images/uploads/premium-long-zafran-abaya-1797965230178-0-19b8c16550b172364540.webp"}],
+      variationAttributes: ["color","body","length"]
     },
     {
       id: "KURTI-EMB-02",
