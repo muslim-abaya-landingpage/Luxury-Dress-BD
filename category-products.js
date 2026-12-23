@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-22
+ * আপডেট: 2026-12-23
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -411,6 +411,7 @@ window.CATEGORY_PRODUCTS = {
       regularPrice: 1700,
       shortDescription: "<p>সাদা রঙের আকর্ষণীয় লিফ প্রিন্ট লং শার্টের সঙ্গে ক্লাসিক ব্ল্যাক প্যান্টের সুন্দর টু-পিস সেট। অফিস, বিশ্ববিদ্যালয় ও দৈনন্দিন ব্যবহারের জন্য স্মার্ট ও মার্জিত কালেকশন।</p>",
       descriptionHtml: "<p>✨ <strong>MUSLIM ABAYA | প্রিমিয়াম লং শার্ট কালেকশন</strong> ✨</p><h3>White Leaf Print Long Shirt Two-Piece Set</h3><p>সাদামাটা সৌন্দর্য আর আধুনিক ফ্যাশনের অপূর্ব সমন্বয়ে নিয়ে এলাম আমাদের White Leaf Print Long Shirt Two-Piece Set।</p><p>সুন্দর সাদা রঙের লং শার্টের ওপর আকর্ষণীয় লিফ প্রিন্ট এবং সঙ্গে ক্লাসিক ব্ল্যাক প্যান্ট। যারা মার্জিত, স্মার্ট ও রুচিশীল পোশাক পছন্দ করেন, তাদের জন্য এটি একটি চমৎকার কালেকশন।</p><p>অফিস, বিশ্ববিদ্যালয়, দৈনন্দিন ব্যবহার, ক্যাজুয়াল আউটিংসহ বিভিন্ন উপলক্ষে পরার উপযোগী।</p><h3>প্রোডাক্টের বিবরণ</h3><ul><li><p><strong>প্রোডাক্ট:</strong> উইমেন্স লং শার্ট টু-পিস</p></li><li><p><strong>শার্টের রং:</strong> সাদা</p></li><li><p><strong>প্রিন্ট:</strong> এলিগ্যান্ট লিফ প্রিন্ট</p></li><li><p><strong>প্যান্টের রং:</strong> কালো</p></li><li><p><strong>স্টাইল:</strong> মডার্ন ও মার্জিত</p></li><li><p><strong>সেট:</strong> লং শার্ট + প্যান্ট</p></li></ul><h3>কেন পছন্দ করবেন?</h3><ul><li><p>আকর্ষণীয় ও রুচিশীল লিফ প্রিন্ট।</p></li><li><p>সাদা ও কালোর সুন্দর কালার কম্বিনেশন।</p></li><li><p>স্মার্ট ও এলিগ্যান্ট ডিজাইন।</p></li><li><p>দৈনন্দিন ব্যবহার ও বিভিন্ন অনুষ্ঠানের জন্য উপযোগী।</p></li><li><p>আধুনিক ও মার্জিত লুক।</p></li></ul><p>✨ আপনার প্রতিদিনের ফ্যাশনে যোগ করুন নতুন মাত্রা!</p><h3>অর্ডার করতে</h3><p>🌐 Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>📱 WhatsApp: 01551642683</p><p><strong>MUSLIM ABAYA — মার্জিত ফ্যাশনে আপনার বিশ্বস্ত ঠিকানা।</strong></p>",
+      backorders: "notify",
       formerIds: ["DR-01"],
       tags: ["Long Shirt","Leaf Print","Two Piece","Women's Clothing","White Shirt","Black Pants","Printed Two Piece","Muslim Abaya"],
       brand: "Muslim Abaya",
@@ -420,8 +421,7 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       seoKeyword: "White Leaf Print Two Piece",
       seoKeywords: ["White Long Shirt","Leaf Print Dress","Women's Two Piece","Long Shirt Two Piece","White Printed Kurti","Black Pant Set","Ladies Two Piece Bangladesh"],
-      variationAttributes: ["color","body","length","sleeve","palazzo"],
-      backorders: "notify"
+      variationAttributes: ["color","body","length","sleeve","palazzo"]
     },
     {
       id: "DR-02",
@@ -860,22 +860,39 @@ window.CATEGORY_PRODUCTS = {
       variationAttributes: ["color","body","length"]
     },
     {
-      id: "KURTI-EMB-02",
-      name: "Mustard Yellow Embroidered Kurti",
-      image: "/images/embroidery/mustard-yellow-embroidered-kurti.webp",
-      price: 750,
-      color: "mustard-yellow",
-      colorLabel: "Mustard Yellow",
-      fabric: "Premium Cotton (Hand Embroidery)",
+      id: "DIGITAL-PRINT-SINGLE-ABAYA",
+      name: "এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া",
+      image: "https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-484d72f18c2c4d03482f.webp",
+      imageCard: "https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-card-82602b4d731c57fd73a4.webp",
+      images: ["https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057696288-0-4a3c75bfe54832e3e10f.webp"],
+      price: 900,
+      color: "multicolor-floral-print",
+      colorLabel: "Multicolor Floral Print",
+      fabric: "প্রিমিয়াম জাফরান ফেব্রিক",
       sizes: ["Free Size"],
-      detailNote: "Gold thread hand embroidery on chest and sleeves, tassel string design at the neckline. Free Size (Body up to 42 inches). Soft, comfortable and breathable fabric - suitable for daily wear and party wear.",
+      detailNote: "✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨\n\nমার্জিত ও স্টাইলিশ লুকে নিজেকে সাজাতে বেছে নিন আকর্ষণীয় এই ডিজিটাল প্রিন্ট আবায়াটি। ❤️\n\nঅসাধারণ ফুলেল ডিজিটাল প্রিন্ট ও চমৎকার ডিজাইনের এই আবায়াটি আপনার ব্যক্তিত্বে যোগ করবে আভিজাত্য ও সৌন্দর্যের নতুন মাত্রা।\n\n🌸 পণ্যের বিবরণ:\n\n• কাপড়: প্রিমিয়াম জাফরান ফেব্রিক\n• লম্বা: ৫০–৫৬ ইঞ্চি\n• বডি: ৩৬–৪৮ ইঞ্চি\n• ডিজাইন: আকর্ষণীয় মাল্টিকালার ডিজিটাল প্রিন্ট\n• ধরন: সিঙ্গেল আবায়া\n\n❤️ কেন বেছে নেবেন?\n\n• মার্জিত ও আকর্ষণীয় ডিজাইন।\n• সুন্দর ফুলেল ডিজিটাল প্রিন্ট।\n• দৈনন্দিন ও বিশেষ অনুষ্ঠানে পরার উপযোগী।\n• আধুনিক ও শালীন ফ্যাশনের চমৎকার সমন্বয়।\n\n🛍️ আপনার পছন্দের আবায়াটি অর্ডার করতে এখনই যোগাযোগ করুন।\n\n🌐 ওয়েবসাইট: www.muslimabaya.com\n📲 হোয়াটসঅ্যাপ: 01551642683",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      tags: ["Two Piece","টু-পিস","Co-ord Set","Embroidered","Mustard Yellow","সরিষা হলুদ","Premium Cotton","Muslim Abaya"],
       dateAdded: "2026-09-10",
-      productUrl: "/"
+      productUrl: "/",
+      colorVariants: [{"color":"multicolor-floral-print","colorLabel":"Multicolor Floral Print","image":"https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-484d72f18c2c4d03482f.webp"}],
+      shortDescription: "<p>✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨</p><p>মার্জিত ডিজাইন ও আকর্ষণীয় ফুলেল প্রিন্টের সুন্দর আবায়া।</p><p>🌸 কাপড়: প্রিমিয়াম জাফরান ফেব্রিক<br>📏 লম্বা: ৫০–৫৬ ইঞ্চি<br>📐 বডি: ৩৬–৪৮ ইঞ্চি</p><p>❤️ আভিজাত্য, সৌন্দর্য ও শালীনতার সমন্বয়।</p><p>🛍️ অর্ডার করতে ভিজিট করুন:<br><a href=\"http://www.muslimabaya.com\" target=\"_blank\" rel=\"noopener\">www.muslimabaya.com</a></p><p>📲 হোয়াটসঅ্যাপ: 01551642683</p>",
+      formerIds: ["KURTI-EMB-02"],
+      descriptionHtml: "<p>✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨</p><p>মার্জিত ও স্টাইলিশ লুকে নিজেকে সাজাতে বেছে নিন আকর্ষণীয় এই ডিজিটাল প্রিন্ট আবায়াটি। ❤️</p><p>অসাধারণ ফুলেল ডিজিটাল প্রিন্ট ও চমৎকার ডিজাইনের এই আবায়াটি আপনার ব্যক্তিত্বে যোগ করবে আভিজাত্য ও সৌন্দর্যের নতুন মাত্রা।</p><p>🌸 পণ্যের বিবরণ:</p><p>• কাপড়: প্রিমিয়াম জাফরান ফেব্রিক<br>• লম্বা: ৫০–৫৬ ইঞ্চি<br>• বডি: ৩৬–৪৮ ইঞ্চি<br>• ডিজাইন: আকর্ষণীয় মাল্টিকালার ডিজিটাল প্রিন্ট<br>• ধরন: সিঙ্গেল আবায়া</p><p>❤️ কেন বেছে নেবেন?</p><p>• মার্জিত ও আকর্ষণীয় ডিজাইন।<br>• সুন্দর ফুলেল ডিজিটাল প্রিন্ট।<br>• দৈনন্দিন ও বিশেষ অনুষ্ঠানে পরার উপযোগী।<br>• আধুনিক ও শালীন ফ্যাশনের চমৎকার সমন্বয়।</p><p>🛍️ আপনার পছন্দের আবায়াটি অর্ডার করতে এখনই যোগাযোগ করুন।</p><p>🌐 ওয়েবসাইট: <a href=\"http://www.muslimabaya.com\" target=\"_blank\" rel=\"noopener\">www.muslimabaya.com</a><br>📲 হোয়াটসঅ্যাপ: 01551642683</p>",
+      regularPrice: 1050,
+      productType: "variable",
+      brand: "Muslim Abaya",
+      extraCategories: ["abaya","cover-up"],
+      seoTitle: "ডিজিটাল প্রিন্ট আবায়া | Muslim Abaya Bangladesh",
+      seoDescription: "প্রিমিয়াম জাফরান ফেব্রিকের আকর্ষণীয় ডিজিটাল প্রিন্ট আবায়া কিনুন Muslimabaya থেকে। লম্বা ৫০–৫৬ ইঞ্চি, বডি ৩৬–৪৮ ইঞ্চি। অর্ডার করুন অনলাইনে।",
+      seoKeyword: "ডিজিটাল প্রিন্ট আবায়া",
+      seoKeywords: ["সিঙ্গেল আবায়া","প্রিন্টেড আবায়া","ফুলেল প্রিন্ট আবায়া","জাফরান ফেব্রিক আবায়া","মেয়েদের আবায়া","ডিজাইনার আবায়া"],
+      tags: ["ডিজিটাল প্রিন্ট আবায়া","সিঙ্গেল আবায়া","ফুলেল আবায়া","প্রিমিয়াম আবায়া","জাফরান ফেব্রিক","মেয়েদের আবায়া","মুসলিম আবায়া"],
+      bodySizes: ["36-48"],
+      dressLengths: ["50-56"],
+      variations: [{"color":"multicolor-floral-print","size":"Length 50-56","sku":"DIGITAL-PRINT-SINGLE-ABAYA-MULTICOLOR-FLORAL-PRINT-50-56","image":"https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-484d72f18c2c4d03482f.webp","price":900,"regularPrice":1050}]
     },
     {
       id: "KURTI-EMB-03",
