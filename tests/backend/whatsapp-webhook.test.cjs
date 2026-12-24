@@ -43,6 +43,7 @@ function gasContext(options = {}) {
   const messages = fakeSheet([['Time', 'PageId', 'PSID', 'Direction', 'Text', 'MID', 'By', 'Attachments']]);
   const contacts = fakeSheet([['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo']]);
   const outgoing = [];
+  const alerts = [];
   const props = { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_PHONE_NUMBER_ID: '123456789012345' };
   const ctx = {
     WA_CHANNEL_ID_: 'whatsapp', MSGR_STATUSES: ['নতুন'],
@@ -60,11 +61,12 @@ function gasContext(options = {}) {
     buildMessengerAutoReply_: () => 'দাম ও পণ্যের তথ্য দেখুন: https://muslimabaya.com',
     messengerGreetingText_: () => 'স্বাগতম',
     sendWhatsAppText_: (to, text) => { outgoing.push({ to, text }); return { ok: true, messageId: 'out-mid-1' }; },
+    sendTelegramText_: (text) => { if (options.telegramDown) throw new Error('telegram down'); alerts.push(text); return { ok: true }; },
     recordAutomationLog_: () => {}
   };
   vm.createContext(ctx);
-  vm.runInContext(gasFns(['whatsappSignatureValid_', 'whatsappWebhookMessageText_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
-  return { ctx, messages, contacts, outgoing };
+  vm.runInContext(gasFns(['whatsappSignatureValid_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
+  return { ctx, messages, contacts, outgoing, alerts };
 }
 
 function waPayload(message, phoneNumberId = '123456789012345') {
@@ -179,4 +181,42 @@ test('WhatsApp webhook message IDs are durably deduplicated and phone-only order
   const reply = privacyCtx.buildMessengerAutoReply_('01712345678');
   assert.match(reply, /নিরাপদ রাখতে/);
   assert.doesNotMatch(reply, /অর্ডার আইডি:|স্ট্যাটাস:/);
+});
+
+test('each new customer message alerts the owner on Telegram once, and a Telegram failure never blocks the reply', () => {
+  const send = (h, message) => { const raw = waPayload(message); return h.ctx.handleWhatsAppWebhookRelay_({ Payload: raw, Signature: hmac(raw) }).text; };
+  const h = gasContext();
+  const msg = { from: '8801700000000', id: 'wamid.alert1', type: 'text', text: { body: 'দাম কত?' }, referral: { source_id: '1' } };
+  send(h, msg); send(h, msg);
+  assert.equal(h.alerts.length, 1);
+  assert.match(h.alerts[0], /বিজ্ঞাপন থেকে[\s\S]*Ayesha · \+8801700000000[\s\S]*দাম কত\?[\s\S]*admin-inbox/);
+  send(h, { from: '8801700000000', id: 'wamid.alert2', type: 'image', image: { id: '9' } });
+  assert.match(h.alerts[1], /ছবি/);
+  const down = gasContext({ telegramDown: true });
+  assert.equal(send(down, msg), 'EVENT_RECEIVED');
+  assert.equal(down.outgoing.length, 1);
+});
+
+test('webhook setup uses the saved credentials, subscribes only messages, and never shows a secret', () => {
+  const setup = fs.readFileSync(path.join(__dirname, '../../apps-script/SetupStatus.gs'), 'utf8');
+  const run = (hookReply) => {
+    const props = { WHATSAPP_ACCESS_TOKEN: 'tok-secret', WHATSAPP_APP_SECRET: 'app-secret', WHATSAPP_WEBHOOK_VERIFY_TOKEN: 'verify-secret', WHATSAPP_PHONE_NUMBER_ID: '11111', WHATSAPP_BUSINESS_ACCOUNT_ID: '22222' };
+    const calls = [];
+    const c = { PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+      UrlFetchApp: { fetch: (url, o) => { calls.push({ url, o });
+        const body = /debug_token/.test(url) ? { data: { app_id: '33333' } } : /33333\/subscriptions/.test(url) ? hookReply : /subscribed_apps/.test(url) ? { success: true } : { id: '11111', display_phone_number: '+880 1' };
+        return { getResponseCode: () => body.error ? 400 : 200, getContentText: () => JSON.stringify(body) }; } } };
+    vm.createContext(c); vm.runInContext(setup, c);
+    let out; try { out = c.whatsappWebhookSetup_(); } catch (err) { out = 'ERR ' + err.message; }
+    return { out, calls };
+  };
+  const good = run({ success: true });
+  const hook = good.calls.find((x) => /subscriptions$/.test(x.url)).o;
+  assert.equal(hook.payload.fields, 'messages');
+  assert.equal(hook.payload.callback_url, 'https://muslimabaya.com/api/whatsapp-webhook');
+  assert.equal(good.calls.some((x) => /\/messages/.test(x.url)), false);
+  const bad = run({ error: { message: 'bad app-secret verify-secret tok-secret' } });
+  assert.match(bad.out, /^ERR /);
+  assert.equal(bad.calls.some((x) => /subscribed_apps/.test(x.url)), false);
+  for (const text of [good.out, bad.out]) assert.doesNotMatch(text, /tok-secret|app-secret|verify-secret/);
 });

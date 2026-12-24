@@ -118,6 +118,7 @@ var SETUP_ACTIONS_ = {
     var r = sendWhatsAppUtilityTemplate_({ orderId: 'SETUP-TEST', name: 'Muslim Abaya', total: '0', status: 'Setup test' });
     return 'WhatsApp test message পাঠানো হয়েছে' + (r && r.messages && r.messages[0] && r.messages[0].id ? '।' : '।');
   },
+  whatsappWebhookSetup: function () { return whatsappWebhookSetup_(); },
   testPathao: function () {
     var r = pathaoIssueToken_();
     if (!r.ok) throw new Error(r.message || 'Pathao token নেওয়া যায়নি।');
@@ -278,6 +279,39 @@ function whatsappSetupRecipient_(raw) {
   else if (digits.indexOf('0') === 0 && digits.length === 11) digits = '88' + digits;
   else if (digits.length === 10 && digits.charAt(0) === '1') digits = '880' + digits;
   return /^\d{10,15}$/.test(digits) ? digits : '';
+}
+
+/**
+ * Points the Meta app's WhatsApp webhook at this site, with the credentials already saved here, so nobody has to
+ * copy a verify token or secret into Meta by hand. Meta calls the callback URL back before it accepts it.
+ * Never returns or logs a secret; no message is sent.
+ */
+function whatsappWebhookSetup_() {
+  var props = PropertiesService.getScriptProperties();
+  var get = function (k) { return String(props.getProperty(k) || '').trim(); };
+  var token = get('WHATSAPP_ACCESS_TOKEN'), secret = get('WHATSAPP_APP_SECRET'), verify = get('WHATSAPP_WEBHOOK_VERIFY_TOKEN');
+  var phoneId = get('WHATSAPP_PHONE_NUMBER_ID'), wabaId = get('WHATSAPP_BUSINESS_ACCOUNT_ID');
+  if (!token || !secret || !verify || !phoneId || !wabaId) throw new Error('আগে WhatsApp automation credentials সেভ করুন।');
+  var safe = function (body) { return whatsappSetupSafeError_(body, token, secret).split(verify).join('[গোপন]'); };
+  var phone = whatsappSetupGraphGet_(encodeURIComponent(phoneId) + '?fields=id,display_phone_number', token);
+  if (phone.code !== 200 || phone.body.error) throw new Error('নম্বর যাচাই হয়নি: ' + safe(phone.body));
+  var info = whatsappSetupGraphGet_('debug_token?input_token=' + encodeURIComponent(token), token);
+  var appId = String((info.body.data || {}).app_id || '');
+  if (!/^\d{5,30}$/.test(appId)) throw new Error('Token কোন Meta অ্যাপের, তা জানা যায়নি: ' + safe(info.body));
+  var post = function (path, bearer, payload) {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + path, {
+      method: 'post', headers: { Authorization: 'Bearer ' + bearer }, payload: payload || {}, muteHttpExceptions: true });
+    var body = {};
+    try { body = JSON.parse(res.getContentText() || '{}'); } catch (err) {}
+    return { ok: res.getResponseCode() >= 200 && res.getResponseCode() < 300 && !body.error && body.success !== false, body: body };
+  };
+  var hook = post(appId + '/subscriptions', appId + '|' + secret, {
+    object: 'whatsapp_business_account', callback_url: 'https://muslimabaya.com/api/whatsapp-webhook', verify_token: verify, fields: 'messages' });
+  if (!hook.ok) throw new Error('Meta webhook বসেনি: ' + safe(hook.body));
+  var waba = post(encodeURIComponent(wabaId) + '/subscribed_apps', token);
+  if (!waba.ok) throw new Error('Webhook বসেছে, কিন্তু WhatsApp account subscribe হয়নি: ' + safe(waba.body));
+  props.setProperty('WHATSAPP_WABA_SUBSCRIBED_AT', new Date().toISOString());
+  return 'WhatsApp webhook চালু হয়েছে · নম্বর ' + String(phone.body.display_phone_number || '') + ' · Meta অ্যাপ ' + appId + '। কাউকে মেসেজ পাঠানো হয়নি।';
 }
 
 /** Store WhatsApp credentials only after Meta validates the number/WABA. Secrets are never echoed. */

@@ -6385,6 +6385,16 @@ function whatsappWebhookMessageText_(message) {
   return message.type ? '[' + String(message.type).slice(0, 40) + ']' : '[message]';
 }
 
+/** A Cloud API number has no phone app, so every new customer message is also sent to the owner's Telegram. */
+function whatsappNotifyOwner_(waId, name, text, message) {
+  var labels = { '[image]': '📷 ছবি', '[audio]': '🎤 ভয়েস', '[video]': '🎬 ভিডিও', '[document]': '📄 ফাইল', '[sticker]': '😊 স্টিকার', '[location]': '📍 লোকেশন' };
+  var fromAd = !!(message && message.referral);
+  return sendTelegramText_('💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
+    (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
+    (labels[text] || String(text || '').slice(0, 1000)) + '\n\n' +
+    'উত্তর দিন: https://muslimabaya.com/admin-inbox');
+}
+
 function handleWhatsAppWebhookRelay_(e) {
   var raw = String(param_(e, 'Payload') || '');
   var signature = String(param_(e, 'Signature') || '');
@@ -6426,6 +6436,9 @@ function handleWhatsAppWebhookRelay_(e) {
           var isNew = msgrFindContactRow_(contactRows, WA_CHANNEL_ID_, recipient) === -1;
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
+          if (recorded) {
+            try { whatsappNotifyOwner_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
+          }
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text && message.text.body;
           // Owner-only "APPROVE <orderId>" / "REJECT <orderId>" — gates a risky order's courier
