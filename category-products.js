@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-23
+ * আপডেট: 2026-12-24
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -681,7 +681,7 @@ window.CATEGORY_PRODUCTS = {
       name: "প্রিমিয়াম কাফ হাতা লং শার্ট",
       image: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-card-a5f57e4789d193355ebb.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019633266-0-39652a9928b378e942c5.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019846856-0-d852e22981f8fdb11780.webp"],
+      images: ["https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019633266-0-39652a9928b378e942c5.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1797019846856-0-d852e22981f8fdb11780.webp", "https://images.muslimabaya.com/images/uploads/micro-stripes-cuff-sleeve-long-shirt-1798149573938-0-1ef1a226b1e822c95c28.webp"],
       price: 990,
       color: "pink-silver-white",
       colorLabel: "Pink, Silver, White",
@@ -875,24 +875,24 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      dateAdded: "2026-09-10",
-      productUrl: "/",
       colorVariants: [{"color":"multicolor-floral-print","colorLabel":"Multicolor Floral Print","image":"https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-484d72f18c2c4d03482f.webp"}],
-      shortDescription: "<p>✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨</p><p>মার্জিত ডিজাইন ও আকর্ষণীয় ফুলেল প্রিন্টের সুন্দর আবায়া।</p><p>🌸 কাপড়: প্রিমিয়াম জাফরান ফেব্রিক<br>📏 লম্বা: ৫০–৫৬ ইঞ্চি<br>📐 বডি: ৩৬–৪৮ ইঞ্চি</p><p>❤️ আভিজাত্য, সৌন্দর্য ও শালীনতার সমন্বয়।</p><p>🛍️ অর্ডার করতে ভিজিট করুন:<br><a href=\"http://www.muslimabaya.com\" target=\"_blank\" rel=\"noopener\">www.muslimabaya.com</a></p><p>📲 হোয়াটসঅ্যাপ: 01551642683</p>",
-      formerIds: ["KURTI-EMB-02"],
-      descriptionHtml: "<p>✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨</p><p>মার্জিত ও স্টাইলিশ লুকে নিজেকে সাজাতে বেছে নিন আকর্ষণীয় এই ডিজিটাল প্রিন্ট আবায়াটি। ❤️</p><p>অসাধারণ ফুলেল ডিজিটাল প্রিন্ট ও চমৎকার ডিজাইনের এই আবায়াটি আপনার ব্যক্তিত্বে যোগ করবে আভিজাত্য ও সৌন্দর্যের নতুন মাত্রা।</p><p>🌸 পণ্যের বিবরণ:</p><p>• কাপড়: প্রিমিয়াম জাফরান ফেব্রিক<br>• লম্বা: ৫০–৫৬ ইঞ্চি<br>• বডি: ৩৬–৪৮ ইঞ্চি<br>• ডিজাইন: আকর্ষণীয় মাল্টিকালার ডিজিটাল প্রিন্ট<br>• ধরন: সিঙ্গেল আবায়া</p><p>❤️ কেন বেছে নেবেন?</p><p>• মার্জিত ও আকর্ষণীয় ডিজাইন।<br>• সুন্দর ফুলেল ডিজিটাল প্রিন্ট।<br>• দৈনন্দিন ও বিশেষ অনুষ্ঠানে পরার উপযোগী।<br>• আধুনিক ও শালীন ফ্যাশনের চমৎকার সমন্বয়।</p><p>🛍️ আপনার পছন্দের আবায়াটি অর্ডার করতে এখনই যোগাযোগ করুন।</p><p>🌐 ওয়েবসাইট: <a href=\"http://www.muslimabaya.com\" target=\"_blank\" rel=\"noopener\">www.muslimabaya.com</a><br>📲 হোয়াটসঅ্যাপ: 01551642683</p>",
-      regularPrice: 1050,
-      productType: "variable",
-      brand: "Muslim Abaya",
-      extraCategories: ["abaya","cover-up"],
-      seoTitle: "ডিজিটাল প্রিন্ট আবায়া | Muslim Abaya Bangladesh",
-      seoDescription: "প্রিমিয়াম জাফরান ফেব্রিকের আকর্ষণীয় ডিজিটাল প্রিন্ট আবায়া কিনুন Muslimabaya থেকে। লম্বা ৫০–৫৬ ইঞ্চি, বডি ৩৬–৪৮ ইঞ্চি। অর্ডার করুন অনলাইনে।",
-      seoKeyword: "ডিজিটাল প্রিন্ট আবায়া",
-      seoKeywords: ["সিঙ্গেল আবায়া","প্রিন্টেড আবায়া","ফুলেল প্রিন্ট আবায়া","জাফরান ফেব্রিক আবায়া","মেয়েদের আবায়া","ডিজাইনার আবায়া"],
-      tags: ["ডিজিটাল প্রিন্ট আবায়া","সিঙ্গেল আবায়া","ফুলেল আবায়া","প্রিমিয়াম আবায়া","জাফরান ফেব্রিক","মেয়েদের আবায়া","মুসলিম আবায়া"],
       bodySizes: ["36-48"],
       dressLengths: ["50-56"],
-      variations: [{"color":"multicolor-floral-print","size":"Length 50-56","sku":"DIGITAL-PRINT-SINGLE-ABAYA-MULTICOLOR-FLORAL-PRINT-50-56","image":"https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-484d72f18c2c4d03482f.webp","price":900,"regularPrice":1050}]
+      variations: [{"color":"multicolor-floral-print","size":"Length 50-56","sku":"DIGITAL-PRINT-SINGLE-ABAYA-MULTICOLOR-FLORAL-PRINT-50-56","image":"https://images.muslimabaya.com/images/uploads/kurti-emb-02-1798057679968-0-484d72f18c2c4d03482f.webp","price":900,"regularPrice":1050}],
+      regularPrice: 1050,
+      shortDescription: "<p>✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨</p><p>মার্জিত ডিজাইন ও আকর্ষণীয় ফুলেল প্রিন্টের সুন্দর আবায়া।</p><p>🌸 কাপড়: প্রিমিয়াম জাফরান ফেব্রিক<br>📏 লম্বা: ৫০–৫৬ ইঞ্চি<br>📐 বডি: ৩৬–৪৮ ইঞ্চি</p><p>❤️ আভিজাত্য, সৌন্দর্য ও শালীনতার সমন্বয়।</p><p>🛍️ অর্ডার করতে ভিজিট করুন:<br><a href=\"http://www.muslimabaya.com\" target=\"_blank\" rel=\"noopener\">www.muslimabaya.com</a></p><p>📲 হোয়াটসঅ্যাপ: 01551642683</p>",
+      descriptionHtml: "<p>✨ এলিগ্যান্ট ডিজিটাল প্রিন্ট সিঙ্গেল আবায়া ✨</p><p>মার্জিত ও স্টাইলিশ লুকে নিজেকে সাজাতে বেছে নিন আকর্ষণীয় এই ডিজিটাল প্রিন্ট আবায়াটি। ❤️</p><p>অসাধারণ ফুলেল ডিজিটাল প্রিন্ট ও চমৎকার ডিজাইনের এই আবায়াটি আপনার ব্যক্তিত্বে যোগ করবে আভিজাত্য ও সৌন্দর্যের নতুন মাত্রা।</p><p>🌸 পণ্যের বিবরণ:</p><p>• কাপড়: প্রিমিয়াম জাফরান ফেব্রিক<br>• লম্বা: ৫০–৫৬ ইঞ্চি<br>• বডি: ৩৬–৪৮ ইঞ্চি<br>• ডিজাইন: আকর্ষণীয় মাল্টিকালার ডিজিটাল প্রিন্ট<br>• ধরন: সিঙ্গেল আবায়া</p><p>❤️ কেন বেছে নেবেন?</p><p>• মার্জিত ও আকর্ষণীয় ডিজাইন।<br>• সুন্দর ফুলেল ডিজিটাল প্রিন্ট।<br>• দৈনন্দিন ও বিশেষ অনুষ্ঠানে পরার উপযোগী।<br>• আধুনিক ও শালীন ফ্যাশনের চমৎকার সমন্বয়।</p><p>🛍️ আপনার পছন্দের আবায়াটি অর্ডার করতে এখনই যোগাযোগ করুন।</p><p>🌐 ওয়েবসাইট: <a href=\"http://www.muslimabaya.com\" target=\"_blank\" rel=\"noopener\">www.muslimabaya.com</a><br>📲 হোয়াটসঅ্যাপ: 01551642683</p>",
+      productType: "variable",
+      extraCategories: ["abaya","cover-up"],
+      formerIds: ["KURTI-EMB-02"],
+      tags: ["ডিজিটাল প্রিন্ট আবায়া","সিঙ্গেল আবায়া","ফুলেল আবায়া","প্রিমিয়াম আবায়া","জাফরান ফেব্রিক","মেয়েদের আবায়া","মুসলিম আবায়া"],
+      brand: "Muslim Abaya",
+      dateAdded: "2026-09-10",
+      seoTitle: "ডিজিটাল প্রিন্ট আবায়া | Muslim Abaya Bangladesh",
+      seoDescription: "প্রিমিয়াম জাফরান ফেব্রিকের আকর্ষণীয় ডিজিটাল প্রিন্ট আবায়া কিনুন Muslimabaya থেকে। লম্বা ৫০–৫৬ ইঞ্চি, বডি ৩৬–৪৮ ইঞ্চি। অর্ডার করুন অনলাইনে।",
+      productUrl: "/",
+      seoKeyword: "ডিজিটাল প্রিন্ট আবায়া",
+      seoKeywords: ["সিঙ্গেল আবায়া","প্রিন্টেড আবায়া","ফুলেল প্রিন্ট আবায়া","জাফরান ফেব্রিক আবায়া","মেয়েদের আবায়া","ডিজাইনার আবায়া"]
     },
     {
       id: "KURTI-EMB-03",

@@ -1,6 +1,6 @@
 /**
  * সাইট কনফিগ — product-manager.html থেকে আপডেট
- * আপডেট: 2026-12-23
+ * আপডেট: 2026-12-24
  */
 window.SITE_LINKS = {
   "brand": {
