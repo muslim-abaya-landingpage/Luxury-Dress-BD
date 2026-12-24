@@ -150,6 +150,23 @@ test('Apps Script stores signed inbound WhatsApp text once, replies once, and ro
   assert.equal(outgoing.length, 1, 'duplicate webhook does not send a second auto-reply');
 });
 
+test('every recorded event waits for the lock and is saved before the next one looks for the contact', () => {
+  const { ctx, messages, contacts } = gasContext();
+  const steps = []; let busy = false;
+  ctx.LockService = { getScriptLock: () => ({ waitLock() { steps.push('lock'); if (busy) throw new Error('busy'); }, releaseLock() { steps.push('release'); } }) };
+  ctx.SpreadsheetApp = { flush: () => steps.push('flush') };
+  ctx.msgrRecordMessage_('whatsapp', '880170', 'in', '', '', '', 'yes');       // ad click: no message id
+  ctx.msgrRecordMessage_('whatsapp', '880170', 'in', 'দাম কত?', 'm-1', '', '');
+  assert.deepEqual(steps, ['lock', 'flush', 'release', 'lock', 'flush', 'release']);
+  assert.equal(contacts.rows.length, 2, 'one contact row for one customer');
+  busy = true; steps.length = 0;
+  assert.throws(() => ctx.msgrRecordMessage_('whatsapp', '880170', 'in', 'x', 'm-2', '', ''), /busy/, 'the webhook is retried');
+  const before = messages.rows.length;
+  ctx.msgrRecordMessage_('whatsapp', '880170', 'out', 'reply', '', 'Bot', '');
+  assert.equal(messages.rows.length, before + 1, 'an event nothing retries is not lost');
+  assert.equal(steps.includes('release'), false, 'a lock that was not taken is not released');
+});
+
 test('Apps Script ignores a forged signature and a phone number from a different WABA sender', () => {
   const { ctx, messages, outgoing } = gasContext();
   const raw = waPayload({ from: '8801712345678', id: 'wamid.wrong-phone', type: 'text', text: { body: 'Hi' } }, '999999999999999');
