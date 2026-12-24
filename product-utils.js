@@ -724,8 +724,8 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
         p.extraCategories.forEach(function (extra) {
           if (extra === key || !out[extra] || out[extra].some(function (q) { return String(q.id) === String(p.id); })) return;
           var copy = Object.assign({}, p, { _extraCategory: true, _primaryCategory: key });
-          // A new upload goes to the front of its extra categories too (after featured ones and newer uploads).
-          var at = copy.addedAt ? out[extra].findIndex(function (q) { return q.featured !== true && !((q.addedAt || 0) >= copy.addedAt); }) : -1;
+          // A new upload goes to the front of its extra categories too (after featured ones, a lower Menu order and newer uploads).
+          var at = copy.addedAt ? out[extra].findIndex(function (q) { var d = (q.menuOrder || 0) - (copy.menuOrder || 0); return q.featured !== true && (d > 0 || (d === 0 && !((q.addedAt || 0) >= copy.addedAt))); }) : -1;
           if (at < 0) out[extra].push(copy); else out[extra].splice(at, 0, copy);
         });
       });

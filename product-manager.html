@@ -4900,7 +4900,7 @@
     var open = editTarget && (products[editTarget.cat] || [])[editTarget.index];
     Object.keys(products).forEach(function (key) {
       var list = products[key] || [];
-      var fresh = list.filter(function (p) { return p && p.neverPublished === true && productStatus(p) === "publish"; });
+      var fresh = list.filter(function (p) { return p && p.neverPublished === true && productStatus(p) === "publish" && p.visibility !== "private"; }); // a private product counts from the day it becomes public
       if (!fresh.length) return;
       var before = list.slice();
       fresh.forEach(function (p) {
