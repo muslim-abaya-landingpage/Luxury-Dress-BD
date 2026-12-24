@@ -2,6 +2,7 @@
 // product-config.js): sold-out products are not shown on the homepage rows/slider, category grid or Related
 // Products; a sold-out product page cannot be bought; a stock change updates Related Products without a reload.
 const { test, expect } = require('@playwright/test');
+const { CATALOG } = require('./_catalog.cjs');
 
 async function block(page) {
   // Live stock API and remote photos are not needed: the published catalog decides here.
@@ -70,8 +71,11 @@ test('sold-out product page: cannot be bought; Related Products follow live stoc
 });
 
 test('category grid keeps sold-out cards in the page (hidden), so a live restock shows them at once', async ({ page }) => {
+  // Whichever category has a sold-out product today (stock changes from the admin panel).
+  const category = Object.keys(CATALOG).find((c) => CATALOG[c].some((p) => p && (p.inStock === false || p.stock === 0) && !['draft', 'trash'].includes(p.status)));
+  test.skip(!category, 'nothing in the catalog is sold out right now');
   await block(page);
-  await page.goto('/premium-two-piece.html');
+  await page.goto('/' + category + '.html');
   await expect(page.locator('.product-grid > .premium-card').first()).toBeAttached();
   const idx = await page.evaluate(() => {
     const c = document.querySelector('.product-grid > .premium-card.is-oos');

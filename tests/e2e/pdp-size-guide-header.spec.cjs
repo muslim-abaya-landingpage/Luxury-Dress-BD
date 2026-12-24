@@ -1,13 +1,14 @@
 // Product page: the Size Guide button never sits on a size label (e.g. "Palazzo Length" when Body / Dress Length /
 // Palazzo Length are side by side), on phones or desktop. The breadcrumb stays on one line.
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
 
 test.beforeEach(async ({ page }) => {
   await page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook|clarity\.ms|script\.google\.com|images\.muslimabaya/, (r) => r.fulfill({ status: 204, body: '' }));
 });
 
 for (const width of [360, 390, 1024, 1280]) {
-  for (const id of ['DR-01', 'DR-02', 'ABY-MAROON-1', 'premium-linen-kaftan']) {
+  for (const id of ['DR-01', 'DR-02', 'ABY-MAROON-1', 'premium-linen-kaftan'].map((code) => product(code).id)) {
     test(`${id} @${width}px: size guide does not cover any size label; breadcrumb is one line`, async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto('/product/' + id);
