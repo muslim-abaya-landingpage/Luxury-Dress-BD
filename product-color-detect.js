@@ -16,7 +16,10 @@
     ['Olive', 85, 95, 40], ['Green', 40, 140, 60], ['Emerald', 20, 120, 90], ['Mint', 170, 225, 200], ['Teal', 0, 128, 128], ['Teal', 84, 128, 132], ['Teal', 50, 90, 95],
     ['Sky Blue', 135, 206, 235], ['Blue', 40, 100, 200], ['Royal Blue', 40, 60, 170], ['Navy', 20, 30, 80], ['Navy', 32, 44, 76],
     ['Purple', 110, 50, 140], ['Lavender', 190, 170, 225], ['Mauve', 150, 110, 130], ['Magenta', 190, 30, 100], ['Wine', 114, 47, 55],
-    ['Pink', 245, 150, 180], ['Baby Pink', 248, 200, 215], ['Rose', 190, 90, 110], ['Peach', 255, 210, 180], ['Peach', 226, 188, 170]
+    ['Pink', 245, 150, 180], ['Baby Pink', 248, 200, 215], ['Rose', 190, 90, 110], ['Peach', 255, 210, 180], ['Peach', 226, 188, 170],
+    ['Turquoise', 64, 200, 200], ['Lime', 170, 210, 60], ['Sage', 150, 165, 135], ['Bottle Green', 10, 70, 50], ['Light Green', 150, 210, 140],
+    ['Khaki', 170, 155, 110], ['Coral', 250, 125, 100], ['Hot Pink', 240, 60, 150], ['Dusty Pink', 205, 150, 155], ['Light Blue', 175, 200, 225],
+    ['Blue', 85, 120, 165], ['Violet', 140, 80, 200], ['Indigo', 60, 40, 120], ['Gold', 200, 160, 60], ['Plum', 90, 35, 75]
   ];
 
   function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -222,14 +225,14 @@
   // Words the shop uses that are not palette names, as the palette names they are close to.
   var WORDS = {
     burgundy: ['Wine', 'Maroon'], rust: ['Rust', 'Brown', 'Coffee'], brown: ['Brown', 'Coffee', 'Chocolate', 'Camel', 'Rust'],
-    lilac: ['Lavender'], mauve: ['Mauve', 'Silver'], violet: ['Purple'], purple: ['Purple', 'Lavender', 'Magenta', 'Rose', 'Mauve'], indigo: ['Navy', 'Royal Blue'],
+    lilac: ['Lavender'], mauve: ['Mauve', 'Silver'], violet: ['Violet', 'Purple'], purple: ['Purple', 'Violet', 'Plum', 'Lavender', 'Magenta', 'Rose', 'Mauve'], indigo: ['Indigo', 'Navy', 'Royal Blue'], plum: ['Plum', 'Purple', 'Wine'], lime: ['Lime', 'Light Green'], lemon: ['Yellow'], bottle: ['Bottle Green', 'Emerald'], aqua: ['Turquoise', 'Mint'], copper: ['Brown', 'Rust'], taupe: ['Grey', 'Camel'], denim: ['Blue', 'Navy'],
     gray: ['Grey'], grey: ['Grey', 'Silver', 'Charcoal'], silver: ['Silver', 'Grey', 'White'], ash: ['Grey', 'Silver'], black: ['Black', 'Charcoal'], charcoal: ['Charcoal', 'Black', 'Grey'],
     white: ['White', 'Silver', 'Cream'], ivory: ['White', 'Cream'], cream: ['Cream', 'White', 'Beige'], beige: ['Beige', 'Cream', 'Camel', 'White'], nude: ['Beige', 'Peach'], skin: ['Beige', 'Peach'],
-    camel: ['Camel', 'Beige'], khaki: ['Camel', 'Olive', 'Beige'], gold: ['Mustard', 'Camel'], golden: ['Mustard', 'Camel'], yellow: ['Yellow', 'Mustard', 'Camel'], mustard: ['Mustard', 'Yellow'],
+    camel: ['Camel', 'Beige'], khaki: ['Khaki', 'Camel', 'Olive', 'Beige'], gold: ['Gold', 'Mustard', 'Camel'], golden: ['Gold', 'Mustard', 'Camel'], yellow: ['Yellow', 'Gold', 'Mustard', 'Camel'], mustard: ['Mustard', 'Gold', 'Yellow'],
     red: ['Red', 'Maroon'], cherry: ['Red'], maroon: ['Maroon', 'Wine', 'Red'], wine: ['Wine', 'Maroon'], magenta: ['Magenta', 'Rose'],
-    pink: ['Pink', 'Baby Pink', 'Rose', 'Magenta', 'Mauve'], rose: ['Rose', 'Pink', 'Mauve', 'Silver'], peach: ['Peach', 'Beige'], coral: ['Peach', 'Orange', 'Red'], orange: ['Orange', 'Rust'],
-    blue: ['Blue', 'Royal Blue', 'Navy', 'Sky Blue'], navy: ['Navy'], sky: ['Sky Blue'], teal: ['Teal', 'Emerald'], turquoise: ['Teal', 'Mint'],
-    green: ['Green', 'Emerald', 'Olive', 'Mint'], sage: ['Olive', 'Mint', 'Grey'], olive: ['Olive', 'Camel', 'Mustard'], mint: ['Mint'], emerald: ['Emerald', 'Green'],
+    pink: ['Pink', 'Baby Pink', 'Hot Pink', 'Dusty Pink', 'Rose', 'Magenta', 'Mauve'], rose: ['Rose', 'Dusty Pink', 'Pink', 'Mauve', 'Silver'], peach: ['Peach', 'Beige'], coral: ['Coral', 'Peach', 'Orange', 'Red'], orange: ['Orange', 'Rust'],
+    blue: ['Blue', 'Royal Blue', 'Navy', 'Sky Blue', 'Light Blue', 'Indigo'], navy: ['Navy'], sky: ['Sky Blue', 'Light Blue'], teal: ['Teal', 'Emerald'], turquoise: ['Turquoise', 'Teal', 'Mint'],
+    green: ['Green', 'Emerald', 'Olive', 'Mint', 'Bottle Green', 'Light Green', 'Sage', 'Lime'], sage: ['Sage', 'Olive', 'Mint', 'Grey'], olive: ['Olive', 'Khaki', 'Camel', 'Mustard'], mint: ['Mint'], emerald: ['Emerald', 'Green'],
     chocolate: ['Chocolate', 'Coffee', 'Brown'], coffee: ['Coffee', 'Chocolate', 'Brown']
   };
   // Names that say nothing about one plain colour: never judged.
@@ -248,6 +251,16 @@
   }
   function hexLab(h) { var v = parseInt(String(h).slice(1), 16); return lab(v >> 16 & 255, v >> 8 & 255, v & 255); }
 
+  /** Distance between two colours; pale shades of clearly different hues (light pink / light blue) are never close. */
+  function shadeDist(a, b) {
+    var ca = Math.sqrt(a[1] * a[1] + a[2] * a[2]), cb = Math.sqrt(b[1] * b[1] + b[2] * b[2]);
+    if (ca > 7 && cb > 7) {
+      var turn = Math.abs(Math.atan2(a[2], a[1]) - Math.atan2(b[2], b[1])) * 180 / Math.PI;
+      if (Math.min(turn, 360 - turn) > 70) return Infinity;
+    }
+    return labDist(a, b);
+  }
+
   /**
    * Does the typed name fit the colour read from its photo? true / false, or null when it cannot be judged.
    * strict (used when a photo was just replaced): only a really close shade keeps the old name.
@@ -258,7 +271,7 @@
     var main = String(d.name).replace(/ Print$/, '');
     if (names.indexOf(main) !== -1 && (!strict || norm(label).indexOf(norm(main)) !== -1)) return true;
     var c = hexLab(d.hex), near = Infinity;
-    PALETTE.forEach(function (p, i) { if (names.indexOf(p[0]) !== -1) near = Math.min(near, labDist(PALETTE_LAB[i], c)); });
+    PALETTE.forEach(function (p, i) { if (names.indexOf(p[0]) !== -1) near = Math.min(near, shadeDist(PALETTE_LAB[i], c)); });
     if (strict) return near < 14;
     if (near < 32) return true;
     // A print or a busy photo: its other strong colours count too.

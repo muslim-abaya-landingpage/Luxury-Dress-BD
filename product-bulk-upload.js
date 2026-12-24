@@ -162,6 +162,11 @@
           for (var c = 0; c < row.photos.length; c++) { var seenColor = await g.MaColorDetect.detect(row.photos[c]); if (seenColor) found[paths[c]] = seenColor; }
           var colorRows = g.MaColorDetect.planRows([], paths, found) || (found[paths[0]] ? [{ colorLabel: found[paths[0]].name, image: paths[0] }] : []);
           if (colorRows.length) {
+            // Prices kept per colour cannot be moved to a guessed name: the owner writes the colours for such a product.
+            var usedColors = ((row.match && row.match.product.variations) || []).map(function (v) { return v && v.color; }).filter(Boolean);
+            if (usedColors.some(function (key) { return !colorRows.some(function (r) { return r.colorLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-') === String(key).toLowerCase().replace(/[^a-z0-9]+/g, '-'); }); })) {
+              throw Error(product.name + ': এই পণ্যে রং অনুযায়ী আলাদা দাম/ভ্যারিয়েশন আছে। CSV-র color ঘরে রঙের নাম লিখুন (আগের রং: ' + usedColors.filter(function (x, n, all) { return all.indexOf(x) === n; }).join(', ') + ')');
+            }
             colorRows = colorRows.map(function (r) { return { color: r.colorLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-'), colorLabel: r.colorLabel, image: r.image }; });
             product.colorLabel = colorRows.map(function (r) { return r.colorLabel; }).join(', ');
             product.color = colorRows.map(function (r) { return r.color; }).join('-');
