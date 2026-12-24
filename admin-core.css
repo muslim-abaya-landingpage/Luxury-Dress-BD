@@ -4223,7 +4223,7 @@ html body :is(.adm-sidebar-item,.pn-nav a,.dz-kpi,.adm-quick-card,.dzc-todo-item
   html.ma-mobile .wo-orders-page .wc-orders-table tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0 12px!important;padding:8px 12px!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td{grid-column:auto!important;padding:5px 0!important;border:0!important;width:auto!important;max-width:none!important;background:none!important;text-align:left!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td::before{font-size:11px;margin-bottom:1px;text-align:left}
-  html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-cb{top:12px!important;left:12px!important;z-index:2;padding:0!important}
+  html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-cb{top:12px!important;left:12px!important;z-index:6!important;padding:0!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-order{grid-column:1/-1!important;min-height:34px;padding:2px 0 6px 34px!important;border-bottom:1px solid #edf3ee!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-customer,
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-products{grid-column:1/-1!important}
@@ -4258,4 +4258,7 @@ html body :is(.adm-sidebar-item,.pn-nav a,.dz-kpi,.adm-quick-card,.dzc-todo-item
   html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tbody > tr > [colspan]{grid-column:1/-1!important}
   html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table .column-thumb img{width:56px!important;height:72px!important;object-fit:cover}
   html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table .pm-row-title{max-width:100%;white-space:normal!important;text-align:left;overflow-wrap:anywhere}
+  html.ma-mobile .pm-wp-admin .pm-wp-subsubsub button{min-height:40px;padding:0 6px!important}
 }
+/* The number beside the selected product tab was dark on dark. */
+html:not([data-admin-theme="dark"]) .pm-wp-admin .pm-wp-subsubsub button.is-active .count{color:inherit!important}
