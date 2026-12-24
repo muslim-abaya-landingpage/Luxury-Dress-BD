@@ -121,7 +121,7 @@ vm.runInContext(pageSource,browser);
 const pd=browser.window.__opsTest;
 // The owner's panel may give TP-6 a new ID when it is edited, so find it by ID or SKU, or by its variation SKUs.
 const twoPieceList=browser.window.CATEGORY_PRODUCTS['premium-two-piece'];
-const titleAbayaTwoPiece=twoPieceList.find(p=>p.id==='TP-6'||p.sku==='TP-6')||twoPieceList.find(p=>Array.isArray(p.variations)&&p.variations.some(v=>/^TP-6-/.test(String(v&&v.sku||''))));
+const titleAbayaTwoPiece=twoPieceList.find(p=>p.id==='TP-6'||p.sku==='TP-6'||(p.formerIds||[]).includes('TP-6'))||twoPieceList.find(p=>Array.isArray(p.variations)&&p.variations.some(v=>/^TP-6-/.test(String(v&&v.sku||''))));
 assert(titleAbayaTwoPiece,'the TP-6 popcorn two-piece set is in the catalog');
 assert.equal(browser.window.isAbayaProduct(titleAbayaTwoPiece,'premium-two-piece'),false);
 assert.equal(browser.window.isTwoPieceProduct(titleAbayaTwoPiece,'premium-two-piece'),true);
@@ -166,7 +166,7 @@ pd.state.category='abaya';pd.state.product={id:'TEST-ABAYA',category:'abaya',bod
 assert.equal(pd.selectedVariant(),'Body 44 · Length 52');
 pd.state.category='premium-two-piece';pd.state.product={id:'TEST-TWO',category:'premium-two-piece',bodySizes:['38'],dressLengths:['40'],sleeveSizes:['21'],palazzoLengths:['38']};pd.state.selectedSize='38';pd.state.selectedDressLength='40';pd.state.selectedSleeveLength='21';pd.state.selectedPalazzoLength='38';
 assert.equal(pd.selectedVariant(),'Body 38 · Length 40 · Sleeve 21 · Palazzo 38');
-const drSource=browser.window.CATEGORY_PRODUCTS['premium-two-piece'].find(p=>p.id==='DR-01');
+const drSource=browser.window.CATEGORY_PRODUCTS['premium-two-piece'].find(p=>p.id==='DR-01'||(p.formerIds||[]).includes('DR-01'));
 const drNormalized=browser.window.maCatalog.normalizeProductEntry(drSource,'premium-two-piece',0);
 assert.deepEqual(Array.from(drNormalized.sleeveSizes),['19']);
 pd.state.product=drNormalized;pd.state.category='premium-two-piece';pd.state.selectedSize='52';pd.state.selectedDressLength='44';pd.state.selectedSleeveLength='19';pd.state.selectedPalazzoLength='40';
@@ -175,7 +175,7 @@ pd.renderSizeOptions();
 for(const [id,label,value] of [['pdSizeGroup','Body Size','52'],['pdDressOptions','Dress Length (inches)','44'],['pdSleeveOptions','Sleeve Length (inches)','19'],['pdPalazzoOptions','Palazzo Length (inches)','40']]){assert(browserElements[id].innerHTML.includes(label),id+' label');assert(browserElements[id].innerHTML.includes(value),id+' value');}
 const drVariant=pd.selectedVariant();
 assert.equal(drVariant,'Body 52 · Length 44 · Sleeve 19 · Palazzo 40');
-const dr01=catalog.products.find(p=>p.id==='DR-01');
+const dr01=catalog.products.find(p=>p.id==='DR-01'||(p.formerIds||[]).includes('DR-01'));
 assert.equal(c.opsLinePrice_({qty:1,size:drVariant},dr01),dr01.price);
 pd.state.category='tops-kurti';pd.state.product={id:'TEST-KURTI'};pd.state.selectedSize='38';assert.equal(pd.selectedVariant(),'38');
 for(const file of ['apps-script/Code.gs','apps-script/AdminOrders.gs','apps-script/Operations.gs','admin-operations.js','product-page.js','custom-size-modal.js','category-renderer.js','reviews-widget.js'])new vm.Script(fs.readFileSync(path.join(root,file),'utf8'),{filename:file});
