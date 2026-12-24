@@ -623,7 +623,7 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      colorVariants: [{"color":"blue","colorLabel":"Blue","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp"},{"color":"beige","colorLabel":"Beige","image":"https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797618811293-0-7514514ec0e288bab7c2.webp"}],
+      colorVariants: [{"color":"blue","colorLabel":"Blue","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797536128990-0-f1d15a0912727d8e7d4d.webp"},{"color":"beige","colorLabel":"Beige","image":"https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp"}],
       bodySizes: ["48","50","52"],
       sleeveSizes: ["20"],
       dressLengths: ["44"],
@@ -639,7 +639,8 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       seoKeyword: "Jafran Kameez",
       seoKeywords: ["Jafran Cuff Sleeve Kameez","Premium Kameez","Women's Kameez","কাফ হাতা কামিজ","জাফরান কালারের কামিজ"],
-      variationAttributes: ["color","body","length","sleeve","palazzo"]
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
+      productType: "variable"
     },
     {
       id: "premium-linen-floral-two-piece",
