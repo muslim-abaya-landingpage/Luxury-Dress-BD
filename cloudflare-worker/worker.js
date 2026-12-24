@@ -640,27 +640,69 @@ export function parseCatalogImages(text) {
   return map;
 }
 
-// One photo per ordered product (max 4) after an order alert, so the owner can see what was ordered.
+function photoColorKey(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, '-').replace(/^-|-$/g, '');
+}
+
+// Product id -> { colors: { colour key: absolute photo URL }, multi } from the live catalog file.
+export function parseCatalogColorImages(text) {
+  const map = {};
+  const blocks = String(text || '').split(/\bid:\s*"/);
+  for (let i = 1; i < blocks.length; i++) {
+    const id = blocks[i].slice(0, blocks[i].indexOf('"'));
+    if (!id || map[id]) continue;
+    let rows = [];
+    const cv = /^\s*colorVariants:\s*(\[.*\]),?\s*$/m.exec(blocks[i]);
+    if (cv) { try { rows = JSON.parse(cv[1]) || []; } catch (e) { rows = []; } }
+    const label = /^\s*colorLabel:\s*"([^"]*)"/m.exec(blocks[i]);
+    const colors = {};
+    for (const row of rows) {
+      if (!row || !row.image) continue;
+      let url = String(row.image).trim();
+      if (!/^https?:\/\//i.test(url)) url = 'https://muslimabaya.com' + (url.startsWith('/') ? '' : '/') + url;
+      try { url = encodeURI(decodeURI(url)); } catch (e) {}
+      for (const name of [row.color, row.colorLabel]) { const key = photoColorKey(name); if (key && !colors[key]) colors[key] = url; }
+    }
+    map[id] = { colors, multi: rows.length > 1 || (!!label && label[1].split(/[,;|]/).filter((x) => x.trim()).length > 1) };
+  }
+  return map;
+}
+
+// The photo of the piece the customer chose: the bag line's own photo (Image_N, store photos only), else the
+// chosen colour's photo, else the main photo (exact: false when the product has several colours).
+export function orderLinePhoto(item, lineImage, images, colorImages) {
+  const own = String(lineImage || '').trim();
+  if (/^https:\/\/((images|www)\.)?muslimabaya\.com\/\S+$/i.test(own)) return { url: own, exact: true };
+  const id = String((item && item.id) || '');
+  const entry = colorImages[id];
+  const byColor = entry && entry.colors[photoColorKey(item.color)];
+  if (byColor) return { url: byColor, exact: true };
+  return { url: images[id] || '', exact: !(entry && entry.multi) };
+}
+
+// One photo per ordered product (max 10), in the chosen colour, after an order alert, so the owner can see what was ordered.
 // Falls back to a text line with the product link if Telegram refuses the photo. Never throws.
 async function sendOrderPhotos(env, pairs) {
   try {
     let cart = [];
     try { cart = JSON.parse(String(pairValue(pairs, 'CartJSON') || '[]')); } catch (e) { cart = []; }
-    const items = (Array.isArray(cart) ? cart : []).filter((it) => it && (it.id || it.name)).slice(0, 4);
+    const items = (Array.isArray(cart) ? cart : []).map((it, index) => ({ it, lineImage: pairValue(pairs, 'Image_' + (index + 1)) }))
+      .filter((x) => x.it && (x.it.id || x.it.name)).slice(0, 10);
     if (!items.length) return;
-    let images = {};
+    let images = {}, colorImages = {};
     try {
       const res = await fetch('https://muslimabaya.com/category-products.js', { cf: { cacheTtl: 3600, cacheEverything: true } });
-      if (res.ok) images = parseCatalogImages(await res.text());
-    } catch (e) { images = {}; }
+      if (res.ok) { const text = await res.text(); images = parseCatalogImages(text); colorImages = parseCatalogColorImages(text); }
+    } catch (e) { images = {}; colorImages = {}; }
     const api = 'https://api.telegram.org/bot' + env.TELEGRAM_BOT_TOKEN;
     for (let i = 0; i < items.length; i++) {
-      const it = items[i];
+      const it = items[i].it;
+      const picked = orderLinePhoto(it, items[i].lineImage, images, colorImages);
       const link = it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '';
       const caption = '🛍️ পণ্য ' + (i + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
         (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
-        '\nপরিমাণ: ' + (Number(it.qty) || 1) + (link ? '\n' + link : '');
-      const photo = it.id ? images[String(it.id)] : '';
+        '\nপরিমাণ: ' + (Number(it.qty) || 1) + (picked.url && !picked.exact ? '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি' : '') + (link ? '\n' + link : '');
+      const photo = picked.url;
       let ok = false;
       if (photo) ok = !!(await tgSendImage(api, env.TELEGRAM_CHAT_ID, photo, caption));
       if (!ok && link) {

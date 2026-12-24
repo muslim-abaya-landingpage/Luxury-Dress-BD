@@ -154,18 +154,19 @@ function testNewOrderNotifications() {
 }
 
 /**
- * Product id -> photo URL, read from the live catalog (category-products.js), cached 6 hours.
- * Used only to attach product photos to order alerts; returns {} on any failure.
+ * Product id -> { image, colors: { colour key: photo URL }, multi }, read from the live catalog
+ * (category-products.js), cached 1 hour. Used only to attach product photos to order alerts;
+ * returns {} on any failure.
  */
 function orderAlertProductImages_() {
   var cache = null;
-  try { cache = CacheService.getScriptCache(); var hit = cache.get('ma_order_alert_images_v1'); if (hit) return JSON.parse(hit); } catch (cacheErr) {}
+  try { cache = CacheService.getScriptCache(); var hit = cache.get('ma_order_alert_images_v2'); if (hit) return JSON.parse(hit); } catch (cacheErr) {}
   var map = {};
   try {
     var res = UrlFetchApp.fetch(getProductCatalogUrl_(), { muteHttpExceptions: true, followRedirects: true });
     if (res.getResponseCode() >= 400) return map;
     map = parseOrderAlertProductImages_(res.getContentText());
-    try { if (cache) cache.put('ma_order_alert_images_v1', JSON.stringify(map), 21600); } catch (putErr) {}
+    try { if (cache) cache.put('ma_order_alert_images_v2', JSON.stringify(map), 3600); } catch (putErr) {}
   } catch (fetchErr) {}
   return map;
 }
@@ -176,9 +177,49 @@ function parseOrderAlertProductImages_(text) {
   for (var i = 1; i < blocks.length; i++) {
     var id = blocks[i].slice(0, blocks[i].indexOf('"'));
     var m = /\bimage:\s*"([^"]+)"/.exec(blocks[i]);
-    if (id && m && !map[id]) map[id] = orderAlertAbsoluteImageUrl_(m[1]);
+    if (!id || !m || map[id]) continue;
+    var entry = { image: orderAlertAbsoluteImageUrl_(m[1]), colors: {}, multi: false };
+    var rows = [];
+    var cv = /^\s*colorVariants:\s*(\[.*\]),?\s*$/m.exec(blocks[i]);
+    if (cv) { try { rows = JSON.parse(cv[1]) || []; } catch (cvErr) { rows = []; } }
+    var label = /^\s*colorLabel:\s*"([^"]*)"/m.exec(blocks[i]);
+    entry.multi = rows.length > 1 || (!!label && label[1].split(/[,;|]/).filter(function (x) { return x.trim(); }).length > 1);
+    rows.forEach(function (row) {
+      if (!row || !row.image) return;
+      var url = orderAlertAbsoluteImageUrl_(row.image);
+      [row.color, row.colorLabel].forEach(function (name) {
+        var key = orderAlertColorKey_(name);
+        if (key && !entry.colors[key]) entry.colors[key] = url;
+      });
+    });
+    map[id] = entry;
   }
   return map;
+}
+
+function orderAlertColorKey_(name) {
+  return String(name || '').toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, '-').replace(/^-|-$/g, '');
+}
+
+/** A photo URL that came with the order (sent by the browser): only the store's own photos are used. */
+function orderAlertStoreImage_(src) {
+  var url = String(src || '').trim();
+  return /^https:\/\/((images|www)\.)?muslimabaya\.com\/[^\s]+$/i.test(url) ? url : '';
+}
+
+/**
+ * The photo of the piece the customer chose: the photo of that bag line, else the photo of the
+ * chosen colour, else the main photo. exact is false when the product has several colours and
+ * only the main photo is known, so the alert can say so instead of showing a wrong colour.
+ */
+function orderAlertPhotoFor_(item, images) {
+  var own = orderAlertStoreImage_(item.image);
+  if (own) return { url: own, exact: true };
+  var entry = item.id ? images[String(item.id)] : null;
+  if (!entry) return { url: '', exact: true };
+  var byColor = entry.colors[orderAlertColorKey_(item.color)];
+  if (byColor) return { url: byColor, exact: true };
+  return { url: entry.image, exact: !entry.multi };
 }
 
 function orderAlertAbsoluteImageUrl_(src) {
@@ -189,22 +230,24 @@ function orderAlertAbsoluteImageUrl_(src) {
 }
 
 /**
- * Sends one photo per ordered product (at most 4) to Telegram, captioned with name, colour and size,
+ * Sends one photo per ordered product (at most 10), in the chosen colour, to Telegram, captioned with name, colour and size,
  * so the owner sees at a glance which product was ordered. If Telegram refuses a photo, the caption
  * is sent as text with the product link (its preview shows the picture). Never throws.
  */
 function sendOrderProductPhotos_(token, chatId, orderId, cartItems) {
   var sent = 0;
   try {
-    var items = (cartItems || []).filter(function (it) { return it && (it.id || it.name); }).slice(0, 4);
+    var items = (cartItems || []).filter(function (it) { return it && (it.id || it.name); }).slice(0, 10);
     if (!items.length) return 0;
     var images = orderAlertProductImages_();
     items.forEach(function (it, index) {
       var caption = '🛍️ ' + orderId + ' · পণ্য ' + (index + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
         (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
         '\nপরিমাণ: ' + (Number(it.qty) || 1);
+      var picked = orderAlertPhotoFor_(it, images);
+      if (picked.url && !picked.exact) caption += '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি';
       var link = it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '';
-      var photo = it.id ? images[String(it.id)] : '';
+      var photo = picked.url;
       var ok = false;
       if (photo) {
         try {

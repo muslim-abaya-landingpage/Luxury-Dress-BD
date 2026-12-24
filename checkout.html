@@ -3374,8 +3374,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             var url = typeof resolveAbsoluteStoreImageUrl === 'function'
                 ? resolveAbsoluteStoreImageUrl(item)
                 : String(item.image || item.img || '').trim();
-            if (!url) return;
-            slots.push(url);
+            // A line without a photo keeps its place, so photo N always belongs to product N.
+            slots.push(url || '');
         });
         while (slots.length < MAX_ORDER_IMAGES) {
             slots.push('');

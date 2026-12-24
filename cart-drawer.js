@@ -805,6 +805,8 @@ if (typeof document !== 'undefined') {
           }
           return ''; // a colour line whose colour has no photo of its own: keep the line's photo
         }
+        // Several colours but no photo per colour: the line's photo is the one the customer chose, keep it.
+        if (want && String(p.colorLabel || '').split(/[,;|]/).filter(function (x) { return x.trim(); }).length > 1) return '';
         return String(p.imageCard || p.image || '');
       }
     }

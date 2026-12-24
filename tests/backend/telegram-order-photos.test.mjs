@@ -78,3 +78,74 @@ test('a photo problem never blocks the order alert itself', () => {
   assert.doesNotThrow(() => ctx.sendNewOrderAlertOnce_('MA-TEST-3', 'x', [{ id: ID, name: 'X', qty: 1 }]));
   assert.ok(calls.some((u) => u.endsWith('/sendMessage')));
 });
+
+// The photo must be the piece the customer chose, not the product's main photo.
+const MULTI = `window.CATEGORY_PRODUCTS = { x: [
+    {
+      id: "multi",
+      image: "https://images.muslimabaya.com/main.webp",
+      colorLabel: "Blue, Peach, Grey",
+      colorVariants: [{"color":"blue","colorLabel":"Blue","image":"https://images.muslimabaya.com/main.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/peach.webp"},{"color":"grey","colorLabel":"Grey","image":""}],
+    },
+    {
+      id: "single",
+      image: "/images/single one.webp",
+      colorLabel: "Black",
+    }
+] };`;
+const { parseCatalogColorImages, orderLinePhoto } = await import(path.join(root, 'cloudflare-worker/worker.js'));
+
+function alertPhotos(items) {
+  const calls = [];
+  const ctx = loadOrderSync((url, opts) => {
+    calls.push({ url, body: opts && opts.payload ? JSON.parse(opts.payload) : null });
+    return url.endsWith('category-products.js') ? resp(200, MULTI) : resp(200);
+  });
+  ctx.sendNewOrderAlertOnce_('MA-TEST-9', 'x', items);
+  return calls.filter((c) => c.url.endsWith('/sendPhoto')).map((c) => c.body);
+}
+
+test('each product of a multi-product order gets the photo of its own chosen colour', () => {
+  const photos = alertPhotos([
+    { id: 'multi', name: 'M', qty: 1, color: 'peach' },
+    { id: 'single', name: 'S', qty: 1, color: 'black' },
+    { id: 'multi', name: 'M', qty: 2, color: 'Blue' },
+  ]);
+  assert.deepEqual(photos.map((p) => p.photo), ['https://images.muslimabaya.com/peach.webp', 'https://muslimabaya.com/images/single%20one.webp', 'https://images.muslimabaya.com/main.webp']);
+  assert.ok(photos.every((p) => !p.caption.includes('⚠️')));
+});
+
+test('the bag photo wins, foreign links are ignored, and a colour without a photo is marked', () => {
+  const photos = alertPhotos([
+    { id: 'multi', name: 'M', qty: 1, color: 'grey', image: 'https://images.muslimabaya.com/seen.webp' },
+    { id: 'multi', name: 'M', qty: 1, color: 'peach', image: 'https://evil.example/x.webp' },
+    { id: 'multi', name: 'M', qty: 1, color: 'peach', image: 'https://muslimabaya.com.evil.example/x.webp' },
+    { id: 'multi', name: 'M', qty: 1, color: 'grey' },
+  ]);
+  assert.deepEqual(photos.map((p) => p.photo.split('/').pop()), ['seen.webp', 'peach.webp', 'peach.webp', 'main.webp']);
+  assert.deepEqual(photos.map((p) => p.caption.includes('⚠️')), [false, false, false, true]);
+});
+
+test('all products are shown, not only the first four', () => {
+  assert.equal(alertPhotos(Array.from({ length: 7 }, () => ({ id: 'multi', name: 'M', qty: 1, color: 'peach' }))).length, 7);
+});
+
+test('Image_N stays with product N when an earlier line has no photo or no id; the sheet gets the same order', () => {
+  const ctx = loadOrderSync(() => resp(200));
+  const e = { parameter: { Image_2: 'https://images.muslimabaya.com/b.webp', Image_3: 'https://images.muslimabaya.com/c.webp',
+    CartJSON: JSON.stringify([{ id: 'a' }, { name: 'no id' }, { id: 'c' }]) } };
+  assert.deepEqual([...ctx.collectOrderImageUrls_(e)], ['', 'https://images.muslimabaya.com/b.webp', 'https://images.muslimabaya.com/c.webp']);
+  const cart = [{ id: 'a', color: 'x' }, { id: 'c', color: 'y' }];
+  assert.deepEqual([...ctx.orderAlertItems_(e, cart)].map((i) => i.image), ['', 'https://images.muslimabaya.com/c.webp']);
+  assert.ok(!('image' in cart[0]), 'the stored cart is not changed');
+});
+
+test('Worker picks the same photos, and the real catalog has the Peach photo of the reported order', () => {
+  const colors = parseCatalogColorImages(MULTI), images = parseCatalogImages(MULTI);
+  assert.equal(orderLinePhoto({ id: 'multi', color: 'peach' }, '', images, colors).url, 'https://images.muslimabaya.com/peach.webp');
+  assert.deepEqual(orderLinePhoto({ id: 'multi', color: 'grey' }, '', images, colors), { url: 'https://images.muslimabaya.com/main.webp', exact: false });
+  assert.equal(orderLinePhoto({ id: 'multi', color: 'grey' }, 'https://images.muslimabaya.com/seen.webp', images, colors).url, 'https://images.muslimabaya.com/seen.webp');
+  assert.equal(orderLinePhoto({ id: 'multi', color: 'peach' }, 'https://evil.example/x.webp', images, colors).url, 'https://images.muslimabaya.com/peach.webp');
+  const real = parseCatalogColorImages(catalog);
+  assert.ok(Object.values(real).filter((x) => x.multi).length > 1, 'multi-colour products are read from the real catalog');
+});
