@@ -46,6 +46,10 @@ jobs:
       - name: Generate catalog validation from canonical sources
         run: node scripts/build-catalog-validation.mjs
 
+      # Same step as the live build: a product renamed in the admin panel gets its page under the new link.
+      - name: Generate product pages from canonical sources
+        run: node scripts/build-product-seo.mjs
+
       - name: Validate Meta product feed generation
         run: node scripts/build-meta-product-feed.mjs
 

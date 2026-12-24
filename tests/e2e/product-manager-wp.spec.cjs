@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
 const vm = require('node:vm');
 
 async function stub(page) {
@@ -135,29 +136,33 @@ test('edit screen: option prices keep the card price in step, and a new option (
   await expect(page.locator('[data-opt-name="Hijab"]')).toHaveCount(0);
 });
 
+// The product the edit-screen tests open, with today's link and prices.
+const DR01 = product('DR-01');
+const REGULAR = DR01.regularPrice, SALE = DR01.price, OFF20 = Math.round(REGULAR * 0.8);
+
 test('edit screen: discount percent calculates a simple-product sale price and Dress Lengths publish', async ({ page }) => {
   await stub(page);
   page.on('dialog', (d) => d.accept());
   await page.goto('/product-manager.html');
   await page.waitForTimeout(500);
   await withPublisher(page, false);
-  await page.fill('#pmAllSearch', 'DR-01');
+  await page.fill('#pmAllSearch', DR01.id);
   await page.click('#pmAllSearchBtn');
-  const row = page.locator('#pmAllRows tr').filter({ hasText: 'DR-01' }).first();
+  const row = page.locator('#pmAllRows tr').filter({ hasText: DR01.name }).first();
   await row.locator('.pm-row-title').click();
-  await expect(page.locator('[data-ef="discountPercent"]')).toHaveValue('10');
-  await page.fill('[data-ef="discountPercent"]', '15');
-  await expect(page.locator('[data-ef="salePrice"]')).toHaveValue('1615');
-  await expect(page.locator('[data-ef="regularPrice"]')).toHaveValue('1900');
+  await expect(page.locator('[data-ef="discountPercent"]')).toHaveValue(String(Math.round((1 - SALE / REGULAR) * 100)));
+  await page.fill('[data-ef="discountPercent"]', '20');
+  await expect(page.locator('[data-ef="salePrice"]')).toHaveValue(String(OFF20));
+  await expect(page.locator('[data-ef="regularPrice"]')).toHaveValue(String(REGULAR));
   await page.click('[data-etab="attributes"]');
   await page.fill('[data-ef="dressLengths"]', '52, 54');
   await page.click('#pmEditUpdate');
   await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true);
   const file = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
-  const start = file.indexOf('"DR-01"');
+  const start = file.indexOf('"' + DR01.id + '"');
   const b = file.slice(start, start + 5000);
-  expect(b).toContain('price: 1615');
-  expect(b).toContain('regularPrice: 1900');
+  expect(b).toContain('price: ' + OFF20);
+  expect(b).toContain('regularPrice: ' + REGULAR);
   expect(b).toContain('dressLengths: ["52","54"]');
 });
 
@@ -167,21 +172,21 @@ test('edit screen: WooCommerce Regular / Sale price boxes write the sale and ref
   await page.goto('/product-manager.html');
   await page.waitForTimeout(500);
   await withPublisher(page, false);
-  await page.fill('#pmAllSearch', 'DR-01');
+  await page.fill('#pmAllSearch', DR01.id);
   await page.click('#pmAllSearchBtn');
-  await page.locator('#pmAllRows tr').filter({ hasText: 'DR-01' }).first().locator('.pm-row-title').click();
-  await expect(page.locator('[data-ef="regularPrice"]')).toHaveValue('1900');
-  await expect(page.locator('[data-ef="salePrice"]')).toHaveValue('1710');
-  await page.fill('[data-ef="salePrice"]', '1500');
-  await expect(page.locator('[data-ef="discountPercent"]')).toHaveValue('21');
-  await page.fill('[data-ef="salePrice"]', '2000');
+  await page.locator('#pmAllRows tr').filter({ hasText: DR01.name }).first().locator('.pm-row-title').click();
+  await expect(page.locator('[data-ef="regularPrice"]')).toHaveValue(String(REGULAR));
+  await expect(page.locator('[data-ef="salePrice"]')).toHaveValue(String(SALE));
+  await page.fill('[data-ef="salePrice"]', String(REGULAR / 2));
+  await expect(page.locator('[data-ef="discountPercent"]')).toHaveValue('50');
+  await page.fill('[data-ef="salePrice"]', String(REGULAR + 100));
   await expect(page.locator('[data-ef="salePrice"]')).toHaveClass(/pm-price-bad/);
   await page.fill('[data-ef="salePrice"]', '');
   await page.click('#pmEditUpdate');
   await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true);
   const file = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
-  const at = file.indexOf('"DR-01"'), b = file.slice(at, file.indexOf('\n    }', at));
-  expect(b).toContain('price: 1900');
+  const at = file.indexOf('"' + DR01.id + '"'), b = file.slice(at, file.indexOf('\n    }', at));
+  expect(b).toContain('price: ' + REGULAR);
   expect(b).not.toContain('regularPrice');
 });
 
@@ -191,16 +196,17 @@ test('edit screen: structured color variations publish names and images, with fi
   await page.goto('/product-manager.html');
   await page.waitForTimeout(500);
   await withPublisher(page, false);
-  await page.fill('#pmAllSearch', 'DR-01');
+  await page.fill('#pmAllSearch', DR01.id);
   await page.click('#pmAllSearchBtn');
-  await page.locator('#pmAllRows tr').filter({ hasText: 'DR-01' }).first().locator('.pm-row-title').click();
+  await page.locator('#pmAllRows tr').filter({ hasText: DR01.name }).first().locator('.pm-row-title').click();
   await page.click('[data-etab="attributes"]');
 
   const measurements = ['sizes', 'bodySizes', 'sleeveSizes', 'dressLengths', 'palazzoLengths'];
-  const dr01Photo = '/images/uploads/dr-01-1793126083919.webp';
+  const dr01Photo = DR01.image;
   for (const field of measurements) await expect(page.locator(`[data-ef="${field}"]`)).toHaveCount(1);
-  await expect(page.locator('.pm-color-variation-row')).toHaveCount(1);
-  await page.fill('.pm-color-variation-row [data-color-field="label"]', 'White / Black');
+  const colors = Math.max(1, (DR01.colorVariants || []).length);
+  await expect(page.locator('.pm-color-variation-row')).toHaveCount(colors);
+  await page.locator('.pm-color-variation-row').first().locator('[data-color-field="label"]').fill('White / Black');
   // Photos are shown as pictures (not file names); tapping one picks it.
   await expect(page.locator('.pm-color-variation-row').first().locator('.pm-color-photo-opt img').first()).toHaveAttribute('src', dr01Photo);
   await expect(page.locator('.pm-color-variation-row').first().locator('select')).toHaveCount(0);
@@ -208,20 +214,19 @@ test('edit screen: structured color variations publish names and images, with fi
   await expect(page.locator('.pm-color-variation-row').first().locator(`[data-color-photo="${dr01Photo}"]`)).toHaveAttribute('aria-checked', 'true');
   await page.evaluate(() => { const d = document.getElementById('pmMoreDetails'); if (d) d.open = true; }); // "More details" box
   await page.click('#pmColorAdd');
-  await page.locator('.pm-color-variation-row').nth(1).locator('[data-color-field="label"]').fill('কালো');
-  await page.locator('.pm-color-variation-row').nth(1).locator(`[data-color-photo="${dr01Photo}"]`).click();
+  await page.locator('.pm-color-variation-row').nth(colors).locator('[data-color-field="label"]').fill('কালো');
+  await page.locator('.pm-color-variation-row').nth(colors).locator(`[data-color-photo="${dr01Photo}"]`).click();
   await page.click('#pmEditUpdate');
   await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true);
 
   const file = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
   const context = { window: {} };
   vm.runInNewContext(file, context);
-  const product = JSON.parse(JSON.stringify(context.window.CATEGORY_PRODUCTS['premium-two-piece'].find((p) => p.id === 'DR-01')));
-  expect(product.colorLabel).toBe('White / Black, কালো');
-  expect(product.colorVariants).toEqual([
-    { color: 'white-black', colorLabel: 'White / Black', image: dr01Photo },
-    { color: 'color-2', colorLabel: 'কালো', image: dr01Photo }
-  ]);
+  const saved = JSON.parse(JSON.stringify(context.window.CATEGORY_PRODUCTS['premium-two-piece'].find((p) => p.id === DR01.id)));
+  expect(saved.colorVariants).toHaveLength(colors + 1);
+  expect(saved.colorLabel).toBe(saved.colorVariants.map((v) => v.colorLabel).join(', '));
+  expect(saved.colorVariants[0]).toEqual({ color: 'white-black', colorLabel: 'White / Black', image: dr01Photo });
+  expect(saved.colorVariants[colors]).toEqual({ color: 'color-' + (colors + 1), colorLabel: 'কালো', image: dr01Photo });
 });
 
 async function withPublisher(page, fail) {

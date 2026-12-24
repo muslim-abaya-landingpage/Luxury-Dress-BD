@@ -71,7 +71,13 @@ test('sold-out product page: cannot be bought; Related Products follow live stoc
 
 test('category grid keeps sold-out cards in the page (hidden), so a live restock shows them at once', async ({ page }) => {
   await block(page);
-  await page.goto('/premium-two-piece.html');
+  await page.goto('/index.html');
+  await expect(page.locator('.home-row .ah-card').first()).toBeAttached();
+  // Whichever category has a sold-out product today, by the storefront's own stock and publish rules.
+  const category = await page.evaluate(() => Object.keys(window.CATEGORY_PRODUCTS).find((c) =>
+    window.CATEGORY_PRODUCTS[c].some((x) => x && !window.maCatalog.isInStock(x) && window.maCatalog.isPublishedProduct(x))) || '');
+  test.skip(!category, 'nothing in the catalog is sold out right now');
+  await page.goto('/' + category + '.html');
   await expect(page.locator('.product-grid > .premium-card').first()).toBeAttached();
   const idx = await page.evaluate(() => {
     const c = document.querySelector('.product-grid > .premium-card.is-oos');

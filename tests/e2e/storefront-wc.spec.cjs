@@ -1,6 +1,9 @@
 // Storefront side of the Product Manager features: sale prices, Draft hidden everywhere, featured first,
 // tag links and tag pages, working search and the "Newest" sort. Uses the real catalog with a few fields added.
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
+
+const DR01 = product('DR-01').id;
 const fs = require('fs');
 const path = require('path');
 
@@ -86,7 +89,7 @@ test('product page Related Products falls back from a failed card image to the f
     return route.fulfill({ status: 404, body: '' });
   });
   await page.goto('/product/DR-8');
-  const image = page.locator('.pqv-home-related .ah-card[data-pid="DR-01"] img').first();
+  const image = page.locator('.pqv-home-related .ah-card[data-pid="' + DR01 + '"] img').first();
   await image.scrollIntoViewIfNeeded();
   await expect.poll(() => thumbRequestFailed).toBe(true);
   await expect(image).toHaveAttribute('src', '/images/uploads/dr-01-1793126083919.webp');
@@ -298,7 +301,7 @@ test('chat product popup on a category page: photo arrows and counter, quick que
 const BAG_CASES = [
   { pid: 'ABY-MAROON-1' },
   { pid: 'ABY-MAROON-1', pick: '.pqv-type-opt', nth: 1 },
-  { pid: 'DR-01' },
+  { pid: DR01 },
   { pid: 'DR-8', pick: '.pqv-body-opt', nth: 2 },
   { pid: 'P-197025F0B8FF4107', pick: '.pqv-color-opt', nth: 2 },
 ];

@@ -1,6 +1,9 @@
 // Size Manager admin page (admin-sizes.html) against the real /api/size-admin and /api/size-config handlers,
 // running here on a node:sqlite copy of the D1 tables (migrations/d1). Nothing goes to Cloudflare or Google.
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
+
+const DR01 = product('DR-01').id;
 const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -153,9 +156,9 @@ test('owner edits categories, templates and overrides in the draft, publishes an
 
   // Product override: DR-01 stays on old sizes even when its category is switched on.
   await page.locator('#szTabProducts').click();
-  await page.locator('#szProductSearch').fill('DR-01');
+  await page.locator('#szProductSearch').fill(DR01);
   await page.locator('#szProductSearch').dispatchEvent('change');
-  await expect(page.locator('#szOverrideTitle')).toContainText('DR-01');
+  await expect(page.locator('#szOverrideTitle')).toContainText(DR01);
   await expect(page.locator('#szOvPreview')).toContainText('ক্যাটাগরি এখন বন্ধ');
   await page.locator('#szOvMode').selectOption('off');
   await page.locator('#szOverrideForm button[type="submit"]').click();
@@ -169,7 +172,7 @@ test('owner edits categories, templates and overrides in the draft, publishes an
   await expect(page.locator('#szPublishMsg')).toContainText('সংস্করণ 2 প্রকাশিত');
   await expect(page.locator('#szPending')).toContainText('একই');
   let live = await page.evaluate(() => fetch('/api/size-config').then((r) => r.json()));
-  expect([live.version, live.config.categories.abaya.enabled, live.config.products['DR-01'].enabled]).toEqual([2, true, false]);
+  expect([live.version, live.config.categories.abaya.enabled, live.config.products[DR01].enabled]).toEqual([2, true, false]);
   await page.locator('[data-rollback="1"]').click();
   await expect(page.locator('#szPublishMsg')).toContainText('নতুন সংস্করণ 3');
   live = await page.evaluate(() => fetch('/api/size-config').then((r) => r.json()));
@@ -208,7 +211,7 @@ test('phone layout fits the screen', async ({ page }) => {
   let overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow).toBeLessThanOrEqual(1);
   await page.locator('#szTabProducts').click();
-  await page.locator('#szProductSearch').fill('DR-01');
+  await page.locator('#szProductSearch').fill(DR01);
   await page.locator('#szProductSearch').dispatchEvent('change');
   await expect(page.locator('#szOvFields fieldset').first()).toBeVisible();
   overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
