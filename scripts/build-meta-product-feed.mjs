@@ -32,6 +32,12 @@ const absoluteUrl = raw => {
   if (!value || /^(?:data:|blob:|javascript:)/i.test(value)) return '';
   try { return new URL(value, site + '/').href; } catch { return ''; }
 };
+// The website shows every photo; Meta takes at most 20 extra ones and 2000 characters per product.
+const extraPhotos = all => {
+  const out = all.slice(1, 21);
+  while (out.join(',').length > 2000) out.pop();
+  return out.join(',');
+};
 const cleanText = value => String(value == null ? '' : value)
   .replace(/<[^>]*>/g, ' ')
   .replace(/\s+/g, ' ')
@@ -84,7 +90,7 @@ let skipped = 0;
       images[0],
       'MUSLIM ABAYA',
       cleanText(section && (section.menu || section.menuBn) || category),
-      images.slice(1).join(','),
+      extraPhotos(images),
       cleanText(product.colorLabel || product.color),
       Array.isArray(product.sizes) ? product.sizes.map(cleanText).join(', ') : '',
       inventory

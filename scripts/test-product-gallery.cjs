@@ -15,7 +15,8 @@ assert.equal(context.galleryLooksLikeColorways({...product, colorVariants:[{},{}
 assert.equal(context.galleryLooksLikeColorways({...product, images:['red.webp','blue.webp']}), true);
 assert.deepEqual(Array.from(context.collectGalleryImages({image:'main.webp'}, [])), ['main.webp']);
 const manager = fs.readFileSync('product-manager.html','utf8');
-assert.match(manager,/var MAX_GALLERY_IMAGES = 6;/);
+// No photo limit, in any category (owner's rule, Dec 2026).
+assert.doesNotMatch(manager,/MAX_GALLERY_IMAGES/);
 assert.match(manager,/accept="image\/\*" multiple class="pm-gallery-file-input"/);
 assert.match(manager,/প্রথম ছবিটি ওয়েবসাইটে প্রোডাক্টের মূল ছবি হিসেবে দেখাবে/);
 assert.match(manager,/function applyImageOrder\(all\)/);
@@ -38,10 +39,10 @@ assert.match(categoryPage,/__maDynamicCategoryKey/);
 assert.match(categoryPage,/bootShopCategory\(key\)/);
 
 const quick = fs.readFileSync('product-quick-upload.js','utf8');
-assert.match(quick,/files\.length>7/);
-assert.match(quick,/Choose 1–7 images including the main one/);
+assert.doesNotMatch(quick,/MAX_PHOTOS|files\.length>7/);
+assert.doesNotMatch(fs.readFileSync('product-bulk-upload.js','utf8'),/MAX_PHOTOS/);
 const admin = fs.readFileSync('product-manager-admin.js','utf8');
-assert.match(admin,/var MAX_GALLERY_IMAGES = 6;/);
+assert.doesNotMatch(admin,/MAX_GALLERY_IMAGES/);
 assert.match(quick,/if\(!completed\|\|!liveReady\|\|busy\)return/);
 assert.match(quick,/var url='\/product\/'\+encodeURIComponent\(item\.productId\)/);
 assert.match(quick,/Waiting for live deployment confirmation before continuing/);

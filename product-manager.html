@@ -432,8 +432,7 @@
   var IMG_CARD_MAX_W = 800;
   var IMG_QUALITY = 0.82;
   var IMG_GALLERY_MAX_W = 1600;
-  // Six gallery photos plus the main image = seven photos per product.
-  var MAX_GALLERY_IMAGES = 6;
+  // The gallery has no photo limit, in any category (owner's rule, Dec 2026).
 
   function slugify(text) {
     return String(text || "")
@@ -2311,10 +2310,6 @@
         openLibrary: function (done, n) {
           window.openMediaLibrary(function (value) {
             var inGallery = value === p.image || (Array.isArray(p.images) && p.images.indexOf(value) !== -1);
-            if (!inGallery && (Array.isArray(p.images) ? p.images.length : 0) >= MAX_GALLERY_IMAGES) {
-              toast("The gallery is full (" + MAX_GALLERY_IMAGES + " photos). Remove one, or choose a photo already in this product.");
-              return;
-            }
             if (!inGallery) { if (!Array.isArray(p.images)) p.images = []; p.images.push(value); if (colorStates) colorState(p).seen[value] = true; }
             done(value);
             if (!inGallery) {
@@ -2682,7 +2677,7 @@
 
   // WordPress-style "Product image" / "Product gallery" boxes: a link when empty, thumbnails when set.
   var HELP_IMG = "This image is the main product photo on the shop and product pages.";
-  var HELP_GAL = "These extra photos show on card hover and in the product page gallery (max " + MAX_GALLERY_IMAGES + ").";
+  var HELP_GAL = "These extra photos show on card hover and in the product page gallery. Add as many as you like.";
   function wireWpMediaBoxes(root, p, changed) {
     var imgView = root.querySelector("#pmImgView"), galView = root.querySelector("#pmGalView");
     var urlBox = root.querySelector('[data-f="image"]');
@@ -2716,7 +2711,7 @@
       galView.innerHTML = (imgs.length ? '<ul class="pm-wp-gallery">' + imgs.map(function (u, i) {
         return '<li><img src="' + escapeAttr(resolveImgForPreview(u)) + '" alt=""><button type="button" class="pm-wp-gal-del" data-gal-del="' + i + '" aria-label="Delete image" title="Delete image">×</button></li>';
       }).join("") + '</ul>' : '') +
-        (imgs.length < MAX_GALLERY_IMAGES ? '<p class="pm-wp-gal-add"><a href="#" id="pmGalAdd">Add product gallery images</a> <span class="pm-wp-help" tabindex="0" title="' + escapeAttr(HELP_GAL) + '" aria-label="' + escapeAttr(HELP_GAL) + '">?</span></p>' : '');
+        '<p class="pm-wp-gal-add"><a href="#" id="pmGalAdd">Add product gallery images</a> <span class="pm-wp-help" tabindex="0" title="' + escapeAttr(HELP_GAL) + '" aria-label="' + escapeAttr(HELP_GAL) + '">?</span></p>';
       galView.querySelectorAll("[data-gal-del]").forEach(function (b) {
         b.addEventListener("click", function () {
           var next = (p.images || []).slice(); next.splice(parseInt(b.getAttribute("data-gal-del"), 10), 1);
@@ -4150,7 +4145,7 @@
 
   // ── গ্যালারি: একই প্রোডাক্টের অতিরিক্ত ডিজাইন/অ্যাঙ্গল ছবি (কার্ড হোভার + কুইক-ভিউ গ্যালারিতে দেখায়) ──
   // Product gallery order is shared with the storefront: the first photo is p.image,
-  // while the remaining photos stay in p.images (up to six).
+  // while the remaining photos stay in p.images (no limit).
   function buildGalleryUploader(p) {
     var main = String(p.image || "").trim();
     var extras = Array.isArray(p.images) ? p.images : [];
@@ -4169,16 +4164,12 @@
         '</div></div>'
       );
     }).join("");
-    var canAdd = extras.length < MAX_GALLERY_IMAGES;
-    var addTile = canAdd
-      ? '<div class="pm-gallery-add">' +
-        '<div class="pm-gallery-add-txt">+ ছবি যোগ</div><small class="pm-gallery-add-hint">একসাথে একাধিক (সর্বোচ্চ ' + MAX_GALLERY_IMAGES + 'টি অতিরিক্ত)</small>' +
+    var addTile =
+      '<div class="pm-gallery-add">' +
+        '<div class="pm-gallery-add-txt">+ ছবি যোগ</div><small class="pm-gallery-add-hint">একসাথে একাধিক</small>' +
         '<input type="file" accept="image/*" multiple class="pm-gallery-file-input" hidden>' +
-        '</div>'
-      : "";
-    var libAddTile = canAdd
-      ? '<div class="pm-gallery-add pm-gallery-lib-add"><div class="pm-gallery-add-txt">🖼 লাইব্রেরি থেকে</div></div>'
-      : "";
+        '</div>';
+    var libAddTile = '<div class="pm-gallery-add pm-gallery-lib-add"><div class="pm-gallery-add-txt">🖼 লাইব্রেরি থেকে</div></div>';
     return (
       '<div class="pm-field pm-field-wide pm-uploader pm-gallery-uploader">' +
       '<label>Product gallery images <span class="pm-field-hint">প্রথম ছবিটি মূল Product Image</span></label>' +
@@ -4352,10 +4343,6 @@
           setStatus("আপলোডের জন্য Admin লগইন প্রয়োজন", true); return;
         }
         var have = Array.isArray(p.images) ? p.images.length : 0;
-        var room = MAX_GALLERY_IMAGES - have;
-        var skipped = files.length - room;
-        if (room <= 0) { setStatus("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত ছবি রাখা যায়", true); return; }
-        files = files.slice(0, room);
         var done = 0, failed = 0, lastErr = "";
         var chain = Promise.resolve();
         files.forEach(function (file, i) {
@@ -4369,7 +4356,6 @@
         chain.then(function () {
           rerender();
           var msg = done + "টি গ্যালারি ছবি যোগ হয়েছে";
-          if (skipped > 0) msg += " (" + skipped + "টি বাদ — সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত)";
           if (failed) msg += " · " + failed + "টি ব্যর্থ: " + lastErr;
           toast(done ? msg + " (Save চাপুন)" : msg);
           if (done) followPhotosAndTell(p);
@@ -4391,15 +4377,13 @@
     var libAddTile = wrap.querySelector(".pm-gallery-lib-add");
     if (libAddTile) {
       libAddTile.addEventListener("click", function () {
-        var room = MAX_GALLERY_IMAGES - (Array.isArray(p.images) ? p.images.length : 0);
-        if (room <= 0) { toast("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত ছবি রাখা যায়"); return; }
         window.openMediaLibrary(null, {
-          title: "গ্যালারিতে ছবি যোগ করুন", button: "গ্যালারিতে যোগ", multiple: true, max: room, fileBase: String(p.id || p.name || "product"),
+          title: "গ্যালারিতে ছবি যোগ করুন", button: "গ্যালারিতে যোগ", multiple: true, fileBase: String(p.id || p.name || "product"),
           onSelectMany: function (items) {
             if (!Array.isArray(p.images)) p.images = [];
             var added = 0;
             items.forEach(function (it) {
-              if (p.images.length >= MAX_GALLERY_IMAGES || p.images.indexOf(it.value) !== -1 || it.value === p.image) return;
+              if (p.images.indexOf(it.value) !== -1 || it.value === p.image) return;
               p.images.push(it.value); added++;
             });
             setStatus("");
