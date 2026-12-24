@@ -23,7 +23,9 @@
   }
   function openMenu() {
     var btn = byId('admMenuBtn') || byId('pnMenuBtn') || byId('menuBtn');
-    if (btn) btn.click();
+    if (btn) { btn.click(); return; }
+    var side = sidebar(), back = byId('admSbBackdrop');
+    if (side) { side.classList.add('is-open'); if (back) back.classList.add('is-open'); }
     else location.href = 'admin-links.html'; // small pages without a sidebar
   }
   function buildBar() {
@@ -52,7 +54,7 @@
   }
 
   // These tables have their own phone layout already.
-  var OWN_LAYOUT = '#ordTable,.sz-table,.no-table,.cr-rate-table';
+  var OWN_LAYOUT = '#ordTable,.pm-wp-table,.sz-table,.no-table,.cr-rate-table';
   function labelTable(table) {
     if (table.matches(OWN_LAYOUT) || table.closest('.adm-sidebar') || !table.tHead || !table.tHead.rows.length) return;
     var head = table.tHead.rows[table.tHead.rows.length - 1], names = [];

@@ -4178,6 +4178,9 @@ html body :is(.adm-sidebar-item,.pn-nav a,.dz-kpi,.adm-quick-card,.dzc-todo-item
   .ma-mnav .is-on{color:#8a2434;background:#f9eef0}
   html.ma-typing .ma-mnav{display:none}
   html.ma-mobile .pn-modal-bg{z-index:1000}
+  /* An open Messenger / WhatsApp chat uses the whole screen; its back arrow returns to the list. */
+  html.ma-mobile:has(.ibx-layout.show-thread) :is(.ma-mnav,.ma-presence){display:none!important}
+  html.ma-mobile .ibx-layout.show-thread{position:fixed!important;inset:0!important;z-index:950;width:auto!important;height:100vh!important;height:100dvh!important;min-height:0!important;max-height:none!important;margin:0!important;border:0!important;border-radius:0!important}
 
   /* Floating things sit above the bar. */
   html.ma-mobile .ma-presence{right:10px!important;bottom:calc(72px + env(safe-area-inset-bottom))!important;z-index:800!important}
@@ -4203,30 +4206,38 @@ html body :is(.adm-sidebar-item,.pn-nav a,.dz-kpi,.adm-quick-card,.dzc-todo-item
     display:block!important;margin:0 0 10px!important;padding:6px 12px!important;border:1px solid #e1e6e3!important;border-radius:10px!important;background:#fff!important;
   }
   html.ma-mobile table.ma-cards > tbody > tr > td,html.ma-mobile table.ma-cards > tbody > tr > th{
-    display:flex!important;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:4px 12px;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;
-    padding:7px 0!important;border:0!important;border-bottom:1px solid #f0f2f1!important;background:none!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere;
+    display:block!important;position:relative!important;left:auto!important;width:auto!important;min-width:0!important;max-width:none!important;height:auto!important;min-height:34px;box-sizing:border-box;
+    padding:7px 0 7px calc(34% + 8px)!important;border:0!important;border-bottom:1px solid #f0f2f1!important;background:none!important;text-align:right!important;white-space:normal!important;overflow-wrap:anywhere;
   }
   html.ma-mobile table.ma-cards > tbody > tr > :last-child{border-bottom:0!important}
+  html.ma-mobile table.ma-cards > tbody > tr > [data-label=""]{padding-left:0!important}
   html.ma-mobile table.ma-cards > tbody > tr > [data-label]:not([data-label=""])::before{
-    content:attr(data-label);flex:0 0 auto;max-width:46%;color:#6b7280;font-size:12px;font-weight:600;text-align:left;
+    content:attr(data-label);position:absolute;left:0;top:9px;width:34%;color:#6b7280;font-size:12px;line-height:1.35;font-weight:600;text-align:left;
   }
   html.ma-mobile table.ma-cards > tbody > tr > td:empty{display:none!important}
-  html.ma-mobile table.ma-cards > tbody > tr > .ma-full{display:block!important;text-align:center!important}
+  html.ma-mobile table.ma-cards > tbody > tr > .ma-full{padding-left:0!important;text-align:center!important}
   html.ma-mobile table.cr-rate-table{min-width:0!important;width:100%!important;table-layout:fixed}
   html.ma-mobile table.cr-rate-table input{width:100%!important;min-width:0!important}
 
   /* Orders list: a compact card, so more orders fit on one screen. */
   html.ma-mobile .wo-orders-page .wc-orders-table tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:0 12px!important;padding:8px 12px!important}
-  html.ma-mobile .wo-orders-page .wc-orders-table tbody td{padding:5px 0!important;border:0!important;width:auto!important;max-width:none!important}
-  html.ma-mobile .wo-orders-page .wc-orders-table tbody td::before{font-size:11px;margin-bottom:1px}
+  html.ma-mobile .wo-orders-page .wc-orders-table tbody td{grid-column:auto!important;padding:5px 0!important;border:0!important;width:auto!important;max-width:none!important;background:none!important;text-align:left!important}
+  html.ma-mobile .wo-orders-page .wc-orders-table tbody td::before{font-size:11px;margin-bottom:1px;text-align:left}
+  html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-cb{top:12px!important;left:12px!important;z-index:2;padding:0!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-order{grid-column:1/-1!important;min-height:34px;padding:2px 0 6px 34px!important;border-bottom:1px solid #edf3ee!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-customer,
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-products{grid-column:1/-1!important}
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-order::before,
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-customer::before,
   html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-products::before{display:none!important}
-  html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-status,
-  html.ma-mobile .wo-orders-page .wc-orders-table tbody td.wc-col-total{grid-column:auto!important}
+  html.ma-mobile .pn-head .pn-menu-btn{order:-3!important}
+  html.ma-mobile .pn-head > .adm-heading{order:-2!important;flex:1 1 0!important;min-width:0}
+  html.ma-mobile .pn-head > .maqs-btn{order:-1!important}
+
+  /* Dashboard: long product names wrap instead of being cut off. */
+  html.ma-mobile .adm-report-list,html.ma-mobile .adm-report-row{min-width:0!important;max-width:100%!important}
+  html.ma-mobile .adm-report-row > span{min-width:0!important;flex:1 1 0;white-space:normal!important;overflow-wrap:anywhere}
+  html.ma-mobile .adm-panel{min-width:0;max-width:100%}
 
   /* Products page. */
   html.ma-mobile body.pm-wp-admin .pl-admin-header,html.ma-mobile .pm-wp-admin .pl-admin-header{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px!important}
@@ -4236,4 +4247,15 @@ html body :is(.adm-sidebar-item,.pn-nav a,.dz-kpi,.adm-quick-card,.dzc-todo-item
   html.ma-mobile .pm-wp-admin .pl-admin-header > .pm-header-actions,
   html.ma-mobile .pm-wp-admin .pl-admin-header > details,
   html.ma-mobile .pm-wp-admin .pl-admin-header > #pmSaveStatus{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table{display:block!important;width:100%!important;min-width:0!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > thead,html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tfoot{display:none!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tbody{display:block!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tbody > tr:not([hidden]){
+    display:grid!important;grid-template-columns:24px 56px minmax(0,1fr);gap:4px 10px;align-items:start;padding:12px 4px!important;border-bottom:1px solid #e5e7eb!important;
+  }
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tbody > tr > *{display:block!important;width:auto!important;min-width:0!important;max-width:none!important;padding:0!important;border:0!important;text-align:left!important;white-space:normal!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tbody > tr > :is(.column-sku,.column-stock,.column-sold,.column-price,.column-cats,.column-tags,.column-brand,.column-featured,.column-date){display:none!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table > tbody > tr > [colspan]{grid-column:1/-1!important}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table .column-thumb img{width:56px!important;height:72px!important;object-fit:cover}
+  html.ma-mobile .pm-wp-admin .pm-overview.pm-wp-table .pm-row-title{max-width:100%;white-space:normal!important;text-align:left;overflow-wrap:anywhere}
 }
