@@ -1337,7 +1337,7 @@
       delete p.color;
     }
   }
-  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261225-checks1";
+  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261225-shades";
   /** Automatic colour rows, same rule in every category: each photo's colour is read from its pixels; a colour
    *  this product does not have yet becomes a new colour row with that photo, a colour it already has stays an
    *  extra view (see MaColorDetect.planRows). Names can be wrong for prints / models, so the rows stay editable
@@ -1403,6 +1403,8 @@
   function markPhotosSeen(p) {
     var st = colorState(p);
     st.stale = {}; st.seen = {}; st.had = {};
+    // A product that has no colour at all gets its colours from the photos when it is saved.
+    st.none = !initialColorRows(p).some(function (r) { return r && r.colorLabel; });
     productPhotos(p).forEach(function (u) { st.seen[u] = true; });
     initialColorRows(p).forEach(function (r) { if (r.image) st.had[r.image] = true; }); // had a colour: a missing one was removed by the owner
   }
@@ -1455,7 +1457,7 @@
     var st = colorState(p);
     st.queue = st.queue.then(function () {
       var photos = productPhotos(p), fresh = photos.filter(function (u) { return !st.seen[u]; });
-      if (!fresh.length && !Object.keys(st.stale).length) return "";
+      if (!fresh.length && !Object.keys(st.stale).length && !(st.none && photos.length && !initialColorRows(p).length)) return "";
       return loadScriptOnce(COLOR_DETECT_SRC).then(function () {
         var C = window.MaColorDetect;
         return readPhotoColors(C, photos).then(function (found) {
@@ -1487,7 +1489,7 @@
           else if (!rows.length && found[photos[0]]) { rows = [{ colorLabel: found[photos[0]].name, image: photos[0] }]; notes.push(rows[0].colorLabel); }
           var unread = fresh.filter(function (u) { return !found[u]; }).length;
           if (rows.length) applyColorRows(p, rows, renamed);
-          st.stale = {};
+          st.stale = {}; st.none = false;
           photos.forEach(function (u) { st.seen[u] = true; });
           st.had = st.had || {};
           rows.forEach(function (r) { if (r.image) st.had[r.image] = true; }); // removed after this = removed on purpose
@@ -1513,6 +1515,7 @@
         if (d.check && o && o.check) return C.sameColour(d, o); // two checked fabrics are compared by the fabric, not the name
         // A check is not the plain colour of that name (a white or silver reading can be a very light check).
         if (d.check && o && !/^(White|Silver|Cream|Grey)( Print)?$/.test(o.name)) return false;
+        if (o && C.otherShade(d, o)) return false; // "Blue" is royal here: a sky-blue or denim photo is a colour of its own
         return (o && C.sameColour(d, o)) || C.nameFits(r.colorLabel, d, strict || !!d.check) === true;
       });
     });

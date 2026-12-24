@@ -98,6 +98,24 @@ test('a colour name is checked against its photo: clear mismatches only', () => 
   for (const name of ['Multicolor', 'Black / White', 'White & Pink', 'নীল', '']) assert.equal(C.nameFits(name, see([40, 100, 200])), null, name + ' is not judged');
 });
 
+test('real shop photos: sky-blue stripes, denim blue and royal blue each get their own colour', () => {
+  const see = (rgb) => C.dominant(solid(rgb), 64, 80);
+  const royal = see([44, 89, 177]), sky = see([158, 188, 242]), sky2 = see([194, 213, 247]), denim = see([99, 128, 159]);
+  assert.equal(sky.name, 'Sky Blue');
+  assert.equal(sky2.name, 'Sky Blue');
+  assert.equal(denim.name, 'Denim Blue');
+  const rows = C.planRows([{ colorLabel: 'Blue', image: 'r' }], ['r', 's', 's2', 'd', 'd2'], { r: royal, s: sky, s2: sky2, d: denim, d2: denim });
+  assert.deepEqual(Array.from(rows, (r) => r.colorLabel + ':' + r.image), ['Blue:r', 'Sky Blue:s', 'Denim Blue:d']);
+});
+
+test('two clearly different shades with one name become two colours; whites in other light do not', () => {
+  const x = { name: 'Sky Blue', hex: '#a4b7ee' }, y = { name: 'Sky Blue', hex: '#9ddef1' };
+  const rows = C.planRows([], ['a', 'b', 'c'], { a: x, b: y, c: y });
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].colorLabel, rows[1].colorLabel);
+  assert.equal(C.planRows([{ colorLabel: 'White', image: 'a' }], ['a', 'b'], { a: { name: 'White', hex: '#c7c9c9' }, b: { name: 'White', hex: '#f8f0f4' } }), null);
+});
+
 test('renaming touches only the asked rows and never makes two colours with one name', () => {
   const pink = C.dominant(solid([245, 150, 180]), 64, 80);
   const out = C.renameRows([{ colorLabel: 'Blue', image: 'a' }, { colorLabel: 'Pink', image: 'b' }], { a: pink, b: pink }, [0]);
