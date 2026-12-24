@@ -15,4 +15,4 @@ function product(code) {
   return hit;
 }
 
-module.exports = { CATALOG, product };
+module.exports = { product };
