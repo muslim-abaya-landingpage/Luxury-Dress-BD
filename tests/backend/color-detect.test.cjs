@@ -98,6 +98,38 @@ test('a colour name is checked against its photo: clear mismatches only', () => 
   for (const name of ['Multicolor', 'Black / White', 'White & Pink', 'নীল', '']) assert.equal(C.nameFits(name, see([40, 100, 200])), null, name + ' is not judged');
 });
 
+test('real shop photos: sky-blue stripes, denim blue and royal blue each get their own colour', () => {
+  const see = (rgb) => C.dominant(solid(rgb), 64, 80);
+  const royal = see([44, 89, 177]), sky = see([158, 188, 242]), sky2 = see([194, 213, 247]), denim = see([99, 128, 159]);
+  assert.equal(sky.name, 'Sky Blue');
+  assert.equal(sky2.name, 'Sky Blue');
+  assert.equal(denim.name, 'Denim Blue');
+  const rows = C.planRows([{ colorLabel: 'Blue', image: 'r' }], ['r', 's', 's2', 'd', 'd2'], { r: royal, s: sky, s2: sky2, d: denim, d2: denim });
+  assert.deepEqual(Array.from(rows, (r) => r.colorLabel + ':' + r.image), ['Blue:r', 'Sky Blue:s', 'Denim Blue:d']);
+});
+
+test('white photos with a colour cast stay one colour; a black row does not hide a new shade', () => {
+  const a = C.dominant(solid([218, 191, 194]), 64, 80), b = C.dominant(solid([197, 251, 254]), 64, 80);
+  assert.equal(C.otherShade({ ...a, name: 'White' }, { ...b, name: 'White' }), false);
+  const found = { k: { name: 'Black', hex: '#141414' }, r: { name: 'Blue', hex: '#2c59b1' }, n: { name: 'Blue', hex: '#7fb0d8' } };
+  const rows = C.planRows([{ colorLabel: 'Black', image: 'k' }, { colorLabel: 'Blue', image: 'r' }], ['k', 'r', 'n'], found);
+  assert.equal(rows.length, 3);
+});
+
+test('a striped royal-blue photo does not hide a denim-blue one', () => {
+  const royal = { name: 'Blue Check', hex: '#2c59b1', print: true, check: true, sig: [1], colors: ['Blue'] }, denim = { name: 'Denim Blue', hex: '#65819e', colors: [] };
+  assert.equal(C.otherShade(denim, royal), true);
+  assert.deepEqual(Array.from(C.planRows([{ colorLabel: 'Blue', image: 'r' }], ['r', 'd'], { r: royal, d: denim }), (r) => r.colorLabel), ['Blue', 'Denim Blue']);
+});
+
+test('two clearly different shades with one name become two colours; whites in other light do not', () => {
+  const x = { name: 'Sky Blue', hex: '#a4b7ee' }, y = { name: 'Sky Blue', hex: '#9ddef1' };
+  const rows = C.planRows([], ['a', 'b', 'c'], { a: x, b: y, c: y });
+  assert.equal(rows.length, 2);
+  assert.notEqual(rows[0].colorLabel, rows[1].colorLabel);
+  assert.equal(C.planRows([{ colorLabel: 'White', image: 'a' }], ['a', 'b'], { a: { name: 'White', hex: '#c7c9c9' }, b: { name: 'White', hex: '#f8f0f4' } }), null);
+});
+
 test('renaming touches only the asked rows and never makes two colours with one name', () => {
   const pink = C.dominant(solid([245, 150, 180]), 64, 80);
   const out = C.renameRows([{ colorLabel: 'Blue', image: 'a' }, { colorLabel: 'Pink', image: 'b' }], { a: pink, b: pink }, [0]);

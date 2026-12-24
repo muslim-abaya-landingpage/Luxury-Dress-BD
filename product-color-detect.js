@@ -19,7 +19,8 @@
     ['Pink', 245, 150, 180], ['Baby Pink', 248, 200, 215], ['Rose', 190, 90, 110], ['Peach', 255, 210, 180], ['Peach', 226, 188, 170],
     ['Turquoise', 64, 200, 200], ['Lime', 170, 210, 60], ['Sage', 150, 165, 135], ['Bottle Green', 10, 70, 50], ['Light Green', 150, 210, 140],
     ['Khaki', 170, 155, 110], ['Coral', 250, 125, 100], ['Hot Pink', 240, 60, 150], ['Dusty Pink', 205, 150, 155], ['Light Blue', 175, 200, 225],
-    ['Blue', 85, 120, 165], ['Violet', 140, 80, 200], ['Indigo', 60, 40, 120], ['Gold', 200, 160, 60], ['Plum', 90, 35, 75]
+    ['Denim Blue', 85, 120, 165], ['Denim Blue', 99, 128, 159],
+    ['Sky Blue', 125, 165, 240], ['Sky Blue', 161, 191, 244], ['Sky Blue', 194, 213, 247], ['Violet', 140, 80, 200], ['Indigo', 60, 40, 120], ['Gold', 200, 160, 60], ['Plum', 90, 35, 75]
   ];
 
   function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -320,13 +321,13 @@
   // Words the shop uses that are not palette names, as the palette names they are close to.
   var WORDS = {
     burgundy: ['Wine', 'Maroon'], rust: ['Rust', 'Brown', 'Coffee'], brown: ['Brown', 'Coffee', 'Chocolate', 'Camel', 'Rust'],
-    lilac: ['Lavender'], mauve: ['Mauve', 'Silver'], violet: ['Violet', 'Purple'], purple: ['Purple', 'Violet', 'Plum', 'Lavender', 'Magenta', 'Rose', 'Mauve'], indigo: ['Indigo', 'Navy', 'Royal Blue'], plum: ['Plum', 'Purple', 'Wine'], lime: ['Lime', 'Light Green'], lemon: ['Yellow'], bottle: ['Bottle Green', 'Emerald'], aqua: ['Turquoise', 'Mint'], copper: ['Brown', 'Rust'], taupe: ['Grey', 'Camel'], denim: ['Blue', 'Navy'],
+    lilac: ['Lavender'], mauve: ['Mauve', 'Silver'], violet: ['Violet', 'Purple'], purple: ['Purple', 'Violet', 'Plum', 'Lavender', 'Magenta', 'Rose', 'Mauve'], indigo: ['Indigo', 'Navy', 'Royal Blue'], plum: ['Plum', 'Purple', 'Wine'], lime: ['Lime', 'Light Green'], lemon: ['Yellow'], bottle: ['Bottle Green', 'Emerald'], aqua: ['Turquoise', 'Mint'], copper: ['Brown', 'Rust'], taupe: ['Grey', 'Camel'], denim: ['Denim Blue', 'Blue', 'Navy'],
     gray: ['Grey'], grey: ['Grey', 'Silver', 'Charcoal'], silver: ['Silver', 'Grey', 'White'], ash: ['Grey', 'Silver'], black: ['Black', 'Charcoal'], charcoal: ['Charcoal', 'Black', 'Grey'],
     white: ['White', 'Silver', 'Cream'], ivory: ['White', 'Cream'], cream: ['Cream', 'White', 'Beige'], beige: ['Beige', 'Cream', 'Camel', 'White'], nude: ['Beige', 'Peach'], skin: ['Beige', 'Peach'],
     camel: ['Camel', 'Beige'], khaki: ['Khaki', 'Camel', 'Olive', 'Beige'], gold: ['Gold', 'Mustard', 'Camel'], golden: ['Gold', 'Mustard', 'Camel'], yellow: ['Yellow', 'Gold', 'Mustard', 'Camel'], mustard: ['Mustard', 'Gold', 'Yellow'],
     red: ['Red', 'Maroon'], cherry: ['Red'], maroon: ['Maroon', 'Wine', 'Red'], wine: ['Wine', 'Maroon'], magenta: ['Magenta', 'Rose'],
     pink: ['Pink', 'Baby Pink', 'Hot Pink', 'Dusty Pink', 'Rose', 'Magenta', 'Mauve'], rose: ['Rose', 'Dusty Pink', 'Pink', 'Mauve', 'Silver'], peach: ['Peach', 'Beige'], coral: ['Coral', 'Peach', 'Orange', 'Red'], orange: ['Orange', 'Rust'],
-    blue: ['Blue', 'Royal Blue', 'Navy', 'Sky Blue', 'Light Blue', 'Indigo'], navy: ['Navy'], sky: ['Sky Blue', 'Light Blue'], teal: ['Teal', 'Emerald'], turquoise: ['Turquoise', 'Teal', 'Mint'],
+    blue: ['Blue', 'Denim Blue', 'Royal Blue', 'Navy', 'Sky Blue', 'Light Blue', 'Indigo'], navy: ['Navy'], sky: ['Sky Blue', 'Light Blue'], teal: ['Teal', 'Emerald'], turquoise: ['Turquoise', 'Teal', 'Mint'],
     green: ['Green', 'Emerald', 'Olive', 'Mint', 'Bottle Green', 'Light Green', 'Sage', 'Lime'], sage: ['Sage', 'Olive', 'Mint', 'Grey'], olive: ['Olive', 'Khaki', 'Camel', 'Mustard'], mint: ['Mint'], emerald: ['Emerald', 'Green'],
     chocolate: ['Chocolate', 'Coffee', 'Brown'], coffee: ['Coffee', 'Chocolate', 'Brown']
   };
@@ -394,18 +395,22 @@
 
   /**
    * Name for one more photo next to the colours already there (known = [{label, d: colour read from its photo}]).
+   * A clearly different shade that would get a name already in use (denim blue next to a royal "Blue") gets its own.
    * null = another view of one of them; `sameAs` (optional) then receives its label.
    */
   function nameAmong(d, known, sameAs) {
     function plain(n) { return norm(String(n).replace(/ (Print|Check)$/i, '')); }
-    var taken = {}, view = known.filter(function (k) {
+    var clash = false, taken = {}, view = known.filter(function (k) {
       taken[norm(k.label)] = true;
       var checks = d.check && k.d && k.d.check;
       if (checks) return sameColour(d, k.d);
+      if (otherShade(d, k.d)) { if (norm(k.label) === norm(d.name)) clash = true; return false; }
+      if (k.d && !d.sig && norm(k.d.name) === norm(d.name)) return true;
       return norm(k.label) === norm(d.name) || !!(d.sig && k.d && k.d.sig && plain(d.name) === plain(k.d.name));
     })[0];
     if (view) { if (sameAs) sameAs.label = view.label; return null; }
-    return freeName(d, taken);
+    var name = freeName(d, taken);
+    return clash && / \d+$/.test(name) ? null : name; // no real name left for this shade: stays an extra view
   }
 
   /**
@@ -435,5 +440,15 @@
     return !!(a && b && a.hex && b.hex) && a.print === b.print && labDist(hexLab(a.hex), hexLab(b.hex)) < 9;
   }
 
-  g.MaColorDetect = { describe: describe, nameAmong: nameAmong, sameColour: sameColour, nameFits: nameFits, renameRows: renameRows, palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
+  /** Two photos of clearly different colours, even when both would get the same name (royal / denim blue).
+   *  White, grey and black change a lot with the light, so those are never split. */
+  function otherShade(a, b) {
+    if (!(a && b && a.hex && b.hex) || (a.sig && b.sig)) return false; // two patterned fabrics are compared by the fabric
+    var neutral = /^(White|Silver|Grey|Cream|Black|Charcoal)( Print)?$/;
+    if (neutral.test(a.name) && neutral.test(b.name)) return false; // a colour cast, not another colour
+    var x = hexLab(a.hex), y = hexLab(b.hex);
+    return Math.sqrt(x[1] * x[1] + x[2] * x[2]) > 7 && Math.sqrt(y[1] * y[1] + y[2] * y[2]) > 7 && labDist(x, y) > 22;
+  }
+
+  g.MaColorDetect = { otherShade: otherShade, describe: describe, nameAmong: nameAmong, sameColour: sameColour, nameFits: nameFits, renameRows: renameRows, palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
 })(typeof window !== 'undefined' ? window : this);

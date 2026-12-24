@@ -28,7 +28,7 @@ function png(rgb, w = 200, h = 260) {
 }
 /** A light fabric with checks: colour a across, b down. */
 const check = (a, b) => (x, y) => [236, 234, 230].map((v, i) => (y % 10 < 3 && x % 10 < 3 ? (a[i] + b[i]) >> 1 : y % 10 < 3 ? a[i] : x % 10 < 3 ? b[i] : v));
-const COLOURS = { blue: [40, 100, 200], pink: [245, 150, 180], olive: [85, 95, 40], black: [20, 20, 20],
+const COLOURS = { blue: [40, 100, 200], royal: [44, 89, 177], sky: [158, 188, 242], denim: [99, 128, 159], pink: [245, 150, 180], olive: [85, 95, 40], black: [20, 20, 20],
   mint: [170, 225, 200], peachcheck: check([238, 190, 165], [190, 210, 232]), mintcheck: check([150, 220, 212], [240, 185, 210]), lilaccheck: check([238, 190, 165], [215, 180, 225]) };
 const file = (c) => ({ name: c + '-shot.png', mimeType: 'image/png', buffer: png(COLOURS[c]) });
 const real = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8');
@@ -119,6 +119,20 @@ test('"Keep my names" saves them and does not ask again for the same photo', asy
   await page.click('#pmEditUpdate');
   await saved(page);
   await expect(page.locator('#pmColorCheck')).toHaveCount(0);
+});
+
+test('several shades of blue uploaded together are each set up as a colour', async ({ page }) => {
+  await openProduct(page, { main: 'royal', rows: [['Blue', 'royal']] });
+  await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles([file('sky'), file('denim'), file('sky'), file('pink')]);
+  await expect.poll(() => names(page)).toEqual(['Blue', 'Sky Blue', 'Denim Blue', 'Pink']);
+  await page.click('#pmEditUpdate');
+  expect((await saved(page)).label).toBe('Blue, Sky Blue, Denim Blue, Pink');
+});
+
+test('a product saved without any colour gets its colours from its photos', async ({ page }) => {
+  await openProduct(page, { main: 'olive', gallery: ['pink'], rows: [] });
+  await page.click('#pmEditUpdate');
+  expect((await saved(page)).label).toBe('Olive, Pink');
 });
 
 test('a colour the owner removed does not come back with the next photo', async ({ page }) => {
