@@ -358,10 +358,10 @@ test('a customer with two contact rows is one chat, and opening it clears the ne
   const fn = (name) => { const i = src.indexOf('function ' + name + '('); assert.ok(i >= 0, name); return src.slice(i, src.indexOf('\n}\n', i) + 3); };
   const ctx = {}; vm.createContext(ctx); vm.runInContext(fn('msgrMergeContacts_'), ctx);
   const c = (o) => ({ pageId: 'P', psid: '1', status: 'স্প্যাম', unread: 0, lastSeen: 'a', lastSeenMs: 10, lastMessage: 'old', lastDirection: 'in', lastInMs: 5, fromAd: '', ...o });
-  const out = ctx.msgrMergeContacts_([c({}), c({ psid: '2' }), c({ status: 'নতুন', unread: 1, lastSeenMs: 20, lastMessage: 'new' }), c({ pageId: 'Q' })]);
+  const out = ctx.msgrMergeContacts_([c({ unread: 2 }), c({ psid: '2' }), c({ status: 'নতুন', unread: 1, lastSeenMs: 20, lastMessage: 'new' }), c({ pageId: 'Q' })]);
   assert.equal(out.length, 3, 'same person on another Page stays a separate chat');
   assert.equal(out[0].status, 'স্প্যাম', 'the row every write uses decides the status');
-  assert.equal(out[0].lastMessage, 'new'); assert.equal(out[0].unread, 1);
+  assert.equal(out[0].lastMessage, 'new'); assert.equal(out[0].unread, 3);
 });
 
 test('reading a chat with a duplicate contact row resets every row of that customer only', async () => {

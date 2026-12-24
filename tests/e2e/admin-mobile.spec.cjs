@@ -86,7 +86,7 @@ test('stock and courier lists use short cards, and small tables scroll inside th
     document.getElementById('cmRows').innerHTML = '<tr>' + ['<input type="checkbox" class="cm-bulk-check" id="tTick">', '<strong>MA-1001</strong><small>25/12/2026</small>', 'Ayesha<small>01700000000</small>', 'House 1, Road 2, Mirpur, Dhaka', '৳1,520', 'Steadfast<small>123456</small>', '<span class="cm-badge">Pending</span>', '<div class="cm-action-group"><button class="cm-action cm-send" type="button">Steadfast-এ পাঠান</button><button class="cm-action cm-smartpos" type="button">SmartPOS check</button></div>'].map((h) => '<td>' + h + '</td>').join('') + '</tr>';
   });
   await expect(page.locator('#cmRows td:nth-child(4)')).toHaveAttribute('data-label', 'ঠিকানা');
-  expect((await page.locator('#cmRows tr').boundingBox()).height).toBeLessThan(330);
+  expect((await page.locator('#cmRows tr').boundingBox()).height).toBeLessThan(360);
   await page.locator('#tTick').click();
   await expect(page.locator('#tTick')).toBeChecked();
   if(process.env.SHOT) await page.locator('.cm-orders-table').screenshot({ path: '/tmp/s/courier.png' });

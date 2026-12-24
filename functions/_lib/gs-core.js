@@ -6918,7 +6918,7 @@ function msgrMergeContacts_(list) {
     if (c.lastSeenMs > first.lastSeenMs) {
       ['lastSeen', 'lastSeenMs', 'lastMessage', 'lastDirection'].forEach(function (k) { first[k] = c[k]; });
     }
-    first.unread = Math.max(first.unread, c.unread);
+    first.unread += c.unread;
     first.lastInMs = Math.max(first.lastInMs, c.lastInMs);
     first.fromAd = first.fromAd || c.fromAd;
   });
