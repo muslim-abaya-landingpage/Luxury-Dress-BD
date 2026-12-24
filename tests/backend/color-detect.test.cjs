@@ -108,6 +108,12 @@ test('real shop photos: sky-blue stripes, denim blue and royal blue each get the
   assert.deepEqual(Array.from(rows, (r) => r.colorLabel + ':' + r.image), ['Blue:r', 'Sky Blue:s', 'Denim Blue:d']);
 });
 
+test('a striped royal-blue photo does not hide a denim-blue one', () => {
+  const royal = { name: 'Blue Check', hex: '#2c59b1', print: true, check: true, sig: [1], colors: ['Blue'] }, denim = { name: 'Denim Blue', hex: '#65819e', colors: [] };
+  assert.equal(C.otherShade(denim, royal), true);
+  assert.deepEqual(Array.from(C.planRows([{ colorLabel: 'Blue', image: 'r' }], ['r', 'd'], { r: royal, d: denim }), (r) => r.colorLabel), ['Blue', 'Denim Blue']);
+});
+
 test('two clearly different shades with one name become two colours; whites in other light do not', () => {
   const x = { name: 'Sky Blue', hex: '#a4b7ee' }, y = { name: 'Sky Blue', hex: '#9ddef1' };
   const rows = C.planRows([], ['a', 'b', 'c'], { a: x, b: y, c: y });
