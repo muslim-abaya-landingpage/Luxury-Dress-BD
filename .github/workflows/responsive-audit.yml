@@ -33,6 +33,9 @@ jobs:
           else
             npx playwright install --with-deps chromium
           fi
+      # Same step as the live build: a renamed product gets its page under the new link.
+      - name: Generate product pages from canonical sources
+        run: node scripts/build-product-seo.mjs
       - name: Run responsive viewport checks only
         run: npx playwright test tests/e2e/responsive-audit.spec.cjs --workers=2 --retries=0
       - name: Audit production site without production API writes
