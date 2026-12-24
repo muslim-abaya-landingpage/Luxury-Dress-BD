@@ -135,3 +135,16 @@ test('message menu on a sent message: correction, copy, and where to unsend (Mes
   await expect(page.locator('#ibxText')).toHaveValue(/আগের মেসেজে ভুল ছিল.*দাম ৳999/);
   await expect(page.locator('#ibxMsgMenu')).toHaveCount(0);
 });
+
+test('phone: an open chat fills the screen, the reply box is reachable, and back returns to the list', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page);
+  await expect(page.locator('#maMobileNav')).toBeVisible();
+  await page.locator('.ibx-item[data-psid="a"]').click();
+  await expect(page.locator('#maMobileNav')).toBeHidden();
+  const box = await page.locator('#ibxCompose').boundingBox();
+  expect(box.y + box.height).toBeLessThanOrEqual(845);
+  await page.locator('.ibx-back').click();
+  await expect(page.locator('#maMobileNav')).toBeVisible();
+  await expect(page.locator('.ibx-item[data-psid="a"]')).toBeVisible();
+});

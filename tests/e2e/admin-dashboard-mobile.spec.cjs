@@ -42,8 +42,10 @@ test('dashboard on a phone: nothing wider than the screen', async ({ page }) => 
   await expect(page.locator('#admOrdersBody .adm-recent-order-row').first()).toContainText('Customer With A Fairly Long Name');
   await expect(page.locator('#admOrdersBody .adm-recent-order-row').nth(1)).toContainText('ক্রম 2');
   await expect(page.locator('#admOrdersBody .adm-recent-order-row').nth(1)).toContainText('মূল্য সংরক্ষিত নেই');
-  const tableScroll = await page.locator('.adm-recent-table-wrap').evaluate(el => el.scrollWidth > el.clientWidth);
-  expect(tableScroll).toBe(true);
+  // On a phone each order is a card with column names: no sideways scrolling to read it.
+  const tableScroll = await page.locator('.adm-recent-table-wrap').evaluate(el => el.scrollWidth > el.clientWidth + 1);
+  expect(tableScroll).toBe(false);
+  await expect(page.locator('#admOrdersBody .adm-recent-order-row td').first()).toHaveAttribute('data-label', 'অর্ডার নম্বর / ক্রম');
   await page.waitForTimeout(400);
   const m = await page.evaluate(() => {
     const vw = document.documentElement.clientWidth;
