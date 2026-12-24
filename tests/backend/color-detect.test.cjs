@@ -87,3 +87,22 @@ test('a garment with two strong, different colours is named as a print after its
   assert.equal(r.print, true);
   assert.match(r.name, /^(Cream|White) Print$/);
 });
+
+test('a colour name is checked against its photo: clear mismatches only', () => {
+  const see = (rgb) => C.dominant(solid(rgb), 64, 80);
+  assert.equal(C.nameFits('Blue', see([244, 217, 226])), false, 'the pink dress sold as Blue');
+  assert.equal(C.nameFits('Beige', see([88, 124, 127])), false, 'the teal dress sold as Beige');
+  assert.equal(see([88, 124, 127]).name, 'Teal');
+  assert.equal(see([232, 205, 191]).name, 'Peach');
+  for (const [name, rgb] of [['Baby Pink', [245, 225, 236]], ['Burgundy', [103, 41, 47]], ['Classic Black', [37, 35, 44]], ['Navy Blue', [33, 44, 67]], ['Purple', [163, 126, 199]], ['Rust Brown', [153, 92, 71]]]) assert.equal(C.nameFits(name, see(rgb)), true, name);
+  for (const name of ['Multicolor', 'Black / White', 'White & Pink', 'নীল', '']) assert.equal(C.nameFits(name, see([40, 100, 200])), null, name + ' is not judged');
+});
+
+test('renaming touches only the asked rows and never makes two colours with one name', () => {
+  const pink = C.dominant(solid([245, 150, 180]), 64, 80);
+  const out = C.renameRows([{ colorLabel: 'Blue', image: 'a' }, { colorLabel: 'Pink', image: 'b' }], { a: pink, b: pink }, [0]);
+  assert.equal(out.rows[1].colorLabel, 'Pink');
+  assert.notEqual(out.rows[0].colorLabel, 'Pink');
+  assert.notEqual(out.rows[0].colorLabel, 'Blue');
+  assert.equal(out.renamed.length, 1);
+});

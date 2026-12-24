@@ -156,8 +156,20 @@
         }
         product.image = paths[0]; product.images = paths.slice(1); product.dateAdded = product.dateAdded || todayDhaka();
         var seo = g.MaProductPublishUtils.seo(product); product.seoTitle = seo.title; product.seoDescription = seo.description;
+        // No colour in the CSV: the names come from the photos (also when this row replaces an existing product's photos).
+        if (!String(product.colorLabel || '').trim() && g.MaColorDetect) {
+          var found = {};
+          for (var c = 0; c < row.photos.length; c++) { var seenColor = await g.MaColorDetect.detect(row.photos[c]); if (seenColor) found[paths[c]] = seenColor; }
+          var colorRows = g.MaColorDetect.planRows([], paths, found) || (found[paths[0]] ? [{ colorLabel: found[paths[0]].name, image: paths[0] }] : []);
+          if (colorRows.length) {
+            colorRows = colorRows.map(function (r) { return { color: r.colorLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-'), colorLabel: r.colorLabel, image: r.image }; });
+            product.colorLabel = colorRows.map(function (r) { return r.colorLabel; }).join(', ');
+            product.color = colorRows.map(function (r) { return r.color; }).join('-');
+            product.colorVariants = colorRows;
+          }
+        }
         var labels = String(product.colorLabel || '').split(/[,，;；|]/).map(function (v) { return v.trim(); }).filter(Boolean);
-        if (labels.length > 1) product.colorVariants = labels.map(function (label, j) { return { color: label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'color-' + (j + 1), colorLabel: label, image: paths[j] }; });
+        if (labels.length > 1 && !product.colorVariants) product.colorVariants = labels.map(function (label, j) { return { color: label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'color-' + (j + 1), colorLabel: label, image: paths[j] }; });
         if (row.match) product = Object.assign({}, row.match.product, product);
         stagedRows.push({ category: row.category, product: product, line: row.line });
         el('pbuNote').textContent = 'ছবি প্রস্তুত হচ্ছে… ' + stagedRows.length + '/' + validated.length + ' পণ্য';

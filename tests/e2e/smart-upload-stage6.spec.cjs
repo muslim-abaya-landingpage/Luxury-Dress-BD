@@ -167,3 +167,19 @@ test('editing with new photos: a colour that pointed to an old photo now points 
   expect(p.image).not.toBe('images/uploads/hj-old.webp');
   expect(p.colorVariants.map((c) => c.image)).toEqual([p.image]);
 });
+
+test('editing with a new photo of another colour renames the colour; a typed name that does not match is asked about once', async ({ page }) => {
+  const existing = { id: 'HJ-OLD', name: 'Old Hijab', price: '500', sizes: ['Free Size'], color: 'blue', colorLabel: 'Blue', image: 'images/uploads/hj-old.webp', images: [], colorVariants: [{ color: 'blue', colorLabel: 'Blue', image: 'images/uploads/hj-old.webp' }] };
+  await setup(page, [existing]);
+  await page.evaluate((p) => window.MaProductQuickUpload.edit(p, 'hijab'), existing);
+  await addPhotos(page, ['#6e0f23']);
+  await expect(page.locator('#pq_color')).toHaveValue('Maroon');
+  await page.fill('#pq_color', 'Blue');
+  await press(page);
+  await expect(page.locator('#pqStatus')).toContainText('Colour name and photo do not match: Blue');
+  expect(await page.evaluate(() => window.__staged.length)).toBe(0);
+  await page.fill('#pq_color', 'Maroon');
+  await press(page);
+  await expect.poll(() => page.evaluate(() => window.__staged.length)).toBe(1);
+  expect(await page.evaluate(() => window.__staged[0][1].colorLabel)).toBe('Maroon');
+});

@@ -13,10 +13,10 @@
     ['Brown', 110, 72, 40], ['Chocolate', 82, 45, 30], ['Coffee', 120, 85, 60],
     ['Maroon', 110, 15, 35], ['Red', 200, 30, 40], ['Rust', 183, 65, 14], ['Orange', 240, 130, 40],
     ['Mustard', 225, 173, 1], ['Yellow', 250, 220, 60],
-    ['Olive', 85, 95, 40], ['Green', 40, 140, 60], ['Emerald', 20, 120, 90], ['Mint', 170, 225, 200], ['Teal', 0, 128, 128],
+    ['Olive', 85, 95, 40], ['Green', 40, 140, 60], ['Emerald', 20, 120, 90], ['Mint', 170, 225, 200], ['Teal', 0, 128, 128], ['Teal', 84, 128, 132], ['Teal', 50, 90, 95],
     ['Sky Blue', 135, 206, 235], ['Blue', 40, 100, 200], ['Royal Blue', 40, 60, 170], ['Navy', 20, 30, 80], ['Navy', 32, 44, 76],
     ['Purple', 110, 50, 140], ['Lavender', 190, 170, 225], ['Mauve', 150, 110, 130], ['Magenta', 190, 30, 100], ['Wine', 114, 47, 55],
-    ['Pink', 245, 150, 180], ['Baby Pink', 248, 200, 215], ['Rose', 190, 90, 110], ['Peach', 255, 210, 180]
+    ['Pink', 245, 150, 180], ['Baby Pink', 248, 200, 215], ['Rose', 190, 90, 110], ['Peach', 255, 210, 180], ['Peach', 226, 188, 170]
   ];
 
   function lin(c) { c /= 255; return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }
@@ -218,5 +218,87 @@
     return changed ? rows : null;
   }
 
-  g.MaColorDetect = { palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
+  // ── Does a colour name fit its photo? ─────────────────────────────────────────────────────────────
+  // Words the shop uses that are not palette names, as the palette names they are close to.
+  var WORDS = {
+    burgundy: ['Wine', 'Maroon'], rust: ['Rust', 'Brown', 'Coffee'], brown: ['Brown', 'Coffee', 'Chocolate', 'Camel', 'Rust'],
+    lilac: ['Lavender'], mauve: ['Mauve', 'Silver'], violet: ['Purple'], purple: ['Purple', 'Lavender', 'Magenta', 'Rose', 'Mauve'], indigo: ['Navy', 'Royal Blue'],
+    gray: ['Grey'], grey: ['Grey', 'Silver', 'Charcoal'], silver: ['Silver', 'Grey', 'White'], ash: ['Grey', 'Silver'], black: ['Black', 'Charcoal'], charcoal: ['Charcoal', 'Black', 'Grey'],
+    white: ['White', 'Silver', 'Cream'], ivory: ['White', 'Cream'], cream: ['Cream', 'White', 'Beige'], beige: ['Beige', 'Cream', 'Camel', 'White'], nude: ['Beige', 'Peach'], skin: ['Beige', 'Peach'],
+    camel: ['Camel', 'Beige'], khaki: ['Camel', 'Olive', 'Beige'], gold: ['Mustard', 'Camel'], golden: ['Mustard', 'Camel'], yellow: ['Yellow', 'Mustard', 'Camel'], mustard: ['Mustard', 'Yellow'],
+    red: ['Red', 'Maroon'], cherry: ['Red'], maroon: ['Maroon', 'Wine', 'Red'], wine: ['Wine', 'Maroon'], magenta: ['Magenta', 'Rose'],
+    pink: ['Pink', 'Baby Pink', 'Rose', 'Magenta', 'Mauve'], rose: ['Rose', 'Pink', 'Mauve', 'Silver'], peach: ['Peach', 'Beige'], coral: ['Peach', 'Orange', 'Red'], orange: ['Orange', 'Rust'],
+    blue: ['Blue', 'Royal Blue', 'Navy', 'Sky Blue'], navy: ['Navy'], sky: ['Sky Blue'], teal: ['Teal', 'Emerald'], turquoise: ['Teal', 'Mint'],
+    green: ['Green', 'Emerald', 'Olive', 'Mint'], sage: ['Olive', 'Mint', 'Grey'], olive: ['Olive', 'Camel', 'Mustard'], mint: ['Mint'], emerald: ['Emerald', 'Green'],
+    chocolate: ['Chocolate', 'Coffee', 'Brown'], coffee: ['Coffee', 'Chocolate', 'Brown']
+  };
+  // Names that say nothing about one plain colour: never judged.
+  var ANY = /multi|colou?rs|mixed|patchwork|tie ?dye|\//i;
+
+  /** Palette names a typed colour name stands for; [] when it cannot be judged ("Multicolor", "Black / White", "নীল"). */
+  function namesFor(label) {
+    label = String(label || '');
+    if (!label.trim() || ANY.test(label) || /&|\band\b/i.test(label)) return [];
+    var out = [], words = norm(label).split(' ');
+    // "Navy Blue", "Sky Blue", "Baby Pink": the first word already says which blue it is.
+    if (/navy/i.test(label)) words = ['navy'];
+    else if (/\bsky\b/i.test(label)) words = ['sky'];
+    words.forEach(function (w) { (WORDS[w] || []).forEach(function (n) { if (out.indexOf(n) === -1) out.push(n); }); });
+    return out;
+  }
+  function hexLab(h) { var v = parseInt(String(h).slice(1), 16); return lab(v >> 16 & 255, v >> 8 & 255, v & 255); }
+
+  /**
+   * Does the typed name fit the colour read from its photo? true / false, or null when it cannot be judged.
+   * strict (used when a photo was just replaced): only a really close shade keeps the old name.
+   */
+  function nameFits(label, d, strict) {
+    var names = namesFor(label);
+    if (!d || !d.name || !names.length) return null;
+    var main = String(d.name).replace(/ Print$/, '');
+    if (names.indexOf(main) !== -1 && (!strict || norm(label).indexOf(norm(main)) !== -1)) return true;
+    var c = hexLab(d.hex), near = Infinity;
+    PALETTE.forEach(function (p, i) { if (names.indexOf(p[0]) !== -1) near = Math.min(near, labDist(PALETTE_LAB[i], c)); });
+    if (strict) return near < 14;
+    if (near < 32) return true;
+    // A print or a busy photo: its other strong colours count too.
+    if ((d.print || d.share < 0.7) && (d.colors || []).some(function (n) { return names.indexOf(n) !== -1; })) return true;
+    return false;
+  }
+
+  /** The colour read from the photo, or the closest other name when the product already has that one. */
+  function freeName(d, taken) {
+    if (!taken[norm(d.name)]) return d.name;
+    var c = hexLab(d.hex), best = '', bestD = 30;
+    PALETTE.forEach(function (p, i) {
+      var dist = labDist(PALETTE_LAB[i], c);
+      if (!taken[norm(p[0])] && dist < bestD) { bestD = dist; best = p[0]; }
+    });
+    if (best) return best;
+    for (var n = 2; taken[norm(d.name + ' ' + n)]; n++);
+    return d.name + ' ' + n;
+  }
+
+  /**
+   * New names for the rows in `which` ([row index]), read from their photos (found = {photoUrl: colour}).
+   * Other rows are never touched and no row is removed. Returns {rows, renamed: [{from, to}]}.
+   */
+  function renameRows(rows, found, which) {
+    var taken = {}, renamed = [];
+    rows.forEach(function (r, i) { if (which.indexOf(i) === -1) taken[norm(r.colorLabel)] = true; });
+    var out = rows.map(function (r, i) {
+      var d = found[r.image];
+      if (which.indexOf(i) === -1 || !d || !d.name) { taken[norm(r.colorLabel)] = true; return r; }
+      var name = freeName(d, taken);
+      taken[norm(name)] = true;
+      if (name !== r.colorLabel) renamed.push({ from: r.colorLabel, to: name });
+      return { color: '', colorLabel: name, image: r.image };
+    });
+    return { rows: out, renamed: renamed };
+  }
+
+  /** Two photos of the same garment colour (front / back / detail). */
+  function sameColour(a, b) { return !!(a && b && a.hex && b.hex) && a.print === b.print && labDist(hexLab(a.hex), hexLab(b.hex)) < 9; }
+
+  g.MaColorDetect = { sameColour: sameColour, nameFits: nameFits, renameRows: renameRows, palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
 })(typeof window !== 'undefined' ? window : this);
