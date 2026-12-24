@@ -4,7 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const root = path.join(__dirname, '../..');
-const PAGES = fs.readdirSync(root).filter((f) => /^(admin-.*|product-manager|product-links|courier-management)\.html$/.test(f) &&
+const PAGES = fs.readdirSync(root).filter((f) => /^(admin-.*|product-manager|product-links|product-attributes|stock-analytics|courier-management)\.html$/.test(f) &&
   !/^admin-(login|forgot-password|support-reset|support-inbox|home-benefits)/.test(f));
 
 async function stub(page) {
