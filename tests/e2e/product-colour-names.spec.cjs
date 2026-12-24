@@ -123,3 +123,53 @@ test('a colour the owner removed does not come back with the next photo', async 
   await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(file('black'));
   await expect.poll(() => names(page)).toEqual(['Blue', 'Olive', 'Black']);
 });
+
+test('making a gallery photo the main photo adds its colour', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue']] });
+  await page.evaluate(() => document.querySelector('#pmGalHidden .pm-gallery-set-main').click());
+  await expect.poll(() => names(page)).toEqual(['Blue', 'Pink']);
+});
+
+test('Quick Edit in the list: a colour name that does not match the photo is asked about; Go back changes nothing', async ({ page }) => {
+  await openProduct(page, { main: 'pink', rows: [['Pink', 'pink']] });
+  await page.click('#pmEditBack');
+  const row = page.locator('#pmAllRows tr').filter({ hasText: 'COLOUR-TEST' }).first();
+  await row.hover();
+  await row.locator('[data-qe-cat]').click();
+  await page.fill('.pm-qe [data-qe="colorLabel"]', 'Blue');
+  await page.click('.pm-qe [data-qe-save]');
+  await expect(page.locator('#pmColorCheck')).toContainText('Name: Blue');
+  await page.locator('#pmColorCheck [data-cc="back"]').click();
+  await expect(page.locator('.pm-qe-msg')).toContainText('nothing was changed');
+  expect(await page.evaluate(() => !!window.__published)).toBe(false);
+  await page.click('.pm-qe [data-qe-save]');
+  await page.locator('#pmColorCheck [data-cc="keep"]').click();
+  const p = await saved(page);
+  expect(p.label).toBe('Blue');
+  expect(p.rows[0].colorLabel).toBe('Blue');
+});
+
+for (const [used, ok] of [['blue', false], ['pink', true]]) test('bulk update without a colour, product with a ' + used + ' variation: ' + (ok ? 'name comes from the photo' : 'asks for the colour, publishes nothing'), async ({ page }) => {
+  const root = path.join(__dirname, '../..');
+  await page.setContent('<!doctype html><html><body></body></html>');
+  for (const f of ['product-csv.js', 'product-publish-utils.js', 'product-color-detect.js', 'product-bulk-upload.js']) await page.addScriptTag({ path: path.join(root, f) });
+  await page.evaluate((color) => {
+    window.__batch = [];
+    window.MaCatalogPublisher = { isReady: () => true, enqueue: () => {} };
+    window.MaImageTools = { resizeToWebp: async () => new Blob(['x'], { type: 'image/webp' }) };
+    window.MaProductBulkUpload.mount({ sections: () => [{ key: 'hijab', menu: 'Hijab', menuBn: 'Hijab' }],
+      products: () => ({ hijab: [{ id: 'HJ-1', name: 'Silk Hijab', price: 500, variations: [{ color, price: 550 }] }] }),
+      stageMany: (rows) => window.__batch.push(...rows), publish: async () => {} });
+    window.MaProductBulkUpload.open();
+  }, used);
+  await page.locator('#pbuCsv').setInputFiles({ name: 'b.csv', mimeType: 'text/csv', buffer: Buffer.from('category,name,sku,price,abaya_only_price,color,fabric,sizes,body,sleeve,dress,palazzo,description,photos\nhijab,Silk Hijab,HJ-1,500,,,Silk,Free Size,,,,,x,') });
+  await page.locator('#pbuImages').setInputFiles([{ name: 'HJ-1.png', mimeType: 'image/png', buffer: png(COLOURS.pink) }]);
+  await expect(page.locator('#pbuPublish')).toBeEnabled();
+  await page.locator('#pbuPublish').click();
+  if (ok) {
+    await expect.poll(() => page.evaluate(() => window.__batch.map((r) => r.product.colorLabel))).toEqual(['Pink']);
+  } else {
+    await expect(page.locator('#pbuNote')).toContainText('blue');
+    expect(await page.evaluate(() => window.__batch.length)).toBe(0);
+  }
+});

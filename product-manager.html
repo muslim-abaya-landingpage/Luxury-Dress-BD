@@ -3384,7 +3384,7 @@
         var plain = row.querySelector('[data-qe="price"]');
         if (plain && !(parseInt(plain.value, 10) > 0)) bad = true;
         if (bad) { msg.textContent = "Every price must be more than 0."; return; }
-        var before = JSON.stringify(p);
+        var before = JSON.stringify(p), oldColors = String(p.colorLabel || "");
         p.name = name;
         ["colorLabel", "color", "fabric"].forEach(function (k) { var v = row.querySelector('[data-qe="' + k + '"]').value.trim(); if (v) p[k] = v; else delete p[k]; });
         if (plain) p.price = parseInt(plain.value, 10);
@@ -3392,7 +3392,20 @@
         if (JSON.stringify(p) === before) { row.remove(); tr.hidden = false; return; }
         msg.textContent = "Saving…";
         row.querySelectorAll("button").forEach(function (b) { b.disabled = true; });
-        saveAll({ id: p.id }).then(function () {
+        var checked = Promise.resolve(true);
+        if (String(p.colorLabel || "") !== oldColors) {
+          // The per-photo colour list follows the new text (same rules as on the website), then is compared with the photos.
+          var labels = String(p.colorLabel || "").split(/[,，;；|]/).map(function (x) { return x.trim(); }).filter(Boolean);
+          var list = Array.isArray(p.colorVariants) ? p.colorVariants.filter(Boolean) : [];
+          if (labels.length === 1 && list.length === 1) p.colorVariants = [{ color: colorKeyFromLabel(labels[0], 0), colorLabel: labels[0], image: list[0].image || list[0].src || "" }];
+          else if (labels.length > 1 && list.length && typeof window.maReconcileColorVariants === "function") p.colorVariants = window.maReconcileColorVariants(p) || list;
+          if (colorStates) markPhotosSeen(p); // no photo changed here: only the names are checked
+          checked = checkColorNames(p);
+        }
+        checked.then(function (ok) {
+          if (!ok) throw new Error("check the colour name");
+          return saveAll({ id: p.id });
+        }).then(function () {
           toast("Saved — the website updates in about 1–2 minutes (the status at the top shows ✅ when live)");
           renderMain();
         }).catch(function (err) {
@@ -4185,7 +4198,10 @@
         p.image = "";
         delete p.images;
       } else {
+        var promoted = !samePhoto(p.image, all[0]);
         p.image = all[0];
+        // A gallery photo made the main photo: its colour is read as if it were new (nothing changes when it has one).
+        if (promoted && colorStates) { delete colorState(p).seen[all[0]]; setTimeout(function () { followPhotosAndTell(p); }, 0); }
         if (p.imageCard) delete p.imageCard; // do not keep a card crop from the previous main photo
         p.images = all.slice(1);
         if (!p.images.length) delete p.images;
