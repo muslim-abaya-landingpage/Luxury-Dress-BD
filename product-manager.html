@@ -1431,7 +1431,7 @@
   /** Writes colour rows to the product and, when its edit screen is open, to the form. Variations that used a
    *  renamed colour follow the new name. */
   function applyColorRows(p, rows, renamed) {
-    rows = rows.map(function (r, i) { return { color: colorKeyFromLabel(r.colorLabel, i), colorLabel: r.colorLabel, image: r.image || "" }; });
+    rows = rows.map(function (r, i) { return { color: r.color || colorKeyFromLabel(r.colorLabel, i), colorLabel: r.colorLabel, image: r.image || "" }; });
     moveColorKeys(p, renamed);
     p.colorVariants = rows;
     p.colorLabel = rows.map(function (r) { return r.colorLabel; }).join(", ");
@@ -1508,6 +1508,8 @@
         var o = found[r.image];
         if (!d || !r.image || r.image === u) return false;
         if (d.check && o && o.check) return C.sameColour(d, o); // two checked fabrics are compared by the fabric, not the name
+        // A check is not the plain colour of that name (a white or silver reading can be a very light check).
+        if (d.check && o && !/^(White|Silver|Cream|Grey)( Print)?$/.test(o.name)) return false;
         return (o && C.sameColour(d, o)) || C.nameFits(r.colorLabel, d, strict || !!d.check) === true;
       });
     });
@@ -1548,8 +1550,12 @@
         });
         var plan = C.renameRows(rows, found, wrong);
         spare = newColorPhotos(C, p, plan.rows, spare.filter(function (u) { return found[u] && !kept["+|" + u]; }), found, false);
-        var added = (C.planRows(plan.rows, spare, found) || plan.rows).slice(rows.length);
-        if (!wrong.length && !added.length) return true;
+        var planned = C.planRows(plan.rows, spare, found) || plan.rows, added = planned.slice(rows.length);
+        // A colour that had no photo gets the photo that shows it; nothing to ask about.
+        var given = rows.map(function (o, i) { return !o.image && planned[i].image ? planned[i].image : ""; });
+        rows = rows.map(function (o, i) { return given[i] ? { color: o.color, colorLabel: o.colorLabel, image: given[i] } : o; });
+        given = given.some(Boolean);
+        if (!wrong.length && !added.length) { if (given) applyColorRows(p, rows, []); return true; }
         return askColorNames(wrong.map(function (i) { return { key: rows[i].colorLabel + "|" + rows[i].image, label: rows[i].colorLabel, to: plan.rows[i].colorLabel, image: rows[i].image }; })
           .concat(added.map(function (r) { return { key: "+|" + r.image, add: true, to: r.colorLabel, image: r.image }; }))).then(function (answer) {
           if (!answer) return false;
@@ -1563,7 +1569,7 @@
           });
           var extra = added.filter(function (r) { return !keep("+|" + r.image); });
           try { localStorage.setItem("ma_color_names_ok", JSON.stringify(kept)); } catch (e) {}
-          if (answer.length) applyColorRows(p, out.concat(extra), renamed);
+          if (answer.length || given) applyColorRows(p, out.concat(extra), renamed);
           savedColorNote += newColorPriceNote(p, extra);
           return true;
         });

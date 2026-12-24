@@ -29,7 +29,7 @@ function png(rgb, w = 200, h = 260) {
 /** A light fabric with checks: colour a across, b down. */
 const check = (a, b) => (x, y) => [236, 234, 230].map((v, i) => (y % 10 < 3 && x % 10 < 3 ? (a[i] + b[i]) >> 1 : y % 10 < 3 ? a[i] : x % 10 < 3 ? b[i] : v));
 const COLOURS = { blue: [40, 100, 200], pink: [245, 150, 180], olive: [85, 95, 40], black: [20, 20, 20],
-  peachcheck: check([238, 190, 165], [190, 210, 232]), mintcheck: check([150, 220, 212], [240, 185, 210]), lilaccheck: check([238, 190, 165], [215, 180, 225]) };
+  mint: [170, 225, 200], peachcheck: check([238, 190, 165], [190, 210, 232]), mintcheck: check([150, 220, 212], [240, 185, 210]), lilaccheck: check([238, 190, 165], [215, 180, 225]) };
 const file = (c) => ({ name: c + '-shot.png', mimeType: 'image/png', buffer: png(COLOURS[c]) });
 const real = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8');
 
@@ -237,4 +237,22 @@ test('a photo the owner says is only another view is not added and not asked abo
   await page.click('#pmEditUpdate');
   await saved(page);
   await expect(box).toHaveCount(0);
+});
+
+test('a mint check next to a plain mint dress is offered as its own colour', async ({ page }) => {
+  await openProduct(page, { main: 'mint', gallery: ['mintcheck'], rows: [['Mint', 'mint']] });
+  await page.click('#pmEditUpdate');
+  await expect(page.locator('#pmColorCheck li')).toHaveCount(1);
+  await page.locator('[data-cc="fix"]').click();
+  const p = await saved(page);
+  expect(p.rows).toHaveLength(2);
+  expect(p.rows[1].colorLabel).toMatch(/ Check$/);
+});
+
+test('a colour without a photo gets the gallery photo that shows it, without a question', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue'], ['Pink', '']] });
+  await page.click('#pmEditUpdate');
+  const p = await saved(page);
+  await expect(page.locator('#pmColorCheck')).toHaveCount(0);
+  expect(p.rows.map((r) => r.image)).toEqual(['/images/uploads/t-blue.png', '/images/uploads/t-pink.png']);
 });
