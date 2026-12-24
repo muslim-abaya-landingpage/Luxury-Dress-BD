@@ -2,7 +2,8 @@
    Turn on from Setup ও স্ট্যাটাস → "এই ডিভাইস" or the dashboard's desktop-alert button (same setting). */
 (function () {
   "use strict";
-  var OPT_KEY = "ma_admin_desktop_alerts", SEEN_KEY = "ma_order_seen", LEAD_KEY = "ma_order_poll_at", SOUND_KEY = "ma_admin_order_sound", ALERT_KEY = "ma_order_alert";
+  var OPT_KEY = "ma_admin_desktop_alerts", SEEN_KEY = "ma_order_seen", LEAD_KEY = "ma_order_poll_at", SOUND_KEY = "ma_admin_order_sound", ALERT_KEY = "ma_order_alert",
+    SPOKEN_KEY = "ma_order_alert_done", READY_KEY = "ma_admin_sound_ready", VOICE_KEY = "ma_admin_order_voice";
   var POLL_MS = 60 * 1000;
   var deferredPrompt = null;
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
@@ -25,34 +26,47 @@
   // Notifications are on once the browser allows them, unless someone turned them off here.
   function enabled() { return get(OPT_KEY) !== "0" && "Notification" in window && Notification.permission === "granted"; }
   function soundOn() { return get(SOUND_KEY) !== "0"; } // on unless turned off
+  function voiceOn() { return get(VOICE_KEY) !== "0"; } // on unless turned off
 
-  // Browsers only let a page play sound after the person has clicked or typed on it once, so the
-  // audio is unlocked on the first interaction and the chime is made with Web Audio (no file to load).
+  // Browsers only let a page play sound after the person has clicked or typed on it once, and forget that on a
+  // refresh. So: sound starts by itself where the browser allows it (installed app, "Sound: Allow" for this
+  // site); otherwise the first click, tap or key anywhere on the page turns it on, without a button to press.
+  // An alert that arrives before that is kept and played at that moment (see "pending" below).
   var audioCtx = null;
   function unlockAudio() {
     var Ctx = window.AudioContext || window.webkitAudioContext;
     if (!Ctx) return;
-    try { if (!audioCtx) audioCtx = new Ctx(); if (audioCtx.state === "suspended") audioCtx.resume(); } catch (e) {}
+    try {
+      if (!audioCtx) { audioCtx = new Ctx(); audioCtx.onstatechange = soundStateChanged; }
+      if (audioCtx.state !== "running" && audioCtx.state !== "closed") { var p = audioCtx.resume(); if (p && p.catch) p.catch(function () {}); }
+    } catch (e) {}
   }
   function audioReady() { return !!(audioCtx && audioCtx.state === "running"); }
-  ["pointerdown", "keydown", "touchstart"].forEach(function (ev) {
-    window.addEventListener(ev, function () { unlockAudio(); setTimeout(paintSoundPill, 300); }, { passive: true });
+  function soundStateChanged() {
+    if (!audioReady()) return;
+    set(READY_KEY, "1");
+    paintSoundPill();
+    playPending();
+  }
+  ["pointerdown", "pointerup", "click", "keydown", "touchend"].forEach(function (ev) {
+    window.addEventListener(ev, function () { if (soundOn() && !audioReady()) unlockAudio(); }, { passive: true, capture: true });
   });
 
-  // Auto setup: try to start sound straight away (installed app / often-used site may allow it). If the
-  // browser still needs one tap, show a small button; that one tap turns on sound and notifications.
+  // Shown only on a device where sound has never worked yet; after that it does not come back on refresh.
   function paintSoundPill() {
     var pill = document.getElementById("maSoundPill");
-    var need = soundOn() && !audioReady();
+    var need = soundOn() && !audioReady() && get(READY_KEY) !== "1";
     if (!need) { if (pill) pill.remove(); return; }
     if (pill || !document.body) return;
     pill = document.createElement("button");
     pill.type = "button"; pill.id = "maSoundPill";
-    pill.textContent = "🔔 অর্ডারের সাউন্ড চালু করতে একবার চাপুন";
-    pill.style.cssText = "position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:99998;background:#7a1f2b;color:#fff;border:0;padding:11px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:600 14px/1.3 inherit;cursor:pointer";
+    pill.textContent = "🔔 অর্ডারের সাউন্ড ও ভয়েস চালু করুন (একবারই)";
+    pill.style.cssText = "position:fixed;left:50%;bottom:calc(" + (document.getElementById("maMobileNav") && window.innerWidth <= 760 ? 76 : 16) + "px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:99998;background:#7a1f2b;color:#fff;border:0;padding:11px 18px;border-radius:999px;box-shadow:0 8px 24px rgba(0,0,0,.25);font:600 14px/1.3 inherit;cursor:pointer";
     pill.addEventListener("click", function () {
       unlockAudio();
-      setTimeout(function () { chime(); paintSoundPill(); }, 120);
+      set(READY_KEY, "1");
+      pill.remove();
+      setTimeout(chime, 120);
       if ("Notification" in window && Notification.permission === "default" && get(OPT_KEY) !== "0") {
         try { Notification.requestPermission(); } catch (e) {}
       }
@@ -60,10 +74,14 @@
     document.body.appendChild(pill);
   }
   function autoSetup() {
+    if (!soundOn()) return;
     unlockAudio();
     setTimeout(paintSoundPill, 1200);
+    // An order that came in just before this page was opened or refreshed and was not heard yet.
+    var last = readAlert(get(ALERT_KEY));
+    if (last && fresh(last)) offerAlert(last);
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoSetup); else autoSetup();
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoSetup); else setTimeout(autoSetup, 0);
 
   // If sound is still blocked when an order comes in, the tab title blinks so it is noticed.
   var titleTimer = null;
@@ -102,21 +120,65 @@
     el.hidden = false;
     clearTimeout(el._t); el._t = setTimeout(function () { el.hidden = true; }, 20000);
   }
-  function localAlert(title, url) {
-    var played = soundOn() ? chime() : true;
-    if (!played) { flashTitle("🔔 " + title); paintSoundPill(); }
-    if (document.body) toast(title, url);
+  // ---- one alert, heard once ----
+  // Every open admin tab gets the alert; the first tab that may play sound claims it, so two tabs never talk at once.
+  var PENDING_MS = 15 * 60 * 1000, pending = null, playing = Promise.resolve();
+  function readAlert(text) { try { var a = JSON.parse(text || "null"); return a && a.id && a.t ? a : null; } catch (e) { return null; } }
+  function fresh(a) { return Date.now() - a.t < PENDING_MS && get(SPOKEN_KEY) !== a.id; }
+  function claim(a) {
+    var take = function () { if (get(SPOKEN_KEY) === a.id) return false; set(SPOKEN_KEY, a.id); return true; };
+    if (navigator.locks && navigator.locks.request) return navigator.locks.request("ma-order-alert", take).catch(take);
+    return Promise.resolve(take());
   }
-  function alertNewOrder(title, body, url) {
+  function offerAlert(a) {
+    if (!soundOn()) return;
+    if (!audioReady()) { pending = a; return; }
+    claim(a).then(function (mine) {
+      if (!mine) return;
+      playing = playing.then(function () { chime(); return wait(900); }).then(function () { return sayOrder(a.info); }).catch(function () {});
+    });
+  }
+  function playPending() { var a = pending; pending = null; if (a && fresh(a)) offerAlert(a); }
+  function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  var voiceScript = null;
+  function loadVoice() {
+    if (window.MaOrderVoice) return Promise.resolve(window.MaOrderVoice);
+    if (!voiceScript) voiceScript = new Promise(function (resolve, reject) {
+      var s = document.createElement("script");
+      s.src = "/admin-order-voice.js?v=1";
+      s.onload = function () { resolve(window.MaOrderVoice); };
+      s.onerror = function () { voiceScript = null; s.remove(); reject(new Error("VOICE_LOAD")); };
+      document.head.appendChild(s);
+    });
+    return voiceScript;
+  }
+  function sayOrder(info) {
+    if (!voiceOn() || !info) return Promise.resolve("off");
+    return loadVoice().then(function (v) { return v.speak(info, audioCtx); });
+  }
+  function alertNewOrder(title, body, url, info) {
     if (enabled()) notify(title, body, url);
-    localAlert(title, url);
-    // Tell the other open admin tabs too: one of them may already have sound unlocked.
-    set(ALERT_KEY, JSON.stringify({ t: Date.now(), title: title, url: url }));
+    var a = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), t: Date.now(), title: title, url: url, info: info || { count: 1 } };
+    if (document.body) toast(title, url);
+    if (soundOn() && !audioReady()) flashTitle("🔔 " + title);
+    set(ALERT_KEY, JSON.stringify(a)); // tells the other open admin tabs
+    offerAlert(a);
   }
   window.addEventListener("storage", function (e) {
     if (e.key !== ALERT_KEY || !e.newValue) return;
-    try { var a = JSON.parse(e.newValue); if (Date.now() - a.t < 30000) localAlert(a.title, a.url); } catch (err) {}
+    var a = readAlert(e.newValue);
+    if (!a || Date.now() - a.t > 30000) return;
+    if (document.body) toast(a.title, a.url);
+    offerAlert(a);
   });
+
+  // The newest real order (name and total) for the spoken alert. Without it the alert is general.
+  function newestOrder() {
+    if (!MaAdmin.call) return Promise.resolve(null);
+    return MaAdmin.call("AdminOrderList", { Limit: 20 }, { timeoutMs: 12000, maxAgeMs: 0 }).then(function (res) {
+      return (res && res.orders || []).filter(function (o) { return o && !o.isTestOrder; })[0] || null;
+    }).catch(function () { return null; });
+  }
 
   function poll() {
     if ((!enabled() && !soundOn()) || !window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession() || !MaAdmin.getAnalyticsV2) return;
@@ -126,9 +188,16 @@
     MaAdmin.getAnalyticsV2({ range: "today" }).then(function (res) {
       var count = Number(res && res.summary && res.summary.totalOrders) || 0;
       var day = dhakaDay(), seen = String(get(SEEN_KEY) || "").split("|");
-      if (seen[0] === day && count > Number(seen[1] || 0)) {
-        var added = count - Number(seen[1] || 0);
-        alertNewOrder(added === 1 ? "🛍 নতুন অর্ডার এসেছে" : "🛍 " + added + "টি নতুন অর্ডার", "আজ মোট " + count + "টি অর্ডার। দেখতে চাপুন।", "/admin-orders");
+      // Known count: today's last check, or 0 when the last check was on an earlier day (orders after midnight).
+      var known = seen[0] === day ? Number(seen[1] || 0) : 0;
+      if (seen[0] && count > known) {
+        var added = count - known;
+        newestOrder().then(function (o) {
+          var name = o ? String(o.name || "").trim() : "", total = o ? Number(o.total) || 0 : 0;
+          var who = name ? (added === 1 ? name + (total ? " · ৳" + total : "") : "সর্বশেষ: " + name) + "। " : "";
+          alertNewOrder(added === 1 ? "🛍 নতুন অর্ডার" + (name ? ": " + name : " এসেছে") : "🛍 " + added + "টি নতুন অর্ডার",
+            who + "আজ মোট " + count + "টি অর্ডার। দেখতে চাপুন।", "/admin-orders", { count: added, name: name, total: added === 1 ? total : 0 });
+        });
       }
       set(SEEN_KEY, day + "|" + count);
     }).catch(function () {});
@@ -178,7 +247,11 @@
     disableAlerts: function () { set(OPT_KEY, "0"); },
     soundOn: soundOn,
     soundReady: audioReady,
-    setSound: function (on) { set(SOUND_KEY, on ? "1" : "0"); if (on) { unlockAudio(); chime(); } },
-    test: function () { alertNewOrder("🛍 টেস্ট নোটিফিকেশন", "নতুন অর্ডার এলে এভাবে জানানো হবে।", "/admin-orders"); }
+    setSound: function (on) { set(SOUND_KEY, on ? "1" : "0"); if (on) { unlockAudio(); chime(); } else pending = null; paintSoundPill(); },
+    voiceOn: voiceOn,
+    setVoice: function (on) { set(VOICE_KEY, on ? "1" : "0"); },
+    // Resolves with "device" (the device's own Bangla voice) or "clips" (our recordings).
+    testVoice: function () { unlockAudio(); chime(); return wait(900).then(loadVoice).then(function (v) { return v.speak({ count: 1, name: "আয়েশা আক্তার", total: 1250 }, audioCtx); }); },
+    test: function () { alertNewOrder("🛍 টেস্ট: নতুন অর্ডার", "নতুন অর্ডার এলে এভাবে জানানো হবে।", "/admin-orders", { count: 1, name: "আয়েশা আক্তার", total: 1250 }); }
   };
 })();

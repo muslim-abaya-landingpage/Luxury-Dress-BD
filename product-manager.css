@@ -2452,3 +2452,31 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
 .pm-category-simple .pm-field small{display:block;margin-top:6px;color:#667085}
 .pm-category-url{margin:0 0 18px;padding:10px 12px;border-radius:7px;background:#f5f7fa;color:#667085;font-size:12px;overflow-wrap:anywhere}
 .pm-category-url.is-ready{color:#175b38;background:#eef8f1}
+
+/* ===== "Change price" sheet (Dec 2026): a dialog on a computer, a bottom sheet on a phone ===== */
+.pm-price-sheet{width:min(440px,calc(100vw - 32px));max-height:min(86vh,760px);max-height:min(86dvh,760px);padding:0;border:0;background:#fff;color:#1d2733;box-shadow:0 24px 60px rgba(15,23,38,.3);overflow:auto}
+.pm-price-sheet::backdrop{background:rgba(15,23,38,.5)}
+.pm-price-sheet form{margin:0;padding:18px 18px 0}
+.pm-price-sheet h2{margin:0;font-size:19px;font-weight:700}
+.pm-price-sheet .pm-price-name{margin:2px 0 12px;color:#5b6675;font-size:14px}
+.pm-price-sheet .pm-price-row{padding:12px 0;border-top:1px solid #e3e7ec}
+.pm-price-sheet .pm-price-row > label:first-child{display:block;margin-bottom:6px;font-size:14px;font-weight:600}
+.pm-price-sheet .pm-price-step{display:grid;grid-template-columns:72px minmax(0,1fr) 72px;gap:8px}
+.pm-price-sheet .pm-price-step button{min-height:48px;border:1px solid #c9d0d8;background:#f4f6f8;color:#1d2733;font-size:16px;font-weight:700;cursor:pointer;touch-action:manipulation}
+.pm-price-sheet input{box-sizing:border-box;width:100%;min-height:44px;padding:8px 10px;border:1px solid #8c96a3;background:#fff;color:#1d2733;font-size:16px}
+.pm-price-sheet .pm-price-step input{min-height:48px;text-align:center;font-size:20px;font-weight:700}
+.pm-price-sheet .pm-price-was{display:grid;grid-template-columns:minmax(0,1fr) 112px;align-items:center;gap:8px;margin-top:8px;color:#5b6675;font-size:13px}
+.pm-price-sheet .pm-price-diff{display:block;margin-top:6px;color:#17603d;font-size:13px;font-weight:600}
+.pm-price-sheet .pm-price-diff:empty{display:none}
+.pm-price-sheet .pm-price-msg{margin:4px 0;color:#b42318;font-size:14px}
+.pm-price-sheet .pm-price-actions{position:sticky;bottom:0;display:grid;grid-template-columns:1fr 2fr;gap:8px;margin:0 -18px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid #e3e7ec;background:#fff}
+.pm-price-sheet .pm-price-actions button.pm-wp-button{min-height:48px;justify-content:center;text-align:center;border:1px solid #c9d0d8!important;background:#fff!important;color:#1d2733!important;font-size:16px!important;font-weight:700;cursor:pointer}
+.pm-price-sheet .pm-price-actions button.pm-wp-button.button-primary{border-color:#7a1f2b!important;background:#7a1f2b!important;color:#fff!important}
+.pm-price-sheet button:disabled{opacity:.6;cursor:default}
+.pm-price-sheet :is(button,input):focus-visible{outline:3px solid #b98a2f;outline-offset:1px}
+@media (max-width:782px){
+  .pm-price-sheet{width:100vw;max-width:100vw;margin:auto 0 0}
+  /* Phone list: "Change price" is a real button; the "|" between links goes away. */
+  .pm-wp-admin .pm-overview .pm-row-actions{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 14px!important;font-size:0!important}
+  .pm-wp-admin .pm-overview .pm-row-actions .pm-row-price{order:-1;flex:1 0 100%;min-height:44px;margin:4px 0;padding:8px 12px!important;border:1px solid #7a1f2b!important;background:#fff!important;color:#7a1f2b!important;font-size:15px!important;font-weight:700!important;text-align:center}
+}

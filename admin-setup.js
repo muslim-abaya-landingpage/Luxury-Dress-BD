@@ -359,9 +359,12 @@
       : app.alertsOn() ? row("ok", "নতুন অর্ডারের নোটিফিকেশন চালু", "প্রতি ১ মিনিটে নতুন অর্ডার দেখা হয়", '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="test">টেস্ট</button><button type="button" class="adm-btn adm-btn-secondary" data-device="off">বন্ধ করুন</button></span>')
       : row(perm === "denied" ? "warn" : "bad", "নতুন অর্ডারের নোটিফিকেশন বন্ধ", perm === "denied" ? "ব্রাউজারে ব্লক করা — ঠিকানার পাশের 🔒 আইকন থেকে Notifications → Allow করুন" : "চালু করলে ব্রাউজার অনুমতি চাইবে", perm === "denied" ? "" : '<button type="button" class="adm-btn adm-btn-primary" data-device="on">চালু করুন</button>');
     var soundRow = app.soundOn && app.soundOn()
-      ? row("ok", "নতুন অর্ডারে সাউন্ড চালু", (app.soundReady && app.soundReady() ? "অ্যাডমিনের যেকোনো পেজ খোলা থাকলে নতুন অর্ডারে টুং শব্দ হবে" : "ব্রাউজার এখনো একবার চাপ চাইছে — নিচের “অর্ডারের সাউন্ড চালু করতে একবার চাপুন” বাটনে চাপুন"), '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="soundtest">শুনুন</button><button type="button" class="adm-btn adm-btn-secondary" data-device="soundoff">বন্ধ করুন</button></span>')
+      ? row("ok", "নতুন অর্ডারে সাউন্ড চালু", (app.soundReady && app.soundReady() ? "অ্যাডমিনের যেকোনো পেজ খোলা থাকলে নতুন অর্ডারে শব্দ হবে" : "পেজের যেকোনো জায়গায় একবার চাপলেই চালু হবে। রিফ্রেশের পর সেই চাপটুকুও এড়াতে: ঠিকানার বাঁ পাশের আইকন → Site settings → Sound → Allow, অথবা অ্যাপ হিসেবে খুলুন"), '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="soundtest">শুনুন</button><button type="button" class="adm-btn adm-btn-secondary" data-device="soundoff">বন্ধ করুন</button></span>')
       : row("bad", "নতুন অর্ডারে সাউন্ড বন্ধ", "চালু করলে নতুন অর্ডার এলে প্যানেলে শব্দ হবে", '<button type="button" class="adm-btn adm-btn-primary" data-device="soundon">চালু করুন</button>');
-    node.innerHTML = installRow + alertRow + (app.soundOn ? soundRow : "");
+    var voiceRow = !app.voiceOn || !app.soundOn() ? "" : app.voiceOn()
+      ? row("ok", "বাংলা ভয়েসে অর্ডারের ঘোষণা চালু", "গ্রাহকের নাম ও মোট মূল্য বলে জানাবে", '<span class="st-btns"><button type="button" class="adm-btn adm-btn-secondary" data-device="voicetest">শুনুন</button><button type="button" class="adm-btn adm-btn-secondary" data-device="voiceoff">বন্ধ করুন</button></span>')
+      : row("off", "বাংলা ভয়েসে অর্ডারের ঘোষণা বন্ধ", "শুধু শব্দ হবে, নাম বলবে না", '<button type="button" class="adm-btn adm-btn-primary" data-device="voiceon">চালু করুন</button>');
+    node.innerHTML = installRow + alertRow + (app.soundOn ? soundRow : "") + voiceRow;
   }
   function deviceAction(btn) {
     var kind = btn.getAttribute("data-device"), app = window.MaAdminApp, out = byId("stDeviceResult");
@@ -373,6 +376,12 @@
     else if (kind === "off") { app.disableAlerts(); done("নোটিফিকেশন বন্ধ করা হয়েছে।"); }
     else if (kind === "test") { app.test(); done("টেস্ট নোটিফিকেশন পাঠানো হয়েছে।"); }
     else if (kind === "soundon" || kind === "soundtest") { app.setSound(true); done("সাউন্ড চালু — এখন একটা টুং শব্দ শোনার কথা।"); }
+    else if (kind === "voicetest" || kind === "voiceon") {
+      app.setVoice(true); paintDevice();
+      out.textContent = "ভয়েস চলছে…";
+      app.testVoice().then(function (used) { done(used === "device" ? "ভয়েস চালু — এই ডিভাইসের নিজস্ব বাংলা ভয়েস ব্যবহার হচ্ছে।" : "ভয়েস চালু — আমাদের বাংলা রেকর্ডিং ব্যবহার হচ্ছে।"); }).catch(function () { fail("ভয়েস চালানো গেল না। ইন্টারনেট দেখে আবার চেষ্টা করুন।"); });
+    }
+    else if (kind === "voiceoff") { app.setVoice(false); done("ভয়েস বন্ধ করা হয়েছে, শুধু শব্দ হবে।"); }
     else if (kind === "soundoff") { app.setSound(false); done("সাউন্ড বন্ধ করা হয়েছে।"); }
   }
   window.addEventListener("beforeinstallprompt", function () { setTimeout(paintDevice, 0); });

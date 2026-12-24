@@ -3240,6 +3240,7 @@
           '<div class="pm-row-actions"><span class="pm-row-id">ID: ' + escapeHtml(p.id || "—") + ' | </span>' +
           '<button type="button" class="pm-row-link"' + cat + '>Edit</button> | ' +
           '<button type="button" class="pm-row-link" data-qe-cat="' + escapeAttr(s.key) + '" data-qe-index="' + row.index + '">Quick Edit</button> | ' +
+          '<button type="button" class="pm-row-link pm-row-price" data-price-cat="' + escapeAttr(s.key) + '" data-price-index="' + row.index + '">Change price</button> | ' +
           '<button type="button" class="pm-row-link" title="Copy to a new draft (same details and photos)" data-pm-copy-cat="' + escapeAttr(s.key) + '" data-pm-copy-index="' + row.index + '">Duplicate</button> | ' +
           '<button type="button" class="pm-row-link pm-overview-stock" data-stock-cat="' + escapeAttr(s.key) + '" data-stock-index="' + row.index + '" aria-pressed="' + out + '">' + (out ? 'Mark in stock' : 'Mark out of stock') + '</button>' +
           ' | <button type="button" class="pm-row-link pm-row-danger" data-status-action="trash" data-status-cat="' + escapeAttr(s.key) + '" data-status-index="' + row.index + '">Trash</button>' +
@@ -3349,10 +3350,114 @@
           openQuickEdit(button.closest("tr"), button.getAttribute("data-qe-cat"), parseInt(button.getAttribute("data-qe-index"), 10));
         });
       });
+      document.querySelectorAll("[data-price-cat]").forEach(function (button) {
+        button.addEventListener("click", function () {
+          openPriceSheet(button.getAttribute("data-price-cat"), parseInt(button.getAttribute("data-price-index"), 10));
+        });
+      });
       saveListPrefs();
     }
     redrawList = draw;
     loadSoldCounts();
+    // "Change price": only the prices of one product, with − / + buttons; a sheet at the bottom of a phone screen.
+    // Saves through the same path as Quick Edit and puts everything back if saving fails.
+    function openPriceSheet(catKey, index) {
+      var p = (products[catKey] || [])[index];
+      if (!p) return;
+      var meta = getCategoryTypeMeta(catKey), types = productOptionTypes(p, meta), STEP = 50;
+      var old = document.getElementById("pmPriceSheet"); if (old) old.remove();
+      var rows = types.length ? types.map(function (t) { return { label: t, type: t }; }) : [{ label: "Price", type: null }];
+      rows.forEach(function (r) { r.price = r.type ? (p.priceByType || {})[r.type] : p.price; r.was = wooSale(p, r.type) === "" ? "" : wooRegular(p, r.type); });
+      // Variations with a price of their own are charged at that price. Those that cost the same as the row they
+      // belong to change together with it; the others get a row per price, so a long size list stays short.
+      rows.forEach(function (r) { r.variations = []; });
+      (Array.isArray(p.variations) ? p.variations : []).forEach(function (v, i) {
+        if (!v || !(parseInt(v.price, 10) > 0)) return;
+        var price = parseInt(v.price, 10), was = parseInt(v.regularPrice, 10) > price ? parseInt(v.regularPrice, 10) : 0;
+        var home = rows.filter(function (r) { return parseInt(r.price, 10) === price && (r.group ? (parseInt(r.was, 10) || 0) === was : !r.type || !v.type || r.type === v.type); })[0];
+        if (!home) { home = { group: true, names: [], price: price, was: was || "", variations: [] }; rows.push(home); }
+        home.variations.push(i);
+        if (!home.group && !home.was && was) home.was = was; // shown so it is not a surprise that the website crosses out a price
+        if (home.group) home.names.push([v.type, v.color, v.size].filter(Boolean).join(" · ") || "Variation");
+      });
+      rows.forEach(function (r) { if (r.group) r.label = r.names.slice(0, 2).join(", ") + (r.names.length > 2 ? " and " + (r.names.length - 2) + " more" : ""); });
+      var box = document.createElement("dialog");
+      box.id = "pmPriceSheet"; box.className = "pm-price-sheet";
+      box.setAttribute("aria-labelledby", "pmPriceTitle");
+      box.innerHTML = '<form novalidate><h2 id="pmPriceTitle">Change price</h2><p class="pm-price-name">' + escapeHtml(p.name || "Product") + '</p><div class="pm-price-rows">' +
+        rows.map(function (r, i) {
+          var id = "pmPrice" + i;
+          return '<div class="pm-price-row" data-price-row="' + i + '"><label for="' + id + '">' + escapeHtml(r.label) + (r.label === "Price" ? '' : ' price') + ' (৳)</label>' +
+            '<div class="pm-price-step"><button type="button" data-step="-1" aria-label="' + STEP + ' taka less">−' + STEP + '</button>' +
+            '<input id="' + id + '" type="number" inputmode="numeric" min="1" step="1" data-price-now value="' + escapeAttr(r.price == null ? "" : r.price) + '">' +
+            '<button type="button" data-step="1" aria-label="' + STEP + ' taka more">+' + STEP + '</button></div>' +
+            '<label class="pm-price-was">Old price, crossed out (optional)<input type="number" inputmode="numeric" min="1" step="1" data-price-was value="' + escapeAttr(r.was) + '"></label>' +
+            '<small class="pm-price-diff" aria-live="polite"></small></div>';
+        }).join("") + '</div><p class="pm-price-msg" role="alert"></p>' +
+        '<div class="pm-price-actions"><button type="button" class="pm-wp-button" data-price-cancel>Cancel</button><button type="submit" class="pm-wp-button button-primary">Save price</button></div></form>';
+      document.body.appendChild(box);
+      var msg = box.querySelector(".pm-price-msg"), saving = false;
+      function rowParts(i) { var el = box.querySelector('[data-price-row="' + i + '"]'); return { now: el.querySelector("[data-price-now]"), was: el.querySelector("[data-price-was]"), diff: el.querySelector(".pm-price-diff") }; }
+      function paint() {
+        rows.forEach(function (r, i) {
+          var el = rowParts(i), from = parseInt(r.price, 10), to = Number(el.now.value);
+          el.diff.textContent = to > 0 && from > 0 && to !== from ? "৳" + from + " → ৳" + to + (to < from ? " (৳" + (from - to) + " less)" : " (৳" + (to - from) + " more)") : "";
+        });
+      }
+      box.addEventListener("input", function () { msg.textContent = ""; paint(); });
+      box.addEventListener("click", function (ev) {
+        var step = ev.target.closest("[data-step]");
+        if (step) {
+          var input = step.parentNode.querySelector("[data-price-now]");
+          input.value = Math.max(1, (parseInt(input.value, 10) || 0) + STEP * Number(step.getAttribute("data-step")));
+          msg.textContent = ""; paint();
+        } else if (ev.target.closest("[data-price-cancel]") && !saving) box.close();
+      });
+      box.addEventListener("cancel", function (ev) { if (saving) ev.preventDefault(); });
+      box.addEventListener("close", function () { box.remove(); });
+      box.querySelector("form").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        if (saving) return;
+        var next = rows.map(function (r, i) { var el = rowParts(i); return { now: Number(el.now.value), was: el.was.value.trim() === "" ? 0 : Number(el.was.value) }; });
+        if (next.some(function (n) { return !Number.isInteger(n.now) || n.now < 1; })) { msg.textContent = "Every price must be a whole number above 0."; return; }
+        if (next.some(function (n) { return n.was !== 0 && (!Number.isInteger(n.was) || n.was <= n.now); })) { msg.textContent = "The old price must be higher than the new price, or empty."; return; }
+        var changed = rows.some(function (r, i) { return next[i].now !== parseInt(r.price, 10) || next[i].was !== (parseInt(r.was, 10) || 0); });
+        if (!changed) { box.close(); return; }
+        var before = JSON.stringify(p);
+        rows.forEach(function (r, i) {
+          var n = next[i];
+          // An old price that was not touched stays as it is on each colour/size.
+          var wasChanged = n.was !== (parseInt(r.was, 10) || 0);
+          r.variations.forEach(function (at) {
+            var v = p.variations[at]; v.price = n.now;
+            if (wasChanged) { if (n.was) v.regularPrice = n.was; else delete v.regularPrice; }
+          });
+          if (!r.group) {
+            if (r.type) { if (!p.priceByType) p.priceByType = {}; p.priceByType[r.type] = n.now; } else p.price = n.now;
+            if (wasChanged) setRegularPrice(p, r.type, n.was || "");
+          }
+        });
+        syncCardPrice(p, meta);
+        saving = true;
+        var controls = box.querySelectorAll("button, input");
+        controls.forEach(function (b) { b.disabled = true; });
+        msg.textContent = "Saving…";
+        Promise.resolve().then(function () { return saveAll({ id: p.id }); }).then(function () {
+          saving = false; box.close();
+          toast("Price saved — the website updates in about 1–2 minutes");
+          renderMain();
+        }).catch(function (err) {
+          var restored = JSON.parse(before);
+          Object.keys(p).forEach(function (k) { delete p[k]; });
+          Object.assign(p, restored);
+          saving = false;
+          controls.forEach(function (b) { b.disabled = false; });
+          msg.textContent = "Not saved: " + (err && err.message || "try again") + " — nothing was changed.";
+        });
+      });
+      paint();
+      if (box.showModal) box.showModal(); else box.setAttribute("open", "");
+    }
     // WooCommerce-style Quick Edit: change name, prices, colour and fabric in the list, then Update saves at once.
     function openQuickEdit(tr, catKey, index) {
       var p = (products[catKey] || [])[index];
