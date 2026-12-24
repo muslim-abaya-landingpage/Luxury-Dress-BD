@@ -685,7 +685,7 @@
 
   /* ---------------- Storyboard (top of the homepage) ----------------
      The 12 newest products as a deck of cards (the current one in front, neighbours tilted behind),
-     a numbered list beside it, arrows and a 01 / 12 counter. Newest = dateAdded. Flat corners. */
+     a numbered list beside it, arrows and a 01 / 12 counter. Newest = upload time (maCatalog.addedTime). Flat corners. */
   var STORY_COUNT = 12;
   var STORY_INTERVAL = 5000;
   var STORY_ARABIC = {
@@ -701,7 +701,7 @@
       sectionProducts(sec.key).forEach(function (p) {
         if (!p || seen[p.id] || isOutOfStock(p)) return;
         seen[p.id] = true;
-        rows.push({ p: p, sec: sec, t: Date.parse(p.dateAdded || "") || 0 });
+        rows.push({ p: p, sec: sec, t: window.maCatalog && window.maCatalog.addedTime ? window.maCatalog.addedTime(p) : Date.parse(p.dateAdded || "") || 0 });
       });
     });
     rows.sort(function (a, b) { return b.t - a.t; });

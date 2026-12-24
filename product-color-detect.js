@@ -139,18 +139,118 @@
     };
   }
 
+  /** Palette name of a thread that has a colour: never a neutral ("Teal", not "Grey", for a grey-green stripe). */
+  function tintName(c) {
+    var best = '', bestD = Infinity;
+    PALETTE.forEach(function (p, i) {
+      if (/^(White|Silver|Grey|Cream|Charcoal|Black)$/.test(p[0])) return;
+      var dist = shadeDist(PALETTE_LAB[i], c);
+      if (dist < bestD) { bestD = dist; best = p[0]; }
+    });
+    return best;
+  }
+  /**
+   * Fabric with a light ground and coloured checks, stripes or motifs: averaged over the garment they all look
+   * "White" or "Silver", so the colour of the pattern is read instead. Only the middle of the garment is used (no
+   * scarf, face or room). data = RGBA, about 200 px wide. Returns {accents:[{name,hex,share}], strong, spread, sig}
+   * or null for a dark or unreadable picture.
+   */
+  function fabric(data, width, height) {
+    var x0 = Math.floor(width * 0.3), x1 = Math.floor(width * 0.6), y0 = Math.floor(height * 0.36), y1 = Math.floor(height * 0.72);
+    var px = [], x, y, i;
+    for (y = y0; y < y1; y++) for (x = x0; x < x1; x++) {
+      var k = (y * width + x) * 4;
+      if (data[k + 3] < 200) continue;
+      px.push([lab(data[k], data[k + 1], data[k + 2]), data[k], data[k + 1], data[k + 2]]);
+    }
+    if (px.length < 400) return null;
+    var light = px.reduce(function (s, p) { return s + p[0][0]; }, 0) / px.length;
+    if (light < 70) return null;
+    // Hues of the pattern: 24 slices of the colour circle, weighted by how colourful the pixel is.
+    var bins = [], strong = 0, total = 0;
+    for (i = 0; i < 24; i++) bins.push(0);
+    px.forEach(function (p) {
+      p.c = Math.sqrt(p[0][1] * p[0][1] + p[0][2] * p[0][2]);
+      p.h = Math.floor(((Math.atan2(p[0][2], p[0][1]) / Math.PI * 180 + 360) % 360) / 15);
+      if (p.c >= 7) { strong++; bins[p.h] += p.c; total += p.c; }
+    });
+    var accents = [], left = bins.slice();
+    for (var turn = 0; turn < 3 && total; turn++) {
+      var best = 0;
+      for (i = 0; i < 24; i++) if (left[i] > left[best]) best = i;
+      var near = [(best + 23) % 24, best, (best + 1) % 24], share = (left[near[0]] + left[near[1]] + left[near[2]]) / total;
+      if (share < 0.12) break;
+      // The clearest third of those pixels: threads and mixed edges are paler than the colour itself.
+      var mine = px.filter(function (p) { return p.c >= 7 && near.indexOf(p.h) !== -1; }).sort(function (a, b) { return b.c - a.c; });
+      mine = mine.slice(Math.floor(mine.length * 0.03), Math.max(4, Math.floor(mine.length * 0.33)));
+      var s = mine.reduce(function (t, p) { return [t[0] + p[1], t[1] + p[2], t[2] + p[3]]; }, [0, 0, 0]);
+      accents.push({ name: tintName(lab(s[0] / mine.length, s[1] / mine.length, s[2] / mine.length)), hex: hex(s[0] / mine.length, s[1] / mine.length, s[2] / mine.length), share: Math.round(share * 100) / 100 });
+      near.forEach(function (n) { left[n] = 0; });
+    }
+    // Fingerprint of the fabric: how light, a and b are spread over it.
+    var sig = [];
+    [0, 1, 2].forEach(function (ch) {
+      var v = px.map(function (p) { return p[0][ch]; }).sort(function (a, b) { return a - b; });
+      [0.05, 0.15, 0.3, 0.5, 0.7, 0.85, 0.95].forEach(function (q) { sig.push(Math.round(v[Math.floor(q * (v.length - 1))] * (ch ? 1 : 0.5) * 10) / 10); });
+    });
+    // Checks and stripes across and down, seen in the colour only (folds and shadow change just the lightness),
+    // measured in small tiles so a tilted check still counts.
+    var w = x1 - x0, T = 20, across = 0, down = 0, all = 0;
+    if (px.length === w * (y1 - y0)) for (y = 0; y + T <= y1 - y0; y += T) for (x = 0; x + T <= w; x += T) [1, 2].forEach(function (ch) {
+      var m = 0, row = [], col = [], g, z, e;
+      for (g = 0; g < T; g++) { row.push(0); col.push(0); }
+      for (g = 0; g < T; g++) for (z = 0; z < T; z++) { e = px[(y + g) * w + x + z][0][ch]; m += e; row[g] += e; col[z] += e; }
+      m /= T * T;
+      for (g = 0; g < T; g++) {
+        across += T * Math.pow(row[g] / T - m, 2); down += T * Math.pow(col[g] / T - m, 2);
+        for (z = 0; z < T; z++) all += Math.pow(px[(y + g) * w + x + z][0][ch] - m, 2);
+      }
+    });
+    var check = all > 0 && Math.min(across, down) / all >= 0.13 && (across + down) / all >= 0.6;
+    return { check: check, accents: accents, strong: Math.round(strong / px.length * 100) / 100, spread: Math.round(Math.max(sig[13] - sig[7], sig[20] - sig[14])), sig: sig, light: Math.round(light) };
+  }
+
+  // Colours of skin, wood and shadow: in the middle of a white dress they are a hand, a button or a fold.
+  var NOT_A_PATTERN = ['White', 'Silver', 'Grey', 'Cream', 'Beige', 'Camel', 'Brown', 'Coffee', 'Chocolate', 'Khaki', 'Gold', 'Charcoal', 'Black'];
+  /** dominant(), and for a light fabric with a coloured pattern the name of that pattern: "Mint Check", "Rose Print". */
+  function describe(small, sw, sh, big, bw, bh) {
+    var d = dominant(small, sw, sh);
+    if (!d) return d;
+    var f = fabric(big, bw, bh); // null for a dark fabric: its own colour is the name
+    if (!f || f.strong < 0.1 || f.spread < 12) return d;
+    // A fabric that averages to a real colour is only read further when it is a light check with ground in between.
+    if (['White', 'Silver', 'Cream', 'Grey'].indexOf(d.name.replace(/ Print$/, '')) === -1 && !(f.check && f.strong <= 0.75)) return d;
+    var accent = f.accents.filter(function (a) {
+      var c = hexLab(a.hex), chroma = Math.sqrt(c[1] * c[1] + c[2] * c[2]);
+      var need = a.name === 'Peach' ? 14 : /Blue|Lavender/.test(a.name) ? 15 : 9;
+      return a.share >= 0.4 && NOT_A_PATTERN.indexOf(a.name) === -1 && chroma >= need;
+    })[0];
+    if (!accent) return d;
+    return { name: accent.name + (f.check ? ' Check' : ' Print'), base: d.name, hex: accent.hex, share: d.share, print: true, check: f.check, strong: f.strong,
+      sig: f.sig, colors: [accent.name].concat(d.colors).slice(0, 3) };
+  }
+  /** Reads a loaded picture; null when its pixels may not be read. */
+  function readImage(image) {
+    function pixels(w) {
+      var h = Math.max(1, Math.round(w * image.naturalHeight / Math.max(1, image.naturalWidth)));
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(image, 0, 0, w, h);
+      return { d: ctx.getImageData(0, 0, w, h).data, w: w, h: h };
+    }
+    var s = pixels(64), b = pixels(200);
+    return describe(s.d, s.w, s.h, b.d, b.w, b.h);
+  }
+
   /** Reads an image File in the browser and returns {name, hex, share}, or null if it cannot be read. */
   function detect(file) {
     return new Promise(function (resolve) {
       var url = null, image = new Image();
       image.onload = function () {
         try {
-          var w = 64, h = Math.max(1, Math.round(64 * image.naturalHeight / Math.max(1, image.naturalWidth)));
-          var canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          var ctx = canvas.getContext('2d');
-          ctx.drawImage(image, 0, 0, w, h);
-          resolve(dominant(ctx.getImageData(0, 0, w, h).data, w, h));
+          resolve(readImage(image));
         } catch (e) { resolve(null); }
         URL.revokeObjectURL(url);
       };
@@ -173,12 +273,7 @@
       }
       image.onload = function () {
         try {
-          var w = 64, h = Math.max(1, Math.round(64 * image.naturalHeight / Math.max(1, image.naturalWidth)));
-          var canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          var ctx = canvas.getContext('2d');
-          ctx.drawImage(image, 0, 0, w, h);
-          resolve(dominant(ctx.getImageData(0, 0, w, h).data, w, h));
+          resolve(readImage(image));
         } catch (e) { resolve(null); }
       };
       image.onerror = function () { resolve(null); };
@@ -209,13 +304,13 @@
       if (!url || linked[url]) return;
       var d = found && found[url];
       if (!d || !d.name) return;
-      var key = norm(d.name), have = byName[key];
-      if (have) {
-        if (!have.image) { have.image = url; linked[url] = true; changed = true; }
-        return;
-      }
-      var row = { color: '', colorLabel: d.name, image: url };
-      byName[key] = row; linked[url] = true; added.push(row);
+      var have = byName[norm(d.name)];
+      if (have && !have.image) { have.image = url; linked[url] = true; changed = true; return; }
+      var known = rows.concat(added).map(function (r) { return { label: r.colorLabel, d: r.image ? found[r.image] : null }; });
+      var name = nameAmong(d, known);
+      if (!name) return; // another view of a colour the product has
+      var row = { color: '', colorLabel: name, image: url };
+      byName[norm(name)] = row; linked[url] = true; added.push(row);
     });
     if (added.length && rows.length + added.length >= 2) { rows = rows.concat(added); changed = true; }
     return changed ? rows : null;
@@ -268,28 +363,49 @@
   function nameFits(label, d, strict) {
     var names = namesFor(label);
     if (!d || !d.name || !names.length) return null;
-    var main = String(d.name).replace(/ Print$/, '');
+    // A light patterned fabric: "White" is accepted unless the coloured checks clearly lead ("White" for a mint check).
+    var neutral = names.every(function (n) { return /^(White|Silver|Cream|Grey|Charcoal)$/.test(n); });
+    if (d.check && neutral && d.strong >= 0.3 && !/check|stripe|plaid|print/i.test(label)) return false;
+    if (d.base && !strict && names.indexOf(String(d.base).replace(/ Print$/, '')) !== -1) return true;
+    var main = String(d.name).replace(/ (Print|Check)$/, '');
     if (names.indexOf(main) !== -1 && (!strict || norm(label).indexOf(norm(main)) !== -1)) return true;
     var c = hexLab(d.hex), near = Infinity;
     PALETTE.forEach(function (p, i) { if (names.indexOf(p[0]) !== -1) near = Math.min(near, shadeDist(PALETTE_LAB[i], c)); });
     if (strict) return near < 14;
     if (near < 32) return true;
     // A print or a busy photo: its other strong colours count too.
-    if ((d.print || d.share < 0.7) && (d.colors || []).some(function (n) { return names.indexOf(n) !== -1; })) return true;
+    if (!d.sig && (d.print || d.share < 0.7) && (d.colors || []).some(function (n) { return names.indexOf(n) !== -1; })) return true;
     return false;
   }
 
   /** The colour read from the photo, or the closest other name when the product already has that one. */
   function freeName(d, taken) {
     if (!taken[norm(d.name)]) return d.name;
-    var c = hexLab(d.hex), best = '', bestD = 30;
+    var c = hexLab(d.hex), best = '', bestD = 30, end = d.sig ? (d.check ? ' Check' : ' Print') : '';
     PALETTE.forEach(function (p, i) {
       var dist = labDist(PALETTE_LAB[i], c);
-      if (!taken[norm(p[0])] && dist < bestD) { bestD = dist; best = p[0]; }
+      if (d.sig && NOT_A_PATTERN.indexOf(p[0]) !== -1) return;
+      if (!taken[norm(p[0] + end)] && dist < bestD) { bestD = dist; best = p[0]; }
     });
-    if (best) return best;
+    if (best) return best + end;
     for (var n = 2; taken[norm(d.name + ' ' + n)]; n++);
     return d.name + ' ' + n;
+  }
+
+  /**
+   * Name for one more photo next to the colours already there (known = [{label, d: colour read from its photo}]).
+   * null = another view of one of them; `sameAs` (optional) then receives its label.
+   */
+  function nameAmong(d, known, sameAs) {
+    function plain(n) { return norm(String(n).replace(/ (Print|Check)$/i, '')); }
+    var taken = {}, view = known.filter(function (k) {
+      taken[norm(k.label)] = true;
+      var checks = d.check && k.d && k.d.check;
+      if (checks) return sameColour(d, k.d);
+      return norm(k.label) === norm(d.name) || !!(d.sig && k.d && k.d.sig && plain(d.name) === plain(k.d.name));
+    })[0];
+    if (view) { if (sameAs) sameAs.label = view.label; return null; }
+    return freeName(d, taken);
   }
 
   /**
@@ -311,7 +427,13 @@
   }
 
   /** Two photos of the same garment colour (front / back / detail). */
-  function sameColour(a, b) { return !!(a && b && a.hex && b.hex) && a.print === b.print && labDist(hexLab(a.hex), hexLab(b.hex)) < 9; }
+  function sameColour(a, b) {
+    if (a && b && a.check && b.check) {
+      // Fingerprints of two light checked fabrics: views of one dress differ by less than about 2.
+      return a.sig.reduce(function (s, v, i) { return s + Math.abs(v - b.sig[i]); }, 0) / a.sig.length < 2.3;
+    }
+    return !!(a && b && a.hex && b.hex) && a.print === b.print && labDist(hexLab(a.hex), hexLab(b.hex)) < 9;
+  }
 
-  g.MaColorDetect = { sameColour: sameColour, nameFits: nameFits, renameRows: renameRows, palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
+  g.MaColorDetect = { describe: describe, nameAmong: nameAmong, sameColour: sameColour, nameFits: nameFits, renameRows: renameRows, palette: PALETTE.map(function (p) { return p[0]; }).filter(function (v, i, a) { return a.indexOf(v) === i; }), nameFromRgb: nameFromRgb, dominant: dominant, detect: detect, detectUrl: detectUrl, planRows: planRows };
 })(typeof window !== 'undefined' ? window : this);

@@ -2801,7 +2801,9 @@ var PQV_SWATCH_HEX = {
   rust: "#b7410e", orange: "#f08228", mustard: "#e1ad01", yellow: "#fadc3c", olive: "#555f28", green: "#288c3c",
   "bottle green": "#0f4d32", emerald: "#14785a", mint: "#aae1c8", teal: "#008080", "sky blue": "#87ceeb", blue: "#2864c8",
   "royal blue": "#283caa", navy: "#141e50", "navy blue": "#141e50", purple: "#6e328c", lavender: "#bea9e1", mauve: "#966e82",
-  pink: "#f596b4", burgundy: "#800020", magenta: "#c2185b", wine: "#722f37", "dark maroon": "#4a0a17", "baby pink": "#f8c8d7", rose: "#be5a6e", peach: "#ffd2b4", "dark grey": "#4a4a4a", "light grey": "#c8c8c8"
+  pink: "#f596b4", burgundy: "#800020", magenta: "#c2185b", wine: "#722f37", "dark maroon": "#4a0a17", "baby pink": "#f8c8d7", rose: "#be5a6e", peach: "#ffd2b4",
+  turquoise: "#40c8c8", lime: "#aad23c", sage: "#96a587", "light green": "#96d28c", khaki: "#aa9b6e", coral: "#fa7d64", "hot pink": "#f03c96",
+  "dusty pink": "#cd969b", "light blue": "#afc8e1", violet: "#8c50c8", indigo: "#3c2878", gold: "#c8a03c", plum: "#5a234b", "dark grey": "#4a4a4a", "light grey": "#c8c8c8"
 };
 function pqvSwatchHex(label) {
   var k = String(label || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
@@ -4650,6 +4652,7 @@ function collectCategoryViewData(categoryKey) {
     }
   } else {
     products = categoryKey ? (allProducts[categoryKey] || []).slice() : getAllCategoryProducts();
+    if (!categoryKey && window.maCatalog && window.maCatalog.newestUploadsFirst) products = window.maCatalog.newestUploadsFirst(products);
   }
   // WooCommerce "Catalog visibility": Shop only / Search results only / Hidden.
   if (window.maCatalog && typeof window.maCatalog.listable === "function") {
@@ -4942,6 +4945,7 @@ function bindShopCategoryControls(root, products) {
           return String(pa.name || "").localeCompare(String(pb.name || ""));
         }
         if (mode === "newest") {
+          if (window.maCatalog && window.maCatalog.addedTime) return window.maCatalog.addedTime(pb) - window.maCatalog.addedTime(pa) || ia - ib;
           return String(pb.dateAdded || "").localeCompare(String(pa.dateAdded || "")) || ia - ib;
         }
         return ia - ib;

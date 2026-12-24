@@ -189,6 +189,8 @@
           p = opts.newProduct ? opts.newProduct(sec) : {};
           p.id = sku;
           p.dateAdded = opts.today || p.dateAdded;
+          p.addedAt = Date.now();
+          p.neverPublished = true; // goes to the top of its category when it is first published (Product Manager saveAll)
           catKey = sec.key;
         } else {
           p = hit.p; catKey = hit.cat;
@@ -279,7 +281,7 @@
         if (v('Sleeve sizes')) p.sleeveSizes = list(v('Sleeve sizes'), /\s*,\s*/);
         if (v('Dress lengths')) p.dressLengths = list(v('Dress lengths'), /\s*,\s*/);
         if (v('Pajama/Palazzo lengths')) p.palazzoLengths = list(v('Pajama/Palazzo lengths'), /\s*,\s*/);
-        if (v('Gallery images')) p.images = list(v('Gallery images'), /\s*\|\s*/).slice(0, 12);
+        if (v('Gallery images')) p.images = list(v('Gallery images'), /\s*\|\s*/);
         if (v('Date added')) {
           if (!/^\d{4}-\d{2}-\d{2}$/.test(v('Date added'))) throw Error('Date added must look like 2026-10-24.');
           p.dateAdded = v('Date added');

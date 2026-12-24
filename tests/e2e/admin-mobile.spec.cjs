@@ -62,3 +62,32 @@ test('the bottom bar steps aside while typing and does not exist on a computer',
   await expect(desk.locator('#maMobileNav')).toBeHidden();
   await ctx.close();
 });
+
+test('stock and courier lists use short cards, and small tables scroll inside their own box', async ({ page }) => {
+  await stub(page);
+  await page.goto('/stock-analytics.html');
+  await page.waitForLoadState('load'); await page.waitForTimeout(1500); // the page's own first drawing
+  await page.evaluate(() => {
+    const cell = (h) => '<td style="padding:6px">' + h + '</td>';
+    document.getElementById('saStockBody').innerHTML = '<tr>' + ['<button type="button" class="sa-expand-btn" id="tExp">▸</button>', '<img style="width:36px;height:36px">', '<strong>Maroon Abaya Set with a rather long product name</strong><br><span>abaya</span>', 'ABY-MAROON-1', '3 টি', '4', '0', '<span class="sa-badge">OK</span>', '25/12/2026 10:00:00', '<button type="button" class="pl-btn">বিক্রি/রিস্টক</button>'].map(cell).join('') + '</tr>' +
+      '<tr id="tVar" class="sa-variant-row" style="display:none"><td></td><td colspan="9"><table style="width:100%"><tr>' + ['Black / 52 / XL', 'Available: 4', 'Reserved: 0', 'OK', '25/12/2026 10:00:00', '<button>বিক্রি/রিস্টক</button>'].map(cell).join('') + '</tr></table></td></tr>';
+  });
+  await expect(page.locator('#saStockBody > tr:first-child > td:nth-child(4)')).toHaveAttribute('data-label', 'Product ID');
+  expect((await page.locator('#saStockBody tr').first().boundingBox()).height).toBeLessThan(310);
+  await expect(page.locator('#tVar')).toBeHidden();
+  await page.evaluate(() => { document.getElementById('tVar').style.display = ''; });
+  await expect(page.locator('#tVar')).toBeVisible();
+  await page.locator('#tExp').click({ trial: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+  if(process.env.SHOT) await page.locator('#saStockTable').screenshot({ path: '/tmp/s/stock.png' });
+
+  await page.goto('/courier-management.html');
+  await page.evaluate(() => {
+    document.getElementById('cmRows').innerHTML = '<tr>' + ['<input type="checkbox" class="cm-bulk-check" id="tTick">', '<strong>MA-1001</strong><small>25/12/2026</small>', 'Ayesha<small>01700000000</small>', 'House 1, Road 2, Mirpur, Dhaka', '৳1,520', 'Steadfast<small>123456</small>', '<span class="cm-badge">Pending</span>', '<div class="cm-action-group"><button class="cm-action cm-send" type="button">Steadfast-এ পাঠান</button><button class="cm-action cm-smartpos" type="button">SmartPOS check</button></div>'].map((h) => '<td>' + h + '</td>').join('') + '</tr>';
+  });
+  await expect(page.locator('#cmRows td:nth-child(4)')).toHaveAttribute('data-label', 'ঠিকানা');
+  expect((await page.locator('#cmRows tr').boundingBox()).height).toBeLessThan(360);
+  await page.locator('#tTick').click();
+  await expect(page.locator('#tTick')).toBeChecked();
+  if(process.env.SHOT) await page.locator('.cm-orders-table').screenshot({ path: '/tmp/s/courier.png' });
+});

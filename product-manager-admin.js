@@ -26,8 +26,7 @@
   var IMG_CARD_MAX_W = 800;
   var IMG_QUALITY = 0.82;
   var IMG_GALLERY_MAX_W = 1600;
-  // Six extra photos plus the main photo makes seven visible product photos.
-  var MAX_GALLERY_IMAGES = 6;
+  // The gallery has no photo limit, in any category (owner's rule, Dec 2026).
 
   function slugify(text) {
     return String(text || "")
@@ -1169,21 +1168,18 @@
         );
       })
       .join("");
-    var canAdd = imgs.length < MAX_GALLERY_IMAGES;
-    var addTile = canAdd
-      ? '<div class="pm-gallery-add">' +
+    var addTile =
+      '<div class="pm-gallery-add">' +
         '<div class="pm-gallery-add-txt">+ ছবি যোগ</div><small class="pm-gallery-add-hint">একসাথে একাধিক</small>' +
         '<input type="file" accept="image/*" multiple class="pm-gallery-file-input" hidden>' +
-        "</div>"
-      : "";
-    var libAddTile = canAdd
-      ? '<div class="pm-gallery-add pm-gallery-lib-add">' +
+        "</div>";
+    var libAddTile =
+      '<div class="pm-gallery-add pm-gallery-lib-add">' +
         '<div class="pm-gallery-add-txt">🖼 লাইব্রেরি থেকে</div>' +
-        "</div>"
-      : "";
+        "</div>";
     return (
       '<div class="pm-field pm-field-wide pm-uploader pm-gallery-uploader">' +
-      '<label>অতিরিক্ত ডিজাইন/অ্যাঙ্গল ছবি <span class="pm-field-hint">সর্বোচ্চ ৪টি</span></label><div class="pm-gallery-caption">কার্ডে হোভার ও কুইক-ভিউতে দেখাবে</div>' +
+      '<label>অতিরিক্ত ডিজাইন/অ্যাঙ্গল ছবি</label><div class="pm-gallery-caption">কার্ডে হোভার ও কুইক-ভিউতে দেখাবে</div>' +
       '<div class="pm-gallery-grid">' +
       thumbs +
       addTile +
@@ -1319,13 +1315,6 @@
           return;
         }
         var have = Array.isArray(p.images) ? p.images.length : 0;
-        var room = MAX_GALLERY_IMAGES - have;
-        var skipped = files.length - room;
-        if (room <= 0) {
-          setStatus("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি গ্যালারি ছবি রাখা যায়", true);
-          return;
-        }
-        files = files.slice(0, room);
         var done = 0, failed = 0, lastErr = "";
         var chain = Promise.resolve();
         files.forEach(function (f, i) {
@@ -1340,7 +1329,6 @@
         chain.then(function () {
           rerender();
           var msg = done + "টি গ্যালারি ছবি যোগ হয়েছে";
-          if (skipped > 0) msg += " (" + skipped + "টি বাদ — সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি)";
           if (failed) msg += " · " + failed + "টি ব্যর্থ: " + lastErr;
           toast(done ? msg + " (Save চাপুন)" : msg);
         });
@@ -1372,10 +1360,6 @@
       libAddTile.addEventListener("click", function () {
         window.openMediaLibrary(function (path) {
           if (!Array.isArray(p.images)) p.images = [];
-          if (p.images.length >= MAX_GALLERY_IMAGES) {
-            toast("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি গ্যালারি ছবি রাখা যাবে");
-            return;
-          }
           p.images.push(path);
           setStatus("");
           rerender();

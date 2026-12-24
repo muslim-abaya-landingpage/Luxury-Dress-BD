@@ -1,0 +1,120 @@
+// A newly uploaded product is shown first: in its category, on the All page, in the homepage deck and in the admin
+// list, however it was added. Editing an older product never moves it.
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+
+async function stub(page) {
+  await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
+  await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}};' }));
+}
+
+async function withPublisher(page, fail) {
+  await page.evaluate((fail) => { window.__published = null; window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, { isReady: () => true, publish: (files) => fail ? Promise.reject(new Error('offline')) : (window.__published = files, Promise.resolve({ ok: true })) }); }, fail);
+}
+
+const PHOTO = path.join(__dirname, '../../images/uploads/tp-6-1793221122854.webp');
+const real = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8');
+const file = (page, name) => page.evaluate((n) => (window.__published || []).find((f) => f.path === n).content, name);
+function page_eval(text) { const w = {}; new Function('window', text)(w); return w.CATEGORY_PRODUCTS; }
+async function published(page) { await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true); }
+
+/** + Add product → name, price, photo. */
+async function addProduct(page, name) {
+  await page.click('#pmHeaderAdd');
+  await page.fill('#pmWooTitle', name);
+  await page.locator('[data-ef="regularPrice"], .pm-opt-row .pm-opt-regular').first().fill('990');
+  await page.locator('.pm-wp-hidden-uploader input[type="file"]').first().setInputFiles(PHOTO);
+  await expect(page.locator('#pmImgView img')).toBeVisible();
+  await page.waitForTimeout(1200);
+}
+
+test('+ Add product, then Publish: first in its category, on the All page, in the homepage deck and in the admin list', async ({ page }) => {
+  await stub(page);
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  await withPublisher(page, true);
+  await addProduct(page, 'Zebra First Test');
+  await page.click('#pmEditUpdate');
+  await expect(page.locator('#pmEditNote')).toContainText('Not saved');
+  // A failed save, then a good one: still published once, at the top.
+  await withPublisher(page, false);
+  await page.evaluate(() => { window.__published = null; });
+  await page.click('#pmEditUpdate');
+  await published(page);
+  const text = await file(page, 'category-products.js'), links = await file(page, 'product-links-data.js');
+  const all = page_eval(text), cat = Object.keys(all).find((k) => all[k].some((p) => p.name === 'Zebra First Test'));
+  const old = page_eval(real);
+  expect(all[cat][0].name).toBe('Zebra First Test');
+  expect(all[cat].slice(1).map((p) => p.id)).toEqual(old[cat].map((p) => p.id));
+  expect(all[cat][0].neverPublished).toBeUndefined();
+  expect(all[cat][0].addedAt).toBeGreaterThan(Date.now() - 60000);
+  await page.click('#pmEditBack');
+  await expect(page.locator('#pmAllRows tr').first()).toContainText('Zebra First Test');
+
+  // The website with the saved files.
+  await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: text }));
+  await page.route(/\/product-links-data\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: links }));
+  await page.route(/\/images\/uploads\/zebra.*|\/images\/uploads\/new-product.*/, (r) => r.fulfill({ contentType: 'image/webp', body: fs.readFileSync(PHOTO) }));
+  await page.goto('/' + cat + '.html');
+  await expect(page.locator('#productGrid .premium-card').first()).toContainText('Zebra First Test');
+  await page.goto('/category.html?all=1');
+  await expect(page.locator('#productGrid .premium-card').first()).toContainText('Zebra First Test');
+  await page.selectOption('#shopSort', 'newest');
+  await expect(page.locator('#productGrid .premium-card').first()).toContainText('Zebra First Test');
+  await page.goto('/index.html');
+  await expect(page.locator('.ms-card').first()).toContainText('Zebra First Test');
+});
+
+test('a draft stays where it is until it is published; editing an older product does not move it', async ({ page }) => {
+  await stub(page);
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  await withPublisher(page, false);
+  await addProduct(page, 'Draft Test');
+  await page.click('#pmSaveDraft');
+  await published(page);
+  let all = page_eval(await file(page, 'category-products.js'));
+  const cat = Object.keys(all).find((k) => all[k].some((p) => p.name === 'Draft Test'));
+  expect(all[cat][all[cat].length - 1].name).toBe('Draft Test');
+  await expect(page.locator('#pmEditUpdate')).toBeEnabled();
+  await page.click('#pmEditBack');
+
+  const second = page_eval(real).abaya[1];
+  await page.evaluate(() => { window.__published = null; });
+  await page.locator('#pmAllRows tr').filter({ hasText: second.name }).first().locator('.pm-row-title').click();
+  await page.fill('#pmWooTitle', second.name + ' Edited');
+  await page.click('#pmEditUpdate');
+  const keep = page.locator('#pmColorCheck [data-cc="keep"]');
+  await Promise.race([keep.click().catch(() => {}), published(page)]);
+  await published(page);
+  all = page_eval(await file(page, 'category-products.js'));
+  expect(all.abaya[1].id).toBe(second.id);
+  expect(all.abaya[1].name).toContain('Edited');
+});
+
+test('Quick / bulk upload: a new product goes first, an updated one keeps its place', async ({ page }) => {
+  await stub(page);
+  await page.route(/\/product-bulk-upload\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaProductBulkUpload={mount:function(o){window.__bulk=o;},open:function(){}};' }));
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  await withPublisher(page, false);
+  await page.locator('#pmHeaderBulkUpload').first().evaluate((b) => b.click());
+  await expect.poll(() => page.evaluate(() => !!window.__bulk)).toBe(true);
+  const old = page_eval(real).panjabi;
+  await page.evaluate((p) => {
+    window.__bulk.stageMany([
+      { category: 'panjabi', product: Object.assign({}, p, { price: 777, dateAdded: '2030-01-01' }) },
+      { category: 'panjabi', product: { id: 'QUICK-NEW', name: 'Quick New', price: 500, image: '/images/x.webp', sizes: ['42'] } }
+    ]);
+  }, old[1]);
+  await page.evaluate(() => document.getElementById('pmSave').click());
+  await published(page);
+  const list = page_eval(await file(page, 'category-products.js')).panjabi;
+  expect(list.map((p) => p.id)).toEqual(['QUICK-NEW'].concat(old.map((p) => p.id)));
+  expect(list[2].price).toBe(777);
+  expect(list[2].dateAdded).toBe(old[1].dateAdded);
+  expect(list[2].addedAt).toBeUndefined();
+});
