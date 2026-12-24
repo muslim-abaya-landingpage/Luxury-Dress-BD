@@ -543,6 +543,46 @@ test('replacing the main photo moves its colour to the new photo; the old photo 
   expect((product.images || []).length).toBe(before.images.length);
 });
 
+test('the product gallery has no photo limit, in every category', async ({ page }) => {
+  test.setTimeout(120_000);
+  await stub(page);
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  // One product from each category that has products.
+  const picks = await page.evaluate(() => Object.keys(window.CATEGORY_PRODUCTS).map((cat) => {
+    const p = (window.CATEGORY_PRODUCTS[cat] || []).find((x) => x && x.id && x.name && x.image && x.isImageView !== true);
+    return p && { cat, id: p.id, had: (p.images || []).length };
+  }).filter(Boolean));
+  expect(picks.length).toBeGreaterThan(3);
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 64; c.height = 80; c.getContext('2d').fillRect(0, 0, 64, 80); return c.toDataURL('image/png').split(',')[1]; });
+  const files = Array.from({ length: 12 }, (_, i) => ({ name: 'p' + i + '.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') }));
+  for (const pick of picks) {
+    await page.goto('/product-manager.html');
+    await page.waitForTimeout(300);
+    await page.evaluate(() => {
+      window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, {
+        isReady: () => true, enqueue: () => {}, publish: (f) => { window.__published = f; return Promise.resolve({ ok: true }); }
+      });
+    });
+    await page.fill('#pmAllSearch', pick.id);
+    await page.click('#pmAllSearchBtn');
+    await page.locator('#pmAllRows tr').filter({ hasText: pick.id }).first().locator('.pm-row-title').click();
+    await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(files);
+    await expect(page.locator('#pmGalView .pm-wp-gallery li'), pick.cat).toHaveCount(pick.had + 12);
+    await expect(page.locator('#pmGalAdd')).toBeVisible();
+    // ...and a second round still goes in.
+    await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(files.slice(0, 2));
+    await expect(page.locator('#pmGalView .pm-wp-gallery li'), pick.cat).toHaveCount(pick.had + 14);
+    await page.click('#pmEditUpdate');
+    await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true);
+    const saved = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
+    const context = { window: {} };
+    vm.runInNewContext(saved, context);
+    expect(context.window.CATEGORY_PRODUCTS[pick.cat].find((p) => p.id === pick.id).images.length, pick.cat).toBe(pick.had + 14);
+  }
+});
+
 test('Bulk edit: add tags, mark featured and set a % sale on the selected products (PR #109)', async ({ page }) => {
   await stub(page);
   let answer = 'eid sale, new';

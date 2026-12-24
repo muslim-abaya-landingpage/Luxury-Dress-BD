@@ -53,10 +53,9 @@ test('photos: several at once, pick the main one, reorder, remove, add more, 7 m
     for (let i = 0; i < 2; i++) { const dt = new DataTransfer(); dt.items.add(f); input.files = dt.files; input.dispatchEvent(new Event('change')); }
   });
   expect(await order(page)).toEqual(['photo-3.png', 'photo-1.png', 'photo-4.png', 'same.png']);
-  // 7 max
+  // no limit on the number of photos
   await page.setInputFiles('#pqPhotos', [file(5), file(6), file(7), file(8)]);
-  expect((await order(page)).length).toBe(7);
-  await expect(page.locator('#pqStatus')).toContainText('Only 7 photos');
+  expect((await order(page)).length).toBe(8);
 });
 
 test('publish: the chosen main photo and order are what is staged; description is kept', async ({ page }) => {
