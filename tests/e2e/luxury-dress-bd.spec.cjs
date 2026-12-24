@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
 
 const TEST_CART = [
   {
@@ -104,7 +105,7 @@ test.describe('Luxury Dress BD — integration / E2E', () => {
       '/index.html',
       '/abaya.html',
       '/category.html',
-      '/product/DR-01.html',
+      '/product/' + product('DR-01').id + '.html',
       '/checkout.html',
       '/signin.html',
       '/signup.html',

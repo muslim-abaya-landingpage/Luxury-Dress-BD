@@ -4,13 +4,14 @@
  * Never places real orders, edits sheets or authenticates to production.
  */
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
 
 const paths = [
   { name: 'home', path: '/index.html' },
   { name: 'category', path: '/category.html?all=1' },
   { name: 'category-hub', path: '/category.html' },
   { name: 'community', path: '/community.html' },
-  { name: 'product', path: '/product/DR-01.html' },
+  { name: 'product', path: '/product/' + product('DR-01').id + '.html' },
   { name: 'checkout', path: '/checkout.html' },
   { name: 'admin-dashboard', path: '/admin-dashboard.html', admin: true },
   { name: 'admin-orders', path: '/admin-orders.html', admin: true },
