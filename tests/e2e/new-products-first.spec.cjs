@@ -106,7 +106,7 @@ test('Quick / bulk upload: a new product goes first, an updated one keeps its pl
   const old = page_eval(real).panjabi;
   await page.evaluate((p) => {
     window.__bulk.stageMany([
-      { category: 'panjabi', product: Object.assign({}, p, { price: 777 }) },
+      { category: 'panjabi', product: Object.assign({}, p, { price: 777, dateAdded: '2030-01-01' }) },
       { category: 'panjabi', product: { id: 'QUICK-NEW', name: 'Quick New', price: 500, image: '/images/x.webp', sizes: ['42'] } }
     ]);
   }, old[1]);
@@ -115,4 +115,6 @@ test('Quick / bulk upload: a new product goes first, an updated one keeps its pl
   const list = page_eval(await file(page, 'category-products.js')).panjabi;
   expect(list.map((p) => p.id)).toEqual(['QUICK-NEW'].concat(old.map((p) => p.id)));
   expect(list[2].price).toBe(777);
+  expect(list[2].dateAdded).toBe(old[1].dateAdded);
+  expect(list[2].addedAt).toBeUndefined();
 });

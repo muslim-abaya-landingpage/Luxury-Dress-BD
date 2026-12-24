@@ -5251,6 +5251,8 @@
     if (matches.length === 1 && matches[0].product !== product) product = Object.assign({}, matches[0].product, product);
     var stays = matches.length === 1 && matches[0].category === category ? matches[0].index : -1;
     if (!matches.length) product.addedAt = Date.now();
+    // An update is not a new upload: the product keeps the day and time it was first added.
+    else ["dateAdded", "addedAt"].forEach(function (k) { if (matches[0].product[k]) product[k] = matches[0].product[k]; else delete product[k]; });
     Object.keys(products).forEach(function(k){products[k]=products[k].filter(function(p){return String(p.id || "")!==String(product.id || "");});});
     product.category = category;
     var targetSection = sections.find(function (sec) { return sec.key === category; });
