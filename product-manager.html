@@ -203,7 +203,7 @@
     });
   }
   function ensureQuickUpload() {
-    return Promise.all([loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-quick-upload.js?v=20261207-auto-color"), loadStyleOnce("product-quick-upload.css?v=20261031-review")]).then(function () {
+    return Promise.all([loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-quick-upload.js?v=20261225-names"), loadStyleOnce("product-quick-upload.css?v=20261031-review")]).then(function () {
       if (!quickUploadMounted) {
         if (!window.MaProductQuickUpload || !quickUploadOptions) throw new Error("Quick upload is not ready");
         window.MaProductQuickUpload.mount(quickUploadOptions);
@@ -214,7 +214,7 @@
   }
   var bulkUploadMounted = false;
   function openBulkUpload() {
-    return Promise.all([loadScriptOnce("product-csv.js?v=20261028-dresslength-discount"), loadScriptOnce("product-bulk-upload.js?v=20261105-exact-sku-v1"), loadStyleOnce("product-bulk-upload.css?v=20261105-photo-rename-v3")]).then(function () {
+    return Promise.all([loadScriptOnce("product-csv.js?v=20261028-dresslength-discount"), loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-bulk-upload.js?v=20261225-names"), loadStyleOnce("product-bulk-upload.css?v=20261105-photo-rename-v3")]).then(function () {
       if (!bulkUploadMounted) {
         if (!window.MaProductBulkUpload || !quickUploadOptions) throw new Error("Bulk upload is not ready");
         window.MaProductBulkUpload.mount(quickUploadOptions);
@@ -1256,12 +1256,14 @@
    *  photo is not kept (or put back into the gallery) by a colour link. Old files are not deleted. (PR #130) */
   function replaceMainPhotoRefs(p, oldPath, newPath) {
     if (!p || !oldPath || samePhoto(oldPath, newPath)) return;
+    colorState(p).stale[newPath] = true; // this colour's name was given for the old photo: read it again
     if (Array.isArray(p.colorVariants)) p.colorVariants.forEach(function (row) {
       if (row && samePhoto(row.image || row.src, oldPath)) {
         row.image = newPath;
         if (Object.prototype.hasOwnProperty.call(row, "src")) row.src = newPath;
       }
     });
+    (Array.isArray(p.variations) ? p.variations : []).forEach(function (v) { if (v && samePhoto(v.image, oldPath)) v.image = newPath; });
     var list = document.getElementById("pmColorVariationList");
     if (list && Array.isArray(p.colorVariants)) list.innerHTML = colorRowsMarkup(initialColorRows(p), p);
   }
@@ -1335,7 +1337,7 @@
       delete p.color;
     }
   }
-  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261212-garment";
+  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261225-names";
   /** Automatic colour rows, same rule in every category: each photo's colour is read from its pixels; a colour
    *  this product does not have yet becomes a new colour row with that photo, a colour it already has stays an
    *  extra view (see MaColorDetect.planRows). Names can be wrong for prints / models, so the rows stay editable
@@ -1379,6 +1381,178 @@
       });
     }).catch(function () { return 0; });
   }
+  // ── Colour names follow the photos, whichever way a photo was changed ──────────────────────────────
+  // Per product: stale = photos put in the place of another photo (that colour's name must be read again),
+  // seen = photos already handled (a photo not in it is new), queue = one check at a time.
+  var colorStates = typeof WeakMap === "function" ? new WeakMap() : null, colorReads = {}, savedColorNote = "";
+  function productPhotos(p) {
+    return [p.image].concat(Array.isArray(p.images) ? p.images : []).map(function (u) { return String(u || "").trim(); })
+      .filter(function (u, i, a) { return u && !/^blob:/i.test(u) && a.indexOf(u) === i; });
+  }
+  function colorState(p) {
+    var st = colorStates.get(p);
+    if (!st) { st = { stale: {}, seen: {}, queue: Promise.resolve() }; colorStates.set(p, st); }
+    return st;
+  }
+  /** The photos as they are now are the starting point (screen opened, or saved). */
+  function markPhotosSeen(p) {
+    var st = colorState(p);
+    st.stale = {}; st.seen = {};
+    productPhotos(p).forEach(function (u) { st.seen[u] = true; });
+  }
+  /** Reads each photo once; a photo that cannot be read (or takes over 8 seconds) is left out. */
+  function readPhotoColors(C, urls) {
+    var found = {};
+    return Promise.all(urls.map(function (u) {
+      var src = resolveImgForPreview(u);
+      if (!colorReads[src]) {
+        colorReads[src] = Promise.race([C.detectUrl(src), new Promise(function (r) { setTimeout(function () { r(null); }, 8000); })]);
+        colorReads[src].then(function (d) { if (!d) delete colorReads[src]; });
+      }
+      return colorReads[src].then(function (d) { if (d) found[u] = d; });
+    })).then(function () { return found; });
+  }
+  /** Writes colour rows to the product and, when its edit screen is open, to the form. Variations that used a
+   *  renamed colour follow the new name. */
+  function applyColorRows(p, rows, renamed) {
+    rows = rows.map(function (r, i) { return { color: colorKeyFromLabel(r.colorLabel, i), colorLabel: r.colorLabel, image: r.image || "" }; });
+    var map = {};
+    (renamed || []).forEach(function (x) { map[colorKeyFromLabel(x.from, 0)] = colorKeyFromLabel(x.to, 0); });
+    (Array.isArray(p.variations) ? p.variations : []).forEach(function (v) {
+      var key = v && v.color ? colorKeyFromLabel(v.color, 0) : "";
+      if (key && map[key]) v.color = map[key];
+    });
+    p.colorVariants = rows;
+    p.colorLabel = rows.map(function (r) { return r.colorLabel; }).join(", ");
+    p.color = rows.map(function (r) { return r.color; }).join("-");
+    var open = activeKey === EDIT_KEY && editTarget && (products[editTarget.cat] || [])[editTarget.index] === p;
+    var list = open && document.getElementById("pmColorVariationList");
+    if (list) {
+      list.innerHTML = colorRowsMarkup(rows, p);
+      var more = list.closest("details");
+      if (more) more.open = true;
+      var editRoot = document.querySelector(".pm-wp-edit");
+      if (editRoot && editRoot.__pmRedrawColors) editRoot.__pmRedrawColors();
+    }
+  }
+  /**
+   * After any photo change: a colour whose photo was replaced (or removed and another one added) gets its name
+   * from the new photo; new photos of new colours become colours; a product without a colour gets one from its
+   * main photo. Names whose photo did not change are never touched here. Resolves a note for the owner, or "".
+   */
+  function followPhotos(p) {
+    if (!p || !colorStates) return Promise.resolve("");
+    var st = colorState(p);
+    st.queue = st.queue.then(function () {
+      var photos = productPhotos(p), fresh = photos.filter(function (u) { return !st.seen[u]; });
+      if (!fresh.length && !Object.keys(st.stale).length) return "";
+      return loadScriptOnce(COLOR_DETECT_SRC).then(function () {
+        var C = window.MaColorDetect;
+        return readPhotoColors(C, photos).then(function (found) {
+          photos = productPhotos(p);
+          var rows = initialColorRows(p).filter(function (r) { return r && r.colorLabel; }), notes = [], renamed = [];
+          var linked = {};
+          rows.forEach(function (r) { if (r.image) linked[r.image] = true; });
+          // A colour whose own photo was taken out: the first new photo that no colour uses takes its place.
+          rows.forEach(function (r) {
+            if (!r.image || !st.seen[r.image] || photos.indexOf(r.image) !== -1) return;
+            var free = fresh.filter(function (u) { return !linked[u] && found[u]; });
+            var next = free.filter(function (u) { return C.nameFits(r.colorLabel, found[u]) === true; })[0] || free[0];
+            if (next) { r.image = next; linked[next] = true; st.stale[next] = true; }
+          });
+          // Same garment, better photo: a name that still fits closely ("Dark Teal") is kept.
+          var which = [];
+          rows.forEach(function (r, i) { if (st.stale[r.image] && found[r.image] && C.nameFits(r.colorLabel, found[r.image], true) !== true) which.push(i); });
+          var out = C.renameRows(rows, found, which);
+          renamed = out.renamed; rows = out.rows;
+          renamed.forEach(function (x) { notes.push(x.from + " → " + x.to); });
+          // New photos only (a colour the owner removed does not come back), and not another view of a colour
+          // the product has, nor a photo chosen for one variation.
+          var own = {};
+          (Array.isArray(p.variations) ? p.variations : []).forEach(function (v) { if (v && v.image) own[v.image] = true; });
+          var candidates = (rows.length ? fresh : photos).filter(function (u) {
+            return !own[u] && !rows.some(function (r) { return r.image !== u && found[u] && ((found[r.image] && C.sameColour(found[u], found[r.image])) || (r.image && C.nameFits(r.colorLabel, found[u], true) === true)); });
+          });
+          var more = C.planRows(rows, candidates, found);
+          if (more) { more.slice(rows.length).forEach(function (r) { notes.push("+ " + r.colorLabel); }); rows = more; }
+          else if (!rows.length && found[photos[0]]) { rows = [{ colorLabel: found[photos[0]].name, image: photos[0] }]; notes.push(rows[0].colorLabel); }
+          var unread = fresh.filter(function (u) { return !found[u]; }).length;
+          if (rows.length) applyColorRows(p, rows, renamed);
+          st.stale = {};
+          photos.forEach(function (u) { st.seen[u] = true; });
+          var note = notes.length ? "Colour names set from the photos: " + notes.join(", ") + ". Check them, then Save." : "";
+          if (unread) note += (note ? " " : "") + unread + " photo(s) could not be read — check their colour names yourself.";
+          return note;
+        });
+      }).catch(function (err) { console.warn("[Product Manager] colour names not updated", err); return ""; });
+    });
+    return st.queue;
+  }
+  /** After an upload: update the names and tell the owner. */
+  function followPhotosAndTell(p) {
+    followPhotos(p).then(function (note) {
+      if (!note) return;
+      toast(note);
+      var el = document.getElementById("pmEditNote");
+      if (el) { el.textContent = note; el.classList.add("is-dirty"); }
+    });
+  }
+  /**
+   * Before saving: any photo change not handled yet is handled, then every colour name is compared with its
+   * photo. Resolves true (save) or false (the owner wants to go back). Never blocks a save by itself failing.
+   */
+  function checkColorNames(p) {
+    if (!p || !colorStates) return Promise.resolve(true);
+    return followPhotos(p).then(function (note) { if (note) { savedColorNote = " " + note.replace(" Check them, then Save.", " Check them."); toast(note); } return loadScriptOnce(COLOR_DETECT_SRC); }).then(function () {
+      var C = window.MaColorDetect, rows = initialColorRows(p).filter(function (r) { return r && r.colorLabel; });
+      return readPhotoColors(C, rows.map(function (r) { return r.image; }).filter(Boolean)).then(function (found) {
+        var kept = {};
+        try { kept = JSON.parse(localStorage.getItem("ma_color_names_ok") || "{}") || {}; } catch (e) {}
+        var wrong = [];
+        rows.forEach(function (r, i) {
+          if (r.image && found[r.image] && C.nameFits(r.colorLabel, found[r.image]) === false && !kept[r.colorLabel + "|" + r.image]) wrong.push(i);
+        });
+        if (!wrong.length) return true;
+        var plan = C.renameRows(rows, found, wrong);
+        return askColorNames(wrong.map(function (i) { return { label: rows[i].colorLabel, to: plan.rows[i].colorLabel, image: rows[i].image }; })).then(function (answer) {
+          if (answer === "fix") { applyColorRows(p, plan.rows, plan.renamed); return true; }
+          if (answer === "keep") {
+            wrong.forEach(function (i) { kept[rows[i].colorLabel + "|" + rows[i].image] = 1; });
+            try { localStorage.setItem("ma_color_names_ok", JSON.stringify(kept)); } catch (e) {}
+            return true;
+          }
+          return false;
+        });
+      });
+    }).catch(function (err) { console.warn("[Product Manager] colour check skipped", err); return true; });
+  }
+  /** Asks what to do with names that do not match their photo: "fix", "keep" or "back". */
+  function askColorNames(items) {
+    return new Promise(function (resolve) {
+      var last = document.activeElement, box = document.createElement("div");
+      box.id = "pmColorCheck";
+      box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "pmColorCheckTitle");
+      box.innerHTML = '<style>#pmColorCheck{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327}' +
+        '#pmColorCheck .cc-box{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:18px}#pmColorCheck h2{font-size:18px;margin:0 0 6px}#pmColorCheck p{margin:0 0 12px}' +
+        '#pmColorCheck ul{list-style:none;margin:0 0 14px;padding:0}#pmColorCheck li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #dcdcde}#pmColorCheck li img{width:56px;height:72px;object-fit:cover}' +
+        '#pmColorCheck .cc-act{display:flex;flex-wrap:wrap;gap:8px}#pmColorCheck button{min-height:44px;padding:0 14px;border:1px solid #1d2327;background:#fff;color:#1d2327;font:inherit;cursor:pointer}#pmColorCheck button[data-cc="fix"]{background:#1d2327;color:#fff}</style>' +
+        '<div class="cc-box"><h2 id="pmColorCheckTitle">Colour name and photo do not match</h2><p>Customers, order alerts and the sheet will show this name next to this photo.</p><ul>' +
+        items.map(function (x) {
+          return '<li><img src="' + escapeAttr(resolveImgForPreview(x.image)) + '" alt=""><span>Name: <b>' + escapeHtml(x.label) + '</b><br>The photo looks like: <b>' + escapeHtml(x.to) + '</b></span></li>';
+        }).join("") + '</ul><div class="cc-act"><button type="button" data-cc="fix">Fix names and save</button><button type="button" data-cc="keep">Keep my names and save</button><button type="button" data-cc="back">Go back</button></div></div>';
+      function done(answer) { document.removeEventListener("keydown", key, true); box.remove(); if (last && last.focus) last.focus(); resolve(answer); }
+      function key(e) {
+        if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done("back"); return; }
+        if (e.key !== "Tab") return;
+        var b = box.querySelectorAll("button"), i = Array.prototype.indexOf.call(b, document.activeElement);
+        e.preventDefault(); b[(i + (e.shiftKey ? -1 : 1) + b.length) % b.length].focus();
+      }
+      box.addEventListener("click", function (e) { var b = e.target.closest("[data-cc]"); if (b) done(b.getAttribute("data-cc")); });
+      document.addEventListener("keydown", key, true);
+      document.body.appendChild(box);
+      box.querySelector('[data-cc="fix"]').focus();
+    });
+  }
   function autoColorNote(n) {
     return n ? "Colours set from photos (" + n + ") — check the names in Color variations, then Save" : "";
   }
@@ -1387,6 +1561,7 @@
     var list = editTarget && products[editTarget.cat];
     var p = list && list[editTarget.index];
     if (!p) { activeKey = ALL_PRODUCTS_KEY; renderMain(); return; }
+    if (colorStates && !colorStates.has(p)) markPhotosSeen(p);
     var catKey = editTarget.cat;
     ensureProductPriceByType(p, catKey);
     var meta = getCategoryTypeMeta(catKey);
@@ -1729,13 +1904,18 @@
       editMsg("Saving…", "busy");
       // Replacing an out-of-stock product (a new main photo in its place) puts it back in stock automatically.
       var restock = replacedOutOfStock(p, editTarget);
-      if (restock) setProductAvailability(p, true);
-      saveAll().then(function (result) {
+      checkColorNames(p).then(function (ok) {
+        if (!ok) { var back = new Error("check the colour names in Color variations, then save again"); throw back; }
+        if (restock) setProductAvailability(p, true);
+        return saveAll();
+      }).then(function (result) {
+        markPhotosSeen(p);
+        restockNote += savedColorNote; savedColorNote = "";
         return syncStockCount(p, editTarget).then(function (note) { restockNote += note; return result; });
       }).then(function (result) {
         if (!restock) return result;
         return publishStockChanges([p], true, function () {}).then(function (ok) {
-          restockNote = ok ? " Stock: new main photo, so it is now In stock (switch it back in Inventory if needed)." :
+          restockNote += ok ? " Stock: new main photo, so it is now In stock (switch it back in Inventory if needed)." :
             " Stock NOT saved — set In stock in Inventory.";
           return result;
         });
@@ -2131,7 +2311,7 @@
               toast("The gallery is full (" + MAX_GALLERY_IMAGES + " photos). Remove one, or choose a photo already in this product.");
               return;
             }
-            if (!inGallery) { if (!Array.isArray(p.images)) p.images = []; p.images.push(value); }
+            if (!inGallery) { if (!Array.isArray(p.images)) p.images = []; p.images.push(value); if (colorStates) colorState(p).seen[value] = true; }
             done(value);
             if (!inGallery) {
               var editRoot = document.querySelector(".pm-wp-edit");
@@ -2163,6 +2343,11 @@
     }
     if (editTab === "variations") renderVariationsTab();
     if (editTab === "attributes") renderAttributesTab();
+    // Colour names changed from the photos: an open Attributes / Variations tab must not keep the old names.
+    root.__pmRedrawColors = function () {
+      if (editTab === "variations") renderVariationsTab();
+      if (editTab === "attributes" && !((document.getElementById("pmAttrMount") || {}).__pmwAttrLive || {}).dirty) renderAttributesTab();
+    };
     function addTags() {
       var input = document.getElementById("pmEditTagInput");
       var next = productTags(p);
@@ -3868,6 +4053,7 @@
           replaceMainPhotoRefs(p, p.image, mainName);
           p.image = mainName;
           p.imageCard = cardName;
+          followPhotosAndTell(p);
           if (urlInput) {
             urlInput.value = p.image;
             urlInput.dispatchEvent(new Event("input", { bubbles: true }));
@@ -3915,6 +4101,7 @@
           replaceMainPhotoRefs(p, p.image, path);
           p.image = path;
           if (item && item.card) p.imageCard = item.card;
+          followPhotosAndTell(p);
           setPreview(resolveImgForPreview(path));
           if (urlInput) {
             urlInput.value = p.image;
@@ -4147,7 +4334,7 @@
           if (skipped > 0) msg += " (" + skipped + "টি বাদ — সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত)";
           if (failed) msg += " · " + failed + "টি ব্যর্থ: " + lastErr;
           toast(done ? msg + " (Save চাপুন)" : msg);
-          if (done) autoColorRows(p, card.querySelector("#pmColorVariationList")).then(function (n) { if (n) toast(autoColorNote(n)); });
+          if (done) followPhotosAndTell(p);
         });
       }
       addTile.addEventListener("click", function () { input.click(); });
@@ -4180,7 +4367,7 @@
             setStatus("");
             rerender();
             toast(added ? added + "টি গ্যালারি ছবি যোগ হয়েছে (Save চাপুন)" : "ছবিগুলো আগে থেকেই এই প্রোডাক্টে আছে");
-            if (added) autoColorRows(p, card.querySelector("#pmColorVariationList")).then(function (n) { if (n) toast(autoColorNote(n)); });
+            if (added) followPhotosAndTell(p);
           }
         });
       });
@@ -4704,7 +4891,13 @@
     return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();try{syncRenamedStock();}catch(e){}if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;}).finally(function(){button.disabled=false;});
   }
 
-  bindById("pmSave", "click", function(){saveAll().catch(function(){});});
+  bindById("pmSave", "click", function(){
+    var p = activeKey === EDIT_KEY && editTarget ? (products[editTarget.cat] || [])[editTarget.index] : null;
+    checkColorNames(p).then(function (ok) {
+      if (!ok) { setSaveStatus("Not saved: check the colour names in Color variations, then save again."); return; }
+      return saveAll().then(function () { if (p) markPhotosSeen(p); });
+    }).catch(function(){});
+  });
 
   // ── Store settings: delivery charge + search words (saved in product-config.js with the next publish) ──
   // The website, both checkouts, the cart and the order server all read these numbers (see maDelivery in

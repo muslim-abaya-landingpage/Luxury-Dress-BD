@@ -218,6 +218,8 @@ test('renaming a color updates the selected variation key before publish', async
     if (await colorSelects.nth(i).inputValue() === 'maroon') await colorSelects.nth(i).selectOption('deep-maroon');
   }
   await page.locator('#pmEditUpdate').click();
+  // "Black" was given a maroon photo above, so the colour check asks; the owner keeps the names.
+  await page.locator('#pmColorCheck [data-cc="keep"]').click();
   const block = await publishedBlock(page);
   expect(block).toContain('"color":"deep-maroon"');
   expect(block).not.toContain('"color":"maroon"');

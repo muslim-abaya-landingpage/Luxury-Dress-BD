@@ -1,0 +1,125 @@
+// Product Manager: colour names follow the photos on every upload, and a name that does not match its photo is
+// asked about before saving (order MA-20261224-5993: a pink dress was sold under the name "Blue").
+const { test, expect } = require('@playwright/test');
+const fs = require('fs');
+const path = require('path');
+const zlib = require('node:zlib');
+
+async function stub(page) {
+  await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
+  await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}};' }));
+}
+
+async function withPublisher(page, fail) {
+  await page.evaluate((fail) => { window.__published = null; window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, { isReady: () => true, publish: (files) => fail ? Promise.reject(new Error('offline')) : (window.__published = files, Promise.resolve({ ok: true })) }); }, fail);
+}
+
+/** A plain-coloured PNG: a garment in the middle of a white studio picture. */
+function png(rgb, w = 200, h = 260) {
+  const raw = Buffer.alloc((w * 3 + 1) * h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const c = x > 55 && x < 145 && y > 25 && y < 240 ? rgb : [252, 252, 252], i = y * (w * 3 + 1) + 1 + x * 3;
+    raw[i] = c[0]; raw[i + 1] = c[1]; raw[i + 2] = c[2];
+  }
+  const crc = (b) => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
+  const chunk = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(b)); return Buffer.concat([l, b, c]); };
+  const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
+}
+const COLOURS = { blue: [40, 100, 200], pink: [245, 150, 180], olive: [85, 95, 40], black: [20, 20, 20] };
+const file = (c) => ({ name: c + '-shot.png', mimeType: 'image/png', buffer: png(COLOURS[c]) });
+const real = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8');
+
+/** Opens the edit screen of a test product: main photo /images/uploads/t-<main>.png and the given colour rows. */
+async function openProduct(page, { main, gallery = [], rows, extra = '' }) {
+  const url = (c) => '/images/uploads/t-' + c + '.png';
+  const label = rows.map((r) => r[0]).join(', ');
+  const product = `{
+      id: "COLOUR-TEST",
+      name: "Colour Test Dress",
+      image: "${url(main)}",
+      images: ${JSON.stringify(gallery.map(url))},
+      price: 900,
+      color: "${rows.map((r) => r[0].toLowerCase()).join('-')}",
+      colorLabel: "${label}",
+      sizes: ["48"],
+      colorVariants: ${JSON.stringify(rows.map(([l, c]) => ({ color: l.toLowerCase().replace(/ /g, '-'), colorLabel: l, image: c ? url(c) : '' })))},
+      ${extra}
+      category: "abaya"
+    },
+    `;
+  const at = real.indexOf('{', real.indexOf('abaya: ['));
+  const catalog = real.slice(0, at) + product + real.slice(at);
+  await stub(page);
+  await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: catalog }));
+  // This file gives main photos by position in the category; the extra test product would shift them.
+  await page.route(/\/product-links-data\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.PRODUCT_LINKS_DATA = {};' }));
+  await page.route(/\/images\/uploads\/t-(\w+)\.png/, (r) => r.fulfill({ contentType: 'image/png', body: png(COLOURS[/t-(\w+)\.png/.exec(r.request().url())[1]]) }));
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  await withPublisher(page, false);
+  await page.locator('#pmAllRows tr').filter({ hasText: 'COLOUR-TEST' }).first().locator('.pm-row-title').click();
+}
+const names = (page) => page.evaluate(() => [...document.querySelectorAll('.pm-color-variation-row [data-color-field="label"]')].map((x) => x.value));
+async function saved(page) {
+  await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true);
+  const text = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
+  const at = text.indexOf('id: "COLOUR-TEST"');
+  const block = text.slice(at, text.indexOf('\n    }', at));
+  return { block, rows: JSON.parse(/colorVariants: (\[.*\])/.exec(block)[1]), label: /colorLabel: "([^"]*)"/.exec(block)[1], image: /\bimage: "([^"]*)"/.exec(block)[1] };
+}
+
+test('replacing the main photo renames its colour, and the real blue photo can then be added as Blue', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['olive'], rows: [['Blue', 'blue'], ['Olive', 'olive']], extra: 'variations: [{color: "blue", price: 950}, {color: "olive", price: 900}],' });
+  await page.locator('.pm-wp-hidden-uploader input[type="file"]').first().setInputFiles(file('pink'));
+  await expect.poll(() => names(page)).toEqual(['Pink', 'Olive']);
+  await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(file('blue'));
+  await expect.poll(() => names(page)).toEqual(['Pink', 'Olive', 'Blue']);
+  await page.click('#pmEditUpdate');
+  const p = await saved(page);
+  await expect(page.locator('#pmColorCheck')).toHaveCount(0);
+  expect(p.label).toBe('Pink, Olive, Blue');
+  expect(p.rows[0]).toMatchObject({ color: 'pink', image: p.image });
+  expect(p.block).toMatch(/"color":\s*"pink"/);
+  expect(p.block).not.toMatch(/variations: .*"blue"/);
+});
+
+test('a better photo of the same colour keeps the owner\'s own name', async ({ page }) => {
+  await openProduct(page, { main: 'olive', rows: [['Dark Olive', 'olive']] });
+  await page.locator('.pm-wp-hidden-uploader input[type="file"]').first().setInputFiles(file('olive'));
+  await page.waitForTimeout(1500);
+  expect(await names(page)).toEqual(['Dark Olive']);
+});
+
+test('saving a wrong name asks first: Go back saves nothing, Fix saves the right name', async ({ page }) => {
+  await openProduct(page, { main: 'pink', gallery: ['olive'], rows: [['Blue', 'pink'], ['Olive', 'olive']] });
+  await page.click('#pmEditUpdate');
+  const box = page.locator('#pmColorCheck');
+  await expect(box).toContainText('Name: Blue');
+  await expect(box).toContainText('Pink');
+  await expect(box.locator('li')).toHaveCount(1);
+  await box.getByRole('button', { name: 'Go back' }).click();
+  await expect(page.locator('#pmEditNote')).toContainText('Not saved');
+  expect(await page.evaluate(() => !!window.__published)).toBe(false);
+  await page.click('#pmEditUpdate');
+  await box.getByRole('button', { name: 'Fix names and save' }).click();
+  expect((await saved(page)).label).toBe('Pink, Olive');
+});
+
+test('"Keep my names" saves them and does not ask again for the same photo', async ({ page }) => {
+  await openProduct(page, { main: 'pink', rows: [['Blue', 'pink']] });
+  await page.click('#pmEditUpdate');
+  await page.locator('#pmColorCheck').getByRole('button', { name: 'Keep my names and save' }).click();
+  expect((await saved(page)).label).toBe('Blue');
+  await page.evaluate(() => { window.__published = null; });
+  await expect(page.locator('#pmEditUpdate')).toBeEnabled();
+  await page.click('#pmEditUpdate');
+  await saved(page);
+  await expect(page.locator('#pmColorCheck')).toHaveCount(0);
+});
+
+test('a colour the owner removed does not come back with the next photo', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['olive', 'pink'], rows: [['Blue', 'blue'], ['Olive', 'olive']] });
+  await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(file('black'));
+  await expect.poll(() => names(page)).toEqual(['Blue', 'Olive', 'Black']);
+});
