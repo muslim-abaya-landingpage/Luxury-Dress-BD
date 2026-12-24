@@ -432,8 +432,7 @@
   var IMG_CARD_MAX_W = 800;
   var IMG_QUALITY = 0.82;
   var IMG_GALLERY_MAX_W = 1600;
-  // Six gallery photos plus the main image = seven photos per product.
-  var MAX_GALLERY_IMAGES = 6;
+  // The gallery has no photo limit, in any category (owner's rule, Dec 2026).
 
   function slugify(text) {
     return String(text || "")
@@ -1479,6 +1478,8 @@
           renamed.forEach(function (x) { notes.push(x.from + " → " + x.to); });
           // New photos only (a colour the owner removed does not come back), and not another view of a colour
           // the product has, nor a photo chosen for one variation.
+          rows = linkPhotolessRows(C, rows, fresh, found);
+          rows.forEach(function (r) { if (r.image) linked[r.image] = true; });
           var candidates = newColorPhotos(C, p, rows, rows.length ? fresh : photos, found, true);
           var more = C.planRows(rows, candidates, found);
           var addedRows = more ? more.slice(rows.length) : [];
@@ -1488,6 +1489,8 @@
           if (rows.length) applyColorRows(p, rows, renamed);
           st.stale = {};
           photos.forEach(function (u) { st.seen[u] = true; });
+          st.had = st.had || {};
+          rows.forEach(function (r) { if (r.image) st.had[r.image] = true; }); // removed after this = removed on purpose
           var note = notes.length ? "Colour names set from the photos: " + notes.join(", ") + ". Check them, then Save." : "";
           note += newColorPriceNote(p, addedRows);
           if (unread) note += (note ? " " : "") + unread + " photo(s) could not be read — check their colour names yourself.";
@@ -1512,6 +1515,20 @@
         if (d.check && o && !/^(White|Silver|Cream|Grey)( Print)?$/.test(o.name)) return false;
         return (o && C.sameColour(d, o)) || C.nameFits(r.colorLabel, d, strict || !!d.check) === true;
       });
+    });
+  }
+  /** A colour without a photo gets the free photo that shows it ("Dark Olive": the olive one). */
+  function linkPhotolessRows(C, rows, photos, found) {
+    var linked = {};
+    rows.forEach(function (r) { if (r.image) linked[r.image] = true; });
+    return rows.map(function (r) {
+      var u = r.image ? "" : photos.filter(function (x) {
+        var d = found[x];
+        return d && !linked[x] && (!d.check || /check|stripe|plaid/i.test(r.colorLabel)) && C.nameFits(r.colorLabel, d, true) === true;
+      })[0];
+      if (!u) return r;
+      linked[u] = true;
+      return { color: r.color, colorLabel: r.colorLabel, image: u };
     });
   }
   /** Prices are kept per colour on some products: a new colour has none yet, so it sells at the product's price. */
@@ -1548,13 +1565,15 @@
         rows.forEach(function (r, i) {
           if (r.image && found[r.image] && C.nameFits(r.colorLabel, found[r.image]) === false && !kept[r.colorLabel + "|" + r.image]) wrong.push(i);
         });
+        // A colour that had no photo gets the photo that shows it; nothing to ask about.
+        var before = rows, given;
+        rows = linkPhotolessRows(C, rows, spare, found);
+        given = rows.some(function (r, i) { return r !== before[i]; });
+        rows.forEach(function (r) { linked[r.image] = true; });
+        spare = spare.filter(function (u) { return !linked[u]; });
         var plan = C.renameRows(rows, found, wrong);
         spare = newColorPhotos(C, p, plan.rows, spare.filter(function (u) { return found[u] && !kept["+|" + u]; }), found, false);
         var planned = C.planRows(plan.rows, spare, found) || plan.rows, added = planned.slice(rows.length);
-        // A colour that had no photo gets the photo that shows it; nothing to ask about.
-        var given = rows.map(function (o, i) { return !o.image && planned[i].image ? planned[i].image : ""; });
-        rows = rows.map(function (o, i) { return given[i] ? { color: o.color, colorLabel: o.colorLabel, image: given[i] } : o; });
-        given = given.some(Boolean);
         if (!wrong.length && !added.length) { if (given) applyColorRows(p, rows, []); return true; }
         return askColorNames(wrong.map(function (i) { return { key: rows[i].colorLabel + "|" + rows[i].image, label: rows[i].colorLabel, to: plan.rows[i].colorLabel, image: rows[i].image }; })
           .concat(added.map(function (r) { return { key: "+|" + r.image, add: true, to: r.colorLabel, image: r.image }; }))).then(function (answer) {
@@ -2365,10 +2384,6 @@
         openLibrary: function (done, n) {
           window.openMediaLibrary(function (value) {
             var inGallery = value === p.image || (Array.isArray(p.images) && p.images.indexOf(value) !== -1);
-            if (!inGallery && (Array.isArray(p.images) ? p.images.length : 0) >= MAX_GALLERY_IMAGES) {
-              toast("The gallery is full (" + MAX_GALLERY_IMAGES + " photos). Remove one, or choose a photo already in this product.");
-              return;
-            }
             if (!inGallery) { if (!Array.isArray(p.images)) p.images = []; p.images.push(value); if (colorStates) colorState(p).seen[value] = true; }
             done(value);
             if (!inGallery) {
@@ -2736,7 +2751,7 @@
 
   // WordPress-style "Product image" / "Product gallery" boxes: a link when empty, thumbnails when set.
   var HELP_IMG = "This image is the main product photo on the shop and product pages.";
-  var HELP_GAL = "These extra photos show on card hover and in the product page gallery (max " + MAX_GALLERY_IMAGES + ").";
+  var HELP_GAL = "These extra photos show on card hover and in the product page gallery. Add as many as you like.";
   function wireWpMediaBoxes(root, p, changed) {
     var imgView = root.querySelector("#pmImgView"), galView = root.querySelector("#pmGalView");
     var urlBox = root.querySelector('[data-f="image"]');
@@ -2770,7 +2785,7 @@
       galView.innerHTML = (imgs.length ? '<ul class="pm-wp-gallery">' + imgs.map(function (u, i) {
         return '<li><img src="' + escapeAttr(resolveImgForPreview(u)) + '" alt=""><button type="button" class="pm-wp-gal-del" data-gal-del="' + i + '" aria-label="Delete image" title="Delete image">×</button></li>';
       }).join("") + '</ul>' : '') +
-        (imgs.length < MAX_GALLERY_IMAGES ? '<p class="pm-wp-gal-add"><a href="#" id="pmGalAdd">Add product gallery images</a> <span class="pm-wp-help" tabindex="0" title="' + escapeAttr(HELP_GAL) + '" aria-label="' + escapeAttr(HELP_GAL) + '">?</span></p>' : '');
+        '<p class="pm-wp-gal-add"><a href="#" id="pmGalAdd">Add product gallery images</a> <span class="pm-wp-help" tabindex="0" title="' + escapeAttr(HELP_GAL) + '" aria-label="' + escapeAttr(HELP_GAL) + '">?</span></p>';
       galView.querySelectorAll("[data-gal-del]").forEach(function (b) {
         b.addEventListener("click", function () {
           var next = (p.images || []).slice(); next.splice(parseInt(b.getAttribute("data-gal-del"), 10), 1);
@@ -4204,7 +4219,7 @@
 
   // ── গ্যালারি: একই প্রোডাক্টের অতিরিক্ত ডিজাইন/অ্যাঙ্গল ছবি (কার্ড হোভার + কুইক-ভিউ গ্যালারিতে দেখায়) ──
   // Product gallery order is shared with the storefront: the first photo is p.image,
-  // while the remaining photos stay in p.images (up to six).
+  // while the remaining photos stay in p.images (no limit).
   function buildGalleryUploader(p) {
     var main = String(p.image || "").trim();
     var extras = Array.isArray(p.images) ? p.images : [];
@@ -4223,16 +4238,12 @@
         '</div></div>'
       );
     }).join("");
-    var canAdd = extras.length < MAX_GALLERY_IMAGES;
-    var addTile = canAdd
-      ? '<div class="pm-gallery-add">' +
-        '<div class="pm-gallery-add-txt">+ ছবি যোগ</div><small class="pm-gallery-add-hint">একসাথে একাধিক (সর্বোচ্চ ' + MAX_GALLERY_IMAGES + 'টি অতিরিক্ত)</small>' +
+    var addTile =
+      '<div class="pm-gallery-add">' +
+        '<div class="pm-gallery-add-txt">+ ছবি যোগ</div><small class="pm-gallery-add-hint">একসাথে একাধিক</small>' +
         '<input type="file" accept="image/*" multiple class="pm-gallery-file-input" hidden>' +
-        '</div>'
-      : "";
-    var libAddTile = canAdd
-      ? '<div class="pm-gallery-add pm-gallery-lib-add"><div class="pm-gallery-add-txt">🖼 লাইব্রেরি থেকে</div></div>'
-      : "";
+        '</div>';
+    var libAddTile = '<div class="pm-gallery-add pm-gallery-lib-add"><div class="pm-gallery-add-txt">🖼 লাইব্রেরি থেকে</div></div>';
     return (
       '<div class="pm-field pm-field-wide pm-uploader pm-gallery-uploader">' +
       '<label>Product gallery images <span class="pm-field-hint">প্রথম ছবিটি মূল Product Image</span></label>' +
@@ -4406,10 +4417,6 @@
           setStatus("আপলোডের জন্য Admin লগইন প্রয়োজন", true); return;
         }
         var have = Array.isArray(p.images) ? p.images.length : 0;
-        var room = MAX_GALLERY_IMAGES - have;
-        var skipped = files.length - room;
-        if (room <= 0) { setStatus("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত ছবি রাখা যায়", true); return; }
-        files = files.slice(0, room);
         var done = 0, failed = 0, lastErr = "";
         var chain = Promise.resolve();
         files.forEach(function (file, i) {
@@ -4423,7 +4430,6 @@
         chain.then(function () {
           rerender();
           var msg = done + "টি গ্যালারি ছবি যোগ হয়েছে";
-          if (skipped > 0) msg += " (" + skipped + "টি বাদ — সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত)";
           if (failed) msg += " · " + failed + "টি ব্যর্থ: " + lastErr;
           toast(done ? msg + " (Save চাপুন)" : msg);
           if (done) followPhotosAndTell(p);
@@ -4445,15 +4451,13 @@
     var libAddTile = wrap.querySelector(".pm-gallery-lib-add");
     if (libAddTile) {
       libAddTile.addEventListener("click", function () {
-        var room = MAX_GALLERY_IMAGES - (Array.isArray(p.images) ? p.images.length : 0);
-        if (room <= 0) { toast("সর্বোচ্চ " + MAX_GALLERY_IMAGES + "টি অতিরিক্ত ছবি রাখা যায়"); return; }
         window.openMediaLibrary(null, {
-          title: "গ্যালারিতে ছবি যোগ করুন", button: "গ্যালারিতে যোগ", multiple: true, max: room, fileBase: String(p.id || p.name || "product"),
+          title: "গ্যালারিতে ছবি যোগ করুন", button: "গ্যালারিতে যোগ", multiple: true, fileBase: String(p.id || p.name || "product"),
           onSelectMany: function (items) {
             if (!Array.isArray(p.images)) p.images = [];
             var added = 0;
             items.forEach(function (it) {
-              if (p.images.length >= MAX_GALLERY_IMAGES || p.images.indexOf(it.value) !== -1 || it.value === p.image) return;
+              if (p.images.indexOf(it.value) !== -1 || it.value === p.image) return;
               p.images.push(it.value); added++;
             });
             setStatus("");

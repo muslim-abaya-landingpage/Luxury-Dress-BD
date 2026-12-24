@@ -611,7 +611,7 @@ window.CATEGORY_PRODUCTS = {
       name: "প্রিমিয়াম জাফরান কাফ হাতা কামিজ",
       image: "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-card-c1d3cb568057713acdba.webp",
-      images: ["https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp", "https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797536128990-0-f1d15a0912727d8e7d4d.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797536130129-1-000369e94b6d49467037.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797618811293-0-7514514ec0e288bab7c2.webp"],
+      images: ["https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp", "https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797536128990-0-f1d15a0912727d8e7d4d.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797618811293-0-7514514ec0e288bab7c2.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1798150206580-1-e0befe88b4c7b71164fd.webp", "https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1798150207178-2-e91210ea8dd1b3c9fe5c.webp"],
       price: 945,
       stock: 12,
       color: "blue-beige-peach-baby-pink",
@@ -623,7 +623,7 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      colorVariants: [{"color":"blue","colorLabel":"Blue","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp"},{"color":"beige","colorLabel":"Beige","image":"https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797618811293-0-7514514ec0e288bab7c2.webp"}],
+      colorVariants: [{"color":"blue","colorLabel":"Blue","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797536128990-0-f1d15a0912727d8e7d4d.webp"},{"color":"beige","colorLabel":"Beige","image":"https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp"}],
       bodySizes: ["48","50","52"],
       sleeveSizes: ["20"],
       dressLengths: ["44"],
@@ -639,7 +639,8 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       seoKeyword: "Jafran Kameez",
       seoKeywords: ["Jafran Cuff Sleeve Kameez","Premium Kameez","Women's Kameez","কাফ হাতা কামিজ","জাফরান কালারের কামিজ"],
-      variationAttributes: ["color","body","length","sleeve","palazzo"]
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
+      productType: "variable"
     },
     {
       id: "premium-linen-floral-two-piece",

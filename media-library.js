@@ -153,7 +153,7 @@
   }
 
   // ---- selection -----------------------------------------------------------------------------------
-  function maxSelect() { var o = state.opts || {}; return o.multiple ? Math.max(1, o.max || 99) : 1; }
+  function maxSelect() { var o = state.opts || {}; return o.multiple ? Math.max(1, o.max || Infinity) : 1; }
   function toggle(id) {
     var i = state.selected.indexOf(id);
     if (i !== -1) { state.selected.splice(i, 1); state.focus = state.selected[state.selected.length - 1] || null; render(); return; }

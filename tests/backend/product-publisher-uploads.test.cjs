@@ -70,7 +70,7 @@ test('uploads photos three at a time and puts every R2 URL into the saved catalo
     return { ok: true, url: 'https://images.muslimabaya.com/' + p };
   });
   await ready(h);
-  const photos = Array.from({ length: 7 }, (_, i) => ({ path: 'images/uploads/p' + i + '.webp', content: 'AAAA' }));
+  const photos = Array.from({ length: 25 }, (_, i) => ({ path: 'images/uploads/p' + i + '.webp', content: 'AAAA' }));
   h.g.MaCatalogPublisher.enqueue(photos);
   const catalog = 'window.X=[' + photos.map((p) => JSON.stringify(p.path)).join(',') + '];';
   const result = await h.g.MaCatalogPublisher.publish([{ path: 'category-products.js', content: catalog }], { id: 'p' });

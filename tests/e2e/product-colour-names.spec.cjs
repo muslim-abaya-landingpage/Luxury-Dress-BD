@@ -250,9 +250,20 @@ test('a mint check next to a plain mint dress is offered as its own colour', asy
 });
 
 test('a colour without a photo gets the gallery photo that shows it, without a question', async ({ page }) => {
-  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue'], ['Pink', '']] });
+  await openProduct(page, { main: 'blue', gallery: ['olive'], rows: [['Blue', 'blue'], ['Dark Olive', '']] });
   await page.click('#pmEditUpdate');
   const p = await saved(page);
   await expect(page.locator('#pmColorCheck')).toHaveCount(0);
-  expect(p.rows.map((r) => r.image)).toEqual(['/images/uploads/t-blue.png', '/images/uploads/t-pink.png']);
+  expect(p.rows.map((r) => r.image)).toEqual(['/images/uploads/t-blue.png', '/images/uploads/t-olive.png']);
+});
+
+test('an automatically added colour the owner removes is not offered again on Update', async ({ page }) => {
+  await openProduct(page, { main: 'blue', rows: [['Blue', 'blue']] });
+  await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(file('pink'));
+  await expect.poll(() => names(page)).toEqual(['Blue', 'Pink']);
+  await page.evaluate(() => { const r = document.querySelectorAll('.pm-color-variation-row')[1]; r.querySelector('[data-color-remove],[data-remove-color],.pm-color-remove,button[title*="emove"],button[aria-label*="emove"]').click(); });
+  await expect.poll(() => names(page)).toEqual(['Blue']);
+  await page.click('#pmEditUpdate');
+  expect((await saved(page)).label).toBe('Blue');
+  await expect(page.locator('#pmColorCheck')).toHaveCount(0);
 });

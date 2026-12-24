@@ -1,5 +1,5 @@
 (function(g){'use strict';
- var MAX_ASSETS=8,base=null,assets={},request=null,job=null,checking=false,timer=null,notify=function(){},lastLiveError='';
+ var base=null,assets={},request=null,job=null,checking=false,timer=null,notify=function(){},lastLiveError='';
  // Photos already sent to R2 in this browser session (local path -> CDN URL). A later save of the same
  // product may still carry the local path from the editor; it is swapped for the URL instead of being
  // committed as a file that does not exist in the repository (DR-9, 2026-11-02).
@@ -57,6 +57,8 @@ function buildMetaFeed(w){
  var site='https://muslimabaya.com',columns=['id','title','description','availability','condition','price','link','image_link','brand','product_type','additional_image_link','color','size','inventory'];
  function cell(v){return '"'+String(v==null?'':v).replace(/[\r\n]+/g,' ').replace(/"/g,'""')+'"';}
  function absolute(raw){var v=String(raw||'').trim();if(!v||/^(?:data:|blob:|javascript:)/i.test(v))return '';try{return new URL(v,site+'/').href;}catch(e){return '';}}
+ // The website shows every photo; Meta takes at most 20 extra ones and 2000 characters per product.
+ function extraPhotos(all){var out=all.slice(1,21);while(out.join(',').length>2000)out.pop();return out.join(',');}
  function clean(v){return String(v==null?'':v).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim();}
  var sections=new Map((w.CATALOG_SECTIONS||[]).map(function(x){return [x.key,x];})),seen=new Set(),rows=[];
  var catalog=w.maCatalog.normalizeAll(w.CATEGORY_PRODUCTS,w.PRODUCT_LINKS_DATA||w.PRODUCT_IMAGE_LISTS||{});
@@ -69,7 +71,7 @@ function buildMetaFeed(w){
    var stock=w.maCatalog.getStockStatus(p),section=sections.get(category);
    var details=[p.name,p.fabric?'Fabric: '+clean(p.fabric):'',p.colorLabel||p.color?'Color: '+clean(p.colorLabel||p.color):'',Array.isArray(p.sizes)&&p.sizes.length?'Available sizes: '+p.sizes.map(clean).join(', '):'',p.detailNote?clean(p.detailNote):''].filter(Boolean).join(' | ');
    var inventory=stock.qty!=null&&stock.qty!==''&&Number.isFinite(Number(stock.qty))?Math.max(0,Number(stock.qty)):'';
-   rows.push([String(p.id),clean(p.name).slice(0,150),details.slice(0,5000),stock.inStock?'in stock':'out of stock','new',price.toFixed(2)+' BDT',site+'/product/'+encodeURIComponent(String(p.id)),images[0],'MUSLIM ABAYA',clean(section&&(section.menu||section.menuBn)||category),images.slice(1).join(','),clean(p.colorLabel||p.color),Array.isArray(p.sizes)?p.sizes.map(clean).join(', '):'',inventory]);
+   rows.push([String(p.id),clean(p.name).slice(0,150),details.slice(0,5000),stock.inStock?'in stock':'out of stock','new',price.toFixed(2)+' BDT',site+'/product/'+encodeURIComponent(String(p.id)),images[0],'MUSLIM ABAYA',clean(section&&(section.menu||section.menuBn)||category),extraPhotos(images),clean(p.colorLabel||p.color),Array.isArray(p.sizes)?p.sizes.map(clean).join(', '):'',inventory]);
   });
  });
  if(!rows.length)throw Error('META_FEED_EMPTY');
@@ -184,7 +186,6 @@ function buildMetaFeed(w){
   var text=files.map(function(f){return f.content;}).join('\n');
   Object.keys(assets).forEach(function(k){if(text.indexOf(k)<0)delete assets[k];});
   var queued=Object.keys(assets).map(function(k){return assets[k];});
-  if(queued.length>MAX_ASSETS)throw Error('Too many photos in one save. Choose at most 7 photos.');
   var urls={},done=0,failed=null,t0=Date.now();
   // Most photos are already uploaded (they start when chosen); wait for the rest, 3 at a time.
   var left=queued.filter(function(q){return !uploaded[q.path];}).length;

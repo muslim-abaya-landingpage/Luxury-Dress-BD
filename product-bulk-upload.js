@@ -1,7 +1,6 @@
 (function (g) {
   'use strict';
   var MAX_ROWS = 50;
-  var MAX_PHOTOS = 7;
   var MAX_FILE_BYTES = 20 * 1024 * 1024;
   var HEADERS = ['category', 'name', 'sku', 'price', 'abaya_only_price', 'color', 'fabric', 'sizes', 'body', 'sleeve', 'dress', 'palazzo', 'description', 'photos'];
   var dialog, options, parsed = [], validated = [], pendingPublish = false, busy = false, photoAliases = Object.create(null), parseRevision = 0, aliasesDirty = false;
@@ -79,7 +78,6 @@
         if (!section) row.errors.push('Category মেলেনি');
         else row.category = section.key;
         row.manualPhotoNames = get('photos').split('|').map(function (v) { return v.trim(); }).filter(Boolean);
-        if (row.manualPhotoNames.length > MAX_PHOTOS) row.errors.push('প্রতি পণ্যে সর্বোচ্চ ৭টি ছবি দিন');
         row.manualPhotoNames.forEach(function (name) {
           var file = imageMap[name.toLowerCase()];
           if (!file) row.errors.push('ছবি পাওয়া যায়নি: ' + name);
@@ -103,7 +101,6 @@
       parsed.forEach(function (row) {
         if (!row.photos.length) row.errors.push(row.ambiguousPhotos ? 'ছবিটি একাধিক পণ্যের সঙ্গে মেলে; Photos ঘরে filename লিখে নির্দিষ্ট করুন' : 'SKU/name দিয়ে ছবি মেলেনি; Photos ঘরে filename লিখুন');
         row.photos.forEach(function (file) { if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > MAX_FILE_BYTES) row.errors.push('ছবির format/size ঠিক নয়: ' + file.name); });
-        if (row.photos.length > MAX_PHOTOS) row.errors.push('প্রতি পণ্যে সর্বোচ্চ ৭টি ছবি দিন');
         if (row.photos.length > 1 && row.product && row.product.colorLabel) {
           var colors = row.product.colorLabel.split(/[,，;；|]/).map(function (v) { return v.trim(); }).filter(Boolean);
           if (colors.length > 1 && colors.length !== row.photos.length) row.errors.push('প্রতিটি color-এর জন্য একই ক্রমে একটি করে ছবি দিন');
@@ -203,7 +200,7 @@
   function build() {
     if (dialog) return;
     dialog = document.createElement('dialog'); dialog.className = 'pbu-dialog'; dialog.setAttribute('aria-labelledby', 'pbuTitle');
-    dialog.innerHTML = '<div class="pbu-head"><div><p class="pbu-kicker">PRODUCT CATALOG</p><h2 id="pbuTitle">Bulk product upload</h2><p>CSV-তে প্রতি পণ্যের একটি row, আর ছবির filename দিন। একসঙ্গে সব পণ্য যাচাই করে একবারে publish করুন।</p></div><button type="button" id="pbuClose" aria-label="Close">×</button></div><div class="pbu-content"><div class="pbu-actions"><button type="button" class="pl-btn pl-btn-secondary" id="pbuTemplate">Download CSV template</button><button type="button" class="pl-btn pl-btn-secondary" id="pbuAutoMatch">Auto-match photos</button></div><label>১. CSV ফাইল<input id="pbuCsv" type="file" accept=".csv,text/csv"></label><small>Required columns: category, name, price, sizes. Photos column optional—খালি রাখলে selected ছবির নাম SKU বা product name-এর সঙ্গে মিলিয়ে auto-match হবে; manual mapping-এ | দিয়ে একাধিক filename লিখুন।</small><label>২. পণ্যের ছবিগুলো একসঙ্গে নির্বাচন করুন<input id="pbuImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="pbuImageNames" class="pbu-name-list" hidden></div><small>Auto-match-এর জন্য filename-এ SKU বা product name/slug রাখুন (যেমন AB-123-front.jpg)। Preview-তে প্রতিটি match দেখে নিন; না মিললে Photos column-এ filename লিখুন। প্রতি পণ্যে সর্বোচ্চ ৭টি JPG, PNG বা WebP; প্রতিটি ২০ MB পর্যন্ত। সর্বোচ্চ ৫০ পণ্য/বার।</small><div id="pbuPreview" class="pbu-preview" aria-live="polite"><p>CSV ফাইল নির্বাচন করুন।</p></div><p id="pbuNote" class="pbu-note" role="status">কোনো পরিবর্তন হয় না—Confirm না করা পর্যন্ত কিছু upload বা publish করা হবে না।</p></div><div class="pbu-footer"><button type="button" class="pl-btn pl-btn-secondary" id="pbuCancel">Cancel</button><button type="button" class="pl-btn pl-btn-primary" id="pbuPublish" disabled>Confirm & publish batch</button></div>';
+    dialog.innerHTML = '<div class="pbu-head"><div><p class="pbu-kicker">PRODUCT CATALOG</p><h2 id="pbuTitle">Bulk product upload</h2><p>CSV-তে প্রতি পণ্যের একটি row, আর ছবির filename দিন। একসঙ্গে সব পণ্য যাচাই করে একবারে publish করুন।</p></div><button type="button" id="pbuClose" aria-label="Close">×</button></div><div class="pbu-content"><div class="pbu-actions"><button type="button" class="pl-btn pl-btn-secondary" id="pbuTemplate">Download CSV template</button><button type="button" class="pl-btn pl-btn-secondary" id="pbuAutoMatch">Auto-match photos</button></div><label>১. CSV ফাইল<input id="pbuCsv" type="file" accept=".csv,text/csv"></label><small>Required columns: category, name, price, sizes. Photos column optional—খালি রাখলে selected ছবির নাম SKU বা product name-এর সঙ্গে মিলিয়ে auto-match হবে; manual mapping-এ | দিয়ে একাধিক filename লিখুন।</small><label>২. পণ্যের ছবিগুলো একসঙ্গে নির্বাচন করুন<input id="pbuImages" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div id="pbuImageNames" class="pbu-name-list" hidden></div><small>Auto-match-এর জন্য filename-এ SKU বা product name/slug রাখুন (যেমন AB-123-front.jpg)। Preview-তে প্রতিটি match দেখে নিন; না মিললে Photos column-এ filename লিখুন। প্রতি পণ্যে যত খুশি JPG, PNG বা WebP; প্রতিটি ২০ MB পর্যন্ত। সর্বোচ্চ ৫০ পণ্য/বার।</small><div id="pbuPreview" class="pbu-preview" aria-live="polite"><p>CSV ফাইল নির্বাচন করুন।</p></div><p id="pbuNote" class="pbu-note" role="status">কোনো পরিবর্তন হয় না—Confirm না করা পর্যন্ত কিছু upload বা publish করা হবে না।</p></div><div class="pbu-footer"><button type="button" class="pl-btn pl-btn-secondary" id="pbuCancel">Cancel</button><button type="button" class="pl-btn pl-btn-primary" id="pbuPublish" disabled>Confirm & publish batch</button></div>';
     document.body.appendChild(dialog);
     el('pbuCsv').addEventListener('change', parseAndPreview); el('pbuImages').addEventListener('change', handleImagesChanged); el('pbuImageNames').addEventListener('input', function (event) { var input = event.target; if (!input.classList.contains('pbu-name-input')) return; var file = el('pbuImages').files[Number(input.getAttribute('data-photo-index'))]; if (!file) return; photoAliases[file.name.toLowerCase()] = input.value.trim() || file.name; aliasesDirty = true; el('pbuPublish').disabled = true; el('pbuNote').textContent = 'Filename alias বদলেছে। নতুন মিল দেখতে Auto-match photos চাপুন।'; });
     el('pbuTemplate').addEventListener('click', downloadTemplate); el('pbuAutoMatch').addEventListener('click', parseAndPreview); el('pbuPublish').addEventListener('click', publishBatch);
