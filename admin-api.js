@@ -651,6 +651,13 @@
   function saveGithubAppKey(privateKey) { return call("AdminGithubAppKeySave", { PrivateKey: privateKey }, { timeoutMs: 30000 }); }
   function saveMessengerPageToken(pageId, accessToken) { return call("AdminMessengerTokenSave", { PageId: pageId, AccessToken: accessToken }, { timeoutMs: 30000 }); }
   function saveSmartPosFraudApiKey(apiKey) { return call("AdminSmartPosFraudKeySave", { ApiKey: apiKey }, { timeoutMs: 30000 }); }
+  function savePathaoConfig(config) {
+    config = config || {};
+    return call("AdminPathaoConfigSave", {
+      ClientId: config.clientId || "", ClientSecret: config.clientSecret || "",
+      Username: config.username || "", Password: config.password || "", StoreId: config.storeId || ""
+    }, { timeoutMs: 60000 });
+  }
   function checkSmartPosFraudForOrder(orderId) { return call("AdminSmartPosFraudCheck", { OrderId: orderId }, { maxAgeMs: 0, timeoutMs: 30000 }); }
   function checkSmartPosFraudForPhone(phone) { return call("AdminSmartPosPhoneCheck", { Phone: phone }, { maxAgeMs: 0, timeoutMs: 30000 }); }
   function saveWhatsAppConfig(config) {
@@ -799,6 +806,7 @@
     runSetupAction: runSetupAction,
     saveMessengerPageToken: saveMessengerPageToken,
     saveSmartPosFraudApiKey: saveSmartPosFraudApiKey,
+    savePathaoConfig: savePathaoConfig,
     checkSmartPosFraudForOrder: checkSmartPosFraudForOrder,
     checkSmartPosFraudForPhone: checkSmartPosFraudForPhone,
     saveWhatsAppConfig: saveWhatsAppConfig,

@@ -19,6 +19,8 @@ test('Pathao status labels map to the courier statuses the order sheet uses', ()
   assert.equal(ctx.m('On_Hold'), 'hold');
   assert.equal(ctx.m('In_Transit'), 'pending');
   assert.equal(ctx.m('Out_For_Delivery'), 'pending');
+  assert.equal(ctx.m('Assigned_for_Delivery'), 'pending');
+  assert.equal(ctx.m('Assigned for Delivery'), 'pending');
   assert.equal(ctx.m(''), '');
 });
 
@@ -41,4 +43,55 @@ test('admin booking accepts a Courier choice and sync routes Pathao orders to Pa
   assert.match(code, /pathaoOrderStatus_\(cid \|\| tracking\)/);
   const page = fs.readFileSync(path.join(__dirname, '../../admin-order.html'), 'utf8');
   assert.match(page, /AdminSendCourier", \{ OrderId: orderId, Courier: courierPick \}/);
+});
+
+test('tracking uses the documented order info endpoint', () => {
+  assert.match(src, /\/aladdin\/api\/v1\/orders\/\{id\}\/info/);
+});
+
+function saveHarness(opts) {
+  opts = opts || {};
+  const props = {}, calls = [];
+  const c = { JSON, Date, Number, String, Math, Array, Object, isFinite,
+    param_: (e, k) => e.parameter[k] || '',
+    verifyAdminSession_: (t) => t === 'owner' ? { ok: true, role: 'admin' } : t === 'staff' ? { ok: true, role: 'staff' } : { ok: false, error: 'INVALID_TOKEN' },
+    requireOwnerAdmin_: (u) => u.role === 'admin' ? null : { ok: false, error: 'OWNER_ONLY' },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
+    UrlFetchApp: { fetch: (url, o) => {
+      calls.push({ url, method: o.method });
+      const r = /issue-token$/.test(url) ? (opts.login || { code: 200, body: { access_token: 'tok', expires_in: 432000 } })
+        : (opts.stores || { code: 200, body: { data: { data: [{ store_id: 1234, store_name: 'Test Store' }], last_page: 1 } } });
+      return { getResponseCode: () => r.code, getContentText: () => JSON.stringify(r.body) };
+    } } };
+  vm.createContext(c);
+  vm.runInContext(src, c);
+  const save = (over) => c.savePathaoConfig_({ parameter: Object.assign({ Token: 'owner', ClientId: 'cid', ClientSecret: 'sec-ret', Username: 'a@b.c', Password: 'pa-ss', StoreId: '1234' }, over) });
+  return { save, props, calls };
+}
+
+test('Setup form saves Pathao only after login and Store ID are verified, without an order or an echoed secret', () => {
+  const h = saveHarness();
+  const res = h.save();
+  assert.equal(res.ok, true);
+  assert.match(res.message, /Test Store/);
+  assert.doesNotMatch(JSON.stringify(res), /sec-ret|pa-ss|tok"/);
+  assert.equal(h.props.PATHAO_STORE_ID, '1234');
+  assert.equal(h.props.PATHAO_PASSWORD, 'pa-ss');
+  assert.equal(h.props.PATHAO_ACCESS_TOKEN, 'tok');
+  assert.equal(h.calls.some((x) => /orders/.test(x.url)), false);
+});
+
+test('Setup form saves nothing when a check fails', () => {
+  const cases = [
+    [saveHarness({ login: { code: 401, body: {} } }), {}, 'PATHAO_LOGIN_FAILED'],
+    [saveHarness({ stores: { code: 500, body: {} } }), {}, 'PATHAO_STORES_FAILED'],
+    [saveHarness(), { StoreId: '999' }, 'PATHAO_STORE_NOT_FOUND'],
+    [saveHarness(), { StoreId: 'abc' }, 'INVALID_PATHAO_CONFIG'],
+    [saveHarness(), { Token: 'staff' }, 'OWNER_ONLY'],
+    [saveHarness(), { Token: 'x' }, 'INVALID_TOKEN']
+  ];
+  for (const [h, over, error] of cases) {
+    assert.equal(h.save(over).error, error);
+    assert.deepEqual(h.props, {});
+  }
 });

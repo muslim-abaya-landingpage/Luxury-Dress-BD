@@ -259,6 +259,26 @@
     }).finally(function () { button.disabled = false; button.textContent = "Key যাচাই করে নিরাপদে Save করুন"; });
   }
 
+  function savePathaoConfig(event) {
+    event.preventDefault();
+    var button = byId("stPathaoSave"), out = byId("stPathaoResult"), form = byId("stPathaoForm");
+    button.disabled = true; button.textContent = "Pathao-তে যাচাই হচ্ছে…";
+    out.className = "st-result"; out.textContent = "";
+    MaAdmin.savePathaoConfig({
+      clientId: byId("stPathaoClientId").value.trim(), clientSecret: byId("stPathaoClientSecret").value.trim(),
+      username: byId("stPathaoUsername").value.trim(), password: byId("stPathaoPassword").value,
+      storeId: byId("stPathaoStoreId").value.trim()
+    }).then(function (res) {
+      form.reset();
+      out.className = "st-result is-ok";
+      out.textContent = "✓ " + (res.message || "Pathao যুক্ত হয়েছে।");
+      load();
+    }).catch(function (err) {
+      out.className = "st-result is-bad";
+      out.textContent = "× " + String(err && err.message || err);
+    }).finally(function () { button.disabled = false; button.textContent = "✓ যাচাই করে নিরাপদে Save করুন"; });
+  }
+
   var CR_FIELDS = ["steadfastInside", "steadfastOutside", "pathaoInside", "pathaoOutside", "redxInside", "redxOutside"];
   var CR_INPUT_ID = { steadfastInside: "crSteadfastInside", steadfastOutside: "crSteadfastOutside", pathaoInside: "crPathaoInside", pathaoOutside: "crPathaoOutside", redxInside: "crRedxInside", redxOutside: "crRedxOutside" };
   function loadCourierRates() {
@@ -383,6 +403,8 @@
   if (ghKeyForm) ghKeyForm.addEventListener("submit", saveGithubKey);
   var smartPosKeyForm = byId("stSmartPosKeyForm");
   if (smartPosKeyForm) smartPosKeyForm.addEventListener("submit", saveSmartPosKey);
+  var pathaoForm = byId("stPathaoForm");
+  if (pathaoForm) pathaoForm.addEventListener("submit", savePathaoConfig);
   var smartPosQuotaRefresh = byId("stSmartPosQuotaRefresh");
   if (smartPosQuotaRefresh) smartPosQuotaRefresh.addEventListener("click", loadSmartPosQuota);
   var courierRatesForm = byId("stCourierRatesForm");

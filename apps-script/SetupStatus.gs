@@ -70,7 +70,7 @@ function getAdminSetupStatus_(e) {
       detail: has('SMARTPOS_FRAUD_VERIFIED_AT') ? 'API key যাচাই করে নিরাপদে সংরক্ষিত · ' + props.getProperty('SMARTPOS_FRAUD_VERIFIED_AT') : '',
       help: 'Setup পেজের SmartPOS অংশে Free plan-এর Merchant API key যাচাই করে Save করুন।' },
     { id: 'pathao', label: 'Pathao Courier API', ok: has('PATHAO_CLIENT_ID') && has('PATHAO_CLIENT_SECRET') && has('PATHAO_USERNAME') && has('PATHAO_PASSWORD') && has('PATHAO_STORE_ID'), optional: true,
-      help: 'ঐচ্ছিক — PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME, PATHAO_PASSWORD ও PATHAO_STORE_ID বসান।' }
+      help: 'Setup পেজের Pathao অংশে Client ID, Client Secret, লগইন ইমেইল, পাসওয়ার্ড ও Store ID যাচাই করে Save করুন।' }
   ];
   var jobs = SETUP_TRIGGERS_.map(function (t) {
     var on = (counts[t.handler] || 0) > 0;

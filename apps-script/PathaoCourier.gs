@@ -20,8 +20,8 @@ function pathaoProps_() {
   };
 }
 
-function pathaoIssueToken_() {
-  var cfg = pathaoProps_();
+function pathaoIssueToken_(candidate) {
+  var cfg = candidate || pathaoProps_();
   if (!cfg.clientId || !cfg.clientSecret || !cfg.username || !cfg.password || !cfg.storeId) {
     return { ok: false, message: 'Pathao credentials বা PATHAO_STORE_ID সেট করা নেই।' };
   }
@@ -41,10 +41,57 @@ function pathaoIssueToken_() {
     return { ok: false, message: 'Pathao credentials যাচাই হয়নি (HTTP ' + response.getResponseCode() + ')।' };
   }
   var expires = Number(body.expires_in || 86400);
+  var expiresAt = String(Date.now() + Math.max(300, expires - 120) * 1000);
+  // Credentials still being checked (Setup form) are not saved here, and neither is their token.
+  if (!candidate) pathaoStoreToken_(token, expiresAt);
+  return { ok: true, token: token, expiresAt: expiresAt };
+}
+
+function pathaoStoreToken_(token, expiresAt) {
   var props = PropertiesService.getScriptProperties();
   props.setProperty('PATHAO_ACCESS_TOKEN', token);
-  props.setProperty('PATHAO_TOKEN_EXPIRES_AT', String(Date.now() + Math.max(300, expires - 120) * 1000));
-  return { ok: true, token: token };
+  props.setProperty('PATHAO_TOKEN_EXPIRES_AT', expiresAt);
+}
+
+/**
+ * Admin → Setup form (owner only). Checks the login and the Store ID with Pathao first; nothing is saved
+ * unless both are right. No order is created and no secret is returned.
+ */
+function savePathaoConfig_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  function field(name) { return String(param_(e, name) || '').trim(); }
+  var cfg = { clientId: field('ClientId'), clientSecret: field('ClientSecret'), username: field('Username'),
+    password: field('Password'), storeId: field('StoreId'), baseUrl: pathaoProps_().baseUrl };
+  if (!cfg.clientId || !cfg.clientSecret || !cfg.username || !cfg.password || !/^\d{1,12}$/.test(cfg.storeId) ||
+      [cfg.clientId, cfg.clientSecret, cfg.username, cfg.password].some(function (x) { return x.length > 512; })) {
+    return { ok: false, error: 'INVALID_PATHAO_CONFIG', message: 'পাঁচটি ঘরই পূরণ করুন; Store ID শুধু সংখ্যা হবে।' };
+  }
+  var issued = pathaoIssueToken_(cfg);
+  if (!issued.ok) return { ok: false, error: 'PATHAO_LOGIN_FAILED', message: issued.message + ' কিছু সংরক্ষণ করা হয়নি।' };
+  var stores = null;
+  try {
+    var res = UrlFetchApp.fetch(cfg.baseUrl + '/aladdin/api/v1/stores', {
+      method: 'get', headers: { Authorization: 'Bearer ' + issued.token }, muteHttpExceptions: true });
+    var body = JSON.parse(res.getContentText() || '{}');
+    if (res.getResponseCode() === 200 && body.data && Array.isArray(body.data.data)) stores = body.data;
+  } catch (err) {}
+  if (!stores) return { ok: false, error: 'PATHAO_STORES_FAILED', message: 'Pathao-র স্টোর তালিকা পাওয়া যায়নি, তাই Store ID যাচাই হয়নি। কিছু সংরক্ষণ করা হয়নি; একটু পরে আবার চেষ্টা করুন।' };
+  var store = stores.data.filter(function (s) { return String(s.store_id) === cfg.storeId; })[0];
+  // More than one page of stores: the ID may be on a later page, so only a complete list can reject it.
+  if (!store && !(Number(stores.last_page) > 1)) {
+    return { ok: false, error: 'PATHAO_STORE_NOT_FOUND', message: 'এই Store ID আপনার Pathao অ্যাকাউন্টে নেই। কিছু সংরক্ষণ করা হয়নি।' };
+  }
+  var props = PropertiesService.getScriptProperties();
+  props.setProperty('PATHAO_CLIENT_ID', cfg.clientId);
+  props.setProperty('PATHAO_CLIENT_SECRET', cfg.clientSecret);
+  props.setProperty('PATHAO_USERNAME', cfg.username);
+  props.setProperty('PATHAO_PASSWORD', cfg.password);
+  props.setProperty('PATHAO_STORE_ID', cfg.storeId);
+  pathaoStoreToken_(issued.token, issued.expiresAt);
+  return { ok: true, message: 'Pathao যুক্ত হয়েছে' + (store && store.store_name ? ' · স্টোর: ' + String(store.store_name).slice(0, 80) : '') + '। কোনো অর্ডার তৈরি করা হয়নি।' };
 }
 
 function pathaoAccessToken_() {
@@ -96,7 +143,7 @@ function pathaoTrackOrder_(identifier) {
   var cfg = pathaoProps_();
   var id = encodeURIComponent(String(identifier || '').trim());
   if (!id) return { ok: false, error: 'MISSING_IDENTIFIER' };
-  var template = cfg.trackTemplate || '/aladdin/api/v1/orders/{id}';
+  var template = cfg.trackTemplate || '/aladdin/api/v1/orders/{id}/info';
   var result = pathaoApiRequest_('get', template.replace('{id}', id), null);
   return result.ok ? { ok: true, response: result.body } : { ok: false, status: result.status, error: 'PATHAO_TRACK_FAILED' };
 }
@@ -133,7 +180,8 @@ function pathaoStatusToCourierStatus_(label) {
   if (!s) return '';
   if (s.indexOf('partial') !== -1) return 'partial_delivered';
   if (s.indexOf('return') !== -1 || s.indexOf('cancel') !== -1) return 'cancelled';
-  if (s.indexOf('deliver') !== -1 && s.indexOf('fail') === -1 && s.indexOf('out for') === -1) return 'delivered';
+  // Only the finished word counts: "Assigned for Delivery" / "Out for Delivery" are still on the way.
+  if (/\bdelivered\b/.test(s) && !/\b(not|un)\s*delivered\b/.test(s)) return 'delivered';
   if (s.indexOf('hold') !== -1 || s.indexOf('fail') !== -1) return 'hold';
   return 'pending';
 }
