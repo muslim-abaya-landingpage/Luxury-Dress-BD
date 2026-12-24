@@ -108,6 +108,14 @@ test('real shop photos: sky-blue stripes, denim blue and royal blue each get the
   assert.deepEqual(Array.from(rows, (r) => r.colorLabel + ':' + r.image), ['Blue:r', 'Sky Blue:s', 'Denim Blue:d']);
 });
 
+test('white photos with a colour cast stay one colour; a black row does not hide a new shade', () => {
+  const a = C.dominant(solid([218, 191, 194]), 64, 80), b = C.dominant(solid([197, 251, 254]), 64, 80);
+  assert.equal(C.otherShade({ ...a, name: 'White' }, { ...b, name: 'White' }), false);
+  const found = { k: { name: 'Black', hex: '#141414' }, r: { name: 'Blue', hex: '#2c59b1' }, n: { name: 'Blue', hex: '#7fb0d8' } };
+  const rows = C.planRows([{ colorLabel: 'Black', image: 'k' }, { colorLabel: 'Blue', image: 'r' }], ['k', 'r', 'n'], found);
+  assert.equal(rows.length, 3);
+});
+
 test('a striped royal-blue photo does not hide a denim-blue one', () => {
   const royal = { name: 'Blue Check', hex: '#2c59b1', print: true, check: true, sig: [1], colors: ['Blue'] }, denim = { name: 'Denim Blue', hex: '#65819e', colors: [] };
   assert.equal(C.otherShade(denim, royal), true);

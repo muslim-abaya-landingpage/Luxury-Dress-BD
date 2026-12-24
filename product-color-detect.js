@@ -444,6 +444,8 @@
    *  White, grey and black change a lot with the light, so those are never split. */
   function otherShade(a, b) {
     if (!(a && b && a.hex && b.hex) || (a.sig && b.sig)) return false; // two patterned fabrics are compared by the fabric
+    var neutral = /^(White|Silver|Grey|Cream|Black|Charcoal)( Print)?$/;
+    if (neutral.test(a.name) && neutral.test(b.name)) return false; // a colour cast, not another colour
     var x = hexLab(a.hex), y = hexLab(b.hex);
     return Math.sqrt(x[1] * x[1] + x[2] * x[2]) > 7 && Math.sqrt(y[1] * y[1] + y[2] * y[2]) > 7 && labDist(x, y) > 22;
   }
