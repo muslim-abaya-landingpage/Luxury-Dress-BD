@@ -203,7 +203,7 @@
     });
   }
   function ensureQuickUpload() {
-    return Promise.all([loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-quick-upload.js?v=20261225-names"), loadStyleOnce("product-quick-upload.css?v=20261031-review")]).then(function () {
+    return Promise.all([loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-quick-upload.js?v=20261225-names2"), loadStyleOnce("product-quick-upload.css?v=20261031-review")]).then(function () {
       if (!quickUploadMounted) {
         if (!window.MaProductQuickUpload || !quickUploadOptions) throw new Error("Quick upload is not ready");
         window.MaProductQuickUpload.mount(quickUploadOptions);
@@ -214,7 +214,7 @@
   }
   var bulkUploadMounted = false;
   function openBulkUpload() {
-    return Promise.all([loadScriptOnce("product-csv.js?v=20261028-dresslength-discount"), loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-bulk-upload.js?v=20261225-names"), loadStyleOnce("product-bulk-upload.css?v=20261105-photo-rename-v3")]).then(function () {
+    return Promise.all([loadScriptOnce("product-csv.js?v=20261028-dresslength-discount"), loadScriptOnce(COLOR_DETECT_SRC), loadScriptOnce("product-bulk-upload.js?v=20261225-names2"), loadStyleOnce("product-bulk-upload.css?v=20261105-photo-rename-v3")]).then(function () {
       if (!bulkUploadMounted) {
         if (!window.MaProductBulkUpload || !quickUploadOptions) throw new Error("Bulk upload is not ready");
         window.MaProductBulkUpload.mount(quickUploadOptions);
@@ -1337,7 +1337,7 @@
       delete p.color;
     }
   }
-  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261225-names";
+  var COLOR_DETECT_SRC = "product-color-detect.js?v=20261225-names2";
   /** Automatic colour rows, same rule in every category: each photo's colour is read from its pixels; a colour
    *  this product does not have yet becomes a new colour row with that photo, a colour it already has stays an
    *  extra view (see MaColorDetect.planRows). Names can be wrong for prints / models, so the rows stay editable
@@ -1474,6 +1474,7 @@
             return !own[u] && !rows.some(function (r) { return r.image !== u && found[u] && ((found[r.image] && C.sameColour(found[u], found[r.image])) || (r.image && C.nameFits(r.colorLabel, found[u], true) === true)); });
           });
           var more = C.planRows(rows, candidates, found);
+          var addedRows = more ? more.slice(rows.length) : [], priced = (Array.isArray(p.variations) ? p.variations : []).some(function (v) { return v && v.color; });
           if (more) { more.slice(rows.length).forEach(function (r) { notes.push("+ " + r.colorLabel); }); rows = more; }
           else if (!rows.length && found[photos[0]]) { rows = [{ colorLabel: found[photos[0]].name, image: photos[0] }]; notes.push(rows[0].colorLabel); }
           var unread = fresh.filter(function (u) { return !found[u]; }).length;
@@ -1481,6 +1482,8 @@
           st.stale = {};
           photos.forEach(function (u) { st.seen[u] = true; });
           var note = notes.length ? "Colour names set from the photos: " + notes.join(", ") + ". Check them, then Save." : "";
+          // Prices are kept per colour here: a new colour has none yet, so it sells at the product's price.
+          if (priced && addedRows.length) note += " " + addedRows.map(function (r) { return r.colorLabel; }).join(", ") + ": sold at the product price (৳" + (parseInt(p.price, 10) || 0) + ") until you add its own variation.";
           if (unread) note += (note ? " " : "") + unread + " photo(s) could not be read — check their colour names yourself.";
           return note;
         });
@@ -3397,8 +3400,22 @@
           // The per-photo colour list follows the new text (same rules as on the website), then is compared with the photos.
           var labels = String(p.colorLabel || "").split(/[,，;；|]/).map(function (x) { return x.trim(); }).filter(Boolean);
           var list = Array.isArray(p.colorVariants) ? p.colorVariants.filter(Boolean) : [];
+          var was = list.length ? list : [{ colorLabel: oldColors, image: p.image }];
           if (labels.length === 1 && list.length === 1) p.colorVariants = [{ color: colorKeyFromLabel(labels[0], 0), colorLabel: labels[0], image: list[0].image || list[0].src || "" }];
           else if (labels.length > 1 && list.length && typeof window.maReconcileColorVariants === "function") p.colorVariants = window.maReconcileColorVariants(p) || list;
+          // A renamed colour keeps its own price: variations follow it (same photo = same colour, new name).
+          var now = labels.length === 1 && was.length === 1 ? [{ colorLabel: labels[0], image: was[0].image }] : (p.colorVariants || []);
+          var moved = {};
+          was.forEach(function (o) {
+            var from = colorKeyFromLabel(o.colorLabel || o.color, 0);
+            if (now.some(function (n) { return colorKeyFromLabel(n.colorLabel, 0) === from; })) return;
+            var hit = now.filter(function (n) { return o.image && n.image && samePhoto(n.image, o.image); })[0];
+            if (hit) moved[from] = colorKeyFromLabel(hit.colorLabel, 0);
+          });
+          (Array.isArray(p.variations) ? p.variations : []).forEach(function (v) {
+            var key = v && v.color ? colorKeyFromLabel(v.color, 0) : "";
+            if (key && moved[key]) v.color = moved[key];
+          });
           if (colorStates) markPhotosSeen(p); // no photo changed here: only the names are checked
           checked = checkColorNames(p);
         }

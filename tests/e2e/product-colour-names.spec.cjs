@@ -173,3 +173,21 @@ for (const [used, ok] of [['blue', false], ['pink', true]]) test('bulk update wi
     expect(await page.evaluate(() => window.__batch.length)).toBe(0);
   }
 });
+
+test('Quick Edit: renaming a colour keeps its own price; a new colour on such a product tells the owner its price', async ({ page }) => {
+  await openProduct(page, { main: 'pink', gallery: ['olive'], rows: [['Blue', 'pink'], ['Olive', 'olive']], extra: 'variations: [{color: "blue", price: 950}, {color: "olive", price: 900}],' });
+  await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(file('black'));
+  await expect(page.locator('#pmEditNote')).toContainText('Black: sold at the product price (৳900)');
+  await page.reload();
+  await page.waitForTimeout(500);
+  await withPublisher(page, false);
+  const row = page.locator('#pmAllRows tr').filter({ hasText: 'COLOUR-TEST' }).first();
+  await row.hover();
+  await row.locator('[data-qe-cat]').click();
+  await page.fill('.pm-qe [data-qe="colorLabel"]', 'Pink, Olive');
+  await page.click('.pm-qe [data-qe-save]');
+  const p = await saved(page);
+  expect(p.label).toBe('Pink, Olive');
+  expect(p.block).toMatch(/variations: .*"pink"/);
+  expect(p.block).not.toMatch(/variations: .*"blue"/);
+});

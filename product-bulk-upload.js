@@ -164,7 +164,7 @@
           if (colorRows.length) {
             // Prices kept per colour cannot be moved to a guessed name: the owner writes the colours for such a product.
             var usedColors = ((row.match && row.match.product.variations) || []).map(function (v) { return v && v.color; }).filter(Boolean);
-            if (usedColors.some(function (key) { return !colorRows.some(function (r) { return r.colorLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-') === String(key).toLowerCase(); }); })) {
+            if (usedColors.some(function (key) { return !colorRows.some(function (r) { return r.colorLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-') === String(key).toLowerCase().replace(/[^a-z0-9]+/g, '-'); }); })) {
               throw Error(product.name + ': এই পণ্যে রং অনুযায়ী আলাদা দাম/ভ্যারিয়েশন আছে। CSV-র color ঘরে রঙের নাম লিখুন (আগের রং: ' + usedColors.filter(function (x, n, all) { return all.indexOf(x) === n; }).join(', ') + ')');
             }
             colorRows = colorRows.map(function (r) { return { color: r.colorLabel.toLowerCase().replace(/[^a-z0-9]+/g, '-'), colorLabel: r.colorLabel, image: r.image }; });

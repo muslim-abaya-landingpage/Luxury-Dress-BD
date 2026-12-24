@@ -106,3 +106,9 @@ test('renaming touches only the asked rows and never makes two colours with one 
   assert.notEqual(out.rows[0].colorLabel, 'Blue');
   assert.equal(out.renamed.length, 1);
 });
+
+test('every possible garment colour gets a name, and common shop shades get their own', () => {
+  for (let r = 0; r < 256; r += 17) for (let g = 0; g < 256; g += 17) for (let b = 0; b < 256; b += 17) assert.ok(C.nameFromRgb(r, g, b));
+  for (const [name, rgb] of [['Turquoise', [64, 200, 200]], ['Bottle Green', [12, 68, 48]], ['Dusty Pink', [205, 150, 155]], ['Coral', [248, 122, 98]], ['Sage', [150, 165, 135]], ['Hot Pink', [238, 62, 148]], ['Light Blue', [175, 200, 225]]]) assert.equal(C.nameFromRgb(...rgb), name);
+  for (const name of C.palette) assert.notEqual(C.nameFits(name, C.dominant(solid([0, 0, 0]), 64, 80)), undefined);
+});
