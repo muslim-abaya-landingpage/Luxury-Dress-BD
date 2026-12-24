@@ -6662,9 +6662,14 @@ function msgrRecordEcho_(pageId, ev) {
 
 function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments, contactName) {
   var lock = null;
-  if (mid && typeof LockService !== 'undefined') {
+  // Events without a message id (an ad click, for example) wait too: they arrive together with the first message.
+  if (typeof LockService !== 'undefined') {
     lock = LockService.getScriptLock();
-    lock.waitLock(10000);
+    try { lock.waitLock(10000); }
+    catch (lockErr) {
+      if (mid) throw lockErr;
+      lock = null; // Without an id nothing retries it, so it is still recorded.
+    }
   }
   try {
     if (mid && msgrHasMessageMid_(pageId, mid)) return false;
@@ -6708,7 +6713,11 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
     sh.getRange(rowNum, 1, 1, MC_HEADERS.length).setValues([cur.slice(0, MC_HEADERS.length)]);
     return true;
   } finally {
-    if (lock) lock.releaseLock();
+    if (lock) {
+      // Saved before the next event looks for this customer's row.
+      try { SpreadsheetApp.flush(); } catch (flushErr) {}
+      lock.releaseLock();
+    }
   }
 }
 
@@ -6896,6 +6905,26 @@ function msgrContactFromRow_(r) {
   };
 }
 
+/**
+ * Two events of one new customer that arrived in the same instant could each add a contact row. Every write uses the
+ * first row, so the second kept its old "new message" mark for ever. One customer is one conversation here: the first
+ * row's status, assignment and notes, with the newest message.
+ */
+function msgrMergeContacts_(list) {
+  var byKey = {}, out = [];
+  list.forEach(function (c) {
+    var key = c.pageId + '|' + c.psid, first = byKey[key];
+    if (!first) { byKey[key] = c; out.push(c); return; }
+    if (c.lastSeenMs > first.lastSeenMs) {
+      ['lastSeen', 'lastSeenMs', 'lastMessage', 'lastDirection'].forEach(function (k) { first[k] = c[k]; });
+    }
+    first.unread += c.unread;
+    first.lastInMs = Math.max(first.lastInMs, c.lastInMs);
+    first.fromAd = first.fromAd || c.fromAd;
+  });
+  return out;
+}
+
 function inboxList_(e) {
   var values = msgrContactsSheet_().getDataRange().getValues();
   var pageFilter = param_(e, 'PageId');
@@ -6909,6 +6938,7 @@ function inboxList_(e) {
     if (!values[i][MC.PSID - 1]) continue;
     all.push(msgrContactFromRow_(values[i]));
   }
+  all = msgrMergeContacts_(all);
   // Conversion stats cover every conversation, per Page and overall.
   var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, spam: 0, byPage: {} };
   all.forEach(function (c) {
@@ -6966,7 +6996,11 @@ function inboxThread_(e) {
   var rowNum = msgrFindContactRow_(cValues, pageId, psid);
   var contact = null;
   if (rowNum !== -1) {
-    if (parseInt(cValues[rowNum - 1][MC.UNREAD - 1], 10)) sh.getRange(rowNum, MC.UNREAD).setValue(0);
+    // Every row of this customer, so a duplicate row cannot stay "new" after the chat was read.
+    for (var ri = rowNum; ri <= cValues.length; ri++) {
+      var cr = cValues[ri - 1];
+      if (String(cr[MC.PSID - 1]) === String(psid) && msgrRowPageId_(cr) === String(pageId) && parseInt(cr[MC.UNREAD - 1], 10)) sh.getRange(ri, MC.UNREAD).setValue(0);
+    }
     cValues[rowNum - 1][MC.UNREAD - 1] = 0;
     // Message reads must never wait for the external profile API.
     contact = msgrContactFromRow_(cValues[rowNum - 1]);

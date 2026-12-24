@@ -351,3 +351,31 @@ test('report source breakdown counts fake, failed and real delivered revenue per
   assert.equal(typeof fb.deliveredValue, 'number');
   assert.ok('successRate' in fb && 'failed' in fb);
 });
+
+test('a customer with two contact rows is one chat, and opening it clears the new-message mark on both', () => {
+  const vm = require('node:vm'); const fs = require('node:fs');
+  const src = fs.readFileSync(path.join(root, 'apps-script/Code.gs'), 'utf8').replace(/\r\n/g, '\n');
+  const fn = (name) => { const i = src.indexOf('function ' + name + '('); assert.ok(i >= 0, name); return src.slice(i, src.indexOf('\n}\n', i) + 3); };
+  const ctx = {}; vm.createContext(ctx); vm.runInContext(fn('msgrMergeContacts_'), ctx);
+  const c = (o) => ({ pageId: 'P', psid: '1', status: 'স্প্যাম', unread: 0, lastSeen: 'a', lastSeenMs: 10, lastMessage: 'old', lastDirection: 'in', lastInMs: 5, fromAd: '', ...o });
+  const out = ctx.msgrMergeContacts_([c({ unread: 2 }), c({ psid: '2' }), c({ status: 'নতুন', unread: 1, lastSeenMs: 20, lastMessage: 'new' }), c({ pageId: 'Q' })]);
+  assert.equal(out.length, 3, 'same person on another Page stays a separate chat');
+  assert.equal(out[0].status, 'স্প্যাম', 'the row every write uses decides the status');
+  assert.equal(out[0].lastMessage, 'new'); assert.equal(out[0].unread, 3);
+});
+
+test('reading a chat with a duplicate contact row resets every row of that customer only', async () => {
+  const { createCore } = await lib('_lib/gs-core.js');
+  const { buildEnv } = await lib('_lib/sheets-shim.js');
+  const data = fixture(); const sheets = {}; const rows = data.MessengerContacts;
+  rows.push(['222', 'Karim', new Date(NOW - 9e7), new Date(NOW - 9.1e6), '', '', 'New', '', 'hi', 'in', 1, '', '', '', '', '']);
+  Object.keys(data).forEach((name, i) => { sheets[name] = { id: i + 1, values: data[name], rowCount: 1000, columnCount: 50 }; });
+  const core = createCore(buildEnv({ spreadsheetId: 'S', url: '', timeZone: 'Asia/Dhaka', scriptId: 'X', sheets }));
+  const list = withNow(() => core.inboxList_({ parameter: { Token: 'tok-admin' } }));
+  assert.equal(list.contacts.filter((x) => x.psid === '222').length, 1);
+  assert.equal(list.stats.total, 2);
+  // The read-only copy refuses the write: proof that the second row is reset although the first one is already read.
+  assert.throws(() => withNow(() => core.inboxThread_({ parameter: { PageId: '964928770039259', PSID: '222' } })), /READ_ONLY/);
+  rows[rows.length - 1][10] = 0;
+  assert.equal(withNow(() => core.inboxThread_({ parameter: { PageId: '964928770039259', PSID: '222' } })).ok, true);
+});
