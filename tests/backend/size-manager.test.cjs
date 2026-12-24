@@ -329,7 +329,7 @@ test('Apps Script: SizeCore.gs is current; order check uses the template only wh
   vm.createContext(c);
   vm.runInContext(read('apps-script/SizeCore.gs'), c);
   vm.runInContext(read('apps-script/Operations.gs'), c);
-  const p = plain(catalog.products.find((x) => x.id === 'DR-01'));
+  const p = plain(catalog.products.find((x) => x.id === 'DR-01' || (x.formerIds || []).includes('DR-01')));
   const oldSize = 'Body 52 · Length 44 · Sleeve 19 · Palazzo 40';
 
   // Old cart line (no measurements): unchanged behaviour, no config fetch.

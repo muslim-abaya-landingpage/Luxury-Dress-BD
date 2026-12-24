@@ -68,3 +68,11 @@ test('a colour line keeps its colour photo; a plain line takes the product photo
   await s.win.maSyncCartWithCatalog(true);
   assert.equal(s.stored[0].image, '/olive.webp');
 });
+
+test('a several-colour product without a photo per colour keeps the photo the customer chose', async () => {
+  const s = setup([{ id: 'TP-6', name: 'China Popcorn', price: 1200, quantity: 1, color: 'peach', image: '/peach.webp' }],
+    { products: [{ id: 'TP-6', name: 'China Popcorn', price: 1200 }] });
+  s.win.CATEGORY_PRODUCTS['premium-two-piece'][0].colorLabel = 'Blue, Peach';
+  await s.win.maSyncCartWithCatalog(true);
+  assert.equal(s.stored[0].image, '/peach.webp');
+});

@@ -2270,7 +2270,7 @@ function handleOnlineOrderPost_(e) {
         'Status: Pending' +
         (untrackedStock.length ? '\n⚠️ স্টক সেটআপে নেই: ' + untrackedStock.join('; ') + ' — স্টক নিজে মিলিয়ে নিন' : '') +
         (riskLine ? '\n' + riskLine : ''),
-        validated.cartItems
+        orderAlertItems_(e, validated.cartItems)
       );
     }
   } catch (alertErr) {}
@@ -2418,14 +2418,31 @@ function getOnlineOrderImageHeaders_() {
   ];
 }
 
+/** Image_1…Image_12 in bag order. A line without a photo keeps its (empty) place, so photo N is always product N. */
 function collectOrderImageUrls_(e) {
   var urls = [];
   var i;
-  for (i = 1; i <= ONLINE_ORDER_IMAGE_COUNT; i++) {
-    var v = param_(e, 'Image_' + i);
-    if (v && String(v).trim()) urls.push(String(v).trim());
-  }
+  for (i = 1; i <= ONLINE_ORDER_IMAGE_COUNT; i++) urls.push(String(param_(e, 'Image_' + i) || '').trim());
+  while (urls.length && !urls[urls.length - 1]) urls.pop();
   return urls;
+}
+
+/** Copies of the ordered lines with the photo of each bag line added, for the order alert (not stored in the sheet). */
+function orderAlertItems_(e, cartItems) {
+  var items = cartItems || [];
+  try {
+    var urls = collectOrderImageUrls_(e);
+    var raw = JSON.parse(param_(e, 'CartJSON') || '[]');
+    var places = [];
+    raw.forEach(function (it, index) { if (String((it && it.id) || '').trim()) places.push(index); });
+    if (places.length !== items.length) return items;
+    return items.map(function (it, index) {
+      var copy = {};
+      Object.keys(it).forEach(function (k) { copy[k] = it[k]; });
+      copy.image = urls[places[index]] || '';
+      return copy;
+    });
+  } catch (err) { return items; }
 }
 
 function normalizeOrderImageUrl_(url) {
