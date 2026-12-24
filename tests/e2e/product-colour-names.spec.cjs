@@ -18,7 +18,7 @@ async function withPublisher(page, fail) {
 function png(rgb, w = 200, h = 260) {
   const raw = Buffer.alloc((w * 3 + 1) * h);
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const c = x > 55 && x < 145 && y > 25 && y < 240 ? rgb : [252, 252, 252], i = y * (w * 3 + 1) + 1 + x * 3;
+    const c = x > 55 && x < 145 && y > 25 && y < 240 ? (typeof rgb === 'function' ? rgb(x, y) : rgb) : [252, 252, 252], i = y * (w * 3 + 1) + 1 + x * 3;
     raw[i] = c[0]; raw[i + 1] = c[1]; raw[i + 2] = c[2];
   }
   const crc = (b) => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; };
@@ -26,7 +26,10 @@ function png(rgb, w = 200, h = 260) {
   const head = Buffer.alloc(13); head.writeUInt32BE(w, 0); head.writeUInt32BE(h, 4); head[8] = 8; head[9] = 2;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk('IHDR', head), chunk('IDAT', zlib.deflateSync(raw)), chunk('IEND', Buffer.alloc(0))]);
 }
-const COLOURS = { blue: [40, 100, 200], pink: [245, 150, 180], olive: [85, 95, 40], black: [20, 20, 20] };
+/** A light fabric with checks: colour a across, b down. */
+const check = (a, b) => (x, y) => [236, 234, 230].map((v, i) => (y % 10 < 3 && x % 10 < 3 ? (a[i] + b[i]) >> 1 : y % 10 < 3 ? a[i] : x % 10 < 3 ? b[i] : v));
+const COLOURS = { blue: [40, 100, 200], pink: [245, 150, 180], olive: [85, 95, 40], black: [20, 20, 20],
+  peachcheck: check([238, 190, 165], [190, 210, 232]), mintcheck: check([150, 220, 212], [240, 185, 210]), lilaccheck: check([238, 190, 165], [215, 180, 225]) };
 const file = (c) => ({ name: c + '-shot.png', mimeType: 'image/png', buffer: png(COLOURS[c]) });
 const real = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8');
 
@@ -190,4 +193,48 @@ test('Quick Edit: renaming a colour keeps its own price; a new colour on such a 
   expect(p.label).toBe('Pink, Olive');
   expect(p.block).toMatch(/variations: .*"pink"/);
   expect(p.block).not.toMatch(/variations: .*"blue"/);
+});
+
+test('light checked fabrics: every new photo of another check becomes its own colour', async ({ page }) => {
+  await openProduct(page, { main: 'peachcheck', rows: [['Peach Check', 'peachcheck']] });
+  const add = page.locator('#pmGalHidden .pm-gallery-file-input');
+  await add.setInputFiles(file('mintcheck'));
+  await expect.poll(() => names(page)).toHaveLength(2);
+  await add.setInputFiles(file('lilaccheck'));
+  await expect.poll(() => names(page)).toHaveLength(3);
+  const all = await names(page);
+  expect(new Set(all).size).toBe(3);
+  for (const n of all) expect(n).toMatch(/ Check$/);
+});
+
+test('an older product: a photo without a colour button is offered on Update, wrong names are fixed, variations follow', async ({ page }) => {
+  await openProduct(page, { main: 'peachcheck', gallery: ['mintcheck', 'lilaccheck'], rows: [['Pink', 'peachcheck'], ['White', 'mintcheck']],
+    extra: 'productType: "variable", variations: [{color: "pink", price: 990}, {color: "white", price: 1050}], defaultAttributes: {"color":"white"},' });
+  await page.click('#pmEditUpdate');
+  const box = page.locator('#pmColorCheck');
+  await expect(box).toContainText('Name: White');
+  await expect(box).toContainText('Add colour:');
+  await expect(box.locator('li')).toHaveCount(2);
+  await box.locator('[data-cc="fix"]').click();
+  const p = await saved(page);
+  expect(p.rows.map((r) => r.image)).toEqual(['peachcheck', 'mintcheck', 'lilaccheck'].map((c) => '/images/uploads/t-' + c + '.png'));
+  expect(p.rows[0].colorLabel).toBe('Pink');
+  expect(p.rows[1].colorLabel).toMatch(/ Check$/);
+  expect(p.block).toContain('"color":"' + p.rows[1].color + '"');
+  expect(p.block).not.toMatch(/"color":\s*"white"/);
+});
+
+test('a photo the owner says is only another view is not added and not asked about again', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue']] });
+  await page.click('#pmEditUpdate');
+  const box = page.locator('#pmColorCheck');
+  await expect(box.locator('li')).toHaveCount(1);
+  await box.locator('li input').uncheck();
+  await box.getByRole('button', { name: 'Add colours and save' }).click();
+  expect((await saved(page)).label).toBe('Blue');
+  await page.evaluate(() => { window.__published = null; });
+  await expect(page.locator('#pmEditUpdate')).toBeEnabled();
+  await page.click('#pmEditUpdate');
+  await saved(page);
+  await expect(box).toHaveCount(0);
 });
