@@ -478,6 +478,9 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     }
     if (entry.brand) normalized.brand = String(entry.brand);
     if (entry.dateAdded) normalized.dateAdded = String(entry.dateAdded);
+    // When the product first went on the website (ms; set by Product Manager). neverPublished marks a new draft.
+    if (Number(entry.addedAt) > 0) normalized.addedAt = Number(entry.addedAt);
+    if (entry.neverPublished === true) normalized.neverPublished = true;
     if (entry.seoTitle) normalized.seoTitle = String(entry.seoTitle);
     if (entry.seoDescription) normalized.seoDescription = String(entry.seoDescription);
 
@@ -647,6 +650,19 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     return !isInStock(product);
   }
 
+  /** When a product was added (ms): its exact time, else the start of its "date added" in Bangladesh; 0 when unknown. */
+  function addedTime(p) {
+    if (!p) return 0;
+    return Number(p.addedAt) || Date.parse(String(p.dateAdded || "").slice(0, 10) + "T00:00:00+06:00") || 0;
+  }
+  /** For lists that join several categories: newly uploaded products (with an exact time) first, newest at the top;
+   *  the others keep their order. */
+  function newestUploadsFirst(list) {
+    return (list || []).map(function (p, i) { return { p: p, i: i, t: Number(p && p.addedAt) || 0 }; })
+      .sort(function (a, b) { return (b.t - a.t) || (a.i - b.i); })
+      .map(function (x) { return x.p; });
+  }
+
   /** Storefront view of one category: published products only, featured ones first (stable order). */
   function storefrontList(list) {
     var out = (list || []).filter(function (product) {
@@ -708,7 +724,9 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
         p.extraCategories.forEach(function (extra) {
           if (extra === key || !out[extra] || out[extra].some(function (q) { return String(q.id) === String(p.id); })) return;
           var copy = Object.assign({}, p, { _extraCategory: true, _primaryCategory: key });
-          out[extra].push(copy);
+          // A new upload goes to the front of its extra categories too (after featured ones and newer uploads).
+          var at = copy.addedAt ? out[extra].findIndex(function (q) { return q.featured !== true && !((q.addedAt || 0) >= copy.addedAt); }) : -1;
+          if (at < 0) out[extra].push(copy); else out[extra].splice(at, 0, copy);
         });
       });
     });
@@ -1594,6 +1612,8 @@ g.getCartLineBaseName = getCartLineBaseName;
   g.maReconcileColorVariants = reconcileColorVariants;
   g.maAssignColorVariantImages = assignColorVariantImages;
   g.maCatalog = {
+    addedTime: addedTime,
+    newestUploadsFirst: newestUploadsFirst,
     resolveImageUrl: resolveImageUrl,
     resolveProductPageLink: resolveProductPageLink,
     hasExplicitProductLink: hasExplicitProductLink,

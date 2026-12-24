@@ -189,6 +189,7 @@
           p = opts.newProduct ? opts.newProduct(sec) : {};
           p.id = sku;
           p.dateAdded = opts.today || p.dateAdded;
+          p.neverPublished = true; // goes to the top of its category when it is first published (Product Manager saveAll)
           catKey = sec.key;
         } else {
           p = hit.p; catKey = hit.cat;

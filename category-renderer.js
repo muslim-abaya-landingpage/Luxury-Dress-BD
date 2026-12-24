@@ -4650,6 +4650,7 @@ function collectCategoryViewData(categoryKey) {
     }
   } else {
     products = categoryKey ? (allProducts[categoryKey] || []).slice() : getAllCategoryProducts();
+    if (!categoryKey && window.maCatalog && window.maCatalog.newestUploadsFirst) products = window.maCatalog.newestUploadsFirst(products);
   }
   // WooCommerce "Catalog visibility": Shop only / Search results only / Hidden.
   if (window.maCatalog && typeof window.maCatalog.listable === "function") {
@@ -4942,6 +4943,7 @@ function bindShopCategoryControls(root, products) {
           return String(pa.name || "").localeCompare(String(pb.name || ""));
         }
         if (mode === "newest") {
+          if (window.maCatalog && window.maCatalog.addedTime) return window.maCatalog.addedTime(pb) - window.maCatalog.addedTime(pa) || ia - ib;
           return String(pb.dateAdded || "").localeCompare(String(pa.dateAdded || "")) || ia - ib;
         }
         return ia - ib;

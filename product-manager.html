@@ -1090,7 +1090,7 @@
     dropUnsavedNewProduct();
     var key = catKey && products[catKey] ? catKey : (overviewCategory && products[overviewCategory] ? overviewCategory : (sections.filter(function (x) { return x.enabled !== false; })[0] || sections[0]).key);
     if (!products[key]) products[key] = [];
-    var p = { id: uniqueProductId("new-product"), name: "", price: 0, image: "", status: "draft", dateAdded: todayKey() };
+    var p = { id: uniqueProductId("new-product"), name: "", price: 0, image: "", status: "draft", dateAdded: todayKey(), addedAt: Date.now(), neverPublished: true };
     products[key].push(p);
     editTarget = { cat: key, index: products[key].length - 1, isNew: true, autoId: true };
     editTab = "general";
@@ -1111,6 +1111,7 @@
     copy.name = String(p.name || "") + " (Copy)";
     copy.status = "draft";
     copy.dateAdded = todayKey();
+    copy.addedAt = Date.now(); copy.neverPublished = true;
     ["sku", "gtin", "publishDate", "trashedAt", "featured", "seoTitle", "seoDescription"].forEach(function (k) { delete copy[k]; });
     if (Array.isArray(copy.variations)) copy.variations.forEach(function (v) { delete v.sku; });
     if (!products[catKey]) products[catKey] = [];
@@ -3171,6 +3172,10 @@
           var c = typeof a.v === "number" ? a.v - b.v : String(a.v).localeCompare(String(b.v));
           return c ? c * dir : a.i - b.i;
         }).map(function (x) { return x.row; });
+      } else if (!overviewStock) {
+        // Newly added products (drafts too) at the top; the others keep their website order.
+        visible = visible.map(function (row, i) { return { row: row, i: i, v: Number(row.product.addedAt) || 0 }; })
+          .sort(function (a, b) { return (b.v - a.v) || (a.i - b.i); }).map(function (x) { return x.row; });
       } else if (overviewStock === "restock") {
         // Most urgent first: out of stock, then the lowest quantity.
         visible = visible.map(function (row, i) { return { row: row, i: i, v: restockRank(row.product) }; })
@@ -4887,10 +4892,39 @@
     window.MaProductPublishUtils.fillVariablePrices(products, function (p) { return productStatus(p) === "publish"; });
   }
 
+  // A product published for the first time goes to the top of its category, however it was added (+ Add product,
+  // copy, CSV). Later edits never move it, so the order set in "Sort products" stays. Several at once keep their own
+  // order. Returns a function that undoes it when the save fails.
+  function newProductsFirst() {
+    var now = Date.now(), n = 0, undo = [];
+    var open = editTarget && (products[editTarget.cat] || [])[editTarget.index];
+    Object.keys(products).forEach(function (key) {
+      var list = products[key] || [];
+      var fresh = list.filter(function (p) { return p && p.neverPublished === true && productStatus(p) === "publish"; });
+      if (!fresh.length) return;
+      var before = list.slice();
+      fresh.forEach(function (p) {
+        var old = { addedAt: p.addedAt, dateAdded: p.dateAdded };
+        undo.push(function () { p.neverPublished = true; if (old.addedAt) p.addedAt = old.addedAt; else delete p.addedAt; p.dateAdded = old.dateAdded; });
+        // Scheduled products count from the time they appear on the website.
+        var due = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(p.publishDate || "")) ? Date.parse(p.publishDate + ":00+06:00") : 0;
+        p.addedAt = Math.max(now, due || 0) - n++;
+        p.dateAdded = new Date(p.addedAt + 216e5).toISOString().slice(0, 10);
+        delete p.neverPublished;
+      });
+      var next = fresh.concat(list.filter(function (p) { return fresh.indexOf(p) === -1; }));
+      list.splice.apply(list, [0, list.length].concat(next));
+      undo.push(function () { if (products[key] === list) list.splice.apply(list, [0, list.length].concat(before)); });
+    });
+    function follow() { if (open && editTarget) { var at = (products[editTarget.cat] || []).indexOf(open); if (at >= 0) editTarget.index = at; } }
+    follow();
+    return function () { undo.forEach(function (f) { f(); }); follow(); };
+  }
+
   function saveAll(target) {
     var button=document.getElementById("pmSave");
     if(button.disabled)return Promise.reject(new Error("Publishing. Please wait."));
-    var snapshot;
+    var snapshot, undoFirst = function () {};
     try {
       if(!window.MaCatalogPublisher.isReady())throw new Error("Publishing is not ready. Reload current data.");
       if (activeKey === EDIT_KEY && editTarget) {
@@ -4916,12 +4950,13 @@
       var purged = window.MaProductPublishUtils.purgeOldTrash(products, todayKey());
       if (purged.length) console.info("[Product Manager] Deleted permanently after 30 days in Trash:", purged.map(function (x) { return x.id; }).join(", "));
       fillVariablePrices();
+      undoFirst = newProductsFirst();
       window.MaProductPublishUtils.validateCatalog(products);
       reconcileAllColorVariants();stripHomeLinksFromProducts();snapshot=catalogSnapshot();
       var files=[{path:"category-products.js",content:generateProductsFile()},{path:"product-links-data.js",content:generateProductLinksFile()},{path:"product-catalog-sections.js",content:generateSectionsFile()},{path:"product-config.js",content:generateProductConfigFile()}];
-    } catch(err){setSaveStatus(err.message);return Promise.reject(err);}
+    } catch(err){undoFirst();setSaveStatus(err.message);return Promise.reject(err);}
     button.disabled=true;
-    return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();try{syncRenamedStock();}catch(e){}if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;}).finally(function(){button.disabled=false;});
+    return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();try{syncRenamedStock();}catch(e){}if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){undoFirst();setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;}).finally(function(){button.disabled=false;});
   }
 
   bindById("pmSave", "click", function(){
@@ -5214,11 +5249,14 @@
     });
     if (matches.length > 1) throw new Error("This exact Product ID is already duplicated in the catalog. Resolve the duplicate before updating.");
     if (matches.length === 1 && matches[0].product !== product) product = Object.assign({}, matches[0].product, product);
+    var stays = matches.length === 1 && matches[0].category === category ? matches[0].index : -1;
+    if (!matches.length) product.addedAt = Date.now();
     Object.keys(products).forEach(function(k){products[k]=products[k].filter(function(p){return String(p.id || "")!==String(product.id || "");});});
     product.category = category;
     var targetSection = sections.find(function (sec) { return sec.key === category; });
     if (targetSection) product.categoryLabel = targetSection.menuBn || targetSection.menu || category;
-    products[category].unshift(product);renderCatList();renderMain();
+    // A new product goes first; an existing one that was edited keeps its place.
+    products[category].splice(stays >= 0 ? stays : 0, 0, product);renderCatList();renderMain();
   },stageMany:function(rows){
     var before=JSON.parse(JSON.stringify(products));
     try{rows.forEach(function(row){quickUploadOptions.stage(row.category,row.product);});}
