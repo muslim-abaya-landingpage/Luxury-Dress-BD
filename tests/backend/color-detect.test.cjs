@@ -112,3 +112,43 @@ test('every possible garment colour gets a name, and common shop shades get thei
   for (const [name, rgb] of [['Turquoise', [64, 200, 200]], ['Bottle Green', [12, 68, 48]], ['Dusty Pink', [205, 150, 155]], ['Coral', [248, 122, 98]], ['Sage', [150, 165, 135]], ['Hot Pink', [238, 62, 148]], ['Light Blue', [175, 200, 225]]]) assert.equal(C.nameFromRgb(...rgb), name);
   for (const name of C.palette) assert.notEqual(C.nameFits(name, C.dominant(solid([0, 0, 0]), 64, 80)), undefined);
 });
+
+/** A light checked dress in the middle of a white picture: bands of colour a across and b down. */
+function checked(w, a, b, shift = 0) {
+  const h = Math.round(w * 1.3), k = 200 / w, n = w < 200 ? 6 : 1; // the small copy is averaged, as a browser does
+  const at = (X, Y) => {
+    if (X < 50 || X > 150 || Y < 20 || Y > 245) return [252, 252, 252];
+    const on = (v) => (v + shift) % 10 < 3, base = [236, 234, 230];
+    return base.map((v, i) => Math.round(on(Y) && on(X) ? (a[i] + b[i]) / 2 : on(Y) ? a[i] : on(X) ? b[i] : v));
+  };
+  return { h, d: picture(w, h, (x, y) => {
+    const sum = [0, 0, 0];
+    for (let q = 0; q < n * n; q++) at(Math.floor((x + (q % n) / n) * k), Math.floor((y + Math.floor(q / n) / n) * k)).forEach((v, i) => { sum[i] += v / n / n; });
+    return sum;
+  }) };
+}
+const look = (a, b, shift) => { const s = checked(64, a, b, shift), l = checked(200, a, b, shift); return C.describe(s.d, 64, s.h, l.d, 200, l.h); };
+
+test('light checked fabrics are named after their checks and every different one gets its own colour', () => {
+  const peach = [238, 190, 165], mint = [150, 220, 212], sky = [190, 210, 232], pink = [240, 185, 210], lilac = [215, 180, 225];
+  const found = { a: look(peach, sky), a2: look(peach, sky, 3), b: look(mint, pink), c: look(peach, lilac) };
+  for (const k of Object.keys(found)) { assert.ok(found[k].check, k + ' ' + found[k].name); assert.match(found[k].name, / Check$/); }
+  assert.equal(C.sameColour(found.a, found.a2), true);
+  assert.equal(C.sameColour(found.a, found.c), false);
+  const rows = C.planRows([], ['a', 'a2', 'b', 'c'], found);
+  assert.deepEqual(Array.from(rows, (r) => r.image), ['a', 'b', 'c']);
+  assert.equal(new Set(Array.from(rows, (r) => r.colorLabel)).size, 3);
+  // Next to colours the owner already has.
+  const more = C.planRows([{ colorLabel: 'White', image: 'b' }], ['b', 'c'], found);
+  assert.equal(more.length, 2);
+  assert.equal(C.nameFits('White', found.b), false);
+  assert.equal(C.nameFits('White Check', found.b), true);
+});
+
+test('a plain white or silver dress is not taken for a patterned one', () => {
+  for (const c of [[240, 240, 240], [214, 212, 212], [186, 186, 189]]) {
+    const pic = (w) => picture(w, Math.round(w * 1.3), (x, y) => { const s = Math.round(6 * Math.sin(x / w * 40) + 4 * Math.sin(y / w * 25)); return c.map((v) => v + s - 6); });
+    const r = C.describe(pic(64), 64, 83, pic(200), 200, 260);
+    assert.ok(!r.sig, r.name);
+  }
+});
