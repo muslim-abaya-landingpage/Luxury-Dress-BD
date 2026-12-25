@@ -2362,86 +2362,199 @@ function ensureQuickViewModal() {
 }
 /* ----------------------------------------------------------------------
    SECTION 6: মোবাইল স্টিকি অর্ডার বার
-   কুইক-ভিউ পপআপে স্ক্রল করলে নিচে ফিক্সড "Add to Cart / Buy Now" বার
-   দেখানোর জন্য এই ফাংশনগুলো।
+   প্রোডাক্ট পেজে মূল বাটনগুলো স্ক্রল করে পার হলে নিচে ভেসে থাকা বার:
+   উপরে ছবি + বাছাই করা রঙ/সাইজ + দাম (চাপলে অপশনে ফিরে যায়),
+   নিচে Add to Cart / অর্ডার করুন / Send Message।
    ---------------------------------------------------------------------- */
 function ensureStickyOrderBarStyles() {
   if (document.getElementById("sticky-order-bar-style")) return;
   var style = document.createElement("style");
   style.id = "sticky-order-bar-style";
   style.textContent =
-    "#stickyOrderBar{position:fixed;left:0;right:0;bottom:64px;z-index:600;" +
+    "#stickyOrderBar{position:fixed;left:0;right:0;bottom:calc(64px + env(safe-area-inset-bottom,0px));z-index:600;" +
     "background:#fff;border-top:1px solid #ececec;box-shadow:0 -3px 14px rgba(0,0,0,.08);" +
-    "display:none;padding:10px 14px;gap:10px;}" +
+    "display:none;padding:8px 14px 10px;}" +
     "@media (min-width:769px){#stickyOrderBar{display:none !important;}}" +
-    "#stickyOrderBar.is-visible{display:flex;}" +
-    "#stickyOrderBar .sob-btn{flex:1;border-radius:10px;border:1.5px solid #111;" +
-    "background:#fff;color:#111;font-size:13.5px;font-weight:700;padding:12px 0;cursor:pointer;" +
-    "font-family:inherit;text-align:center;text-decoration:none;}" +
-    "#stickyOrderBar .sob-buy{background:#111;color:#fff;}" +
-    "@media (max-width:768px){body.pqv-open{padding-bottom:138px;}}";
+    "@media (max-height:420px) and (orientation:landscape){#stickyOrderBar{bottom:0;}#stickyOrderBar .sob-info{display:none;}}" +
+    "#stickyOrderBar.is-visible{display:block;}" +
+    "body.cart-drawer-open #stickyOrderBar{display:none !important;}" +
+    "#stickyOrderBar .sob-info{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:0 0 8px;padding:0;" +
+    "border:0;background:none;color:#111;font-family:inherit;text-align:left;cursor:pointer;}" +
+    "#stickyOrderBar .sob-img{width:33px;height:44px;flex:none;object-fit:cover;background:#f4f2ef;}" +
+    "#stickyOrderBar .sob-text{flex:1;min-width:0;}" +
+    "#stickyOrderBar .sob-name,#stickyOrderBar .sob-pick{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}" +
+    "#stickyOrderBar .sob-name{font-size:13px;font-weight:600;line-height:1.4;}" +
+    "#stickyOrderBar .sob-pick{font-size:12px;line-height:1.5;color:#5f5a54;}" +
+    "#stickyOrderBar .sob-pick.is-missing{color:#b42318;font-weight:600;}" +
+    "#stickyOrderBar .sob-price{flex:none;font-size:15px;font-weight:700;}" +
+    "#stickyOrderBar .sob-btns{display:flex;gap:8px;}" +
+    "#stickyOrderBar .sob-btn{flex:1 1 0;min-width:0;min-height:46px;border-radius:0;border:1.5px solid #111;" +
+    "background:#fff;color:#111;font-size:13px;font-weight:700;padding:0 4px;cursor:pointer;" +
+    "font-family:inherit;text-align:center;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}" +
+    "#stickyOrderBar .sob-btn[hidden]{display:none;}" +
+    "#stickyOrderBar .sob-btn:active{opacity:.7;}" +
+    "#stickyOrderBar .sob-btn:focus-visible,#stickyOrderBar .sob-info:focus-visible{outline:2px solid #b69655;outline-offset:2px;}" +
+    "#stickyOrderBar .sob-buy,#stickyOrderBar.is-oos .sob-msg{background:#111;color:#fff;}" +
+    "#stickyOrderBar .sob-buy{flex-grow:1.2;font-size:15px;}" +
+    "@media (max-width:389px){#stickyOrderBar{padding-left:10px;padding-right:10px;}#stickyOrderBar .sob-btns{gap:6px;}" +
+    "#stickyOrderBar .sob-btn{flex:1 1 auto;padding:0 6px;font-size:12px;white-space:nowrap;}#stickyOrderBar .sob-buy{font-size:14px;}}" +
+    "@media (max-width:768px){html body.ma-sob-on{padding-bottom:190px !important;}" +
+    // The raised Home circle of the bottom menu would be cut by this bar: keep it inside the menu meanwhile.
+    "body.ma-sob-on .mbn-bar-dark .mbn-home-circle{top:4px;width:54px;height:54px;box-shadow:none;}" +
+    "body.ma-sob-on #maTrackSwitch{bottom:196px !important;}}";
   document.head.appendChild(style);
 }
 
-var stickyOrderObserver = null;
+var stickyOrderCleanup = null;
+
+/** Runs the same code as a tap on the page's own Add to Cart / Order button. A scripted .click() cannot be used:
+    onGlobalShopCartClick ignores untrusted clicks. Callers pass only real taps (ev.isTrusted). */
+function runPqvActionFromStickyBar(realBtn) {
+  if (!realBtn || realBtn.disabled) return;
+  if (realBtn.tagName === "A") { realBtn.click(); return; } // external product: just a link
+  onGlobalShopCartClick({ type: "sticky-bar", target: realBtn, preventDefault: function () {}, stopPropagation: function () {} });
+}
+
+/** What the customer has chosen so far: {text, missing}. The size text is the one the cart line will carry. */
+function getStickyPickText(root, idx, product) {
+  if (!product) return { text: "", missing: false };
+  var soldOutColour = root.querySelector(".pqv-color-opt.is-active.is-soldout");
+  if (soldOutColour) return { text: "এই রঙটি শেষ — অন্য রঙ বেছে নিন", missing: true };
+  var categoryKey = getShopCategoryKey() || "";
+  var tpl = shopSizeTemplate(product, categoryKey);
+  var sized = tpl ? window.maSizeStore.check(tpl, root, false) : null;
+  if (sized && !sized.ok) return { text: "সাইজ বেছে নিন", missing: true };
+  var type = getSelectedTypeForIdx(root, idx);
+  var item = applySelectedColorToProduct(
+    Object.assign({}, product, { _cartType: type, _measureText: getSelectedMeasuresText(root, idx, product) }),
+    getSelectedColorVariantForIdx(root, idx, product)
+  );
+  var qty = getPqvQuantity(root);
+  var line = buildShopCartLineItem(item, qty, getSelectedSizeForIdx(root, idx), categoryKey, type, getSelectedBodyValueForIdx(root, idx), sized);
+  var size = String(line.size || "").trim();
+  var parts = [root.querySelector(".pqv-color-opt") ? line.colorLabel : "", /^\d/.test(size) ? "Size " + size : size, type];
+  if (qty > 1) parts.push("× " + qty);
+  return { text: parts.filter(Boolean).join(" · "), missing: false };
+}
 
 function initStickyOrderBar(root) {
   teardownStickyOrderBar();
   var actionsRow = root.querySelector(".pqv-actions-row");
-  if (!actionsRow || typeof IntersectionObserver !== "function") return;
+  if (!actionsRow) return;
   ensureStickyOrderBarStyles();
 
   var bar = document.getElementById("stickyOrderBar");
   if (!bar) {
     bar = document.createElement("div");
     bar.id = "stickyOrderBar";
+    bar.setAttribute("role", "region");
+    bar.setAttribute("aria-label", "Quick order");
     document.body.appendChild(bar);
   }
   bar.innerHTML =
+    '<button type="button" class="sob-info" aria-label="রঙ ও সাইজ বদলান">' +
+    '<img class="sob-img" alt="" width="33" height="44" hidden>' +
+    '<span class="sob-text"><span class="sob-name"></span><span class="sob-pick"></span></span>' +
+    '<span class="sob-price"></span></button>' +
+    '<div class="sob-btns">' +
     '<button type="button" class="sob-btn sob-cart">Add to Cart</button>' +
     '<button type="button" class="sob-btn sob-buy" lang="bn">অর্ডার করুন</button>' +
-    '<a class="sob-btn sob-msg" target="_blank" rel="noopener">Send Message</a>';
+    // data-ma-chat-product: the site's live chat opens with this product (same as the page's own chat button).
+    '<button type="button" class="sob-btn sob-msg" data-ma-chat-product="1">Send Message</button></div>';
 
-  bar.querySelector(".sob-cart").addEventListener("click", function () {
-    var realBtn = actionsRow.querySelector(".pqv-act-cart");
-    if (realBtn && !realBtn.disabled) realBtn.click();
-  });
-  bar.querySelector(".sob-buy").addEventListener("click", function () {
-    var realBtn = actionsRow.querySelector(".pqv-act-buy");
-    if (realBtn && !realBtn.disabled) realBtn.click();
-  });
-  var cartBtn = actionsRow.querySelector(".pqv-act-cart");
-  var buyBtn = actionsRow.querySelector(".pqv-act-buy");
-  var stickyCart = bar.querySelector(".sob-cart");
-  var stickyBuy = bar.querySelector(".sob-buy");
-  if (cartBtn && cartBtn.disabled && stickyCart) {
-    stickyCart.disabled = true;
-    stickyCart.textContent = cartBtn.textContent || "Out of Stock";
-  }
-  if (buyBtn && buyBtn.disabled && stickyBuy) {
-    stickyBuy.disabled = true;
-  }
-  var msgBtn = actionsRow.querySelector(".pqv-act-msg");
-  var stickyMsg = bar.querySelector(".sob-msg");
-  if (msgBtn && stickyMsg) stickyMsg.href = msgBtn.getAttribute("href") || "#";
+  var el = function (sel) { return bar.querySelector(sel); };
+  var cart = el(".sob-cart"), buy = el(".sob-buy"), msg = el(".sob-msg");
+  var realCart = function () { return actionsRow.querySelector(".pqv-act-cart"); };
+  var realBuy = function () { return actionsRow.querySelector(".pqv-act-buy"); };
 
-  stickyOrderObserver = new IntersectionObserver(
-    function (entries) {
-      entries.forEach(function (entry) {
-        var scrolledPast = entry.boundingClientRect.bottom < 0;
-        bar.classList.toggle("is-visible", scrolledPast);
-      });
-    },
-    { threshold: 0 }
-  );
-  stickyOrderObserver.observe(actionsRow);
+  cart.addEventListener("click", function (ev) { if (ev.isTrusted) runPqvActionFromStickyBar(realCart()); });
+  buy.addEventListener("click", function (ev) { if (ev.isTrusted) runPqvActionFromStickyBar(realBuy()); });
+  buy.addEventListener("pointerdown", function () {
+    if (typeof window.maLoadCheckoutPopup === "function") window.maLoadCheckoutPopup().catch(function () {});
+  }, { passive: true });
+  el(".sob-info").addEventListener("click", function () {
+    (root.querySelector(".pqv-config") || root.querySelector(".pqv-config-left") || actionsRow)
+      .scrollIntoView({ behavior: categoryScrollBehavior(), block: "center" });
+  });
+
+  // The bar always mirrors the page: photo, choices, price and stock.
+  function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
+  function sync() {
+    var rc = realCart(), rb = realBuy();
+    var products = shopCartCtx.products || [];
+    var idx = rc ? parseInt(rc.getAttribute("data-product-idx"), 10) : NaN;
+    var oos = !!(rc && rc.disabled);
+    bar.classList.toggle("is-oos", oos);
+    cart.hidden = !rc;
+    cart.disabled = oos;
+    if (rc) setText(cart, oos ? rc.textContent.trim() || "Out of Stock" : "Add to Cart");
+    buy.hidden = !rb || !!rb.disabled;
+    if (rb && rb.tagName === "A") setText(buy, rb.textContent.trim());
+
+    var title = root.querySelector("#pqvTitle");
+    var price = root.querySelector("#pqvPrice");
+    setText(el(".sob-name"), title ? title.textContent.trim() : "");
+    setText(el(".sob-price"), price ? price.textContent.trim() : "");
+    var pick = isNaN(idx) ? { text: "", missing: false } : getStickyPickText(root, idx, products[idx]);
+    setText(el(".sob-pick"), pick.text);
+    el(".sob-pick").classList.toggle("is-missing", pick.missing);
+
+    var photo = root.querySelector("#pqvMainImg");
+    var src = photo ? photo.currentSrc || photo.src : "";
+    var img = el(".sob-img");
+    if (src && img.src !== src) { img.src = src; img.hidden = false; }
+
+    var chat = root.querySelector(".pqv-act-chat");
+    ["name", "price", "img", "url", "stock", "cat"].forEach(function (k) {
+      msg.setAttribute("data-chat-" + k, (chat && chat.getAttribute("data-chat-" + k)) || "");
+    });
+    if (rc) msg.setAttribute("data-chat-stock", oos ? "out" : "in");
+  }
+  // Scroll position is checked directly: an IntersectionObserver alone misses a fast flick that jumps past the buttons.
+  function place() {
+    var on = actionsRow.isConnected && actionsRow.getBoundingClientRect().bottom < 110; // under the sticky header
+    if (on === bar.classList.contains("is-visible")) return;
+    if (on) sync();
+    bar.classList.toggle("is-visible", on);
+    document.body.classList.toggle("ma-sob-on", on);
+  }
+  var placeQueued = false, syncQueued = false;
+  function onScroll() {
+    if (placeQueued) return;
+    placeQueued = true;
+    requestAnimationFrame(function () { placeQueued = false; if (stickyOrderCleanup === cleanup) place(); });
+  }
+  function onChange() {
+    if (syncQueued || !bar.classList.contains("is-visible")) return;
+    syncQueued = true;
+    requestAnimationFrame(function () { syncQueued = false; if (stickyOrderCleanup === cleanup) sync(); });
+  }
+  var watcher = typeof MutationObserver === "function" ? new MutationObserver(onChange) : null;
+  if (watcher) {
+    watcher.observe(root.querySelector(".pqv-panel") || root, {
+      subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["class", "disabled", "src"]
+    });
+  }
+  function cleanup() {
+    window.removeEventListener("scroll", onScroll);
+    window.removeEventListener("resize", onScroll);
+    root.removeEventListener("input", onChange);
+    if (watcher) watcher.disconnect();
+  }
+  stickyOrderCleanup = cleanup;
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  root.addEventListener("input", onChange);
+  sync();
+  place();
 }
 
 function teardownStickyOrderBar() {
-  if (stickyOrderObserver) {
-    stickyOrderObserver.disconnect();
-    stickyOrderObserver = null;
+  if (stickyOrderCleanup) {
+    stickyOrderCleanup();
+    stickyOrderCleanup = null;
   }
+  document.body.classList.remove("ma-sob-on");
   var bar = document.getElementById("stickyOrderBar");
   if (bar) bar.classList.remove("is-visible");
 }
