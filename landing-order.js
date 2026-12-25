@@ -261,7 +261,7 @@
   function viewed() {
     countVisit();
     var c = current();
-    call("pushTrackingEvent", "ViewContent", { content_type: "product", currency: "BDT", content_ids: [D.id], content_name: D.name, content_category: D.category, value: c.price });
+    call("pushTrackingEvent", "ViewContent", Object.assign({ content_type: "product", content_name: D.name, content_category: D.category }, snapshot(c)));
   }
 
   form.addEventListener("submit", submit);

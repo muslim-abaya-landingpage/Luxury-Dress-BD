@@ -108,6 +108,9 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['deskto
     const many = product('DR-01');
     await page.click('#lpNew');
     await page.locator('#lpPick button[data-id="' + many.id + '"]').click();
+    // A two-piece starts with its own template, which shows every photo at once and has no thumbnails.
+    await expect(page.locator('#lpTemplate')).toHaveValue('two-piece-dress');
+    await page.selectOption('#lpTemplate', 'premium-fashion');
     await page.click('#lpPublish');
     await expect(page.locator('#lpPublished')).toHaveText('2');
     const href = await page.locator('.lp-row a').first().getAttribute('href');
@@ -209,6 +212,54 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['deskto
     await expect(page.locator('#laValue')).toHaveText('৳1,330');
     await noSideScroll(page);
     await shot(page, 'analytics-' + name);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['desktop', { width: 1366, height: 860 }]]) {
+  test('templates: samples, starting from one, and a working order form in each: ' + name, async ({ page }) => {
+    test.setTimeout(120000);
+    await page.setViewportSize(viewport);
+    const errors = await setup(page);
+    await page.goto('/admin-landing-templates.html');
+    await expect(page.locator('.lt-card')).toHaveCount(5);
+    for (let i = 0; i < 5; i++) await expect(page.frameLocator('.lt-card:nth-child(' + (i + 1) + ') iframe').locator('h1')).toBeAttached();
+    await noSideScroll(page);
+    await shot(page, 'templates-' + name);
+    await page.locator('.lt-card a').nth(4).click();
+    await expect(page.locator('#lpPickView')).toBeVisible();
+    await page.locator('#lpPick button[data-id="' + product('ABY-MAROON-1').id + '"]').click();
+    await expect(page.locator('#lpTemplate')).toHaveValue('panjabi');
+    await page.fill('#lpTitle', 'নিজের শিরোনাম');
+    await page.fill('#lpSlug', 'every-look');
+    await page.click('#lpPublish');
+    await expect(page.locator('#lpPublished')).toHaveText('1');
+    for (const id of ['premium-fashion', 'single-product', 'abaya-collection', 'two-piece-dress', 'panjabi']) {
+      await page.goto('/admin-landing-pages.html');
+      await page.locator('[data-act=edit]').click();
+      await page.selectOption('#lpTemplate', id);
+      await expect(page.locator('#lpTemplateNote')).not.toBeEmpty();
+      await page.click('#lpPublish');
+      await expect(page.locator('#lpNotice')).toContainText('প্রকাশিত');
+      await page.goto('/lp/every-look');
+      await expect(page.locator('body')).toHaveClass('t-' + id);
+      await expect(page.locator('h1')).toHaveText('নিজের শিরোনাম');
+      await expect(page.locator('.of-go')).toBeVisible();
+      await noSideScroll(page);
+      if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tpl-' + id + '-' + name + '.png'), fullPage: true });
+    }
+    // The collection template's other products: real photos, links that keep the ad details.
+    await page.goto('/admin-landing-pages.html');
+    await page.locator('[data-act=edit]').click();
+    await page.selectOption('#lpTemplate', 'abaya-collection');
+    await page.click('#lpPublish');
+    await expect(page.locator('#lpNotice')).toContainText('প্রকাশিত');
+    await page.goto('/lp/every-look?utm_source=facebook');
+    const more = page.locator('.more a');
+    await expect(more).toHaveCount(6);
+    await expect(more.first()).toHaveAttribute('href', /utm_source=facebook/);
+    for (let i = 0; i < 6; i++) { await more.nth(i).scrollIntoViewIfNeeded(); await expect.poll(() => more.nth(i).locator('img').evaluate((x) => x.naturalWidth)).toBeGreaterThan(0); }
+    await shot(page, 'more-' + name);
     expect(errors).toEqual([]);
   });
 }

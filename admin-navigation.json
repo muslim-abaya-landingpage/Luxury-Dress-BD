@@ -132,8 +132,16 @@
         "label": "shop.muslimabaya.com"
       },
       {
+        "href": "admin-landing-templates.html",
+        "label": "Landing Page Templates"
+      },
+      {
         "href": "admin-landing-analytics.html",
         "label": "Landing Page Analytics"
+      },
+      {
+        "href": "admin-tracking-settings.html",
+        "label": "Meta Pixel Settings"
       }
     ]
   },
@@ -168,10 +176,6 @@
       {
         "href": "admin-links.html",
         "label": "Links"
-      },
-      {
-        "href": "admin-tracking-settings.html",
-        "label": "Tracking Pixels"
       },
       {
         "href": "admin-sms-settings.html",

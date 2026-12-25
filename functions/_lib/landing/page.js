@@ -1,8 +1,9 @@
 /**
- * One landing page as a complete HTML document (template "Premium Fashion"). Everything from the catalog or the
+ * One landing page as a complete HTML document; the look and order of the parts come from templates.js. Everything from the catalog or the
  * owner is escaped here; product facts (name, price, stock, sizes, colours) always come from the catalog view.
  */
 import { SITE, esc, srcOf, absolute, taka } from './text.js';
+import { templateOf } from './templates.js';
 import { hasOrderForm, orderFormHtml, ORDER_CSS } from './order-form.js';
 export { esc };
 
@@ -60,21 +61,22 @@ function jsonLd(c, product, url) {
 }
 
 const CSS = `
+:root{--bg:#fff;--ink:#111;--soft:#f5f3f0;--hover:#2b2b2b}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;background:#fff;color:#111;font:16px/1.65 "Hind Siliguri",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Hind Siliguri",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:84px}
 a{color:inherit}img{display:block;max-width:100%}h1,h2,p,ul{margin:0}
-:focus-visible{outline:2px solid #111;outline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
 .top{display:flex;justify-content:center;padding:15px 16px;border-bottom:1px solid #ececec}
 .top a{font-size:15px;font-weight:700;letter-spacing:.2em;text-decoration:none}
-.offer{background:#111;color:#fff;text-align:center;padding:9px 16px;font-size:14px}
+.offer{background:var(--ink);color:#fff;text-align:center;padding:9px 16px;font-size:14px}
 .wrap{max-width:1160px;margin:0 auto}
 .shots{position:relative}
-.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#f5f3f0}
+.track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--soft)}
 .track::-webkit-scrollbar{display:none}
 .track img{flex:0 0 100%;width:100%;aspect-ratio:4/5;height:auto;object-fit:cover;object-position:center top;scroll-snap-align:start}
 .thumbs{display:flex;gap:8px;padding:10px 16px 0;overflow-x:auto;scrollbar-width:none}
 .thumbs button{flex:0 0 58px;padding:0;border:1px solid #ececec;background:none;cursor:pointer}
-.thumbs button[aria-current=true]{border-color:#111}
+.thumbs button[aria-current=true]{border-color:var(--ink)}
 .thumbs img{width:100%;aspect-ratio:4/5;object-fit:cover}
 .info{padding:22px 16px 0}
 h1{font-size:25px;line-height:1.3;font-weight:700;text-wrap:balance}
@@ -82,19 +84,19 @@ h1{font-size:25px;line-height:1.3;font-weight:700;text-wrap:balance}
 .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin-top:16px}
 .price b{font-size:28px;line-height:1.2}.price del{color:#6b6b6b;font-size:18px}
 .price span{font-size:13px;font-weight:700;color:#a3182b}
-.sold{margin-top:14px;padding:10px 12px;background:#f5f3f0;font-weight:600}
+.sold{margin-top:14px;padding:10px 12px;background:var(--soft);font-weight:600}
 dl{margin:20px 0 0;border-top:1px solid #ececec}
 dl>div{display:grid;grid-template-columns:104px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid #ececec}
 dt{color:#6b6b6b;font-size:14px;padding-top:2px}dd{margin:0}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips>*{border:1px solid #d9d9d9;background:#fff;color:inherit;padding:2px 10px;font:inherit;font-size:14px}
 .chips button{cursor:pointer;min-height:36px}
-.cta{display:flex;align-items:center;justify-content:center;min-height:54px;padding:8px 22px;background:#111;color:#fff;font-size:17px;font-weight:700;text-decoration:none;text-align:center}
-.cta:hover{background:#2b2b2b}.cta[aria-disabled=true]{background:#767676}
+.cta{display:flex;align-items:center;justify-content:center;min-height:54px;padding:8px 22px;background:var(--ink);color:#fff;font-size:17px;font-weight:700;text-decoration:none;text-align:center}
+.cta:hover{background:var(--hover)}.cta[aria-disabled=true]{background:#767676}
 .info .cta{margin-top:22px}
-.wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border:1px solid #111;text-decoration:none;font-weight:600}
+.wa{display:flex;align-items:center;justify-content:center;min-height:48px;margin-top:10px;border:1px solid var(--ink);text-decoration:none;font-weight:600}
 .facts{list-style:none;padding:0;margin-top:20px;display:grid;gap:8px;font-size:15px}
-.facts li{padding-left:20px;position:relative}.facts li::before{content:"";position:absolute;left:2px;top:.7em;width:7px;height:7px;background:#111;transform:rotate(45deg)}
+.facts li{padding-left:20px;position:relative}.facts li::before{content:"";position:absolute;left:2px;top:.7em;width:7px;height:7px;background:var(--ink);transform:rotate(45deg)}
 .about{padding:38px 16px 0;max-width:720px}
 h2{font-size:20px;margin-bottom:12px}.about p{margin-bottom:10px}.about ul{padding-left:20px;margin-bottom:12px}
 footer{margin-top:48px;border-top:1px solid #ececec;padding:22px 16px;font-size:14px;color:#555;display:flex;flex-wrap:wrap;justify-content:center;gap:6px 22px}
@@ -118,18 +120,25 @@ var k;t.addEventListener('scroll',function(){clearTimeout(k);k=setTimeout(mark,6
 
 const FONT = 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap';
 
-function shell({ head, body, preview, tracking }) {
+function shell({ head, body, preview, tracking, css = '', cls = '' }) {
   return '<!DOCTYPE html>\n<html lang="bn">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     (preview ? '<base href="/" target="_blank">\n' : '') + head +
-    '\n<link rel="icon" href="/assets/logo-muslim-abaya.svg" type="image/svg+xml">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="' + esc(FONT) + '" media="print" onload="this.media=\'all\'">\n<style>' + CSS + ORDER_CSS + '\n</style>\n' +
-    (tracking ? '<script>' + GTM_SNIPPET + '</script>\n' : '') + '</head>\n<body>\n' + body + '\n</body>\n</html>\n';
+    '\n<link rel="icon" href="/assets/logo-muslim-abaya.svg" type="image/svg+xml">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="' + esc(FONT) + '" media="print" onload="this.media=\'all\'">\n<style>' + CSS + ORDER_CSS + css + '\n</style>\n' +
+    (tracking ? '<script>' + GTM_SNIPPET + '</script>\n' : '') + '</head>\n<body' + (cls ? ' class="' + cls + '"' : '') + '>\n' + body + '\n</body>\n</html>\n';
 }
 
 const TOP = '<header class="top"><a href="/">MUSLIM ABAYA</a></header>';
 
+/** Up to six other products of the same category that can be bought now; ad details go along. */
+function moreHtml(product, catalog, params) {
+  const list = [...catalog.byId.values()].filter((p) => p.category === product.category && p.id !== product.id && p.published && p.inStock && p.card).slice(0, 6);
+  if (!list.length) return '';
+  return '<section class="more"><h2>এই কালেকশনের আরও পোশাক</h2><div>' + list.map((p) => '<a href="' + esc(orderHref(p.id, params)) + '"><img src="' + esc(srcOf(p.card)) + '" alt="" width="300" height="375" loading="lazy" decoding="async"><b>' + esc(p.name) + '</b><span>' + taka(p.minPrice) + (p.minPrice !== p.maxPrice ? ' থেকে' : '') + '</span></a>').join('') + '</div></section>';
+}
+
 /** preview: shown inside the admin panel only, so no tracking and never indexed. */
 export function renderLanding({ page, product, catalog, params, preview = false, version = '1' }) {
-  const c = contentOf(page, product);
+  const c = contentOf(page, product), t = templateOf(page.template);
   const url = SITE + '/lp/' + page.slug;
   const form = hasOrderForm(product);
   const href = form ? '#order' : esc(orderHref(product.id, params));
@@ -152,7 +161,7 @@ export function renderLanding({ page, product, catalog, params, preview = false,
 
   const colors = product.colors.map((x) => {
     const i = x.image ? c.images.indexOf(x.image) : -1;
-    return i >= 0 ? '<button type="button" data-shot="' + i + '">' + esc(x.label) + '</button>' : '<span>' + esc(x.label) + '</span>';
+    return i >= 0 && !t.photoGrid ? '<button type="button" data-shot="' + i + '">' + esc(x.label) + '</button>' : '<span>' + esc(x.label) + '</span>';
   }).join('');
   const rows = [];
   if (colors) rows.push(['রং', '<div class="chips">' + colors + '</div>']);
@@ -161,20 +170,23 @@ export function renderLanding({ page, product, catalog, params, preview = false,
   if (product.fabric) rows.push(['কাপড়', esc(product.fabric)]);
 
   const whatsapp = /^https:\/\/wa\.me\/\d+$/.test(catalog.whatsapp) ? '<a class="wa" href="' + esc(catalog.whatsapp + '?text=' + encodeURIComponent(product.name + '\n' + url)) + '" rel="noopener">WhatsApp-এ জিজ্ঞাসা করুন</a>' : '';
+  // The same parts for every template; the template decides their order and look.
+  const parts = {
+    shots: '<div class="shots"><div class="track" tabindex="0" role="group" aria-label="পণ্যের ছবি">' + shots + '</div>' + (t.photoGrid ? '' : thumbs) + '</div>',
+    lead: '<h1>' + esc(c.title) + '</h1><div class="price"><b>' + priceText + '</b>' + (!range && product.regularPrice ? '<del>' + taka(product.regularPrice) + '</del><span>' + product.salePercent + '% ছাড়</span>' : '') + '</div>' +
+      (product.inStock ? '' : '<p class="sold">এই মুহূর্তে স্টক শেষ।</p>') + (c.subtitle ? '<p class="sub">' + esc(c.subtitle) + '</p>' : ''),
+    buttons: cta + whatsapp,
+    details: (rows.length ? '<dl class="details">' + rows.map((r) => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>' : ''),
+    facts: '<ul class="facts"><li>ক্যাশ অন ডেলিভারি</li><li>ডেলিভারি চার্জ: ঢাকা ' + taka(d.dhaka) + ', ঢাকার বাইরে ' + taka(d.outside) + '</li>' + (d.freeQty > 0 ? '<li>' + d.freeQty + 'টি বা বেশি পণ্যে ফ্রি ডেলিভারি</li>' : '') + '</ul>',
+    order: form ? orderFormHtml({ page, product, catalog, preview, version }) : '',
+    about: c.description ? '<section class="about"><h2>পণ্যের বিবরণ</h2>' + descriptionHtml(c.description) + '</section>' : '',
+    more: t.more ? moreHtml(product, catalog, params) : '',
+  };
   const body = (preview ? '<div class="note">প্রিভিউ। কাস্টমার এটি এখনো এভাবে দেখছেন না।</div>' : '') + TOP +
-    (c.offer ? '<div class="offer">' + esc(c.offer) + '</div>' : '') +
-    '<main class="wrap"><div class="main"><div class="shots"><div class="track" tabindex="0" role="group" aria-label="পণ্যের ছবি">' + shots + '</div>' + thumbs + '</div>' +
-    '<div class="info"><h1>' + esc(c.title) + '</h1>' +
-    '<div class="price"><b>' + priceText + '</b>' + (!range && product.regularPrice ? '<del>' + taka(product.regularPrice) + '</del><span>' + product.salePercent + '% ছাড়</span>' : '') + '</div>' +
-    (product.inStock ? '' : '<p class="sold">এই মুহূর্তে স্টক শেষ।</p>') +
-    (c.subtitle ? '<p class="sub">' + esc(c.subtitle) + '</p>' : '') + cta + whatsapp +
-    (rows.length ? '<dl>' + rows.map((r) => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>' : '') +
-    '<ul class="facts"><li>ক্যাশ অন ডেলিভারি</li><li>ডেলিভারি চার্জ: ঢাকা ' + taka(d.dhaka) + ', ঢাকার বাইরে ' + taka(d.outside) + '</li>' + (d.freeQty > 0 ? '<li>' + d.freeQty + 'টি বা বেশি পণ্যে ফ্রি ডেলিভারি</li>' : '') + '</ul></div></div>' +
-    (form ? orderFormHtml({ page, product, catalog, preview, version }) : '') +
-    (c.description ? '<section class="about"><h2>পণ্যের বিবরণ</h2>' + descriptionHtml(c.description) + '</section>' : '') + '</main>' +
+    (c.offer ? '<div class="offer">' + esc(c.offer) + '</div>' : '') + '<main class="wrap">' + t.layout(parts) + '</main>' +
     '<footer><a href="/">মূল ওয়েবসাইট</a><a href="/refund">রিটার্ন পলিসি</a><a href="/privacy">প্রাইভেসি পলিসি</a></footer>' +
     '<div class="bar"><b>' + (range ? taka(product.minPrice) + ' থেকে' : priceText) + '</b>' + cta + '</div><script>' + GALLERY_JS + '</script>';
-  return shell({ head, body, preview, tracking: !preview });
+  return shell({ head, body, preview, tracking: !preview, css: t.css, cls: 't-' + t.id });
 }
 
 export function renderUnavailable() {

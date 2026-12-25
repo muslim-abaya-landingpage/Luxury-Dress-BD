@@ -128,12 +128,18 @@
       return '<button type="button" data-id="' + esc(p.id) + '">' + (p.image ? '<img src="' + esc(p.image) + '" alt="" loading="lazy">' : '<i class="lp-noimg"></i>') + "<b>" + esc(p.name) + "</b><span>" + price(p) + (p.inStock ? "" : " · স্টক শেষ") + "</span></button>";
     }).join("") || '<p class="adm-empty">এই নামে কোনো প্রকাশিত পণ্য নেই।</p>';
   }
-  $("lpNew").addEventListener("click", function () { notice(""); $("lpPickSearch").value = ""; paintPick(); show("lpPickView"); $("lpPickSearch").focus(); });
+  function pick() { notice(""); $("lpPickSearch").value = ""; paintPick(); show("lpPickView"); $("lpPickSearch").focus(); }
+  $("lpNew").addEventListener("click", function () { wanted = ""; pick(); });
   $("lpPickSearch").addEventListener("input", paintPick);
   $("lpPick").addEventListener("click", function (e) { var b = e.target.closest("[data-id]"); if (b) openEditor(null, productOf(b.getAttribute("data-id"))); });
 
   /* ---------- Editor ---------- */
   var FIELDS = { lpTitle: "title", lpOffer: "offer", lpSubtitle: "subtitle", lpDescription: "description", lpSeoTitle: "seoTitle", lpSeoDescription: "seoDescription" };
+  var wanted = new URLSearchParams(location.search).get("template") || "";
+  function templateNote() {
+    var t = data.templates.filter(function (x) { return x.id === $("lpTemplate").value; })[0];
+    $("lpTemplateNote").textContent = t ? t.note : "";
+  }
   function openEditor(page, product) {
     if (!product) return notice(ERRORS.PRODUCT_NOT_FOUND, true);
     notice("");
@@ -142,7 +148,10 @@
     $("lpName").value = page ? page.name : product.name;
     $("lpSlug").value = page ? page.slug : slugify(product.name) || slugify(product.id);
     $("lpTemplate").innerHTML = data.templates.map(function (t) { return '<option value="' + esc(t.id) + '">' + esc(t.name) + "</option>"; }).join("");
-    if (page) $("lpTemplate").value = page.template;
+    // A new page starts with the template picked on the templates page, or the one made for this kind of product.
+    var fit = data.templates.filter(function (t) { return t.id === wanted; })[0] || data.templates.filter(function (t) { return t.fits && t.fits === product.kind; })[0];
+    $("lpTemplate").value = page ? page.template : (fit || data.templates[0]).id;
+    templateNote();
     Object.keys(FIELDS).forEach(function (id) { $(id).value = o[FIELDS[id]] || ""; });
     $("lpTitle").placeholder = product.name;
     $("lpNoindex").checked = o.noindex === true;
@@ -187,6 +196,7 @@
     clearTimeout(timer); timer = setTimeout(preview, 700);
   }
   $("lpForm").addEventListener("input", changed);
+  $("lpTemplate").addEventListener("change", templateNote);
   $("lpForm").addEventListener("submit", function (e) { e.preventDefault(); });
   $("lpImages").addEventListener("click", function (e) {
     var b = e.target.closest("[data-src]");
@@ -242,5 +252,8 @@
   });
   window.addEventListener("beforeunload", function (e) { if (edit && edit.dirty) e.preventDefault(); });
 
-  window.MaAdminShell.start(function () { if (!edit) load(); });
+  window.MaAdminShell.start(function () {
+    if (edit) return;
+    load().then(function () { if (wanted && data.templates.some(function (t) { return t.id === wanted; })) pick(); });
+  });
 })();
