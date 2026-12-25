@@ -270,7 +270,6 @@
   function formHtml(line) {
     var hint = window.maDelivery ? window.maDelivery.hintBn() : "ঢাকা ৳" + FEE_DHAKA + " · ঢাকার বাইরে ৳" + FEE_OUTSIDE + " · " + FREE_DELIVERY_QTY + "টি বা বেশি পণ্যে ফ্রি ডেলিভারি";
     return "<form class='ma-cop__form' novalidate autocomplete='on'>" +
-      "<input type='text' name='_hp' tabindex='-1' autocomplete='off' aria-hidden='true' style='position:absolute;left:-9999px;width:1px;height:1px;opacity:0'>" +
       "<p class='ma-cop__lead'>অর্ডার কনফার্ম করতে ফর্মটি পূরণ করুন</p>" +
       field("name", "আপনার নাম", true, iconInput("user", "<input id='ma-cop-name' name='name' type='text' autocomplete='name' maxlength='80' placeholder='পুরো নাম'>"), "আপনার নাম লিখুন।") +
       field("phone", "মোবাইল নম্বর", true, iconInput("phone", "<input id='ma-cop-phone' name='phone' type='tel' inputmode='numeric' autocomplete='tel' maxlength='17' placeholder='01XXXXXXXXX'>") + "<p id='ma-cop-repeat' style='display:none;margin:6px 0 0;font-size:12px;color:#15803d;font-weight:600'>স্বাগতম, আবার এসেছেন! 🎉</p>", "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন 017XXXXXXXX)।") +
@@ -350,8 +349,7 @@
       phone: phone,
       zone: state.zone,
       address: $("#ma-cop-address", r).value.replace(/\s+/g, " ").trim(),
-      note: $("#ma-cop-note", r).value.replace(/\s+/g, " ").trim(),
-      hp: ($("input[name='_hp']", r).value || "")
+      note: $("#ma-cop-note", r).value.replace(/\s+/g, " ").trim()
     };
   }
 
@@ -383,7 +381,9 @@
     if (Date.now() - state.openedAt > MAX_SITE_AGE_MS) state.openedAt = Date.now() - 5000;
     fd.append("RecordType", "Order");
     fd.append("SiteTs", String(state.openedAt));
-    fd.append("_hp", v.hp);
+    // Always empty, as on /checkout: a hidden trap field was filled by phone autofill (Facebook's in-app
+    // browser put the customer's name in it) and the sheet refused a real order as SPAM.
+    fd.append("_hp", "");
     fd.append("Name", v.name);
     fd.append("Phone", v.phone);
     fd.append("Address", fullAddress);
@@ -505,7 +505,6 @@
     }
     if (on) $("[data-cop-golabel]", state.root).textContent = "অর্ডার পাঠানো হচ্ছে…";
     Array.prototype.forEach.call(state.root.querySelectorAll(".ma-cop__form input, .ma-cop__form select, .ma-cop__form textarea"), function (el) {
-      if (el.name === "_hp") return;
       if (el.type === "radio") el.disabled = on; else el.readOnly = on;
     });
     renderTotals();
@@ -648,7 +647,7 @@
       return;
     }
     if (e.key !== "Tab") return;
-    var f = state.root.querySelectorAll("button:not([disabled]), a[href], input:not([type=hidden]):not([name=_hp]):not([disabled]), select:not([disabled]), textarea");
+    var f = state.root.querySelectorAll("button:not([disabled]), a[href], input:not([type=hidden]):not([disabled]), select:not([disabled]), textarea");
     var list = Array.prototype.filter.call(f, function (el) { return el.offsetParent !== null; });
     if (!list.length) return;
     var first = list[0], last = list[list.length - 1];

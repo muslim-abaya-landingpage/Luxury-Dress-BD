@@ -96,3 +96,9 @@ test('Processing keeps reserved stock (no stock change on that status)', () => {
   assert.doesNotMatch(src, /Processing/);
   assert.match(src, /else \{\s*return;/);
 });
+
+test('popup form has no hidden trap field that phone autofill can fill, and always sends it empty', () => {
+  const popup = read('checkout-popup.js');
+  assert.doesNotMatch(popup, /name=['"]?_hp/);
+  assert.match(popup, /fd\.append\("_hp", ""\)/);
+});

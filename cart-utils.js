@@ -653,7 +653,7 @@
      Inside / Outside Dhaka (no district or thana lists to download).
      Returns true when the popup takes over; opts.fallback() runs if it cannot load. */
   var POPUP_ASSETS = [
-    ["maCheckoutPopup", "/checkout-popup.js?v=20261219a"]
+    ["maCheckoutPopup", "/checkout-popup.js?v=20261225a"]
   ];
   var popupLoading = null;
   function loadPopupScript(globalName, src) {
