@@ -17547,7 +17547,7 @@ function waAssistantAdminHandle_(type, e) {
     return {
       ok: true,
       toggles: waAssistantGetToggles_(),
-      ownerPhone: COURIER_APPROVAL_OWNER_PHONE_,
+      ownerPhone: WA_STAFF_PHONES_.map(function (p) { return p.slice(2); }).join(', '),
       complaints: complaints,
       notes: waAssistantListOpen_()
     };
