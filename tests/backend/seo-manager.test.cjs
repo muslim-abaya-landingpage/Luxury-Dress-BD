@@ -342,6 +342,19 @@ test('category content: written visibly into the category HTML, once, with match
   assert.equal(applyCategoryContent(help, row), help);
 });
 
+test('category content: {min} and {max} become the prices shown on the page now', async () => {
+  const { fillPrices } = await build();
+  const row = { title: 'T', description: '৳{min} থেকে ৳{max}', faq: [{ q: 'দাম কত?', a: '৳{min}–৳{max}' }, { q: 'সাইজ?', a: 'Size Chart' }] };
+  const out = fillPrices(row, '<b>৳1250</b><b>৳999</b><b>৳2385</b>');
+  assert.equal(out.description, '৳999 থেকে ৳2,385');
+  assert.equal(out.faq[0].a, '৳999–৳2,385');
+  assert.equal(row.description, '৳{min} থেকে ৳{max}', 'the saved setting keeps its placeholders');
+  // no prices on the page: nothing with a raw placeholder is ever published
+  const none = fillPrices(row, '<p></p>');
+  assert.equal(none.description, undefined);
+  assert.deepEqual(none.faq, [{ q: 'সাইজ?', a: 'Size Chart' }]);
+});
+
 test('category content: the shop shows it only for its own category, under the heading', () => {
   const src = fs.readFileSync(path.join(root, 'category-renderer.js'), 'utf8');
   const start = src.indexOf('var maCatContent = null;');
