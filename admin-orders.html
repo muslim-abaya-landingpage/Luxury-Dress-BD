@@ -830,19 +830,31 @@
           sc.onerror=function(){qpCatalog=null;resolve({});};
           document.head.appendChild(sc);
         }).then(function(cat){
-          var byId={},byName={};
+          var byId={},byName={},colours={};
           Object.keys(cat||{}).forEach(function(k){(Array.isArray(cat[k])?cat[k]:[]).forEach(function(p){
             var img=p&&(p.image||(Array.isArray(p.images)&&p.images[0]));if(!img)return;
             if(p.id&&!byId[String(p.id)])byId[String(p.id)]=img;
             var n=qpNameKey(p.name);if(n&&!byName[n])byName[n]=img;
+            var map=null;(Array.isArray(p.colorVariants)?p.colorVariants:[]).forEach(function(v){
+              if(!v||!v.image)return;map=map||{};
+              [v.color,v.colorLabel].forEach(function(c){var ck=qpColourKey(c);if(ck&&!map[ck])map[ck]=v.image;});
+            });
+            if(map){if(p.id&&!colours["id:"+p.id])colours["id:"+p.id]=map;if(n&&!colours["name:"+n])colours["name:"+n]=map;}
           });});
-          return {byId:byId,byName:byName};
+          return {byId:byId,byName:byName,colours:colours};
         });
         return qpCatalog;
       }
       function qpNameKey(name){return String(name||"").replace(/^\s*\d+\.\s*/,"").replace(/\s*[×x]\s*\d+.*$/i,"").replace(/(\s*\[[^\]]*\])+\s*$/,"").replace(/\s+/g," ").trim().toLowerCase();}
-      function qpFindPhoto(idx,id,name){
+      function qpColourKey(c){return String(c||"").toLowerCase().replace(/&/g," ").replace(/[^a-z0-9\u0980-\u09ff]+/g,"-").replace(/^-+|-+$/g,"");}
+      // The photo must be of the ordered colour. When the colour is known but the product has no photo of it, no photo
+      // is shown: the main photo is another colour and makes staff pack the wrong one.
+      function qpFindPhoto(idx,id,name,colour){
         id=String(id||"");
+        var inName=/\[\s*(?:color|colour|কালার|রং)\s*:\s*([^\]]+)\]/i.exec(String(name||""));
+        var want=qpColourKey(inName?inName[1]:colour), base0=id.split(/::|\||#/)[0], nk=qpNameKey(name), sets=idx.colours||{};
+        var set=(id&&(sets["id:"+id]||sets["id:"+base0]))||(nk&&sets["name:"+nk]);
+        if(want&&set)return set[want]||"";
         if(id){if(idx.byId[id])return idx.byId[id];var base=id.split(/::|\||#/)[0];if(idx.byId[base])return idx.byId[base];}
         var n=qpNameKey(name);if(!n)return "";
         return idx.byName[n]||idx.byName[n.replace(/\s*\([^)]*\)\s*$/,"")]||"";
@@ -851,7 +863,7 @@
         var thumbs=root.querySelectorAll(".qp-item-thumb");if(!thumbs.length)return;
         qpLoadCatalog().then(function(idx){
           Array.prototype.forEach.call(thumbs,function(t){
-            var src=qpFindPhoto(idx,t.getAttribute("data-qp-pid"),t.getAttribute("data-qp-pname"));
+            var src=qpFindPhoto(idx,t.getAttribute("data-qp-pid"),t.getAttribute("data-qp-pname"),t.getAttribute("data-qp-pcolor"));
             if(!src)return;
             var im=new Image();im.alt="";im.decoding="async";
             im.onload=function(){t.innerHTML="";t.appendChild(im);t.classList.add("has-photo");};
@@ -875,7 +887,7 @@
         var items=lines.map(function(v){
           var meta=[["সাইজ",v.size],["কালার",v.color],["ডিজাইন",v.design!==v.name?v.design:null],["পরিমাণ",v.qty]].filter(function(p){return p[1]!=null&&String(p[1]).trim()!=="";})
             .map(function(p){return '<span>'+esc(p[0])+': '+esc(p[1])+'</span>';}).join("");
-          return '<div class="qp-item"><div class="qp-item-thumb" data-qp-pid="'+esc(v.id||"")+'" data-qp-pname="'+esc(v.name||"")+'"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
+          return '<div class="qp-item"><div class="qp-item-thumb" data-qp-pid="'+esc(v.id||"")+'" data-qp-pname="'+esc(v.name||"")+'" data-qp-pcolor="'+esc(v.color||"")+'"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
         }).join("");
         var sumRows=[];
         if(sub!=null)sumRows.push(["সাবটোটাল",money(sub)]);

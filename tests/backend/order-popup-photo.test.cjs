@@ -13,7 +13,7 @@ function fnSource(name) {
   return html.slice(start, i + 1);
 }
 const qpNameKey = new Function(fnSource('qpNameKey') + '; return qpNameKey;')();
-const qpFindPhoto = new Function(fnSource('qpNameKey') + fnSource('qpFindPhoto') + '; return qpFindPhoto;')();
+const qpFindPhoto = new Function(fnSource('qpNameKey') + fnSource('qpColourKey') + fnSource('qpFindPhoto') + '; return qpFindPhoto;')();
 
 test('the photo is found for a website order whose name carries [Color: …]', () => {
   const idx = { byId: {}, byName: { [qpNameKey('Elegant Dubai Silk Long Shirt for Women')]: 'https://img/x.webp' } };
