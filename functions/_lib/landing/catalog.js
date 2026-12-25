@@ -70,7 +70,7 @@ export function buildCatalog({ products, links, sections, config }) {
     const byId = new Map(), former = new Map();
     Object.keys(all).forEach((category) => all[category].forEach((p) => {
       if (p.isImageView || byId.has(String(p.id))) return;
-      byId.set(String(p.id), viewOf(p, rules));
+      byId.set(String(p.id), viewOf(p, rules, win));
       (p.formerIds || []).forEach((old) => former.set(String(old), String(p.id)));
     }));
     return { byId, former, delivery: win.maDelivery.settings(), whatsapp: String((config.order && config.order.whatsapp) || '') };
@@ -86,7 +86,21 @@ export function findProduct(catalog, id) {
 const list = (v) => (Array.isArray(v) ? v.map((x) => String(x == null ? '' : x).trim()).filter(Boolean) : []);
 const rootUrl = (u) => (!u || /^(?:https?:)?\//i.test(u) ? u : '/' + String(u).replace(/^\.\//, ''));
 
-function viewOf(p, rules) {
+/**
+ * {size as shown: size text of the order}, by the same rules as catalog-validation-core.js, for the products whose
+ * order line needs one size only. Empty for the others (two-piece sets, own measurements, variations).
+ */
+function orderSizes(p, win) {
+  const out = {};
+  if ((p.variations && p.variations.length) || (p.measures && p.measures.length) || win.isTwoPieceProduct(p, p.category)) return out;
+  if (!win.isAbayaProduct(p, p.category)) { list(p.sizes).forEach((s) => { out[s] = s; }); return out; }
+  const cfg = win.getAbayaSizeConfig(p) || {}, bodies = list(cfg.bodySizes), named = (String(cfg.bodySizeLabel || '').match(/\d+/) || [''])[0];
+  const body = !bodies.length || bodies.includes(named) ? named : bodies[bodies.length - 1];
+  if (body) list(p.lengthSizes || p.sizes || cfg.lengthSizes).filter((l) => /^\d+$/.test(l)).forEach((l) => { out[l] = 'Body ' + body + ' · Length ' + l; });
+  return out;
+}
+
+function viewOf(p, rules, win) {
   const images = [];
   [p.image].concat(p.images || [], (p.colorVariants || []).map((c) => c.image)).forEach((u) => {
     u = rootUrl(u);
@@ -102,12 +116,12 @@ function viewOf(p, rules) {
   return {
     id: String(p.id), name: String(p.name || ''), category: p.category, categoryLabel: p.categoryLabel || '',
     price: p.price, minPrice: Math.min(...prices), maxPrice: Math.max(...prices), regularPrice: sale ? sale.regular : null, salePercent: sale ? sale.percent : 0,
-    types: types.length > 1 ? types : [],
+    types: types.length > 1 ? types : [], orderTypes: p.priceByType ? (types.length ? types : Object.keys(byType).map((name) => ({ name, price: parseInt(byType[name], 10) || 0 }))) : [], // with these an order must name its type
     images, card: rootUrl(p.imageCard || p.image || ''),
     colors: p.colorVariants && p.colorVariants.length
       ? p.colorVariants.map((c) => ({ label: String(c.colorLabel || c.color || ''), image: rootUrl(c.image) })).filter((c) => c.label)
       : p.colorLabel ? [{ label: String(p.colorLabel), image: '' }] : [],
-    sizes: sizeRows(p), fabric: String(p.fabric || ''), brand: String(p.brand || 'Muslim Abaya'),
+    sizes: sizeRows(p), orderSizes: orderSizes(p, win), fabric: String(p.fabric || ''), brand: String(p.brand || 'Muslim Abaya'),
     summary: htmlToLines(p.shortDescription).join('\n'),
     description: htmlToLines(p.descriptionHtml || p.detailNote).join('\n'),
     seoTitle: seo.title, seoDescription: seo.description,

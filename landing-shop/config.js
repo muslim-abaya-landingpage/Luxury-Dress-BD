@@ -62,13 +62,16 @@ window.LANDING_CONFIG = {
     productsTitle: 'পছন্দের পণ্যটি সিলেক্ট করুন',
     orderTitle: 'অর্ডার ফর্ম'
   },
+  // shop.muslimabaya.com-এর লেখা, ছবি ও পণ্য এখন অ্যাডমিন প্যানেল থেকে বদলানো হয় (Marketing → Shop Landing);
+  // দাম আসে Product Manager থেকে। এখানকার মান শুধু তখন দেখায়, যখন মূল সাইট থেকে তথ্য পাওয়া যায় না।
+  // catalogId, productType, orderSizes: অর্ডার সার্ভার পণ্যটিকে যে নামে চেনে (_worker.js অর্ডার পাঠানোর সময় বসায়)।
   products: [
-    { id: 'hafeza-set', name: 'ফুল হাফেজা সেট', details: '(বোরকা + হিজাব + নিকাব)', price: 2385, image: 'images/black-1.webp', sizes: ['50','52','54','56','58'], inStock: true, maxQty: 5, stockBySize: { '50': true, '52': true, '54': true, '56': true, '58': true }, variants: [{ id:'black', name:'Black', swatch:'#111111', image:'images/black-1.webp', price:2385, stockBySize:{'50':true,'52':true,'54':true,'56':true,'58':true} }] },
-    { id: 'hijab-niqab', name: 'শুধু হিজাব ও নিকাব', details: '', price: 1200, image: 'images/black3.webp', sizes: [], inStock: true, maxQty: 5 }
+    { id: 'hafeza-set', catalogId: 'ABY-HAFEZA-1', productType: 'Full Set Borka+Hijab+Niqab', color: 'black', orderSizes: { '50': 'Body 46 · Length 50', '52': 'Body 46 · Length 52', '54': 'Body 46 · Length 54', '56': 'Body 46 · Length 56', '58': 'Body 46 · Length 58' }, name: 'ফুল হাফেজা সেট', details: '(বোরকা + হিজাব + নিকাব)', price: 2385, image: 'images/black-1.webp', sizes: ['50','52','54','56','58'], inStock: true, maxQty: 5, stockBySize: { '50': true, '52': true, '54': true, '56': true, '58': true }, variants: [{ id:'black', name:'Black', swatch:'#111111', image:'images/black-1.webp', price:2385, stockBySize:{'50':true,'52':true,'54':true,'56':true,'58':true} }] },
+    { id: 'hijab-niqab', catalogId: 'ABY-HAFEZA-1', productType: 'Hijab+Niqab', color: 'black', orderSizes: { '': 'Body 46 · Length 50' }, name: 'শুধু হিজাব ও নিকাব', details: '', price: 1200, image: 'images/black3.webp', sizes: [], inStock: true, maxQty: 5 }
   ],
   deliveryAreas: [
-    { id: 'outside', label: 'ঢাকা সিটির বাইরে', charge: 150 },
-    { id: 'inside', label: 'ঢাকা সিটির ভিতরে', charge: 80 }
+    { id: 'outside', label: 'ঢাকা সিটির বাইরে', charge: 150, district: 'ঢাকা সিটির বাইরে' },
+    { id: 'inside', label: 'ঢাকা সিটির ভিতরে', charge: 80, district: 'ঢাকা' }
   ],
   reviews: [
     { image: 'reviews/review-01.webp', thumb: 'reviews/card/review-01.webp', alt: 'গ্রাহকের সন্তুষ্টির মেসেজের স্ক্রিনশট' },
@@ -93,6 +96,7 @@ window.LANDING_CONFIG = {
   },
   order: {
     freeShippingThreshold: 0, // 0 = বন্ধ; যেমন 3000 দিলে ৳3000+ অর্ডারে ফ্রি ডেলিভারি
+    freeDeliveryQty: 3, // এতগুলো পণ্য নিলে ডেলিভারি ফ্রি (মূল সাইট ও অর্ডার সার্ভারের একই নিয়ম); 0 = বন্ধ
     coupons: [], // উদাহরণ: [{code:'SAVE100', type:'fixed', value:100}] বা type:'percent'
     mode: 'apps-script', // 'apps-script', 'whatsapp' অথবা 'copy'
     apiUrl: '/api/order', // Cloudflare Pages _worker.js → Muslim Abaya Apps Script
