@@ -66,6 +66,7 @@ function waContext(options = {}) {
     COURIER_APPROVAL_OWNER_PHONE_: '01971642683',
     COURIER_APPROVAL_OWNER_TO_: '8801971642683',
     WA_STAFF_PHONES_: ['8801971642683', '8801551642683'],
+    waAlwaysState_: () => ({ always: false }), waAlwaysAdmin_: (type, on) => ({ ok: true, type, on }), waSendOrderTemplate_: () => 0,
     waSendToStaff_: (text) => { const r = ctx.sendWhatsAppText_('8801971642683', text); return r && r.ok ? ['8801971642683'] : []; },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : ''), setProperty: (k, v) => { props[k] = v; } }) },
     Session: { getScriptTimeZone: () => 'Asia/Dhaka' },
@@ -257,6 +258,12 @@ test('admin API: Get requires a valid session, and Save only changes the toggles
   assert.equal(saved.ok, true);
   assert.equal(saved.toggles.complaint, false);
   assert.equal(saved.toggles.newOrder, true, 'an untouched toggle must keep its previous value');
+});
+
+test('admin API: only the owner can switch the paid WhatsApp messages', () => {
+  const { ctx } = waContext();
+  assert.equal(ctx.waAssistantAdminHandle_('AdminWaAlwaysSet', { Token: 'staff-token', On: 'true' }).ok, false);
+  assert.equal(ctx.waAssistantAdminHandle_('AdminWaAlwaysSet', { Token: 'good-token', On: 'true' }).on, true);
 });
 
 test('admin API: a valid but non-owner (staff) session is rejected, even though it passes verifyAdminSession_', () => {

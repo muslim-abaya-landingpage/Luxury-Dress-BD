@@ -91,3 +91,26 @@ test('stock and courier lists use short cards, and small tables scroll inside th
   await expect(page.locator('#tTick')).toBeChecked();
   if(process.env.SHOT) await page.locator('.cm-orders-table').screenshot({ path: '/tmp/s/courier.png' });
 });
+
+test('WhatsApp page: free is on, and the paid way needs approval, a question and one tap', async ({ page }) => {
+  await stub(page);
+  await page.unroute('**/admin-api.js*');
+  await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: `
+    var W={always:false,sent:120,paid:0,freeLimit:1000,template:{status:'NONE'},phones:[{phone:'01971642683',openUntil:0},{phone:'01551642683',openUntil:Date.now()+3600000}]};window.calls=[];
+    window.MaAdmin={logout:function(){},call:function(t,p){calls.push(t+':'+(p.On||''));if(t==='AdminWaTemplateCreate')W.template.status='APPROVED';if(t==='AdminWaAlwaysSet')W.always=p.On==='true';return Promise.resolve({ok:true,toggles:{},whatsapp:JSON.parse(JSON.stringify(W))});}};` }));
+  await page.goto('/admin-whatsapp-assistant.html');
+  await expect(page.locator('#waNow')).toContainText('01971642683: ⏸ বন্ধ');
+  await expect(page.locator('#waNow')).toContainText('01551642683: ✅ চালু');
+  await expect(page.locator('#waFree .wa-badge')).toBeVisible(); await expect(page.locator('#waPaid .wa-badge')).toBeHidden();
+  await expect(page.locator('#waPaidBtn')).toBeDisabled();
+  await expect(page.locator('#waFreeBtn')).toBeHidden();
+  if (process.env.SHOT) await page.locator('#waWays').screenshot({ path: '/tmp/s/ways.png' });
+  await page.locator('#waTplBtn').click();
+  await expect(page.locator('#waTpl')).toContainText('অনুমোদিত');
+  page.once('dialog', (d) => d.dismiss()); await page.locator('#waPaidBtn').click();
+  expect(await page.evaluate(() => window.calls.includes('AdminWaAlwaysSet:true'))).toBe(false);
+  page.once('dialog', (d) => d.accept()); await page.locator('#waPaidBtn').click();
+  await expect(page.locator('#waPaid .wa-badge')).toBeVisible();
+  await page.locator('#waFreeBtn').click(); await expect(page.locator('#waFree .wa-badge')).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+});

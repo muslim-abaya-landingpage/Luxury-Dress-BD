@@ -57,12 +57,14 @@ function waStaffWindowOpen_(phone) {
 
 /** Staff phones that WhatsApp lets us write to now. */
 function waOpenStaff_() {
-  try { return WA_STAFF_PHONES_.filter(function (p) { return waStaffWindowOpen_(p); }); } catch (e) { return []; }
+  try { return waFreeUsedUp_() ? [] : WA_STAFF_PHONES_.filter(function (p) { return waStaffWindowOpen_(p); }); } catch (e) { return []; }
 }
 
 /** Line for a Telegram alert naming the staff phones that get no WhatsApp copy now; '' when all do. */
 function waClosedNote_() {
   try {
+    if (waAlwaysOn_()) return '';
+    if (waFreeUsedUp_()) return '\n\nℹ️ এ মাসের ফ্রি WhatsApp মেসেজ প্রায় শেষ, তাই আপনার নম্বরে কপি আগামী মাস পর্যন্ত বন্ধ।';
     var open = waOpenStaff_(), closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
     return closed.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closed.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : '';
   } catch (e) { return ''; }
@@ -220,6 +222,7 @@ function waRelayHandleStaff_(message) {
   PropertiesService.getScriptProperties().setProperty(WA_STAFF_LAST_IN_KEY_ + phone, String(Date.now()));
   if (message.type === 'reaction') return true;
   var quoted = String((message.context && message.context.id) || '');
+  if (message.type === 'interactive' || message.type === 'button') { waStaffTapped_(from, quoted); return true; }
   var customer = quoted ? waRelayFind_('wa:' + quoted) : '';
   if (!customer && message.type === 'text') {
     var command = waOwnerCommand_(from, message.text && message.text.body);
