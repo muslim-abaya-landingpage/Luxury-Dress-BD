@@ -269,6 +269,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   const text = (id, value) => { $(id).textContent = value ?? ''; };
   const money = value => '৳' + new Intl.NumberFormat('bn-BD').format(value);
   const escape = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const inch = size => /^[\d.]+$/.test(size) ? size + '″' : size;
   const freshFbc = raw => {
     const value = String(raw || ''), match = /^fb\.\d\.(\d{13})\.[A-Za-z0-9_-]{10,500}$/.exec(value);
     if (!match) return '';
@@ -297,7 +298,9 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   const sizeInStock=(p,size)=>!stockMapFor(p) || stockMapFor(p)[size]!==false && Number(stockMapFor(p)[size])!==0;
   const maxQtyFor=(p,size)=>{ const base=Math.max(1,Math.floor(Number(p.maxQty)||5)); const sv=stockMapFor(p)?.[size]; return typeof sv==='number' && Number.isFinite(sv) && sv>0 ? Math.min(base,Math.floor(sv)) : base; };
   const track = (name,detail) => window.trackLandingEvent?.(name,detail);
-  const trackingItems = () => products.filter(p=>selected[p.id].active).map(p=>({item_id:p.id,item_name:p.name,price:priceFor(p),quantity:selected[p.id].qty}));
+  // Ads see the same product ID as on muslimabaya.com.
+  const trackId = p => p.catalogId || p.id;
+  const trackingItems = () => products.filter(p=>selected[p.id].active).map(p=>({item_id:trackId(p),item_name:p.name,price:priceFor(p),quantity:selected[p.id].qty}));
   const displaySrc = src => /^images\/black(?:-1|[2-7])?\.webp$/.test(src) ? src.replace(/^images\//, 'images/display/') : src;
   let galleryVisible = true, reviewsVisible = !('IntersectionObserver' in window);
   let photoIndex = 0, orderText = '', autoTimer, imageChange = 0;
@@ -475,7 +478,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   if ('IntersectionObserver' in window) {
     const seen=new Set(); const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{
       if(!entry.isIntersecting)return; const p=products.find(x=>x.id===entry.target.dataset.product);
-      if(p && !seen.has(p.id)){seen.add(p.id);track('view_item',{value:priceFor(p),items:[{item_id:p.id,item_name:p.name,price:priceFor(p),quantity:1}]});observer.unobserve(entry.target);}
+      if(p && !seen.has(p.id)){seen.add(p.id);track('view_item',{value:priceFor(p),items:[{item_id:trackId(p),item_name:p.name,price:priceFor(p),quantity:1}]});observer.unobserve(entry.target);}
     }),{threshold:.45});
     requestAnimationFrame(()=>document.querySelectorAll('#productList [data-product]').forEach(card=>observer.observe(card)));
   }
@@ -500,8 +503,8 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   $('reviewList').addEventListener('pointerdown',stopReviewAuto);
   $('reviewList').addEventListener('pointerup',()=>setTimeout(startReviewAuto,1200));
   document.addEventListener('visibilitychange',()=>document.hidden?stopReviewAuto():startReviewAuto()); startReviewAuto();
-  $('productList').innerHTML = products.map(p => `<article class="product${productInStock(p)?'':' out-of-stock'}" data-product="${p.id}"><input class="product-check" type="checkbox" id="p-${p.id}" aria-label="${escape(p.name)} নির্বাচন" ${productInStock(p)?'':'disabled'}><label class="product-head" for="p-${p.id}"><span class="product-copy"><span class="product-eyebrow">${escape(c.brand.name.toUpperCase())} COLLECTION</span><strong class="product-name">${escape(p.name)}</strong><span class="product-details">${escape(p.details)}</span><span class="sale" data-product-price data-was="${wasFor(p)?money(wasFor(p)):''}">${money(priceFor(p))}</span><span class="stock-status">${productInStock(p)?'✓ স্টকে আছে':'স্টক শেষ'}</span><span class="select-action"><span class="select-icon" aria-hidden="true">✓</span><span class="select-label">${productInStock(p)?'এই পণ্যটি বেছে নিন':'বর্তমানে পাওয়া যাচ্ছে না'}</span><span aria-hidden="true">↗</span></span></span><img src="${escape(displaySrc(p.image))}" alt="${escape(p.name)}" width="118" height="190" loading="lazy" decoding="async"></label><div class="choices">${p.variants?.length>1 ? `<div class="variant-label">কালার / ভ্যারিয়েন্ট</div><div class="variant-row">${p.variants.map((v,vi)=>`<button type="button" class="variant-chip ${vi===0?'active':''}" data-variant="${escape(v.id)}"><span class="variant-swatch" style="background:${escape(v.swatch||'#777')}"></span>${escape(v.name||v.id)}</button>`).join('')}</div>`:''}${p.sizes?.length ? `<div class="choice-label">আপনার সাইজ</div><div class="size-row">${p.sizes.map(size => `<button type="button" data-size="${escape(size)}" aria-pressed="false" ${sizeInStock(p,size)?'':`disabled title="স্টক শেষ"`}>${escape(size)}″${sizeInStock(p,size)?'':' ✕'}</button>`).join('')}</div>` : ''}<div class="choice-label">পরিমাণ <small>(সর্বোচ্চ ${Math.max(1,Number(p.maxQty)||5)})</small></div><div class="qty"><button type="button" data-step="-1" aria-label="${escape(p.name)} কমান">−</button><span class="quantity">1</span><button type="button" data-step="1" aria-label="${escape(p.name)} বাড়ান">+</button></div></div></article>`).join('');
-  $('productList').addEventListener('change', e => { if (e.target.type !== 'checkbox') return; const card = e.target.closest('[data-product]'); selected[card.dataset.product].active = e.target.checked; saveDraft(); card.classList.toggle('selected', e.target.checked); card.querySelector('.select-label').textContent=e.target.checked?'নির্বাচিত হয়েছে':'এই পণ্যটি বেছে নিন'; update(); if(e.target.checked){const p=products.find(x=>x.id===card.dataset.product);track('add_to_cart',{value:priceFor(p),items:[{item_id:p.id,item_name:p.name,price:priceFor(p),quantity:1}]});} });
+  $('productList').innerHTML = products.map(p => `<article class="product${productInStock(p)?'':' out-of-stock'}" data-product="${p.id}"><input class="product-check" type="checkbox" id="p-${p.id}" aria-label="${escape(p.name)} নির্বাচন" ${productInStock(p)?'':'disabled'}><label class="product-head" for="p-${p.id}"><span class="product-copy"><span class="product-eyebrow">${escape(c.brand.name.toUpperCase())} COLLECTION</span><strong class="product-name">${escape(p.name)}</strong><span class="product-details">${escape(p.details)}</span><span class="sale" data-product-price data-was="${wasFor(p)?money(wasFor(p)):''}">${money(priceFor(p))}</span><span class="stock-status">${productInStock(p)?'✓ স্টকে আছে':'স্টক শেষ'}</span><span class="select-action"><span class="select-icon" aria-hidden="true">✓</span><span class="select-label">${productInStock(p)?'এই পণ্যটি বেছে নিন':'বর্তমানে পাওয়া যাচ্ছে না'}</span><span aria-hidden="true">↗</span></span></span><img src="${escape(displaySrc(p.image))}" alt="${escape(p.name)}" width="118" height="190" loading="lazy" decoding="async"></label><div class="choices">${p.variants?.length>1 ? `<div class="variant-label">কালার / ভ্যারিয়েন্ট</div><div class="variant-row">${p.variants.map((v,vi)=>`<button type="button" class="variant-chip ${vi===0?'active':''}" data-variant="${escape(v.id)}"><span class="variant-swatch" style="background:${escape(v.swatch||'#777')}"></span>${escape(v.name||v.id)}</button>`).join('')}</div>`:''}${p.sizes?.length ? `<div class="choice-label">আপনার সাইজ</div><div class="size-row">${p.sizes.map(size => `<button type="button" data-size="${escape(size)}" aria-pressed="false" ${sizeInStock(p,size)?'':`disabled title="স্টক শেষ"`}>${inch(escape(size))}${sizeInStock(p,size)?'':' ✕'}</button>`).join('')}</div>` : ''}<div class="choice-label">পরিমাণ <small>(সর্বোচ্চ ${Math.max(1,Number(p.maxQty)||5)})</small></div><div class="qty"><button type="button" data-step="-1" aria-label="${escape(p.name)} কমান">−</button><span class="quantity">1</span><button type="button" data-step="1" aria-label="${escape(p.name)} বাড়ান">+</button></div></div></article>`).join('');
+  $('productList').addEventListener('change', e => { if (e.target.type !== 'checkbox') return; const card = e.target.closest('[data-product]'); selected[card.dataset.product].active = e.target.checked; saveDraft(); card.classList.toggle('selected', e.target.checked); card.querySelector('.select-label').textContent=e.target.checked?'নির্বাচিত হয়েছে':'এই পণ্যটি বেছে নিন'; update(); if(e.target.checked){const p=products.find(x=>x.id===card.dataset.product);track('add_to_cart',{value:priceFor(p),items:[{item_id:trackId(p),item_name:p.name,price:priceFor(p),quantity:1}]});} });
   $('productList').addEventListener('click', e => {
     const b = e.target.closest('button'), card = b?.closest('[data-product]'); if (!card) return;
     const item = selected[card.dataset.product]; const p=products.find(x=>x.id===card.dataset.product);
@@ -531,7 +534,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
     const picked = products.filter(p => selected[p.id].active);
     const subtotal = picked.reduce((sum,p) => sum+priceFor(p)*selected[p.id].qty, 0);
     const area = areas.find(a => a.id === document.querySelector('[name="area_choice"]:checked')?.value) || null;
-    const baseCharge = picked.length && area ? area.charge : 0; const freeAt=Math.max(0,Number(c.order.freeShippingThreshold)||0); const charge=freeAt&&subtotal>=freeAt?0:baseCharge; let discount=0; const code=String($('coupon')?.dataset.applied||'').toUpperCase(); const coupon=(c.order.coupons||[]).find(x=>String(x.code||'').toUpperCase()===code); if(coupon){discount=coupon.type==='percent'?Math.round(subtotal*Math.min(100,Math.max(0,Number(coupon.value)||0))/100):Math.max(0,Number(coupon.value)||0);discount=Math.min(subtotal,discount)}
+    const baseCharge = picked.length && area ? area.charge : 0; const freeAt=Math.max(0,Number(c.order.freeShippingThreshold)||0); const freeQty=Math.max(0,Number(c.order.freeDeliveryQty)||0), pieces=picked.reduce((n,p)=>n+selected[p.id].qty,0); const charge=(freeAt&&subtotal>=freeAt)||(freeQty&&pieces>=freeQty)?0:baseCharge; let discount=0; const code=String($('coupon')?.dataset.applied||'').toUpperCase(); const coupon=(c.order.coupons||[]).find(x=>String(x.code||'').toUpperCase()===code); if(coupon){discount=coupon.type==='percent'?Math.round(subtotal*Math.min(100,Math.max(0,Number(coupon.value)||0))/100):Math.max(0,Number(coupon.value)||0);discount=Math.min(subtotal,discount)}
     $('selectedText').innerHTML = picked.map(p => `${escape(p.name)}${variantFor(p) ? ` - ${escape(variantFor(p).name||variantFor(p).id)}` : ''}${selected[p.id].size ? ` - সাইজ: ${escape(selected[p.id].size)}` : ''} - ${selected[p.id].qty}টি - ${money(priceFor(p)*selected[p.id].qty)}`).join('<br>') || 'কমপক্ষে একটি পণ্য নির্বাচন করুন';
     text('subtotal',money(subtotal)); text('delivery',charge===0&&baseCharge>0?'ফ্রি':money(charge)); if($('discountRow')){$('discountRow').hidden=!discount;text('discount','− '+money(discount))} text('total',money(Math.max(0,subtotal+charge-discount)));
     const missingSize = picked.some(p => p.sizes?.length && (!p.sizes.includes(selected[p.id].size) || !sizeInStock(p,selected[p.id].size)));
@@ -553,7 +556,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   if (!/^\d{11,15}$/.test(supportNumber)) $('supportWhatsapp').closest('.support').hidden = true;
   else $('supportWhatsapp').addEventListener('click', () => {
     const v = update();
-    const items = v.picked.map(p => `${p.name}${selected[p.id].size ? ` (সাইজ ${selected[p.id].size}″)` : ''} × ${selected[p.id].qty}`).join(', ');
+    const items = v.picked.map(p => `${p.name}${selected[p.id].size ? ` (সাইজ ${inch(selected[p.id].size)})` : ''} × ${selected[p.id].qty}`).join(', ');
     const message = v.picked.length
       ? `আসসালামু আলাইকুম। অর্ডার করতে সহায়তা চাই।\nপণ্য: ${items}\nডেলিভারি এলাকা: ${v.area?.label || 'নির্বাচন করা হয়নি'}\nআনুমানিক মোট: ${money(v.total)}\nঅনুগ্রহ করে অর্ডারটি নিশ্চিত করতে সাহায্য করুন।`
       : `আসসালামু আলাইকুম। ${c.brand.name}-এর পণ্য অর্ডার করতে সহায়তা চাই।`;
@@ -676,7 +679,7 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   if($('quickBuyPrice')){ const qv=p.variants?.[0], qp=Number(qv?.price ?? p.price)||0, qr=Number(qv?.regularPrice ?? p.regularPrice)||0; $('quickBuyPrice').textContent=money(qp); $('quickBuyPrice').dataset.was=qr>qp?money(qr):''; }
   const sizes=$('quickBuySizes'), wrap=$('quickBuySizeWrap');
   if(!p.sizes?.length){ if(wrap)wrap.hidden=true; }
-  else if(sizes){ sizes.innerHTML=p.sizes.map(x=>`<button type="button" data-qsize="${esc(x)}">${esc(x)}″</button>`).join(''); }
+  else if(sizes){ sizes.innerHTML=p.sizes.map(x=>`<button type="button" data-qsize="${esc(x)}">${/^[\d.]+$/.test(x)?esc(x)+'″':esc(x)}</button>`).join(''); }
   let chosen='';
   sizes?.addEventListener('click',e=>{const b=e.target.closest('[data-qsize]');if(!b)return;chosen=b.dataset.qsize;sizes.querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));});
   $('quickBuyCta')?.addEventListener('click',()=>{

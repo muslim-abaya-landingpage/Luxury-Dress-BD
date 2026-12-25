@@ -126,6 +126,10 @@
       {
         "href": "admin-landing-pages.html",
         "label": "Landing Pages"
+      },
+      {
+        "href": "admin-shop-landing.html",
+        "label": "shop.muslimabaya.com"
       }
     ]
   },
