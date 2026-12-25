@@ -8,6 +8,10 @@
  * - A post tagged with one of the customer's own delivered orders gets the "Verified" badge.
  * - Approved reviews from the Reviews sheet are shown in the feed too (read-only text and photos), and can be
  *   reacted to and commented on like any other post.
+ * - The owner can add a real customer's photo received on Messenger / WhatsApp / Facebook (admin_create), with the
+ *   customer's permission. "Verified" is given only when an order number is entered.
+ * - The home page strip (community-lookbook.js) reads ?photos=1; a visitor without an account can give one love per
+ *   browser (guest_love), limited per network.
  * - Counts (reactions, comments, votes) are real; nothing is seeded or invented.
  */
 export const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtHmEgW2ggkTxAoQKjO6on1cactlDgJDhoRLndCh3kK_hz/exec';
@@ -36,7 +40,13 @@ const SCHEMA = [
 
 let schemaReady = null;
 export async function ensureSchema(db) {
-  if (!schemaReady) schemaReady = (async () => { for (const sql of SCHEMA) await db.prepare(sql).run(); })().catch((e) => { schemaReady = null; throw e; });
+  if (!schemaReady) schemaReady = (async () => {
+    for (const sql of SCHEMA) await db.prepare(sql).run();
+    // Columns added later (Dec 2026).
+    for (const col of ['size', 'source']) {
+      try { await db.prepare(`ALTER TABLE cm_posts ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
+    }
+  })().catch((e) => { schemaReady = null; throw e; });
   return schemaReady;
 }
 export function resetSchemaFlag() { schemaReady = null; }
@@ -48,6 +58,12 @@ export async function sha256(text) {
 
 export function cleanText(v, max) {
   return String(v == null ? '' : v).replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
+}
+
+/** A garment size as the customer writes it ("54", "XL", "38-40"). */
+export function cleanSize(v) {
+  const s = cleanText(v, 12);
+  return /^[\w০-৯ ./-]+$/.test(s) ? s : '';
 }
 
 export function cleanProduct(p) {
@@ -74,7 +90,7 @@ export function validatePost(input) {
   }
   if (!body && !photos.length) return { error: 'EMPTY' };
   if (kind === 'look' && !photos.length) return { error: 'PHOTO_REQUIRED' };
-  return { post: { kind, body, photos, poll, product: cleanProduct(input.product), orderId: cleanText(input.orderId, 60) } };
+  return { post: { kind, body, photos, poll, product: cleanProduct(input.product), size: cleanSize(input.size), orderId: cleanText(input.orderId, 60) } };
 }
 
 async function postJson(fetchImpl, url, fields) {
@@ -127,7 +143,7 @@ export function rowToPost(r) {
   return {
     id: r.id, kind: r.kind, body: r.body, photos: parseJson(r.photos, []), poll: parseJson(r.poll, []),
     product: parseJson(r.product || 'null', null), name: r.author_name, verified: !!r.verified,
-    status: r.status, createdAt: r.created_at, legacy: false,
+    size: r.size || '', status: r.status, createdAt: r.created_at, legacy: false,
   };
 }
 
@@ -182,6 +198,7 @@ export async function listFeed(db, request, opts = {}, deps = {}) {
   let all = (rows.results || []).map(rowToPost).concat(await legacyReviews(request, deps));
   all.sort((a, b) => b.createdAt - a.createdAt);
   const stories = offset === 0 ? storiesFrom(all) : undefined;
+  if (opts.photos) all = all.filter((p) => p.photos.length && (p.kind === 'review' || p.kind === 'look'));
   if (tab !== 'all') all = all.filter((p) => p.kind === tab);
   if (q) all = all.filter((p) => (p.body + ' ' + p.name + ' ' + (p.product ? p.product.name : '') + ' ' + p.poll.join(' ')).toLowerCase().includes(q));
   const page = await decorate(db, all.slice(offset, offset + PAGE));
@@ -222,6 +239,31 @@ async function postExists(db, request, id, deps) {
   return r ? rowToPost(r) : null;
 }
 
+// Generous, because one mobile-network address is shared by many real visitors.
+const GUEST = { perHour: 60, perPostDay: 20 };
+
+/** A love from a visitor without an account: one per browser (visitor id), limited per network. body: {postId, visitor, on}. */
+export async function guestLove(db, request, body, deps = {}) {
+  const now = deps.now ? deps.now() : Date.now();
+  const visitor = String(body.visitor || '');
+  if (!/^[A-Za-z0-9_.-]{8,80}$/.test(visitor)) return { ok: false, error: 'BAD_VISITOR', status: 400 };
+  const postId = cleanText(body.postId, 40);
+  const post = await postExists(db, request, postId, deps);
+  if (!post) return { ok: false, error: 'NOT_FOUND', status: 404 };
+  const userKey = 'g' + (await sha256('cmg|' + visitor)).slice(0, 31);
+  if (body.on === false) await db.prepare('DELETE FROM cm_reacts WHERE post_id = ? AND user_key = ?').bind(postId, userKey).run();
+  else {
+    const net = 'n' + (await sha256('cmn|' + (request.headers.get('CF-Connecting-IP') || 'unknown'))).slice(0, 31);
+    const count = async (kind, since) => ((await db.prepare('SELECT COUNT(*) AS n FROM cm_rate WHERE user_key = ? AND kind = ? AND at > ?').bind(net, kind, since).first()) || {}).n || 0;
+    if (await count('love', now - 3600e3) >= GUEST.perHour || await count('love:' + postId, now - 24 * 3600e3) >= GUEST.perPostDay) return { ok: false, error: 'TOO_MANY', status: 429 };
+    for (const kind of ['love', 'love:' + postId]) await db.prepare('INSERT INTO cm_rate (user_key, kind, at) VALUES (?, ?, ?)').bind(net, kind, now).run();
+    if (Math.random() < 0.02) await db.prepare('DELETE FROM cm_rate WHERE at < ?').bind(now - 2 * 24 * 3600e3).run();
+    await db.prepare("INSERT INTO cm_reacts (post_id, user_key, reaction, created_at) VALUES (?, ?, 'love', ?) ON CONFLICT(post_id, user_key) DO NOTHING").bind(postId, userKey, now).run();
+  }
+  const [p] = await decorate(db, [post]);
+  return { ok: true, reactionTotal: p.reactionTotal, mine: body.on === false ? '' : 'love' };
+}
+
 /** All customer actions. body: {action, token, ...}. Returns a plain object (the endpoint adds the HTTP status). */
 export async function customerAction(db, request, body, deps = {}) {
   const now = deps.now ? deps.now() : Date.now();
@@ -236,9 +278,9 @@ export async function customerAction(db, request, body, deps = {}) {
     if (!(await underLimit(db, me.userKey, 'post', now))) return { ok: false, error: 'TOO_MANY', status: 429 };
     const verified = v.post.orderId ? await orderIsDelivered(body.token, v.post.orderId, deps) : false;
     const id = 'p' + uuid().replace(/-/g, '').slice(0, 15);
-    await db.prepare(`INSERT INTO cm_posts (id, kind, body, photos, poll, product, author_key, author_name, verified, order_id, status, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?)`).bind(id, v.post.kind, v.post.body, JSON.stringify(v.post.photos), JSON.stringify(v.post.poll),
-      v.post.product ? JSON.stringify(v.post.product) : '', me.userKey, me.name, verified ? 1 : 0, verified ? v.post.orderId : '', now).run();
+    await db.prepare(`INSERT INTO cm_posts (id, kind, body, photos, poll, product, author_key, author_name, verified, order_id, status, created_at, size)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`).bind(id, v.post.kind, v.post.body, JSON.stringify(v.post.photos), JSON.stringify(v.post.poll),
+      v.post.product ? JSON.stringify(v.post.product) : '', me.userKey, me.name, verified ? 1 : 0, verified ? v.post.orderId : '', now, v.post.size).run();
     return { ok: true, id, status: 'pending', verified };
   }
 
@@ -317,6 +359,20 @@ export async function adminAction(db, body, deps = {}) {
     const comments = await db.prepare("SELECT c.id, c.post_id, c.name, c.body, c.status, c.created_at FROM cm_comments c ORDER BY c.created_at DESC LIMIT 100").all();
     return { ok: true, posts: (r.results || []).map((x) => Object.assign(rowToPost(x), { orderId: x.order_id })), counts,
       comments: (comments.results || []).map((c) => ({ id: c.id, postId: c.post_id, name: c.name, body: c.body, status: c.status, createdAt: c.created_at })) };
+  }
+  // A real customer's photo that the owner received in a chat. Published at once (the owner is the one who approves).
+  if (action === 'admin_create') {
+    const v = validatePost(Object.assign({}, body.post, { kind: 'look' }));
+    if (v.error) return { ok: false, error: v.error, status: 400 };
+    const name = cleanText(body.post.name, 60);
+    if (!name) return { ok: false, error: 'NAME_REQUIRED', status: 400 };
+    if (body.post.consent !== true) return { ok: false, error: 'CONSENT_REQUIRED', status: 400 };
+    const source = ['messenger', 'whatsapp', 'facebook', 'other'].includes(body.post.source) ? body.post.source : 'other';
+    const id = 'p' + (deps.uuid ? deps.uuid() : crypto.randomUUID()).replace(/-/g, '').slice(0, 15);
+    await db.prepare(`INSERT INTO cm_posts (id, kind, body, photos, poll, product, author_key, author_name, verified, order_id, status, created_at, reviewed_at, size, source)
+      VALUES (?, ?, ?, ?, '[]', ?, 'owner', ?, ?, ?, 'approved', ?, ?, ?, ?)`).bind(id, v.post.body ? 'review' : 'look', v.post.body, JSON.stringify(v.post.photos),
+      v.post.product ? JSON.stringify(v.post.product) : '', name, v.post.orderId ? 1 : 0, v.post.orderId, now, now, v.post.size, source).run();
+    return { ok: true, id, status: 'approved', verified: !!v.post.orderId };
   }
   if (action === 'admin_status') {
     const status = ['pending', 'approved', 'rejected', 'removed'].includes(body.status) ? body.status : '';

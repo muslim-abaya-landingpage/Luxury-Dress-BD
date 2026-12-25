@@ -100,7 +100,8 @@
 /* Sheets */
 body.cf-lock { overflow: hidden; }
 .cf-sheet { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: flex-end; justify-content: center; }
-.cf-sheet[hidden], .cf-detail[hidden] { display: none !important; }
+.cf-sheet[hidden], .cf-sheet [hidden], .cf-detail[hidden] { display: none !important; }
+.cf-sheet-card > * { flex-shrink: 0; } /* a long form scrolls; its rows are never squeezed flat */
 .cf-sheet-back { position: absolute; inset: 0; background: rgba(20,18,16,.5); }
 .cf-sheet-card { position: relative; width: 100%; max-width: 640px; max-height: 92vh; overflow-y: auto; background: #fff; border-radius: 26px 26px 0 0; padding: 16px 16px calc(20px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; font-family: "Hind Siliguri", Inter, system-ui, sans-serif; }
 @media (min-width: 700px) { .cf-sheet { align-items: center; } .cf-sheet-card { border-radius: 22px; } }

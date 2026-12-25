@@ -70,5 +70,84 @@
       call({ action: "admin_comment", commentId: cid, status: cact.getAttribute("data-cact") }).then(function () { load(); });
     }
   });
+
+  /* ---------------- add a customer's photo received in a chat ---------------- */
+  var photos = [], busy = 0, products = [];
+  var ADD_ERR = { NAME_REQUIRED: "ক্রেতার নাম লিখুন।", PHOTO_REQUIRED: "অন্তত একটা ছবি দিন।", EMPTY: "অন্তত একটা ছবি দিন।", CONSENT_REQUIRED: "ক্রেতার অনুমতি আছে কি না টিক দিন।", ADMIN_REQUIRED: "আবার লগইন করুন।",
+    TOO_MANY: "এক ঘণ্টায় ৯টার বেশি ছবি দেওয়া যায় না। একটু পরে আবার দিন।" };
+  function addMsg(t) { byId("cmxAddMsg").textContent = t || ""; }
+  function thumbs() {
+    byId("cmxThumbs").innerHTML = photos.map(function (p) { return '<img src="' + esc(p.preview) + '" alt="বাছাই করা ছবি">'; }).join("");
+  }
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file), img = new Image();
+      img.onload = function () {
+        var k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement("canvas");
+        c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        for (var q = 0.8; q > 0.4; q -= 0.13) {
+          var d = c.toDataURL("image/webp", q);
+          if (d.indexOf("data:image/webp") !== 0) break;
+          if (d.length * 0.75 <= 690000) { resolve(d); return; }
+        }
+        reject(new Error("ছবিটা তৈরি করা যায়নি। Chrome দিয়ে চেষ্টা করুন।"));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error("ছবিটা খোলা যায়নি।")); };
+      img.src = url;
+    });
+  }
+  function loadProducts() {
+    if (products.length || loadProducts.started) return;
+    loadProducts.started = true;
+    var s = document.createElement("script");
+    s.src = "category-products.js?v=1";
+    s.onload = function () {
+      var seen = {}, cats = window.CATEGORY_PRODUCTS || {};
+      Object.keys(cats).forEach(function (k) {
+        (cats[k] || []).forEach(function (p) {
+          if (!p || !p.id || !p.name || seen[p.id] || p.isImageView === true || p.status === "draft" || p.status === "trash") return;
+          seen[p.id] = 1; products.push(p);
+        });
+      });
+      byId("cmxProducts").innerHTML = products.map(function (p) { return '<option value="' + esc(p.name + " [" + p.id + "]") + '"></option>'; }).join("");
+    };
+    document.head.appendChild(s);
+  }
+  byId("cmxAdd").addEventListener("toggle", function () { if (byId("cmxAdd").open) loadProducts(); });
+  byId("cmxFile").addEventListener("change", function (ev) {
+    var files = Array.prototype.slice.call(ev.target.files || [], 0, 5);
+    photos = []; thumbs(); addMsg(files.length ? "ছবি আপলোড হচ্ছে…" : "");
+    var batch = photos, failed = "";
+    files.reduce(function (chain, f) {
+      return chain.then(function () { return shrink(f); }).then(function (d) {
+        return fetch("/api/review-photo", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ image: d.split(",")[1] }) })
+          .then(function (r) { return r.json(); }).then(function (j) {
+            if (!j || !j.ok) throw new Error(ADD_ERR[j && j.error] || "ছবি আপলোড হয়নি।");
+            batch.push({ url: j.url, preview: d }); if (batch === photos) thumbs();
+          });
+      }).catch(function (e) { failed = e.message || "ছবি আপলোড হয়নি।"; });
+    }, (busy++, Promise.resolve())).then(function () { busy--; if (batch === photos) addMsg(failed || (batch.length ? batch.length + "টা ছবি তৈরি।" : "")); });
+  });
+  byId("cmxAddForm").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var f = ev.target, el = f.elements;
+    if (busy) { addMsg("ছবি আপলোড শেষ হওয়া পর্যন্ত অপেক্ষা করুন।"); return; }
+    if (!photos.length) { addMsg(ADD_ERR.PHOTO_REQUIRED); return; }
+    var typed = el.product.value.trim(), m = /\[([^\]]+)\]$/.exec(typed);
+    var p = m ? products.filter(function (x) { return String(x.id) === m[1]; })[0] : null;
+    if (typed && !p) { addMsg("পণ্যটা তালিকা থেকে বেছে নিন, অথবা ঘরটা খালি রাখুন।"); return; }
+    var image = p ? String(p.imageCard || p.image || "") : "";
+    if (image && !/^(\/|https:)/.test(image)) image = "/" + image;
+    byId("cmxAddBtn").disabled = true; addMsg("যোগ হচ্ছে…");
+    call({ action: "admin_create", post: { name: el.name.value.trim(), body: el.body.value.trim(), size: el.size.value.trim(), source: el.source.value, orderId: el.orderId.value.trim(),
+      consent: el.consent.checked, photos: photos.map(function (x) { return x.url; }), product: p ? { id: p.id, name: p.name, image: image, price: p.price || 0 } : null } }).then(function (r) {
+      if (!r.ok) throw new Error(ADD_ERR[r.error] || "যোগ হয়নি: " + (r.error || ""));
+      f.reset(); photos = []; thumbs();
+      addMsg("যোগ হয়েছে। এক মিনিটের মধ্যে সাইটে দেখাবে।");
+      document.querySelector('.cmx-tab[data-status="approved"]').click();
+    }).catch(function (e) { addMsg(e.message || "যোগ হয়নি।"); }).then(function () { byId("cmxAddBtn").disabled = false; });
+  });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", load); else load();
 })();
