@@ -69,7 +69,15 @@ test('desktop: product page layout pieces are there, flat, in order; removed pie
   // four info boxes; one open at a time; texts from our own policy + delivery settings
   const items = page.locator('.pqv-acc-item');
   await expect(items.locator('summary')).toHaveText(['01. Product Description', '02. Fabric & Care', '03. Exchange, Return & Refund', '04. Delivery Details']);
-  await expect(items.nth(0)).toHaveAttribute('open', '');
+  // all closed at first (owner's request, Dec 2026); a tap on a row or its + opens it, another tap closes it
+  await expect(page.locator('.pqv-acc-item[open]')).toHaveCount(0);
+  await expect(items.nth(0).locator('.pqv-acc-body')).toBeHidden();
+  await items.nth(0).locator('.pqv-acc-icon').click();
+  await expect(items.nth(0).locator('.pqv-acc-body')).toBeVisible();
+  await expect(items.nth(0)).toContainText('Important Notice');
+  await items.nth(0).locator('.pqv-acc-icon').click();
+  await expect(items.nth(0).locator('.pqv-acc-body')).toBeHidden();
+  await items.nth(0).locator('summary').click();
   await items.nth(2).locator('summary').click();
   await expect(items.nth(2)).toHaveAttribute('open', '');
   await expect(items.nth(0)).not.toHaveAttribute('open', '');
