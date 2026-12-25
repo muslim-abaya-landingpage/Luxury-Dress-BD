@@ -3,6 +3,7 @@
  * through Functions; every other file is served straight from the static site as before.
  */
 import { LIVE_FILES, serveLiveFile, serveProductPage, loadState, loadDeployed, isPending } from './_lib/live-catalog.js';
+import { serveLanding } from './_lib/landing/serve.js';
 import { isBlockedPath } from './_lib/blocked-paths.js';
 const MANUS_ROUTES = JSON.stringify({ routes: [
   { path: '/', title: 'Muslim Abaya — Home' },
@@ -86,6 +87,7 @@ export async function onRequest(context) {
     headers.set('X-Content-Type-Options', 'nosniff');
     return new Response(request.method === 'HEAD' ? null : asset.body, { status: 200, headers });
   }
+  if (url.pathname.startsWith('/lp/')) return serveLanding(request, env);
   const path = url.pathname.replace(/^\//, '');
   if (LIVE_FILES.indexOf(path) >= 0) return serveLiveFile(request, env, path);
   const m = /^product\/([^/]+?)(?:\.html)?$/.exec(path);
