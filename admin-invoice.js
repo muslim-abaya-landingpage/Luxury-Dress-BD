@@ -65,6 +65,27 @@
       "<div class='r'>" + right + "</div></div>";
   }
 
+  /** File name of a saved invoice: "customer name - order number" (characters Windows refuses are removed). */
+  function fileName(o) {
+    var safe = function (v) { return String(v == null ? "" : v).replace(/[\u0000-\u001f\u007f\\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").replace(/^[. ]+|[. ]+$/g, ""); };
+    return [safe(o && o.name).slice(0, 80).trim(), safe(o && o.orderId).slice(0, 60)].filter(Boolean).join(" - ") || "Invoice";
+  }
+
+  /**
+   * Chrome names a "Save as PDF" file after the PAGE title, not the title of the printed frame, so the page
+   * carries the invoice name while the print window is open and gets its own title back afterwards.
+   */
+  function printFrame(frame, name) {
+    var before = document.title, back = false;
+    function restore() { if (back) return; back = true; if (document.title === name) document.title = before; }
+    try {
+      frame.contentWindow.addEventListener("afterprint", function () { setTimeout(restore, 1500); });
+      document.title = name;
+      frame.contentWindow.focus(); frame.contentWindow.print();
+    } catch (e) { restore(); alert("প্রিন্ট চালু করা যায়নি।"); }
+    setTimeout(restore, 60000);
+  }
+
   function html(o) {
     var items = itemsOf(o);
     var total = num(o.total), charge = num(o.charge);
@@ -78,7 +99,7 @@
       (discount ? '<div><span>Discount</span><span>−' + money(discount) + "</span></div>" : "") +
       (advance ? '<div><span>Advance paid</span><span>−' + money(advance) + "</span></div>" : "") +
       '<div class="t"><span>' + (advance ? "Due" : "Total") + "</span><span>" + money(advance ? due : total) + "</span></div>";
-    return "<!DOCTYPE html><html><head><meta charset='utf-8'><title>Invoice " + esc(o.orderId) + "</title><style>" + CSS + "</style></head><body>" +
+    return "<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + esc(fileName(o)) + "</title><style>" + CSS + "</style></head><body>" +
       "<div class='inv'>" +
       "<div class='hd'><div class='brand'>" + LOGO + "<div><small>MUSLIM</small><b>Abaya</b></div></div>" +
       "<div class='ttl'><h1>INVOICE</h1><b>#" + esc(o.orderId || "—") + "</b><span>" + esc(o.time || "") + "</span></div></div>" +
@@ -106,12 +127,73 @@
     var done = false;
     function go() {
       if (done) return; done = true;
-      try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { alert("প্রিন্ট চালু করা যায়নি।"); }
+      printFrame(f, fileName(o));
       setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 60000);
     }
     f.onload = go;
     setTimeout(go, 400);
   }
 
-  g.MaInvoice = { print: print, html: html };
+  /** A one-page PDF holding one JPEG; sizes in points. */
+  function pdfOf(jpeg, pxW, pxH, w, h) {
+    var enc = new TextEncoder(), parts = [], size = 0, at = [];
+    function put(x) { var b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); size += b.length; }
+    function obj(n, body) { at[n] = size; put(n + " 0 obj\n" + body + "\nendobj\n"); }
+    var draw = "q " + w + " 0 0 " + h + " 0 0 cm /I Do Q";
+    put("%PDF-1.4\n");
+    obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+    obj(2, "<</Type/Pages/Kids[3 0 R]/Count 1>>");
+    obj(3, "<</Type/Page/Parent 2 0 R/MediaBox[0 0 " + w + " " + h + "]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>");
+    at[4] = size;
+    put("4 0 obj\n<</Type/XObject/Subtype/Image/Width " + pxW + "/Height " + pxH + "/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length " + jpeg.length + ">>\nstream\n");
+    put(jpeg); put("\nendstream\nendobj\n");
+    obj(5, "<</Length " + draw.length + ">>\nstream\n" + draw + "\nendstream");
+    var xref = size;
+    put("xref\n0 6\n0000000000 65535 f \n" + [1, 2, 3, 4, 5].map(function (n) { return ("0000000000" + at[n]).slice(-10) + " 00000 n \n"; }).join(""));
+    put("trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n" + xref + "\n%%EOF");
+    return new Blob(parts, { type: "application/pdf" });
+  }
+
+  /** The printed invoice as a PDF, drawn by the browser itself so Bangla letters stay joined correctly. */
+  function pdf(o) {
+    var f = document.createElement("iframe");
+    f.setAttribute("aria-hidden", "true");
+    f.style.cssText = "position:fixed;left:-9999px;top:0;width:420px;height:600px;border:0;visibility:hidden";
+    document.body.appendChild(f);
+    return new Promise(function (resolve, reject) {
+      var d = f.contentWindow.document;
+      d.open(); d.write(html(o)); d.close();
+      var inv = d.querySelector(".inv"), box = inv.getBoundingClientRect(), scale = 4;
+      var w = Math.ceil(box.width), h = Math.ceil(box.height);
+      var svg = "<svg xmlns='http://www.w3.org/2000/svg' width='" + w * scale + "' height='" + h * scale + "' viewBox='0 0 " + w + " " + h + "'><foreignObject width='" + w + "' height='" + h + "'>" +
+        "<html xmlns='http://www.w3.org/1999/xhtml'><head><style>" + CSS.replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</style></head>" + new XMLSerializer().serializeToString(d.body) + "</html></foreignObject></svg>";
+      var im = new Image();
+      im.onerror = function () { reject(new Error("INVOICE_IMAGE")); };
+      im.onload = function () {
+        try {
+          var c = document.createElement("canvas"); c.width = w * scale; c.height = h * scale;
+          var x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height);
+          c.toBlob(function (b) {
+            if (!b) { reject(new Error("INVOICE_CANVAS")); return; }
+            b.arrayBuffer().then(function (buf) { resolve(pdfOf(new Uint8Array(buf), c.width, c.height, +(w * 0.75).toFixed(2), +(h * 0.75).toFixed(2))); }).catch(reject);
+          }, "image/jpeg", 0.93);
+        } catch (e) { reject(e); }
+      };
+      im.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    }).then(function (b) { f.remove(); return b; }, function (e) { f.remove(); throw e; });
+  }
+
+  /** One click: "customer name - order number.pdf" in Downloads. A browser that cannot do it gets the print window. */
+  function download(o) {
+    if (!o) return Promise.resolve(false);
+    return pdf(o).then(function (blob) {
+      var a = document.createElement("a"), url = URL.createObjectURL(blob);
+      a.href = url; a.download = fileName(o) + ".pdf";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
+      return true;
+    }).catch(function () { print(o); return false; });
+  }
+
+  g.MaInvoice = { print: print, html: html, download: download, fileName: fileName, printFrame: printFrame };
 })(window);

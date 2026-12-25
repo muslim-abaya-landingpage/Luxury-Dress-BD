@@ -50,3 +50,18 @@ test('admin orders: mobile uses full-width order cards without page overflow', a
   expect(layout.rows.every(w => w > 300 && w <= layout.viewport)).toBe(true);
   await expect(page.locator('#ordBody tr[data-id]').first()).toContainText('01711111111');
 });
+
+test('admin orders: the preview downloads the PDF invoice under the customer name', async ({ page }) => {
+  await stubOrderPage(page);
+  await page.unroute('**/admin-invoice.js*');
+  await page.goto('/admin-orders.html');
+  await page.locator('[data-preview-id]').first().click();
+  const name = await page.locator('#ordPreviewContent .qp-cust strong').innerText();
+  const id = await page.locator('#ordPreviewContent .qp-subid span').first().innerText();
+  const wait = page.waitForEvent('download');
+  await page.click('#ordPreviewPdf');
+  expect((await wait).suggestedFilename()).toBe(name + ' - ' + id + '.pdf');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.locator('.qp-foot').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: test.info().outputPath('preview.png') });
+});

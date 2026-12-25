@@ -258,6 +258,8 @@
     wa.textContent = "💬 WhatsApp-এ কনফার্ম"; wa.style.display = "none";
     var pr = document.createElement("button");
     pr.type = "button"; pr.className = "pn-btn pn-btn-sm"; pr.id = "otPrint"; pr.textContent = "🖨 ইনভয়েস"; pr.style.display = "none";
+    var dl = document.createElement("button");
+    dl.type = "button"; dl.className = "pn-btn pn-btn-sm"; dl.id = "otPdf"; dl.textContent = "⬇ PDF ইনভয়েস"; dl.style.display = "none";
     function waBtn(id, label) {
       var a = document.createElement("a");
       a.className = "pn-btn pn-btn-sm"; a.id = id; a.target = "_blank"; a.rel = "noopener"; a.textContent = label; a.style.display = "none";
@@ -266,8 +268,8 @@
     var adv = waBtn("otWaAdvance", "💳 অগ্রিম ডেলিভারি চার্জ চান");
     var rev = waBtn("otWaReview", "⭐ রিভিউ চান");
     var mapBtn = $("btnMap"), row = mapBtn && mapBtn.parentNode;
-    if (row) { row.insertBefore(wa, mapBtn.nextSibling); row.insertBefore(adv, wa.nextSibling); row.insertBefore(rev, adv.nextSibling); row.insertBefore(pr, rev.nextSibling); }
-    else { head.appendChild(wa); head.appendChild(adv); head.appendChild(rev); head.appendChild(pr); }
+    if (row) { row.insertBefore(wa, mapBtn.nextSibling); row.insertBefore(adv, wa.nextSibling); row.insertBefore(rev, adv.nextSibling); row.insertBefore(pr, rev.nextSibling); row.insertBefore(dl, pr.nextSibling); }
+    else { head.appendChild(wa); head.appendChild(adv); head.appendChild(rev); head.appendChild(pr); head.appendChild(dl); }
     function paintExtra(o) {
       var aUrl = o ? advanceUrl(o) : "", why = aUrl ? advanceReason(o, root.MaOrderHistory) : "";
       adv.style.display = aUrl ? "" : "none";
@@ -294,7 +296,7 @@
       var url = current ? waUrl(current) : "";
       wa.style.display = url ? "" : "none";
       if (url) wa.href = url;
-      pr.style.display = current && root.MaInvoice ? "" : "none";
+      pr.style.display = dl.style.display = current && root.MaInvoice ? "" : "none";
       paintExtra(current);
     }
     document.addEventListener("ma-order-rendered", onRendered);
@@ -304,6 +306,7 @@
     rev.addEventListener("click", function () { var o = liveOrder(); if (o) rev.href = reviewUrl(o) || rev.href; });
     wa.addEventListener("click", function () { var o = liveOrder(); if (o) wa.href = waUrl(o) || wa.href; });
     pr.addEventListener("click", function () { var o = liveOrder(); if (o && root.MaInvoice) root.MaInvoice.print(o); });
+    dl.addEventListener("click", function () { var o = liveOrder(); if (o && root.MaInvoice) { dl.disabled = true; root.MaInvoice.download(o).then(function () { dl.disabled = false; }); } });
     statusSel.addEventListener("change", function () {
       var next = statusSel.value;
       if (!needsReason(next) || needsReason(lastStatus) && reasonOf(noteEl.value)) { lastStatus = next; return; }
@@ -413,11 +416,16 @@
     });
   }
 
+  /** One order: the customer's name. Several: the first name and how many more. */
+  function slipsName(list) {
+    var first = root.MaInvoice.fileName(list[0]);
+    return list.length === 1 ? first : first + " + আরও " + (list.length - 1) + "টি ইনভয়েস";
+  }
   function slipsHtml(list) {
     var first = root.MaInvoice.html(list[0]);
     var style = (/<style>([\s\S]*?)<\/style>/.exec(first) || [])[1] || "";
     var pages = list.map(function (o) { return (/<body>([\s\S]*?)<\/body>/.exec(root.MaInvoice.html(o)) || [])[1] || ""; });
-    return "<!DOCTYPE html><html><head><meta charset='utf-8'><title>প্যাকিং স্লিপ (" + list.length + ")</title><style>" + style +
+    return "<!DOCTYPE html><html><head><meta charset='utf-8'><title>" + slipsName(list).replace(/&/g, "&amp;").replace(/</g, "&lt;") + "</title><style>" + style +
       ".inv{break-after:page;page-break-after:always}.inv:last-child{break-after:auto;page-break-after:auto}</style></head><body>" + pages.join("") + "</body></html>";
   }
   function printSlips(list) {
@@ -428,7 +436,7 @@
     document.body.appendChild(f);
     var d = f.contentWindow.document; d.open(); d.write(slipsHtml(list)); d.close();
     var done = false;
-    function go() { if (done) return; done = true; try { f.contentWindow.focus(); f.contentWindow.print(); } catch (e) { alert("প্রিন্ট চালু করা যায়নি।"); } setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 60000); }
+    function go() { if (done) return; done = true; root.MaInvoice.printFrame(f, slipsName(list)); setTimeout(function () { if (f.parentNode) f.parentNode.removeChild(f); }, 60000); }
     f.onload = go; setTimeout(go, 500);
   }
 

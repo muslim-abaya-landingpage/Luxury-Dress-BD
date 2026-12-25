@@ -37,6 +37,7 @@
   }
 
   window.printInvoice = function (o) { window.MaInvoice.print(o); };
+  window.downloadInvoice = function (o) { window.MaInvoice.download(o); };
 
   var STATUS_COLORS = { pending: "#c9831a", confirmed: "#2a55a8", shipped: "#5b3aa6", delivered: "#16794a", cancelled: "#c0362c", returned: "#c0362c", fake: "#6b2121", other: "#9aa0a9" };
 
@@ -118,7 +119,7 @@
         '<td class="adm-recent-products">' + escapeHtml(productText) + '</td>' +
         '<td class="adm-recent-total"><strong>' + escapeHtml(totalLabel) + '</strong><small>' + escapeHtml(o.payment || "") + (o.district ? " · " + escapeHtml(o.district) : "") + '</small></td>' +
         '<td class="adm-recent-status" title="' + escapeHtml(displayStatus.note) + '"><span class="dz-chip ' + key + '">' + escapeHtml(dashboardStatusLabel(displayStatus.orderRaw)) + '</span><small class="adm-courier-state">কুরিয়ার: ' + escapeHtml(displayStatus.hasCourier ? dashboardStatusLabel(displayStatus.courierLabel) : 'পাঠানো হয়নি') + '</small></td>' +
-        '<td><div class="dz-row-actions">' + (wa ? '<a target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a>' : '') + '<button type="button" onclick="printInvoice(window.__admOrdersById[\'' + rowId + '\'])">প্রিন্ট</button></div></td>' +
+        '<td><div class="dz-row-actions">' + (wa ? '<a target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a>' : '') + '<button type="button" onclick="printInvoice(window.__admOrdersById[\'' + rowId + '\'])">প্রিন্ট</button><button type="button" onclick="downloadInvoice(window.__admOrdersById[\'' + rowId + '\'])">PDF</button></div></td>' +
         '</tr>';
     }).join("");
   }

@@ -194,7 +194,7 @@
       </details>
 
       <p id="ordersTableHint" class="wo-table-hint">↔ অর্ডার নম্বর স্থির থাকে। ডেস্কটপে অন্যান্য তথ্য দেখতে পাশে স্ক্রল করুন; মোবাইলে অর্ডার কার্ডে তথ্য সাজানো থাকবে। বিস্তারিত 👁 প্রিভিউতে।</p>
-      <dialog id="ordQuickPreview" class="qp-modal" aria-labelledby="ordPreviewTitle"><div id="ordPreviewContent"></div><div class="qp-foot"><button type="button" class="qp-btn qp-btn-ghost" id="ordPreviewClose">বন্ধ করুন</button><a id="ordPreviewOpen" class="qp-btn qp-btn-primary" href="#">পুরো অর্ডার খুলুন<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></dialog>
+      <dialog id="ordQuickPreview" class="qp-modal" aria-labelledby="ordPreviewTitle"><div id="ordPreviewContent"></div><div class="qp-foot"><button type="button" class="qp-btn qp-btn-ghost" id="ordPreviewClose">বন্ধ করুন</button><button type="button" class="qp-btn qp-btn-ghost" id="ordPreviewPdf">⬇ PDF ইনভয়েস</button><a id="ordPreviewOpen" class="qp-btn qp-btn-primary" href="#">পুরো অর্ডার খুলুন<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div></dialog>
       <div class="pn-table-wrap wc-table-wrap" role="region" tabindex="0" aria-label="Full order list" aria-describedby="ordersTableHint">
         <table class="pn-table wc-orders-table" id="ordTable">
           <thead>
@@ -921,6 +921,12 @@
         var content=document.getElementById("ordPreviewContent");
         content.innerHTML=html;
         qpFillPhotos(content);
+        var pdfBtn=document.getElementById("ordPreviewPdf");
+        pdfBtn.onclick=function(){
+          if(!window.MaInvoice)return;
+          pdfBtn.disabled=true;
+          window.MaInvoice.download(o).then(function(saved){pdfBtn.disabled=false;if(saved)MaPanel.toast("ডাউনলোড হয়েছে: "+window.MaInvoice.fileName(o)+".pdf");});
+        };
         var link=document.getElementById("ordPreviewOpen");
         link.hidden=!o.orderId||(issueRows.get(o)||[]).indexOf("duplicate_id")!==-1;
         if(!link.hidden)link.href="admin-order.html?id="+encodeURIComponent(o.orderId);
