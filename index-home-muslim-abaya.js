@@ -324,16 +324,17 @@
       "<span class='ah-card-price'>" +
       priceHtml(p) +
       "</span>" +
-      // Like the reference store: the card's button opens the live chat with this product (size, price and order
-      // are settled there; also when out of stock, to ask when it is back). Photo and name open the product page.
-      "<button type='button' class='ah-card-cta ah-card-chat' style='border:0;cursor:pointer;gap:4px' data-ma-chat-product='1'" +
-      " data-chat-name='" + escapeHtml(p.name || "") + "'" +
-      " data-chat-price='" + escapeHtml(String(listingPrice(p) || p.price || "")) + "'" +
-      " data-chat-img='" + escapeHtml(p.imageCard || p.image || "") + "'" +
-      " data-chat-url='" + escapeHtml(dHref) + "'" +
-      " data-chat-stock='" + (outOfStock ? "out" : "in") + "'" +
-      " data-chat-cat='" + escapeHtml(sec.menu || sec.key || "") + "'>" +
-      "<span aria-hidden='true'>💬</span> চ্যাটে অর্ডার</button>" +
+      // In stock: straight to the product page (size/colour, then the order button there). Sold out: ask in the live chat.
+      (outOfStock
+        ? "<button type='button' class='ah-card-cta ah-card-chat' style='border:0;cursor:pointer;gap:4px' data-ma-chat-product='1'" +
+          " data-chat-name='" + escapeHtml(p.name || "") + "'" +
+          " data-chat-price='" + escapeHtml(String(listingPrice(p) || p.price || "")) + "'" +
+          " data-chat-img='" + escapeHtml(p.imageCard || p.image || "") + "'" +
+          " data-chat-url='" + escapeHtml(dHref) + "'" +
+          " data-chat-stock='out'" +
+          " data-chat-cat='" + escapeHtml(sec.menu || sec.key || "") + "'>" +
+          "<span aria-hidden='true'>💬</span> চ্যাটে জানুন</button>"
+        : "<a class='ah-card-cta' href='" + escapeHtml(dHref) + "'>অর্ডার করুন</a>") +
       "</div>" +
       "</div>" +
       "</article>"

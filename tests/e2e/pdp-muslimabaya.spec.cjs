@@ -48,7 +48,7 @@ test('desktop: product page layout pieces are there, flat, in order; removed pie
 
   // only two buttons
   await expect(page.locator('.pqv-actions-row .pqv-act:visible')).toHaveCount(2);
-  await expect(page.locator('.pqv-act-buy')).toContainText('Buy Now');
+  await expect(page.locator('.pqv-act-buy')).toContainText('অর্ডার করুন');
   await expect(page.locator('.pqv-act-msg:visible, .pqv-wholesale, .pqv-jump-desc:visible, .pqv-panel-back:visible')).toHaveCount(0);
   await expect(page.locator('.pqv-stock')).toBeHidden(); // "In Stock" is not shown
   expect(await page.locator('.pqv-panel').innerText()).not.toMatch(/In Stock/i);

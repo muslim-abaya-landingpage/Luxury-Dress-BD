@@ -198,19 +198,18 @@ test('out of stock product: Order Now on the product page is disabled', async ({
   await expect(page.locator('.pqv-act-buy').first()).toBeDisabled();
 });
 
-test('shop grid card button opens the live chat with that product (like the reference store), not checkout or WhatsApp', async ({ page }) => {
+test('shop grid card "অর্ডার করুন" opens the product page, where Buy Now opens the popup checkout', async ({ page }) => {
   await setup(page);
   await page.goto('/tops-kurti');
-  const btn = page.locator('.card-cta').first();
+  const btn = page.locator('a.card-cta').first();
   await expect(btn).toBeVisible();
-  expect(await btn.evaluate((el) => el.tagName)).toBe('BUTTON');
-  await expect(btn).toHaveText('💬 চ্যাটে অর্ডার');
-  const name = await btn.getAttribute('data-chat-name');
+  await expect(btn).toHaveText('অর্ডার করুন');
+  const href = await btn.getAttribute('href');
+  expect(href).toMatch(/^\/product\/.+/);
   await btn.click();
-  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#maChatPanel .ma-chat-product-card')).toContainText(name);
-  expect(page.url()).not.toContain('wa.me');
-  await expect(page.locator('.ma-cop.is-open')).toHaveCount(0);
+  await expect(page).toHaveURL(new RegExp(href + '$'));
+  await page.locator('.pqv-muslim-abaya .pqv-act-buy').first().click();
+  await expect(page.locator('.ma-cop.is-open')).toBeVisible();
 });
 
 test('shop grid card: the product name still leads to Buy Now and the popup checkout', async ({ page }) => {

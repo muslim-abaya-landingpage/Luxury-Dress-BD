@@ -218,32 +218,41 @@ test('home page: each card shows its real category label above the name', async 
   await expect(sectionTitle).toHaveText('ABAYA');
 });
 
-test('home page: one "চ্যাটে অর্ডার" button per card that opens the chat with the product, no Add to Cart button', async ({ page }) => {
+// Opens the live chat about one product the way any [data-ma-chat-product] button does (product page, sold-out cards).
+async function openProductChat(page, pid, name) {
+  await page.evaluate(([id, n]) => {
+    const b = document.createElement('button');
+    const data = { 'data-ma-chat-product': '1', 'data-chat-name': n, 'data-chat-price': '1', 'data-chat-url': '/product/' + id, 'data-chat-stock': 'in' };
+    Object.entries(data).forEach(([k, v]) => b.setAttribute(k, v));
+    document.body.appendChild(b);
+    b.click();
+    b.remove();
+  }, [pid, name || pid]);
+}
+
+test('home page: one "অর্ডার করুন" button per card that opens the product page, no Add to Cart button', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/');
   const maroon = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
   await expect(maroon.locator('button[data-action="add"]')).toHaveCount(0);
   const cta = maroon.locator('.ah-card-cta');
   await expect(cta).toHaveCount(1);
-  await expect(cta).toHaveText('💬 চ্যাটে অর্ডার');
-  await expect(cta).toHaveAttribute('data-ma-chat-product', '1');
-  await expect(cta).toHaveAttribute('data-chat-url', '/product/ABY-MAROON-1');
-  await expect(cta).toHaveAttribute('data-chat-name', 'Maroon Abaya Set');
-  await cta.click();
-  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
-  await expect(page.locator('#maChatPanel .ma-chat-product-card')).toContainText('Maroon Abaya Set');
-  expect(page.url()).not.toContain('wa.me');
+  await expect(cta).toHaveText('অর্ডার করুন');
+  await expect(cta).toHaveAttribute('href', '/product/ABY-MAROON-1');
   // price and the button sit on the same bottom row, next to each other
   const row = maroon.locator('.ah-card-bottom');
   await expect(row.locator('.ah-card-price')).toBeVisible();
   await expect(row.locator('.ah-card-cta')).toBeVisible();
+  await cta.click();
+  await expect(page).toHaveURL(/\/product\/ABY-MAROON-1$/);
+  await expect(page.locator('.pqv-act-buy').first()).toBeVisible();
 });
 
 test('chat product card opens a details popup over the page; "চ্যাটে পাঠান" puts the chosen size in the chat', async ({ page, context }) => {
   await useCatalog(page);
   await page.goto('/');
   const maroon = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
-  await maroon.locator('.ah-card-cta').click();
+  await openProductChat(page, 'ABY-MAROON-1', 'Maroon Abaya Set');
   await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
   await page.locator('#maChatPanel .ma-chat-product-card').click();
   const sheet = page.locator('.ma-psheet');
@@ -274,7 +283,7 @@ test('chat product popup on a category page: photo arrows and counter, quick que
   await useCatalog(page);
   await page.goto('/abaya');
   const card = page.locator('#productGrid .premium-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
-  await card.locator('.card-cta').click();
+  await openProductChat(page, 'ABY-MAROON-1', 'Maroon Abaya Set');
   await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
   await expect(page.locator('#maChatPanel .ma-chat-quick button')).toHaveCount(3);
   await page.locator('#maChatPanel .ma-chat-product-card').click();
@@ -320,7 +329,7 @@ for (const { pid, pick, nth } of BAG_CASES) {
     await page.goto('/');
     await page.evaluate(() => window.clearStoreCart && window.clearStoreCart());
     const card = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/' + pid + '"]') }).first();
-    await card.locator('.ah-card-cta').click();
+    await openProductChat(page, pid);
     await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
     await page.locator('#maChatPanel .ma-chat-product-card').click();
     const sheet = page.locator('.ma-psheet');
@@ -348,7 +357,7 @@ test('home page: a short one-line name sits close to the price, no big empty gap
   expect(gap).toBeLessThanOrEqual(16);
 });
 
-test('product page Related Products cards work like the homepage cards: category, name, price + one "চ্যাটে অর্ডার" chat button', async ({ page }) => {
+test('product page Related Products cards work like the homepage cards: category, name, price + one "অর্ডার করুন" to the product page', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/product/DR-8');
   const cards = page.locator('.pqv-home-related article.ah-card');
@@ -361,12 +370,18 @@ test('product page Related Products cards work like the homepage cards: category
     await expect(card.locator('button[data-action="add"], .ah-btn-cart, .ah-btn-msg')).toHaveCount(0); // no Add to Cart
     await expect(card.locator('.ah-card-cat')).not.toBeEmpty();
     const cta = card.locator('.ah-card-bottom .ah-card-cta');
-    await expect(cta).toHaveText('💬 চ্যাটে অর্ডার');
-    await expect(cta).toHaveAttribute('data-chat-url', new RegExp('/product/' + encodeURIComponent(pid) + '$'));
+    if (await card.locator('.ah-card-stock.is-oos').count()) { // sold out: ask in the chat instead
+      await expect(cta).toHaveText('💬 চ্যাটে জানুন');
+      await expect(cta).toHaveAttribute('data-ma-chat-product', '1');
+      continue;
+    }
+    await expect(cta).toHaveText('অর্ডার করুন');
+    await expect(cta).toHaveAttribute('href', new RegExp('/product/' + encodeURIComponent(pid) + '$'));
   }
   // same look as the homepage button: black pill
-  const cta = page.locator('.pqv-home-related .ah-card-cta').first();
+  const cta = page.locator('.pqv-home-related a.ah-card-cta').first();
   expect(await cta.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe('rgb(17, 17, 17)');
+  const href = await cta.getAttribute('href');
   await cta.click();
-  await expect(page.locator('#maChatPanel.is-open')).toBeVisible({ timeout: 15000 });
+  await expect(page).toHaveURL(new RegExp(href + '$'));
 });

@@ -32,7 +32,7 @@ test('order form: Inside Dhaka is chosen from the start, so the total includes d
   await expect(page.locator('.ma-cop [data-cop-fee]')).toContainText('৳');
 });
 
-test('product page order button reads "Buy Now" (Muslim Abaya product page, Nov 2026)', async ({ page }) => {
+test('product page order button reads "অর্ডার করুন" (Dec 2026)', async ({ page }) => {
   await page.goto('/product/DR-02');
-  await expect(page.locator('[data-action="buy-now"]:visible, #pdBuyNow:visible').first()).toContainText('Buy Now');
+  await expect(page.locator('[data-action="buy-now"]:visible, #pdBuyNow:visible').first()).toContainText('অর্ডার করুন');
 });
