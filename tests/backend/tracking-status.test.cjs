@@ -59,7 +59,7 @@ function cfgBox(props = {}, opts = {}) {
     monitorNotify_: (subject, body) => mails.push({ subject, body }),
     getAdminNotifyEmails_: () => ['owner@example.com'],
   };
-  vm.runInNewContext(src + '\n' + grab(code, 'getFacebookCapiConfig_') + '\nfunction trackingStats_(){return STATS;}\nvar STATS={last30:{metaFailed:0,metaPending:0,lastError:""},failedIds:[],pendingIds:[]};', ctx);
+  vm.runInNewContext(src + '\n' + grab(code, 'getFacebookCapiConfig_') + '\n' + grab(code, 'metaTrackingOff_') + '\nfunction trackingStats_(){return STATS;}\nvar STATS={last30:{metaFailed:0,metaPending:0,lastError:""},failedIds:[],pendingIds:[]};', ctx);
   return { ctx, store, mails, triggers };
 }
 
@@ -138,4 +138,49 @@ test('every Purchase send leaves a receipt row (how it was sent + Meta fbtrace_i
   assert.deepEqual(map['MA-20261211-1'], { at: '2026-12-11 18:00:00', via: 'business_messaging', result: 'OK', trace: 'AbC123xyz', test: false });
   assert.match(code, /trackingLogMetaPurchase_\(orderId, eventID, data\.Total, meta\)/);
   assert.match(code, /fbtraceId: String\(\(parsed && parsed\.fbtrace_id\) \|\| ''\)/);
+});
+
+test('Meta switch: saved, reported, and no alert while it is off', () => {
+  const { ctx, store, mails } = cfgBox({}, { tokenCheck: () => ({ ok: false, message: 'expired' }) });
+  assert.equal(plain(ctx.adminTrackingConfigSave_({ parameter: { Token: 't', MetaTracking: 'off' } })).metaOn, false);
+  assert.equal(store.META_TRACKING, 'off');
+  assert.equal(plain(ctx.trackingHealthCheck()).off, true);
+  assert.equal(mails.length, 0);
+  assert.equal(plain(ctx.adminTrackingConfigSave_({ parameter: { Token: 't', MetaPixel: '2222333344445555' } })).metaOn, false, 'another save leaves the switch alone');
+  assert.equal(plain(ctx.adminTrackingConfigSave_({ parameter: { Token: 't', MetaTracking: 'on' } })).metaOn, true);
+  ctx.trackingHealthCheck();
+  assert.equal(mails.length, 1);
+});
+
+test('new token: saved only when Meta accepts it, and never in the answer', () => {
+  const token = 'EAAB' + 'n'.repeat(90);
+  const bad = cfgBox({}, { tokenCheck: (t) => ({ ok: false, message: 'Malformed access token ' + t }) });
+  const refused = plain(bad.ctx.adminTrackingConfigSave_({ parameter: { Token: 't', MetaToken: token } }));
+  assert.equal(refused.error, 'TOKEN_REFUSED');
+  assert.equal(bad.store.FB_ACCESS_TOKEN, 'EAABtokentoken1234');
+  assert.ok(!JSON.stringify(refused).includes(token));
+  assert.equal(plain(bad.ctx.adminTrackingConfigSave_({ parameter: { Token: 't', MetaToken: 'EAAB' } })).error, 'INVALID_TOKEN_FORMAT');
+  const good = cfgBox();
+  const saved = plain(good.ctx.adminTrackingConfigSave_({ parameter: { Token: 't', MetaToken: token.slice(0, 40) + '\n ' + token.slice(40) } }));
+  assert.equal(saved.tokenSaved, true);
+  assert.equal(good.store.FB_ACCESS_TOKEN, token);
+  assert.ok(!JSON.stringify(saved).includes(token));
+});
+
+test('nothing goes to Meta while the switch is off, and a waiting sale gets no failure note', () => {
+  let calls = 0;
+  const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'META_TRACKING' ? 'off' : 'x') }) }, UrlFetchApp: { fetch: () => { calls++; } } };
+  vm.runInNewContext(['metaTrackingOff_', 'sendToFacebookCAPI', 'sendMessengerPurchase_'].map((n) => grab(code, n)).join('\n'), ctx);
+  assert.equal(plain(ctx.sendToFacebookCAPI({}, 'e1')).code, 'TRACKING_OFF');
+  assert.equal(plain(ctx.sendMessengerPurchase_('p', 100, 'o', 'pg')).code, 'TRACKING_OFF');
+  assert.equal(calls, 0);
+  assert.match(code, /if \(!metaSent && metaTrackingOff_\(\)\) metaCode = 'TRACKING_OFF';\s+else if \(!metaSent\)/);
+});
+
+test('staff cannot use the switch or change the token, and nothing is saved', () => {
+  const { ctx, store } = cfgBox();
+  ctx.requireOwnerAdmin_ = () => ({ ok: false, error: 'OWNER_ONLY' });
+  for (const p of [{ MetaTracking: 'off' }, { MetaToken: 'EAAB' + 'n'.repeat(90) }]) assert.equal(plain(ctx.adminTrackingConfigSave_({ parameter: { Token: 't', ...p } })).error, 'OWNER_ONLY');
+  assert.equal(store.META_TRACKING, undefined);
+  assert.equal(store.FB_ACCESS_TOKEN, 'EAABtokentoken1234');
 });

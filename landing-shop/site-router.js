@@ -1,7 +1,7 @@
 /* Load each dependency only after the site override is ready. */
 (async () => {
   'use strict';
-  const runtimeFiles = {"landing":"runtime-landing.95bd99a2edf7.js","thanks":"runtime-thanks.bfcf4e40ba74.js"};
+  const runtimeFiles = {"landing":"runtime-landing.c4cb6a281b0f.js","thanks":"runtime-thanks.62ef34e9d594.js"};
   const host = location.hostname.toLowerCase().replace(/^www\./, '');
   const rootDomains = ['muslimabaya.com', 'muslimabaya.co'];
   const params = new URLSearchParams(location.search);

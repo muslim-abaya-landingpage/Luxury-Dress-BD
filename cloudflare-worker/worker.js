@@ -3,13 +3,14 @@ import { persistFraudReview } from './fraud-review.js';
 import { handleFraudAdmin } from './fraud-admin.js';
 import { checkOrderPairs, edgeErrorText } from './order-validate.js';
 import { takeLanding, shopLanding, saveLandingOrder, markRejectedLandingOrders, firstProductId } from './landing-orders.js';
-import { handleTrackingAdmin, resolveTrackingProfile, decryptTrackingToken, claimTrackingEvent, releaseTrackingEvent, logTrackingEvent, enqueueTrackingRetry, decryptTrackingPayload } from './tracking-admin.js';
+import { handleTrackingAdmin, resolveTrackingProfile, encryptToken, decryptTrackingToken, claimTrackingEvent, releaseTrackingEvent, logTrackingEvent, enqueueTrackingRetry, decryptTrackingPayload } from './tracking-admin.js';
 // Muslim Abaya first-party tracking worker.
 // Routes: muslimabaya.com/gtm.js*  (GTM loader, unchanged)
 //         muslimabaya.com/_ma/*    (Meta Conversions API endpoint, added 2026-10-23)
 //
 // Secrets / vars (set in Cloudflare dashboard → Workers → white-lab-3589 → Settings → Variables and Secrets):
 //   META_CAPI_TOKEN      (Secret)     Meta Conversions API access token. Without it, events are accepted and dropped.
+//                                     A token saved on the admin's Meta Pixel Settings page (encrypted in D1) is used first.
 //   META_TEST_EVENT_CODE (Text, opt.) e.g. TEST12345 — sends events to Events Manager → Test Events only.
 //   MA_DEBUG             (Text, opt.) "1" makes /_ma/e return Meta's/TikTok's response (for testing). Remove afterwards.
 //   TIKTOK_EAPI_TOKEN    (Secret)     TikTok Events API access token. Without it, TikTok sending is skipped.
@@ -82,6 +83,36 @@ async function setSiteSetting(env, key, value, who) {
     'ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at, updated_by = excluded.updated_by'
   ).bind(key, String(value), Math.floor(Date.now() / 1000), String(who || '')).run();
 }
+// Meta Pixel Settings (admin): the on/off switch and the Conversions API token.
+// The switch is off only when it was saved as "off"; a D1 error leaves tracking on, as it was before the switch.
+async function metaTrackingOff(env) { return (await getSiteSetting(env, 'meta_tracking')) === 'off'; }
+async function metaCapiToken(env) {
+  const saved = await getSiteSetting(env, 'meta_capi_token');
+  if (saved) {
+    try {
+      const token = await decryptTrackingToken(saved, env);
+      if (token) return token;
+    } catch (e) { console.log('meta_token_unreadable', String(e && e.message).slice(0, 80)); }
+  }
+  return env.META_CAPI_TOKEN || '';
+}
+// Same check as metaCapiTokenCheck_ in Code.gs: one event marked as a test, so it never counts as real data.
+async function checkMetaToken(token, pixelId) {
+  let data = {};
+  try {
+    const r = await fetch('https://graph.facebook.com/' + META_API_VERSION + '/' + encodeURIComponent(pixelId) + '/events', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
+      body: JSON.stringify({ access_token: token, test_event_code: 'TOKENCHECK', data: [{ event_name: 'PageView', event_time: Math.floor(Date.now() / 1000),
+        action_source: 'system_generated', event_id: 'token_check_' + Date.now(), user_data: { external_id: [await sha256('token-check')] } }] })
+    });
+    data = await r.json();
+    if (r.ok && !data.error) return { ok: true };
+  } catch (e) { return { ok: false, error: 'META_UNREACHABLE', status: 502 }; }
+  // Meta can repeat a malformed token in its message.
+  return { ok: false, error: 'TOKEN_REFUSED', status: 400, message: String((data.error && data.error.message) || '').split(token).join('…').slice(0, 300) };
+}
+// Loaded before the tags in gtm.js: the GTM Pixel tag sees a ready fbq and neither loads fbevents.js nor sends anything.
+const META_OFF_JS = 'window.fbq=function(){};window.fbq.getState=function(){return{};};window._fbq=window.fbq;\n';
 // Owner's Meta "Test Event Code" (Events Manager → Test events), set from the admin tracking page.
 // Stored as {code, until}; it switches itself off at `until` so it can never be left on by mistake.
 // Only applied to events from a browser marked as the owner's own device (cookie ma_own_device=1),
@@ -240,15 +271,18 @@ async function handleAdminSettingsGet(request, env, url) {
   const token = url.searchParams.get('token') || '';
   const admin = await verifyAdminToken(env, token);
   { const denied = adminDenied(admin); if (denied) return denied; }
-  const [meta, tiktok, testRaw] = await Promise.all([
+  const [meta, tiktok, testRaw, off, savedToken, capiToken] = await Promise.all([
     getSiteSetting(env, 'meta_pixel_id'),
     getSiteSetting(env, 'tiktok_pixel_id'),
-    getSiteSetting(env, 'meta_test_event_code')
+    getSiteSetting(env, 'meta_test_event_code'),
+    metaTrackingOff(env),
+    getSiteSetting(env, 'meta_capi_token'),
+    metaCapiToken(env)
   ]);
   const test = parseMetaTestCode(testRaw);
   return json({ ok: true, meta_pixel_id: meta || META_PIXEL_ID, tiktok_pixel_id: tiktok || TIKTOK_PIXEL_ID, meta_pixel_is_default: !meta, tiktok_pixel_is_default: !tiktok,
     // Only whether the server token is set. The token itself is never sent to a browser.
-    meta_capi_token_set: !!env.META_CAPI_TOKEN, meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
+    meta_tracking_on: !off, meta_capi_token_set: !!capiToken, meta_capi_token_from_admin: !!savedToken, meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
 }
 async function handleAdminSettingsPost(request, env) {
   let body;
@@ -272,8 +306,25 @@ async function handleAdminSettingsPost(request, env) {
     if (v && !/^[A-Za-z0-9_-]{3,40}$/.test(v)) return json({ ok: false, error: 'INVALID_TEST_EVENT_CODE' }, 400);
     updates.meta_test_event_code = v ? JSON.stringify({ code: v, until: Date.now() + META_TEST_CODE_MS }) : '';
   }
+  // The switch and the token stop or redirect the shop's sales data, so only the owner may change them.
+  if ((body.meta_tracking != null || body.meta_capi_token != null) && admin.role !== 'admin') return json({ ok: false, error: 'OWNER_ONLY' }, 403);
+  if (body.meta_tracking != null) {
+    if (body.meta_tracking !== 'on' && body.meta_tracking !== 'off') return json({ ok: false, error: 'INVALID_META_TRACKING' }, 400);
+    updates.meta_tracking = body.meta_tracking;
+  }
+  if (body.meta_capi_token != null) {
+    const token = String(body.meta_capi_token).replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9_|.-]{50,1000}$/.test(token)) return json({ ok: false, error: 'INVALID_TOKEN_FORMAT' }, 400);
+    const pixelId = updates.meta_pixel_id || (await getSiteSetting(env, 'meta_pixel_id')) || env.META_PIXEL_ID || META_PIXEL_ID;
+    const check = await checkMetaToken(token, pixelId);
+    if (!check.ok) return json({ ok: false, error: check.error, message: check.message || '' }, check.status);
+    try { updates.meta_capi_token = await encryptToken(token, env); }
+    catch (e) { return json({ ok: false, error: 'TOKEN_ENCRYPTION_UNAVAILABLE' }, 503); }
+  }
   if (!Object.keys(updates).length) return json({ ok: false, error: 'NOTHING_TO_SAVE' }, 400);
-  for (const k of Object.keys(updates)) await setSiteSetting(env, k, updates[k], who);
+  try { for (const k of Object.keys(updates)) await setSiteSetting(env, k, updates[k], who); }
+  catch (e) { return json({ ok: false, error: 'SAVE_FAILED' }, 503); }
+  if (updates.meta_capi_token) updates.meta_capi_token = 'saved'; // the token never goes back to the browser
   const test = parseMetaTestCode(updates.meta_test_event_code);
   return json({ ok: true, saved: updates, meta_test_event_until: test ? test.until : 0 });
 }
@@ -445,7 +496,7 @@ export default {
     // Landing pages (shop. and luluatunnoor.muslimabaya.com, Cloudflare Pages): add the server-side relay
     // script to HTML. Everything else (e.g. luluatunnoor's own /api/order) passes straight to Pages unchanged.
     if (LANDING_HOSTS.includes(url.hostname)) {
-      return serveLanding(request);
+      return serveLanding(request, env);
     }
 
     // ---------- original behaviour (unchanged) ----------
@@ -485,9 +536,10 @@ export default {
       // the admin panel's "save" is the one place that changes the live pixel — no GTM edit, no
       // redeploy. If nothing has been saved yet, the container's own hardcoded ID passes through
       // unchanged (the regexes just rewrite digits-for-digits, same length rules as isLikelyPixelId).
-      const [legacyMetaOverride, legacyTiktokOverride] = await Promise.all([
+      const [legacyMetaOverride, legacyTiktokOverride, metaOff] = await Promise.all([
         getSiteSetting(env, 'meta_pixel_id'),
-        getSiteSetting(env, 'tiktok_pixel_id')
+        getSiteSetting(env, 'tiktok_pixel_id'),
+        metaTrackingOff(env)
       ]);
       // Mapped domains must never inherit another profile's global Pixel IDs.
       const metaOverride = mappedBrowserProfile
@@ -505,6 +557,7 @@ export default {
       if (tiktokOverride) {
         body = body.split(TIKTOK_PIXEL_ID).join(tiktokOverride);
       }
+      if (metaOff && !mappedBrowserProfile) body = META_OFF_JS + body;
       resp = new Response(body, upstream);
       resp.headers.set('Cache-Control', mappedBrowserProfile ? 'private, max-age=60' : 'public, max-age=300');
       if (mappedBrowserProfile) resp.headers.set('Vary', 'Host');
@@ -1096,6 +1149,36 @@ function classifyLanding(status, text) {
   return { kind: 'transient', text: 'HTTP ' + status + ' ' + text.slice(0, 200) };
 }
 
+// The landing function used to send the order's "Lead" to Meta with its own copy of the token. It now leaves that to
+// this Worker (header X-MA-Meta) and answers with the value it checked, so the switch and the token of the Meta Pixel
+// Settings page cover the landing page too. No value in the answer = an older landing deploy that sent it itself.
+const WORKER_SENDS_META = { 'X-MA-Meta': 'worker' };
+const LEAD_VALUE_HEADER = 'X-MA-Lead-Value';
+async function sendLandingLead(env, pairs, leadValue, request) {
+  try {
+    if (leadValue === null || leadValue === undefined || await metaTrackingOff(env)) return;
+    const token = await metaCapiToken(env);
+    if (!token) return;
+    const cookies = parseCookies(request ? request.headers.get('Cookie') : '');
+    const phone = normalizePhone(pairValue(pairs, 'Phone'));
+    const user = {
+      client_ip_address: (request && request.headers.get('CF-Connecting-IP')) || undefined,
+      client_user_agent: (request && request.headers.get('User-Agent')) || undefined,
+      ph: phone ? [await sha256(phone)] : undefined,
+      external_id: cookies.ma_vid ? [await sha256(cookies.ma_vid)] : undefined,
+      fbp: cleanStr(pairValue(pairs, 'FBP'), 200),
+      fbc: validMetaFbc(pairValue(pairs, 'FBC')) || undefined
+    };
+    const home = 'https://shop.muslimabaya.com', source = pairValue(pairs, 'EventSourceUrl');
+    const event = { event_name: 'Lead', event_time: Math.floor(Date.now() / 1000), event_id: pairValue(pairs, 'EventID'), action_source: 'website',
+      event_source_url: hostOf(source) === 'shop.muslimabaya.com' ? source.slice(0, 1000) : home, user_data: user, custom_data: { currency: 'BDT', value: Number(leadValue) || 0 } };
+    const pixelId = (await getSiteSetting(env, 'meta_pixel_id')) || env.META_PIXEL_ID || META_PIXEL_ID;
+    const r = await fetch('https://graph.facebook.com/' + META_API_VERSION + '/' + pixelId + '/events?access_token=' + encodeURIComponent(token),
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ data: [event] }) });
+    console.log(r.ok ? 'landing_lead_ok' : 'landing_lead_error', r.status, event.event_id);
+  } catch (e) { console.log('landing_lead_error', String(e && e.message).slice(0, 120)); }
+}
+
 async function forwardLandingRetry(pairs) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), ORDER_TIMEOUT_MS);
@@ -1103,9 +1186,9 @@ async function forwardLandingRetry(pairs) {
     const res = await fetch(LANDING_RETRY_URL, {
       // No Origin header: the landing Worker refuses a request whose Origin differs from its own
       // host (pages.dev here); a server-to-server request without Origin is accepted.
-      method: 'POST', body: new URLSearchParams(pairs), signal: ctrl.signal
+      method: 'POST', headers: WORKER_SENDS_META, body: new URLSearchParams(pairs), signal: ctrl.signal
     });
-    return classifyLanding(res.status, await res.text());
+    return { ...classifyLanding(res.status, await res.text()), leadValue: res.headers.get(LEAD_VALUE_HEADER) };
   } catch (e) {
     return { kind: 'transient', text: 'FETCH ' + String(e && e.name === 'AbortError' ? 'TIMEOUT' : e).slice(0, 200) };
   } finally {
@@ -1180,7 +1263,9 @@ async function handleLandingOrder(request, env, ctx) {
 
   let res = null, text = '', r;
   try {
-    res = await fetch(request);
+    const headers = new Headers(request.headers);
+    for (const [k, v] of Object.entries(WORKER_SENDS_META)) headers.set(k, v);
+    res = await fetch(new Request(request, { headers }));
     text = await res.text();
     r = classifyLanding(res.status, text);
   } catch (e) {
@@ -1192,6 +1277,7 @@ async function handleLandingOrder(request, env, ctx) {
 
   if (r.kind === 'success') {
     ctx.waitUntil(upd('saved', ', order_id = ?', [r.orderId]));
+    ctx.waitUntil(sendLandingLead(env, pairs, res.headers.get(LEAD_VALUE_HEADER), request));
     const review = risk.level !== 'low';
     if (review) ctx.waitUntil(persistFraudReview(env.DB, { eventId, orderId: r.orderId, risk, now: done }).catch((e) => console.log('fraud_review_persist_error', String(e).slice(0, 160))));
     ctx.waitUntil(setOrderIpOutcome(env, riskEventId, review ? 'risk_review' : 'saved', r.orderId));
@@ -1207,7 +1293,7 @@ async function handleLandingOrder(request, env, ctx) {
   }
   // Return the landing function's own answer unchanged.
   const h = new Headers(res.headers);
-  h.delete('Content-Length'); h.delete('Content-Encoding');
+  h.delete('Content-Length'); h.delete('Content-Encoding'); h.delete(LEAD_VALUE_HEADER);
   return new Response(text, { status: res.status, headers: h });
 }
 
@@ -1376,6 +1462,7 @@ async function processOrderQueue(env) {
     if (r.kind === 'success') {
       await env.DB.prepare("UPDATE order_inbox SET status = 'saved', attempts = ?, order_id = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
         .bind(attempts, r.orderId || '', r.text, t, row.event_id).run();
+      await sendLandingLead(env, pairs, r.leadValue); // landing orders only: others have no leadValue
       const review = decoded.risk && decoded.risk.level !== 'low';
       if (review) await persistFraudReview(env.DB, { eventId: row.event_id, orderId: r.orderId, risk: decoded.risk, now: t }).catch((e) => console.log('fraud_review_persist_error', String(e).slice(0, 160)));
       await setOrderIpOutcome(env, decoded.riskEventId || row.event_id, review ? 'risk_review' : 'saved', r.orderId);
@@ -2159,7 +2246,9 @@ async function handleEvent(request, env, ctx, url) {
   if (BROWSER_BLOCKED_EVENTS.includes(eventName)) return noContent({ 'X-MA-CAPI': 'purchase-server-only' });
 
   const debug = env.MA_DEBUG === '1';
-  if (!env.META_CAPI_TOKEN) return debug ? json({ skipped: 'META_CAPI_TOKEN not set' }) : noContent({ 'X-MA-CAPI': 'no-token' });
+  // The switch stops Meta only; TikTok's copy of the event is still sent below.
+  const [metaOff, metaToken] = await Promise.all([metaTrackingOff(env), metaCapiToken(env)]);
+  if (!metaToken) return debug ? json({ skipped: 'META_CAPI_TOKEN not set' }) : noContent({ 'X-MA-CAPI': 'no-token' });
 
   const cookies = parseCookies(request.headers.get('Cookie'));
   const u = body.user_data && typeof body.user_data === 'object' ? body.user_data : {};
@@ -2214,17 +2303,17 @@ async function handleEvent(request, env, ctx, url) {
   if (testCode) payload.test_event_code = testCode;
 
   const pixelId = (await getSiteSetting(env, 'meta_pixel_id')) || env.META_PIXEL_ID || META_PIXEL_ID;
-  const endpoint = 'https://graph.facebook.com/' + META_API_VERSION + '/' + pixelId + '/events?access_token=' + encodeURIComponent(env.META_CAPI_TOKEN);
-  const send = fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+  const endpoint = 'https://graph.facebook.com/' + META_API_VERSION + '/' + pixelId + '/events?access_token=' + encodeURIComponent(metaToken);
+  const send = metaOff ? null : fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
 
   // TikTok Events API (only when its token is set and the browser sent a TikTok event_id)
   const ttReq = await buildTikTok(request, env, body, u, cookies, customData, sourceUrl);
   const ttSend = ttReq ? fetch(TIKTOK_ENDPOINT, ttReq) : null;
 
   if (debug) {
-    const r = await send;
-    let metaBody;
-    try { metaBody = await r.json(); } catch (e) { metaBody = null; }
+    const r = send ? await send : { status: 'off' };
+    let metaBody = null;
+    try { if (send) metaBody = await r.json(); } catch (e) { metaBody = null; }
     let tiktok = null;
     if (ttSend) {
       const tr = await ttSend;
@@ -2237,7 +2326,7 @@ async function handleEvent(request, env, ctx, url) {
 
   // Success lines carry only the event name, event_id and Meta's counters (no customer data, no token),
   // so Workers Logs can show which events Meta accepted and match them with the browser Pixel's eventID.
-  ctx.waitUntil(send.then((r) => r.text().then((t) => {
+  if (send) ctx.waitUntil(send.then((r) => r.text().then((t) => {
     if (!r.ok) return console.log('meta_capi_error', r.status, t.slice(0, 500));
     let b = {}; try { b = JSON.parse(t) || {}; } catch (e) {}
     console.log('meta_capi_ok', JSON.stringify({ event_name: eventName, event_id: eventId, events_received: b.events_received, fbtrace_id: b.fbtrace_id, test: !!payload.test_event_code }));
@@ -2289,13 +2378,15 @@ var go=function(){if(go.d)return;go.d=1;if(l.querySelector('script[src*="clarity
 c.addEventListener("load",function(){setTimeout(go,2500);},{once:true});
 }catch(e){}})(window,document,"clarity","script","vxaqs8nk80");`;
 
-async function serveLanding(request) {
+async function serveLanding(request, env) {
   const resp = await fetch(request);
   try {
     const ct = resp.headers.get('Content-Type') || '';
     if (request.method !== 'GET' || !resp.ok || !ct.includes('text/html')) return resp;
+    // shop. loads the Pixel itself (landing-shop/tracking.js), so the page is told when the switch is off.
+    const off = new URL(request.url).hostname === 'shop.muslimabaya.com' && await metaTrackingOff(env) ? '<script data-cfasync="false">window.MA_META_OFF=1</script>' : '';
     return new HTMLRewriter()
-      .on('head', { element(el) { el.prepend('<script data-cfasync="false">' + LANDING_RELAY + '</script><script data-cfasync="false">' + LANDING_CLARITY + '</script>', { html: true }); } })
+      .on('head', { element(el) { el.prepend(off + '<script data-cfasync="false">' + LANDING_RELAY + '</script><script data-cfasync="false">' + LANDING_CLARITY + '</script>', { html: true }); } })
       .transform(resp);
   } catch (e) {
     return resp;
