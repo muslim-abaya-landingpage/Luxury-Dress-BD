@@ -82,4 +82,6 @@ jobs:
           curl -fsS https://shop.muslimabaya.com/config.js -o live-config.js
           cmp live-config.js landing-shop/config.js && echo "Live config.js matches the repository."
           # The admin panel's content (landing-shop/_worker.js showLive). Without it the page still sells from config.js.
-          if curl -fsS https://shop.muslimabaya.com/ | grep -q 'SHOP_LIVE'; then echo "The page shows the admin panel's content."; else echo "::warning::The page uses its built-in content, not the admin panel's."; fi
+          # Saved first: with pipefail, grep -q closing the pipe early would make curl fail and hide a match.
+          curl -fsS https://shop.muslimabaya.com/ -o live-page.html
+          if grep -q 'SHOP_LIVE' live-page.html; then echo "The page shows the admin panel's content."; else echo "::warning::The page uses its built-in content, not the admin panel's."; fi
