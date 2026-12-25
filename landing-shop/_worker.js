@@ -192,7 +192,16 @@ export default {
       if (raw.length > 24000) return reply('Request Too Large', 413);
       const fields = new URLSearchParams(raw);
       if (fields.get('RecordType') !== 'Order') return reply('Invalid request', 400);
-      if (fields.get('_hp')) return reply('Invalid request', 400);
+      // Hidden trap field: phone autofill can fill it, so it never refuses an order. It is sent on empty; a value the
+      // customer did not type elsewhere is noted for the owner (same rule as cloudflare-worker clearTrapField).
+      const trap = String(fields.get('_hp') || '').replace(/\s+/g, ' ').trim().toLowerCase();
+      if (trap) {
+        const typed = ['Name', 'Phone', 'Address', 'Email'].map((k) => String(fields.get(k) || '').replace(/\s+/g, ' ').trim().toLowerCase()).filter(Boolean);
+        if (!typed.some((v) => v === trap || (trap.length >= 3 && v.includes(trap)))) {
+          fields.set('SpecialNotes', [fields.get('SpecialNotes'), '⚠ যাচাই করুন: ফর্মের লুকানো ঘর ভরা ছিল (বট হতে পারে)।'].filter(Boolean).join('\n'));
+        }
+        fields.set('_hp', '');
+      }
       if (!String(fields.get('Name') || '').trim() || !String(fields.get('Address') || '').trim() || !normalizedPhone(fields.get('Phone')) || !Number.isFinite(Number(fields.get('Total'))) || Number(fields.get('Total')) <= 0 || !Number.isInteger(Number(fields.get('Quantity'))) || Number(fields.get('Quantity')) < 1) return reply('Invalid order', 400);
       const requestedSlug = String(fields.get('Site') || '');
       const cfg = siteMetadata[siteMetadata[requestedSlug] ? requestedSlug : siteSlug(url.hostname)] || siteMetadata.main;

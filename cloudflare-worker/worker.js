@@ -746,6 +746,29 @@ function orderSummaryFromPairs(eventId, pairs) {
 // A queued order is retried minutes or hours later, but Apps Script refuses an order whose page
 // timestamp (SiteTs) is older than 30 minutes (EXPIRED, an anti-bot check). The Worker already accepted
 // this order when it was fresh, so a retry carries a fresh SiteTs instead of losing the order.
+/**
+ * The hidden trap field "_hp" is only a hint, never a reason to lose an order: phone autofill (Facebook's in-app
+ * browser) can put the customer's own name in it, and the Apps Script then refused a real order as SPAM.
+ * It is always sent on empty. A value the customer did not type elsewhere in the form is written in the note,
+ * so the owner checks that order by phone.
+ */
+export const TRAP_NOTE = '⚠ যাচাই করুন: ফর্মের লুকানো ঘর ভরা ছিল (বট হতে পারে)।';
+export function clearTrapField(pairs) {
+  const norm = (v) => String(v || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const trap = norm(((pairs || []).find(([k]) => k === '_hp') || [])[1]);
+  if (!trap) return pairs;
+  const typed = ['Name', 'Phone', 'Address', 'Email'].map((key) => norm(((pairs || []).find(([k]) => k === key) || [])[1])).filter(Boolean);
+  const autofill = typed.some((v) => v === trap || (trap.length >= 3 && v.indexOf(trap) !== -1));
+  let noted = false;
+  const out = pairs.map(([k, v]) => {
+    if (k === '_hp') return [k, ''];
+    if (k === 'SpecialNotes' && !autofill && !noted) { noted = true; return [k, v ? v + '\n' + TRAP_NOTE : TRAP_NOTE]; }
+    return [k, v];
+  });
+  if (!autofill && !noted) out.push(['SpecialNotes', TRAP_NOTE]);
+  return out;
+}
+
 export function refreshSiteTsForRetry(pairs, now) {
   const ts = String((now || Date.now()) - 5000);
   let found = false;
@@ -890,8 +913,9 @@ async function handleOrder(request, env, ctx) {
   try { form = await request.formData(); } catch (e) { return textOut('Bad request', 400); }
   const target = String(form.get('_ma_target') || '');
   if (!ORDER_TARGET_RE.test(target)) return textOut('Bad request', 400);
-  const pairs = [];
+  let pairs = [];
   for (const [k, v] of form.entries()) if (k !== '_ma_target' && k !== 'ClientIP' && typeof v === 'string') pairs.push([k, v]);
+  pairs = clearTrapField(pairs);
   if (pairValue(pairs, 'RecordType') !== 'Order') return textOut('Bad request', 400);
   // Server-side tracking: the shopper's IP is only known here, so pass it on for the
   // confirmed-order Purchase event (Meta client_ip_address / TikTok context.ip).
@@ -1113,7 +1137,7 @@ async function handleLandingOrder(request, env, ctx) {
     if (env.DB && ct.indexOf('application/x-www-form-urlencoded') !== -1) {
       const raw = await request.clone().text();
       if (raw.length <= ORDER_MAX_PAYLOAD) {
-        pairs = [...new URLSearchParams(raw).entries()];
+        pairs = clearTrapField([...new URLSearchParams(raw).entries()]);
         eventId = pairValue(pairs, 'EventID');
         if (!ORDER_EVENT_ID_RE.test(eventId)) pairs = null;
       }
@@ -1336,7 +1360,7 @@ async function processOrderQueue(env) {
   const due = await env.DB.prepare("SELECT * FROM order_inbox WHERE status = 'retry' AND next_at <= ? ORDER BY created_at LIMIT 10").bind(now).all();
   for (const row of (due.results || [])) {
     const decoded = decodeOrderPayload(row.payload, row.event_id);
-    const pairs = Array.isArray(decoded.pairs) ? refreshSiteTsForRetry(decoded.pairs, now) : null;
+    const pairs = Array.isArray(decoded.pairs) ? refreshSiteTsForRetry(clearTrapField(decoded.pairs), now) : null;
     if (!Array.isArray(pairs)) continue;
     row.pairs = pairs;
     const r = String(row.target || '').indexOf('landing:') === 0 ? await forwardLandingRetry(pairs) : await forwardOrder(row.target, pairs);

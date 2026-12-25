@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const code = fs.readFileSync(path.join(root, 'apps-script/Code.gs'), 'utf8');
-const { orderSummary, refreshSiteTsForRetry } = await import(path.join(root, 'cloudflare-worker/worker.js'));
+const { orderSummary, refreshSiteTsForRetry, clearTrapField, TRAP_NOTE } = await import(path.join(root, 'cloudflare-worker/worker.js'));
 
 function loadAppsScript() {
   const ctx = { console, PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) } };
@@ -63,7 +63,7 @@ test('a queued retry carries a fresh SiteTs so Apps Script does not refuse it as
   assert.deepEqual(out, [['Name', 'A'], ['SiteTs', String(now - 5000)], ['Phone', '01700000000']]);
   assert.ok(refreshSiteTsForRetry([['Name', 'A']], now).some(([k, v]) => k === 'SiteTs' && v === String(now - 5000)));
   const worker = fs.readFileSync(path.join(root, 'cloudflare-worker/worker.js'), 'utf8');
-  assert.match(worker, /const pairs = Array\.isArray\(decoded\.pairs\) \? refreshSiteTsForRetry\(decoded\.pairs, now\) : null;/);
+  assert.match(worker, /const pairs = Array\.isArray\(decoded\.pairs\) \? refreshSiteTsForRetry\(clearTrapField\(decoded\.pairs\), now\) : null;/);
 });
 
 test('problem alerts include address, district, products, sizes and payment', () => {
@@ -74,4 +74,15 @@ test('problem alerts include address, district, products, sizes and payment', ()
   const text = orderSummary({ event_id: 'order_1_x', payload: JSON.stringify({ version: 2, pairs }) });
   for (const want of ['Jewel Ahmed', '01768191192', 'ঠিকানা: Baby Shop, Madina Market, Sylhet (ঢাকার বাইরে)', 'পণ্য: 1. Elegant Dubai Silk',
     'সাইজ: Body 48 · Length 48 · Palazzo 40', 'পেমেন্ট: Cash On Delivery', 'মোট: ৳1350', 'EventID: order_1_x']) assert.ok(text.includes(want), want);
+});
+
+test('a filled trap field never loses an order: autofill is cleared, anything else is noted', () => {
+  const get = (p, k) => (p.find((x) => x[0] === k) || [])[1];
+  const base = [['Name', 'Test  Customer'], ['Phone', '01912345678'], ['Address', 'Test road, Dhaka'], ['SpecialNotes', 'note']];
+  const same = clearTrapField([['_hp', 'test customer'], ...base]);
+  assert.equal(get(same, '_hp'), ''); assert.equal(get(same, 'SpecialNotes'), 'note');
+  const other = clearTrapField([['_hp', 'http://spam.example'], ...base]);
+  assert.equal(get(other, '_hp'), ''); assert.equal(get(other, 'SpecialNotes'), 'note\n' + TRAP_NOTE);
+  const clean = [['_hp', ''], ...base];
+  assert.equal(clearTrapField(clean), clean);
 });
