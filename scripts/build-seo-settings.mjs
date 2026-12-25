@@ -95,6 +95,25 @@ export function applyCategoryContent(html, row) {
   return out;
 }
 
+/**
+ * {min} and {max} in a category page's SEO text become the lowest and highest price shown on that page now
+ * (from the product list build-product-seo.mjs just wrote), so a price change never leaves an old figure.
+ * If the page has no prices, a description or answer that needs them is left out instead of showing "{min}".
+ */
+export function fillPrices(row, html) {
+  if (!row || !/\{(?:min|max)\}/.test(JSON.stringify(row))) return row;
+  const prices = (html.match(/<b>৳(\d+)<\/b>/g) || []).map((b) => Number(b.replace(/\D/g, ''))).filter((n) => n > 0);
+  const show = (n) => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+  const fill = (t) => {
+    if (!/\{(?:min|max)\}/.test(t || '')) return t;
+    return prices.length ? t.replace(/\{min\}/g, show(Math.min(...prices))).replace(/\{max\}/g, show(Math.max(...prices))) : '';
+  };
+  const out = { ...row };
+  ['title', 'description', 'intro'].forEach((k) => { if (out[k]) { out[k] = fill(out[k]); if (!out[k]) delete out[k]; } });
+  if (Array.isArray(out.faq)) out.faq = out.faq.map((x) => ({ q: fill(x.q), a: fill(x.a) })).filter((x) => x.q && x.a);
+  return out;
+}
+
 // Account / order / error pages: useful to visitors, not search results.
 export const AUTO_NOINDEX = new Set(['/404', '/checkout', '/thank-you', '/success', '/signin', '/signup', '/forgot-password', '/order-track']);
 
@@ -149,7 +168,7 @@ export function run() {
   for (const pg of pages) {
     const html = read(pg.file);
     const auto = headValues(html);
-    const row = settings.pages[pg.path];
+    const row = fillPrices(settings.pages[pg.path], html);
     let next = html;
     if (row) next = applyPage(next, row, pg.path, settings.global);
     next = applyCategoryContent(next, row);
