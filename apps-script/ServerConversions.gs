@@ -131,7 +131,8 @@ function scSendCancelEventsForRow_(sheet, row, vals, info, status) {
     out.ga4 = g.code;
     if (!g.ok) return { ok: false, detail: out };
   }
-  if (notes.indexOf('META_PURCHASE_SENT') !== -1 || notes.indexOf('CAPI_OK') !== -1) {
+  if (typeof metaTrackingOff_ === 'function' && metaTrackingOff_()) out.meta = 'TRACKING_OFF'; // not retried: a retry would repeat the GA4 refund
+  else if (notes.indexOf('META_PURCHASE_SENT') !== -1 || notes.indexOf('CAPI_OK') !== -1) {
     var m = sendToFacebookCAPI(scMetaDataForRow_(sheet, row, vals, info), 'cancel_' + orderId, 'OrderCancelled');
     out.meta = m && m.code;
     if (!(m && m.ok)) return { ok: false, detail: out };
@@ -204,8 +205,10 @@ function serverConversionsRefundSweep_() {
     if (sent + failed >= 30) break;
   }
   // Delivered orders → OrderDelivered (once each; only orders placed after server tracking began, v2).
+  // Left alone while Meta tracking is off; sent when it is on again.
   var delivered = 0;
-  for (var k = 0; k < rows.length && sent + failed + delivered < 60; k++) {
+  var metaOff = typeof metaTrackingOff_ === 'function' && metaTrackingOff_();
+  for (var k = 0; !metaOff && k < rows.length && sent + failed + delivered < 60; k++) {
     var st = String(rows[k][9] || '').toLowerCase().trim();
     var cs = String(rows[k][12] || '').toLowerCase().trim();
     if (st !== 'delivered' && cs !== 'delivered') continue;

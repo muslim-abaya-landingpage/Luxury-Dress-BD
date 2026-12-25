@@ -3720,7 +3720,9 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     } catch (clientErr) {}
     var metaCode = metaSent ? 'ALREADY_SENT' : 'UNKNOWN';
     var tiktokCode = tiktokSent ? 'ALREADY_SENT' : 'UNKNOWN';
-    if (!metaSent) {
+    // Switched off by the owner: no note, log row or alert, so the 15-minute sweep sends it once tracking is on again.
+    if (!metaSent &amp;&amp; metaTrackingOff_()) metaCode = 'TRACKING_OFF';
+    else if (!metaSent) {
       try {
         var meta = sendToFacebookCAPI(data, eventID);
         metaSent = !!(meta &amp;&amp; meta.ok);
@@ -3898,6 +3900,11 @@ function opsDeliveryCharge_(district, qty) {
   return String(district || '').trim() === 'ঢাকা' ? s.dhaka : s.outside;
 }
 
+/** True while the owner has switched Meta tracking off (admin → Meta Pixel Settings). Nothing goes to Meta then. */
+function metaTrackingOff_() {
+  try { return PropertiesService.getScriptProperties().getProperty('META_TRACKING') === 'off'; } catch (e) { return false; }
+}
+
 function getFacebookCapiConfig_() {
   var props = PropertiesService.getScriptProperties();
   var accessToken =
@@ -4047,6 +4054,7 @@ function metaNormalizeNameForHash_(value) {
 }
 
 function sendToFacebookCAPI(data, eventID, eventName) {
+  if (metaTrackingOff_()) return { ok: false, code: 'TRACKING_OFF' };
   var cfg = getFacebookCapiConfig_();
   if (!cfg.accessToken || !cfg.pixelId) {
     return { ok: false, code: 'CONFIG_MISSING' };
@@ -6893,6 +6901,7 @@ function getMessengerName_(psid, pageId) {
 
 // Call when a Messenger order becomes Confirmed/Delivered.
 function sendMessengerPurchase_(psid, value, orderId, pageId) {
+  if (metaTrackingOff_()) return { ok: false, code: 'TRACKING_OFF', body: 'Meta ট্র্যাকিং এখন বন্ধ আছে।' };
   var page = String(pageId || MSGR_PAGE_ID);
   var token = msgrPageToken_(page);
   if (!token || !psid) return { ok: false, code: 'MISSING' };
@@ -15631,7 +15640,8 @@ function scSendCancelEventsForRow_(sheet, row, vals, info, status) {
     out.ga4 = g.code;
     if (!g.ok) return { ok: false, detail: out };
   }
-  if (notes.indexOf('META_PURCHASE_SENT') !== -1 || notes.indexOf('CAPI_OK') !== -1) {
+  if (typeof metaTrackingOff_ === 'function' &amp;&amp; metaTrackingOff_()) out.meta = 'TRACKING_OFF'; // not retried: a retry would repeat the GA4 refund
+  else if (notes.indexOf('META_PURCHASE_SENT') !== -1 || notes.indexOf('CAPI_OK') !== -1) {
     var m = sendToFacebookCAPI(scMetaDataForRow_(sheet, row, vals, info), 'cancel_' + orderId, 'OrderCancelled');
     out.meta = m &amp;&amp; m.code;
     if (!(m &amp;&amp; m.ok)) return { ok: false, detail: out };
@@ -15704,8 +15714,10 @@ function serverConversionsRefundSweep_() {
     if (sent + failed >= 30) break;
   }
   // Delivered orders → OrderDelivered (once each; only orders placed after server tracking began, v2).
+  // Left alone while Meta tracking is off; sent when it is on again.
   var delivered = 0;
-  for (var k = 0; k &lt; rows.length &amp;&amp; sent + failed + delivered &lt; 60; k++) {
+  var metaOff = typeof metaTrackingOff_ === 'function' &amp;&amp; metaTrackingOff_();
+  for (var k = 0; !metaOff &amp;&amp; k &lt; rows.length &amp;&amp; sent + failed + delivered &lt; 60; k++) {
     var st = String(rows[k][9] || '').toLowerCase().trim();
     var cs = String(rows[k][12] || '').toLowerCase().trim();
     if (st !== 'delivered' &amp;&amp; cs !== 'delivered') continue;
@@ -17050,6 +17062,7 @@ function adminTrackingStatus_(e) {
   var test = trackingTestCode_();
   return {
     ok: true,
+    metaOn: !metaTrackingOff_(),
     meta: { pixelId: meta.pixelId || '', tokenSet: !!meta.accessToken, tokenMask: trackingMask_(meta.accessToken) },
     tiktok: { pixelCode: tt.pixelCode || '', tokenSet: !!tt.accessToken },
     ownPhones: trackingOwnPhones_(),
@@ -17125,10 +17138,13 @@ function trackingActiveTestCode_() {
   return t ? t.code : '';
 }
 
-/** Saves the Meta Pixel ID that order Purchases go to (same as the website's) and/or the Test Event Code. */
+/** Saves the Meta Pixel ID that order Purchases go to (same as the website's), the Test Event Code, the on/off
+ *  switch and/or a new Conversions API token. A token is saved only when Meta accepts it and is never returned. */
 function adminTrackingConfigSave_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  // The switch and the token stop or redirect the shop's sales data: owner only, as in the Worker.
+  if (param_(e, 'MetaTracking') || param_(e, 'MetaToken')) { var denied = requireOwnerAdmin_(v); if (denied) return denied; }
   var owner = requireOwnerAdmin_(v);
   if (owner) return owner;
   var props = PropertiesService.getScriptProperties();
@@ -17145,8 +17161,19 @@ function adminTrackingConfigSave_(e) {
     else if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, error: 'INVALID_TEST_CODE', message: 'Test Event Code সঠিক নয় (যেমন TEST12345)।' };
     else props.setProperty('META_TEST_CODE_ADMIN', JSON.stringify({ code: code, until: Date.now() + TRACKING_TEST_CODE_MS_ }));
   }
+  var tracking = String(param_(e, 'MetaTracking') || '');   // 'on' | 'off' | '' = leave as is
+  if (tracking === 'off') props.setProperty('META_TRACKING', 'off');
+  else if (tracking === 'on') props.deleteProperty('META_TRACKING');
+  var token = String(param_(e, 'MetaToken') || '').replace(/\s+/g, '');
+  if (token) {
+    if (!/^[A-Za-z0-9_|.-]{50,1000}$/.test(token)) return { ok: false, error: 'INVALID_TOKEN_FORMAT', message: 'টোকেনটা পুরো আসেনি। আবার কপি করে চেষ্টা করুন।' };
+    var check = metaCapiTokenCheck_(token, getFacebookCapiConfig_().pixelId);
+    if (!check.ok) return { ok: false, error: 'TOKEN_REFUSED', message: String(check.message || '').split(token).join('…') };
+    props.setProperty('FB_ACCESS_TOKEN', token);
+    if (!metaTrackingOff_()) { try { retryRefusedMetaPurchases_(); } catch (retryErr) {} }
+  }
   var test = trackingTestCode_();
-  return { ok: true, pixelId: getFacebookCapiConfig_().pixelId, test: test ? { code: test.code, until: test.until } : null };
+  return { ok: true, pixelId: getFacebookCapiConfig_().pixelId, metaOn: !metaTrackingOff_(), tokenSaved: !!token, test: test ? { code: test.code, until: test.until } : null };
 }
 
 // ---------------- Automatic alert when sales stop reaching Meta ----------------
@@ -17203,7 +17230,7 @@ function trackingFindProblems_() {
   else {
     var check = metaCapiTokenCheck_(cfg.accessToken, cfg.pixelId);
     tokenOk = !!check.ok;
-    if (!tokenOk) problems.push('Meta টোকেন কাজ করছে না: ' + (check.message || 'অজানা কারণ') + '। Google Sheet মেনু থেকে নতুন টোকেন বসান।');
+    if (!tokenOk) problems.push('Meta টোকেন কাজ করছে না: ' + (check.message || 'অজানা কারণ') + '। Meta Pixel Settings পাতা থেকে নতুন টোকেন বসান।');
   }
   var stats = trackingStats_();
   if (tokenOk &amp;&amp; stats.last30.metaFailed) {
@@ -17226,6 +17253,8 @@ function trackingFindProblems_() {
  *  a day while it lasts, and once when it is fixed. */
 function trackingHealthCheck() {
   var props = PropertiesService.getScriptProperties();
+  // Switched off by the owner: unsent sales are expected, so no alert.
+  if (metaTrackingOff_()) { props.setProperty('TRACKING_ALERT_LAST_CHECK', new Date().toISOString()); return { ok: true, off: true, problems: [], notified: '' }; }
   var problems = trackingFindProblems_();
   var now = Date.now();
   var sig = problems.join('\n');

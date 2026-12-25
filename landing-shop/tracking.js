@@ -70,7 +70,8 @@
       whenReady(()=>{ const first=doc.getElementsByTagName(src)[0]; first.parentNode.insertBefore(s,first); });
     })(window,document,'clarity','script',m.clarityId);
   }
-  if (mode === 'direct' && /^\d{5,25}$/.test(String(m.metaPixelId || ''))) {
+  // MA_META_OFF: Meta tracking is switched off in the admin panel (set by muslimabaya.com's Worker).
+  if (mode === 'direct' && !window.MA_META_OFF && /^\d{5,25}$/.test(String(m.metaPixelId || ''))) {
     window.fbq=window.fbq||function(){if(window.fbq.callMethod)window.fbq.callMethod.apply(window.fbq,arguments);else window.fbq.queue.push(arguments);};
     window.fbq.queue=window.fbq.queue||[]; window.fbq.loaded=true; window.fbq.version='2.0';
     const script=document.createElement('script');script.async=true;script.src='https://connect.facebook.net/en_US/fbevents.js';whenReady(()=>document.head.appendChild(script));

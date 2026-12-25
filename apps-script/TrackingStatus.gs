@@ -72,6 +72,7 @@ function adminTrackingStatus_(e) {
   var test = trackingTestCode_();
   return {
     ok: true,
+    metaOn: !metaTrackingOff_(),
     meta: { pixelId: meta.pixelId || '', tokenSet: !!meta.accessToken, tokenMask: trackingMask_(meta.accessToken) },
     tiktok: { pixelCode: tt.pixelCode || '', tokenSet: !!tt.accessToken },
     ownPhones: trackingOwnPhones_(),
@@ -147,10 +148,13 @@ function trackingActiveTestCode_() {
   return t ? t.code : '';
 }
 
-/** Saves the Meta Pixel ID that order Purchases go to (same as the website's) and/or the Test Event Code. */
+/** Saves the Meta Pixel ID that order Purchases go to (same as the website's), the Test Event Code, the on/off
+ *  switch and/or a new Conversions API token. A token is saved only when Meta accepts it and is never returned. */
 function adminTrackingConfigSave_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
+  // The switch and the token stop or redirect the shop's sales data: owner only, as in the Worker.
+  if (param_(e, 'MetaTracking') || param_(e, 'MetaToken')) { var denied = requireOwnerAdmin_(v); if (denied) return denied; }
   var owner = requireOwnerAdmin_(v);
   if (owner) return owner;
   var props = PropertiesService.getScriptProperties();
@@ -167,8 +171,19 @@ function adminTrackingConfigSave_(e) {
     else if (!/^[A-Za-z0-9_-]{3,40}$/.test(code)) return { ok: false, error: 'INVALID_TEST_CODE', message: 'Test Event Code সঠিক নয় (যেমন TEST12345)।' };
     else props.setProperty('META_TEST_CODE_ADMIN', JSON.stringify({ code: code, until: Date.now() + TRACKING_TEST_CODE_MS_ }));
   }
+  var tracking = String(param_(e, 'MetaTracking') || '');   // 'on' | 'off' | '' = leave as is
+  if (tracking === 'off') props.setProperty('META_TRACKING', 'off');
+  else if (tracking === 'on') props.deleteProperty('META_TRACKING');
+  var token = String(param_(e, 'MetaToken') || '').replace(/\s+/g, '');
+  if (token) {
+    if (!/^[A-Za-z0-9_|.-]{50,1000}$/.test(token)) return { ok: false, error: 'INVALID_TOKEN_FORMAT', message: 'টোকেনটা পুরো আসেনি। আবার কপি করে চেষ্টা করুন।' };
+    var check = metaCapiTokenCheck_(token, getFacebookCapiConfig_().pixelId);
+    if (!check.ok) return { ok: false, error: 'TOKEN_REFUSED', message: String(check.message || '').split(token).join('…') };
+    props.setProperty('FB_ACCESS_TOKEN', token);
+    if (!metaTrackingOff_()) { try { retryRefusedMetaPurchases_(); } catch (retryErr) {} }
+  }
   var test = trackingTestCode_();
-  return { ok: true, pixelId: getFacebookCapiConfig_().pixelId, test: test ? { code: test.code, until: test.until } : null };
+  return { ok: true, pixelId: getFacebookCapiConfig_().pixelId, metaOn: !metaTrackingOff_(), tokenSaved: !!token, test: test ? { code: test.code, until: test.until } : null };
 }
 
 // ---------------- Automatic alert when sales stop reaching Meta ----------------
@@ -225,7 +240,7 @@ function trackingFindProblems_() {
   else {
     var check = metaCapiTokenCheck_(cfg.accessToken, cfg.pixelId);
     tokenOk = !!check.ok;
-    if (!tokenOk) problems.push('Meta টোকেন কাজ করছে না: ' + (check.message || 'অজানা কারণ') + '। Google Sheet মেনু থেকে নতুন টোকেন বসান।');
+    if (!tokenOk) problems.push('Meta টোকেন কাজ করছে না: ' + (check.message || 'অজানা কারণ') + '। Meta Pixel Settings পাতা থেকে নতুন টোকেন বসান।');
   }
   var stats = trackingStats_();
   if (tokenOk && stats.last30.metaFailed) {
@@ -248,6 +263,8 @@ function trackingFindProblems_() {
  *  a day while it lasts, and once when it is fixed. */
 function trackingHealthCheck() {
   var props = PropertiesService.getScriptProperties();
+  // Switched off by the owner: unsent sales are expected, so no alert.
+  if (metaTrackingOff_()) { props.setProperty('TRACKING_ALERT_LAST_CHECK', new Date().toISOString()); return { ok: true, off: true, problems: [], notified: '' }; }
   var problems = trackingFindProblems_();
   var now = Date.now();
   var sig = problems.join('\n');

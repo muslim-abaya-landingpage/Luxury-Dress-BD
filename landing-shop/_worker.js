@@ -209,8 +209,8 @@ const showLive = (live, response) => {
     .on('#productList', html(live.products.map(p => `<article><h3>${escapeHtml(p.name)}</h3><p>${escapeHtml(p.details)} — ৳${escapeHtml(p.price)}</p><a href="#orderForm">অর্ডার করুন</a></article>`).join('')))
     .transform(response);
 };
-async function reportLead(env, data) {
-  const outcomes = await Promise.allSettled([sendMeta(env, data), sendTikTok(env, data)]);
+async function reportLead(env, data, workerSendsMeta) {
+  const outcomes = await Promise.allSettled([workerSendsMeta ? 'worker' : sendMeta(env, data), sendTikTok(env, data)]);
   const meta = outcomes[0].status === 'fulfilled' ? outcomes[0].value : 'failed';
   const tiktok = outcomes[1].status === 'fulfilled' ? outcomes[1].value : 'failed';
   console.log(JSON.stringify({ type: 'lead_delivery', event_id: data.eventId, meta, tiktok }));
@@ -290,14 +290,18 @@ export default {
       const source = fields.get('EventSourceUrl') || url.origin;
       const validSource = (() => { try { return new URL(source).origin === url.origin ? source : url.origin; } catch { return url.origin; } })();
       const eventId = String(fields.get('EventID') || '').slice(0, 100);
+      // muslimabaya.com's Worker in front of this page sends the Lead to Meta itself (admin switch and token) when it says so.
+      const workerSendsMeta = request.headers.get('X-MA-Meta') === 'worker';
+      const answer = reply('Success|' + orderId);
       if (eventId) {
+        if (workerSendsMeta) answer.headers.set('X-MA-Lead-Value', String(verifiedValue || 0));
         const data = { eventId, url: validSource, value: verifiedValue || 0, ttclid: String(fields.get('TTCLID') || '').slice(0, 300), ttp: String(fields.get('TTP') || '').slice(0, 200),
           phone: normalizedPhone(fields.get('Phone')), vid: readCookie(request.headers.get('Cookie'), 'ma_vid'),
           ip: request.headers.get('CF-Connecting-IP') || '', ua: request.headers.get('User-Agent') || '',
           fbp: String(fields.get('FBP') || '').slice(0, 200), fbc: String(fields.get('FBC') || '').slice(0, 300) };
-        ctx.waitUntil(reportLead(env, data));
+        ctx.waitUntil(reportLead(env, data, workerSendsMeta));
       }
-      return reply('Success|' + orderId);
+      return answer;
     }
     if (url.pathname.startsWith('/api/')) return reply('Not Found', 404);
     // The saved content is written into the page, so the file's own "not modified" answer must not be used for it.

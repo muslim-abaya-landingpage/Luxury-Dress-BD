@@ -12,7 +12,7 @@ const pick = (src, name) => { const m = src.match(new RegExp('^function ' + name
 
 const COLS = 46;
 const NEEDED = ['orderNeedsCallCheck_', 'callCheckRequiredResponse_', 'orderNetworkKey_', 'matchEarlierFakeOrders_', 'fakeMatchLine_',
-  'readOnlineOrderTrackingInfo_', 'setOnlineOrderTrackingFlags_', 'maybeSendConfirmedPurchaseCapiForRow_', 'autoCourierOnEditTrigger'];
+  'readOnlineOrderTrackingInfo_', 'setOnlineOrderTrackingFlags_', 'maybeSendConfirmedPurchaseCapiForRow_', 'autoCourierOnEditTrigger', 'metaTrackingOff_'];
 function setup(order) {
   const rows = [Array(COLS).fill(''), Array(COLS).fill('')];
   rows[0][38] = 'Tracking Client';
@@ -31,7 +31,7 @@ function setup(order) {
   const ctx = {
     console, sheet, calls,
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'META_TRACKING' ? ctx.metaTracking || null : null) }) },
     ONLINE_ORDER_TRACKING_CLIENT_COL: 39, ONLINE_ORDER_TRACKING_CLIENT_HEADER: 'Tracking Client',
     onlineOrderColumn_: (_s, c) => c, readOnlineOrderRows_: (s, r, n, cols) => s.rows.slice(r - 1, r - 1 + n).map((x) => x.slice(0, cols)),
     param_: (e, k) => (e.parameter[k] == null ? '' : e.parameter[k]), getParams_: () => ({}),
@@ -134,4 +134,17 @@ test('every admin page asks through the shared call() and retries once', () => {
   const api = read('admin-api.js');
   assert.match(api, /res\.error === "CALL_VERIFY_REQUIRED" && params\.CallVerified !== "1"/);
   assert.match(api, /Object\.assign\(\{\}, params, \{ CallVerified: "1" \}\)/);
+});
+
+test('Meta switched off: the sale still reaches TikTok, Google and the courier, and Meta gets it after switching on', () => {
+  const c = setup();
+  c.metaTracking = 'off';
+  assert.equal(upd(c, { Status: 'Confirmed', CallVerified: '1' }).ok, true);
+  assert.ok(!c.calls.includes('meta'));
+  assert.ok(c.calls.includes('tiktok') && c.calls.includes('ga4') && c.calls.includes('parcel'));
+  assert.ok(!/CAPI/.test(String(c.row[16])), 'no failure or success note');
+  c.calls.length = 0;
+  c.metaTracking = 'on';
+  c.maybeSendConfirmedPurchaseCapiForRow_(c.sheet, 2);
+  assert.equal(c.calls.filter((x) => x === 'meta').length, 1);
 });

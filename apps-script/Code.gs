@@ -3719,7 +3719,9 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
     } catch (clientErr) {}
     var metaCode = metaSent ? 'ALREADY_SENT' : 'UNKNOWN';
     var tiktokCode = tiktokSent ? 'ALREADY_SENT' : 'UNKNOWN';
-    if (!metaSent) {
+    // Switched off by the owner: no note, log row or alert, so the 15-minute sweep sends it once tracking is on again.
+    if (!metaSent && metaTrackingOff_()) metaCode = 'TRACKING_OFF';
+    else if (!metaSent) {
       try {
         var meta = sendToFacebookCAPI(data, eventID);
         metaSent = !!(meta && meta.ok);
@@ -3897,6 +3899,11 @@ function opsDeliveryCharge_(district, qty) {
   return String(district || '').trim() === 'ঢাকা' ? s.dhaka : s.outside;
 }
 
+/** True while the owner has switched Meta tracking off (admin → Meta Pixel Settings). Nothing goes to Meta then. */
+function metaTrackingOff_() {
+  try { return PropertiesService.getScriptProperties().getProperty('META_TRACKING') === 'off'; } catch (e) { return false; }
+}
+
 function getFacebookCapiConfig_() {
   var props = PropertiesService.getScriptProperties();
   var accessToken =
@@ -4046,6 +4053,7 @@ function metaNormalizeNameForHash_(value) {
 }
 
 function sendToFacebookCAPI(data, eventID, eventName) {
+  if (metaTrackingOff_()) return { ok: false, code: 'TRACKING_OFF' };
   var cfg = getFacebookCapiConfig_();
   if (!cfg.accessToken || !cfg.pixelId) {
     return { ok: false, code: 'CONFIG_MISSING' };
@@ -6892,6 +6900,7 @@ function getMessengerName_(psid, pageId) {
 
 // Call when a Messenger order becomes Confirmed/Delivered.
 function sendMessengerPurchase_(psid, value, orderId, pageId) {
+  if (metaTrackingOff_()) return { ok: false, code: 'TRACKING_OFF', body: 'Meta ট্র্যাকিং এখন বন্ধ আছে।' };
   var page = String(pageId || MSGR_PAGE_ID);
   var token = msgrPageToken_(page);
   if (!token || !psid) return { ok: false, code: 'MISSING' };

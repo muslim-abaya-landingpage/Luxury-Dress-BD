@@ -62,6 +62,9 @@
   .trk-switch::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .15s}
   .trk-switch[aria-checked="true"]{background:#b42318}
   .trk-switch[aria-checked="true"]::after{left:25px}
+  .trk-switch.is-live[aria-checked="true"]{background:#18794e}
+  .trk-switch:disabled{opacity:.5;cursor:default}
+  .trk-own-state.is-live{color:#18794e}.trk-own-state.is-stopped{color:#b42318}
   .trk-switch:focus-visible{outline:2px solid #2868d5;outline-offset:2px}
 </style>
 </head>
@@ -146,6 +149,16 @@
 
       <main class="adm-main">
         <section class="adm-panel">
+          <h2>Meta ট্র্যাকিং চালু / বন্ধ</h2>
+          <div class="trk-own" id="trkMetaBox">
+            <div class="trk-own-text">
+              <span class="trk-own-state" id="trkMetaState">লোড হচ্ছে…</span>
+              <span>বন্ধ করলে মূল সাইট, সব ল্যান্ডিং পেজ ও shop.muslimabaya.com থেকে Meta-তে কোনো ইভেন্ট যাবে না, আর অর্ডার Confirmed করলেও Purchase যাবে না।
+                সাইটে কার্যকর হতে ৫ মিনিট পর্যন্ত লাগতে পারে। বন্ধ থাকার সময়ের Confirmed অর্ডার (গত ৬ দিনের) আবার চালু করলে পাঠানো হবে। TikTok ও Google-এর ট্র্যাকিং বদলায় না।</span>
+              <span class="trk-msg" id="trkMetaMsg" role="status"></span>
+            </div>
+            <button type="button" class="trk-switch is-live" id="trkMetaSwitch" role="switch" aria-checked="false" aria-label="Meta ট্র্যাকিং" disabled></button>
+          </div>
           <h2>এই ডিভাইসে টেস্ট ট্র্যাকিং</h2>
           <div class="trk-own">
             <div class="trk-own-text">
@@ -175,7 +188,6 @@
               <label for="trkMeta">Meta Pixel ID <span id="metaBadge"></span></label>
               <input type="text" id="trkMeta" inputmode="numeric" autocomplete="off" placeholder="যেমনঃ 1141629002088045">
               <small>Meta Events Manager → Data sources → আপনার Pixel/Dataset খুলে ID কপি করুন।</small>
-              <small id="trkCapi" hidden></small>
             </div>
             <div class="trk-field">
               <label for="trkTiktok">TikTok Pixel ID <span id="tiktokBadge"></span></label>
@@ -187,6 +199,18 @@
               <span class="trk-msg" id="trkMsg"></span>
             </div>
           </form>
+
+          <section class="trk-health" style="margin-top:24px" id="trkTokenBox">
+            <h2>Conversions API token</h2>
+            <p class="lead" id="trkCapi">লোড হচ্ছে…</p>
+            <p class="lead">নতুন টোকেন লাগলে Meta Events Manager → আপনার Pixel → <b>Settings</b> → Conversions API → <b>Generate access token</b> থেকে কপি করে এখানে বসান।
+              Meta টোকেনটা মেনে নিলে তবেই সেভ হবে। সেভ করার পর এটি আর কোথাও দেখানো হয় না।</p>
+            <form class="trk-phones" id="trkTokenForm">
+              <input type="password" id="trkToken" autocomplete="off" spellcheck="false" maxlength="1200" placeholder="নতুন টোকেন" aria-label="নতুন Conversions API token">
+              <button type="submit" class="adm-btn adm-btn-secondary" id="trkTokenSave">যাচাই করে সেভ করুন</button>
+            </form>
+            <p class="trk-msg" id="trkTokenMsg" role="status" style="margin-top:8px"></p>
+          </section>
 
           <section class="trk-health" style="margin-top:24px">
             <h2>নিজের নম্বর (টেস্ট অর্ডার)</h2>
@@ -269,22 +293,19 @@
         fetch(SETTINGS_URL + "?token=" + encodeURIComponent(session.token))
           .then(function (r) { return r.json(); })
           .then(function (res) {
-            if (!res || !res.ok) { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); return; }
+            if (!res || !res.ok) { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); metaUnknown(); return; }
             metaInput.value = res.meta_pixel_id || "";
             savedMetaPixel = String(res.meta_pixel_id || "");
             checkPixelMatch();
             tiktokInput.value = res.tiktok_pixel_id || "";
             badge(metaBadge, !!res.meta_pixel_is_default);
-            if (typeof res.meta_capi_token_set === "boolean") {
-              var capi = document.getElementById("trkCapi");
-              capi.hidden = false;
-              capi.textContent = res.meta_capi_token_set
-                ? "Conversions API token: সার্ভারে গোপনে সেভ করা আছে। নিরাপত্তার জন্য এখানে দেখানো হয় না।"
-                : "Conversions API token: সেট করা নেই, তাই সার্ভার থেকে Meta-তে ইভেন্ট যাচ্ছে না।";
-            }
+            document.getElementById("trkCapi").textContent = res.meta_capi_token_set
+              ? "ওয়েবসাইটের টোকেন সার্ভারে গোপনে সেভ আছে" + (res.meta_capi_token_from_admin ? " (এই পাতা থেকে বসানো)।" : "।")
+              : "ওয়েবসাইটের টোকেন সেট করা নেই, তাই সার্ভার থেকে Meta-তে ইভেন্ট যাচ্ছে না।";
+            if (typeof res.meta_tracking_on === "boolean") { webOn = res.meta_tracking_on; renderMeta(); }
             badge(tiktokBadge, !!res.tiktok_pixel_is_default);
           })
-          .catch(function () { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); });
+          .catch(function () { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); metaUnknown(); });
       }
 
       document.getElementById("trkForm").addEventListener("submit", function (ev) {
@@ -316,6 +337,58 @@
             saveBtn.disabled = false;
             showMsg("❌ নেটওয়ার্ক সমস্যা — আবার চেষ্টা করুন।", false);
           });
+      });
+
+      // ---- Meta on/off and the Conversions API token: the website (Worker) and the order sheet (Apps Script) keep their own copy ----
+      var webOn = null, sheetOn = null;
+      var metaSwitch = document.getElementById("trkMetaSwitch"), metaState = document.getElementById("trkMetaState"), metaMsg = document.getElementById("trkMetaMsg");
+      function note(el, text, ok) { el.textContent = text; el.className = "trk-msg " + (ok ? "ok" : "err"); }
+      function postSettings(body) {
+        return fetch(SETTINGS_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.assign({ token: session.token }, body)) })
+          .then(function (r) { return r.json(); }, function () { throw new Error("নেটওয়ার্ক সমস্যা"); })
+          .then(function (j) { if (!j || !j.ok) throw new Error(ERR[j && j.error] || (j && (j.message || j.error)) || "সেভ হয়নি"); return j; });
+      }
+      var ERR = { OWNER_ONLY: "শুধু মূল অ্যাডমিন এটি বদলাতে পারবেন", INVALID_TOKEN_FORMAT: "টোকেনটা পুরো আসেনি, আবার কপি করুন", META_UNREACHABLE: "Meta-র সঙ্গে যোগাযোগ করা যায়নি, একটু পরে চেষ্টা করুন",
+        TOKEN_ENCRYPTION_UNAVAILABLE: "সার্ভারে টোকেন গোপন রাখার চাবি কাজ করছে না, তাই সেভ করা হয়নি", SAVE_FAILED: "ডাটাবেসে সেভ হয়নি, আবার চেষ্টা করুন" };
+      // Both parts are always tried; each answers {ok, text}.
+      function part(promise) { return promise.then(function () { return { ok: true, text: "" }; }, function (e) { return { ok: false, text: e.message || String(e) }; }); }
+      function metaUnknown() { if (webOn === null || sheetOn === null) metaState.textContent = "অবস্থা জানা যায়নি। পাতাটি আবার লোড করুন।"; }
+      function renderMeta() {
+        if (webOn === null || sheetOn === null) return;
+        metaSwitch.disabled = false;
+        metaSwitch.setAttribute("aria-checked", String(webOn || sheetOn));
+        metaState.className = "trk-own-state " + (webOn && sheetOn ? "is-live" : "is-stopped");
+        metaState.textContent = webOn && sheetOn ? "Meta ট্র্যাকিং চালু" : !webOn && !sheetOn ? "Meta ট্র্যাকিং বন্ধ"
+          : "আংশিক চালু: " + (webOn ? "ওয়েবসাইট চালু, অর্ডারের Purchase বন্ধ" : "ওয়েবসাইট বন্ধ, অর্ডারের Purchase চালু") + "। সুইচ চাপলে দুটোই বন্ধ হবে।";
+      }
+      metaSwitch.addEventListener("click", function () {
+        var on = !(webOn || sheetOn);
+        if (!on && !window.confirm("Meta ট্র্যাকিং বন্ধ করবেন? চালু বিজ্ঞাপন তখন বিক্রির তথ্য পাবে না।")) return;
+        metaSwitch.disabled = true; note(metaMsg, "সেভ হচ্ছে…", true);
+        Promise.all([part(postSettings({ meta_tracking: on ? "on" : "off" })), part(MaAdmin.call("AdminTrackingConfigSave", { MetaTracking: on ? "on" : "off" }).then(function (r) {
+          if (r.metaOn !== on) throw new Error("অর্ডার শিটের কোড এখনো পুরোনো");
+        }))]).then(function (res) {
+          if (res[0].ok) webOn = on;
+          if (res[1].ok) sheetOn = on;
+          renderMeta(); metaSwitch.disabled = false;
+          if (res[0].ok && res[1].ok) note(metaMsg, on ? "✅ চালু হয়েছে।" : "✅ বন্ধ হয়েছে।", true);
+          else note(metaMsg, "❌ " + [res[0].ok ? "" : "ওয়েবসাইটে সেভ হয়নি: " + res[0].text, res[1].ok ? "" : "অর্ডারের Purchase-এ সেভ হয়নি: " + res[1].text].filter(Boolean).join(" · "), false);
+        });
+      });
+      document.getElementById("trkTokenForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var input = document.getElementById("trkToken"), btn = document.getElementById("trkTokenSave"), m = document.getElementById("trkTokenMsg");
+        var token = input.value.replace(/\s+/g, "");
+        if (token.length < 50) { note(m, "❌ " + ERR.INVALID_TOKEN_FORMAT + "।", false); return; }
+        btn.disabled = true; note(m, "Meta-র সঙ্গে যাচাই হচ্ছে…", true);
+        Promise.all([part(postSettings({ meta_capi_token: token })), part(MaAdmin.call("AdminTrackingConfigSave", { MetaToken: token }, { timeoutMs: 90000 }).then(function (r) {
+          if (!r.tokenSaved) throw new Error("অর্ডার শিটের কোড এখনো পুরোনো");
+        }))]).then(function (res) {
+          btn.disabled = false;
+          if (res[0].ok && res[1].ok) { input.value = ""; note(m, "✅ Meta টোকেনটা মেনে নিয়েছে। ওয়েবসাইট ও অর্ডারের Purchase দুটোতেই সেভ হয়েছে।", true); }
+          else note(m, "❌ " + ["ওয়েবসাইট: " + (res[0].ok ? "সেভ হয়েছে" : res[0].text), "অর্ডারের Purchase: " + (res[1].ok ? "সেভ হয়েছে" : res[1].text)].join(" · "), false);
+          loadCurrent(); loadHealth();
+        });
       });
 
       // ---- Order-side tracking health (Apps Script: AdminTrackingStatus) ----
@@ -390,10 +463,12 @@
       function renderHealth(r) {
         var l = r.last30 || {};
         sheetMetaPixel = (r.meta && r.meta.pixelId) || "";
+        sheetOn = r.metaOn !== false; renderMeta();
         checkPixelMatch();
         var alert = "";
-        if (!r.meta || !r.meta.tokenSet) alert = '<div class="trk-alert bad">❌ Meta Conversions API টোকেন সেট করা নেই — কোনো বিক্রি Meta-তে যাচ্ছে না। Google Sheet → মেনু থেকে নতুন টোকেন বসান।</div>';
-        else if (l.metaFailed) alert = '<div class="trk-alert bad">❌ ' + bn(l.metaFailed) + 'টি বিক্রি Meta নেয়নি (শেষ কারণ: ' + esc(l.lastError || "অজানা") + ')। সাধারণত টোকেনের মেয়াদ শেষ বা অনুমতি নেই — "টোকেন পরীক্ষা" চাপুন; সমস্যা থাকলে Google Sheet মেনু থেকে নতুন টোকেন বসিয়ে "আবার পাঠান" চাপুন।</div>';
+        if (r.metaOn === false) alert = '<div class="trk-alert warn">Meta ট্র্যাকিং বন্ধ আছে, তাই এখন কোনো Purchase যাচ্ছে না।</div>';
+        else if (!r.meta || !r.meta.tokenSet) alert = '<div class="trk-alert bad">❌ Meta Conversions API টোকেন সেট করা নেই — কোনো বিক্রি Meta-তে যাচ্ছে না। নিচের “Conversions API token” ঘরে নতুন টোকেন বসান।</div>';
+        else if (l.metaFailed) alert = '<div class="trk-alert bad">❌ ' + bn(l.metaFailed) + 'টি বিক্রি Meta নেয়নি (শেষ কারণ: ' + esc(l.lastError || "অজানা") + ')। সাধারণত টোকেনের মেয়াদ শেষ বা অনুমতি নেই — "টোকেন পরীক্ষা" চাপুন; সমস্যা থাকলে নিচের “Conversions API token” ঘরে নতুন টোকেন বসিয়ে "আবার পাঠান" চাপুন।</div>';
         else if (l.sales && l.metaSent === l.sales - (l.own || 0)) alert = '<div class="trk-alert good">✅ গত ৩০ দিনের সব বিক্রি Meta-তে পৌঁছেছে।</div>';
         else if (!l.sales) alert = '<div class="trk-alert warn">গত ৩০ দিনে Confirmed বা তার পরের কোনো অর্ডার নেই — তাই Meta-তে কোনো Purchase যায়নি। অর্ডার Confirmed করলেই যাবে।</div>';
         var stat = function (cls, n, label) { return '<div class="trk-stat ' + cls + '"><b>' + bn(n || 0) + '</b><span>' + label + '</span></div>'; };
@@ -420,6 +495,7 @@
       function loadHealth() {
         if (!window.MaAdmin || !MaAdmin.call) { health.innerHTML = '<p class="lead">লোড করা যায়নি।</p>'; return; }
         MaAdmin.call("AdminTrackingStatus", {}).then(renderHealth).catch(function (err) {
+          metaUnknown();
           health.innerHTML = '<div class="trk-alert warn">অবস্থা লোড করা যায়নি: ' + esc(err.message || err) + (err.code === "OWNER_ONLY" ? " (শুধু মূল অ্যাডমিন দেখতে পারবেন)" : "") + "</div>";
         });
       }

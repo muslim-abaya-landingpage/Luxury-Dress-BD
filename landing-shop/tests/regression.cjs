@@ -48,7 +48,7 @@ let count=0;const ok=name=>{console.log('PASS '+name);count++};
  let prevented=false,handlerFn;vm.runInNewContext(submit,{URLSearchParams,location:{search:''},submitting:true,$:()=>({addEventListener:(type,fn)=>handlerFn=fn})});handlerFn({preventDefault(){prevented=true}});assert(prevented);ok('Repeated submit exits immediately while request is pending');
  // v8.1 fixes
  for(const pathname of ['/thank-you','/thank-you.html']){const loaded=[];const doc={documentElement:{dataset:{}},createElement:()=>({}),head:{appendChild(s){loaded.push(s);setImmediate(()=>s.onload())}},body:{prepend(){}}};await vm.runInNewContext(read('site-router.js'),{window:{},document:doc,location:{hostname:'shop.muslimabaya.com',search:'',pathname},URLSearchParams,console,setImmediate});assert.equal(loaded.at(-1).src,runtimeFiles.thanks,pathname)}ok('Cloudflare extensionless /thank-you loads thank-you runtime');
- assert(read('app.js').includes("location.assign('/thank-you')"));assert(/isThanks=\/\\\/thank-you\(\?:\\\.html\)\?\$\//.test(read('tracking.js')));ok('Lead tracking recognises /thank-you');
+ assert(read('tracking.js').includes("mode === 'direct' && !window.MA_META_OFF && "));assert(read('app.js').includes("location.assign('/thank-you')"));assert(/isThanks=\/\\\/thank-you\(\?:\\\.html\)\?\$\//.test(read('tracking.js')));ok('Lead tracking recognises /thank-you');
  const meta=JSON.parse(read('_worker.js').match(/const siteMetadata = (.*?);\n/)[1]);for(const f of fs.readdirSync(path.join(root,'sites')))assert(meta[f.slice(0,-3)],'metadata missing '+f);assert(meta.main.deliveryAreas.length);ok('Worker metadata covers every sites/*.js and delivery areas');
  let sent='';sandbox.fetch=async(u,o)=>{sent=o.body;return new Response('Success|T-1')};
  const cfgM=(()=>{const b={window:{},location:{search:''}};vm.runInNewContext(read('config.js'),b);return b.window.LANDING_CONFIG})();const P=cfgM.products[0],V=P.variants?.[0],unit=Number(V?.price??P.price),inside=cfgM.deliveryAreas.find(a=>a.id==='inside'),outside=cfgM.deliveryAreas.find(a=>a.id==='outside');
@@ -56,6 +56,10 @@ let count=0;const ok=name=>{console.log('PASS '+name);count++};
  assert.equal(await (await handler(request(good),env,ctx)).text(),'Success|T-1');assert.equal(new URLSearchParams(sent).get('PriceCheck'),'OK');
  await handler(request({...good,Total:'100'}),env,ctx);const bad=new URLSearchParams(sent);assert.equal(bad.get('PriceCheck'),'FAILED');assert(bad.get('SpecialNotes').includes('expected total '+(unit+inside.charge)));
  await handler(request({...good,DeliveryArea:'outside',Total:String(unit+outside.charge)}),env,ctx);assert.equal(new URLSearchParams(sent).get('PriceCheck'),'OK');
+ {const calls=[];const real=sandbox.fetch;sandbox.fetch=async(u,o)=>{calls.push(String(u));return new Response(String(u).includes('graph.facebook')?'{"events_received":1}':'Success|T-1')};
+  const metaEnv={...env,META_CAPI_TOKEN:'x',META_PIXEL_ID:'1'},waits=[],wctx={waitUntil:p=>waits.push(p)};const viaWorker=request({...good,EventID:'w1'});viaWorker.headers.set('X-MA-Meta','worker');
+  const res=await handler(viaWorker,metaEnv,wctx);await Promise.all(waits);assert.equal(res.headers.get('X-MA-Lead-Value'),good.Total);assert(!calls.some(u=>u.includes('graph.facebook')),'Worker in front sends the Lead');
+  await handler(request({...good,EventID:'w2'}),metaEnv,wctx);await Promise.all(waits);assert.equal(calls.filter(u=>u.includes('graph.facebook')).length,1);sandbox.fetch=real;ok('Lead goes to Meta once: from the Worker in front, or from here without it');}
  ok('Worker re-checks total from catalog and flags tampered orders without losing them');
  const appSrc=read('app.js');assert(appSrc.includes('restoreDraft(); saveDraft();'));ok('Restored draft is saved back with product selection');
  // v8.2 first-party cookies

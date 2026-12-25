@@ -33,7 +33,7 @@ async function encryptionKey(env, usages = ['encrypt']) {
   return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, usages);
 }
 
-async function encryptToken(value, env) {
+export async function encryptToken(value, env) {
   const key = await encryptionKey(env);
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const plaintext = new TextEncoder().encode(value);
