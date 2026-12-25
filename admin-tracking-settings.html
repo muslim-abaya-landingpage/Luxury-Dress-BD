@@ -108,12 +108,14 @@
 <a class="adm-sidebar-item adm-nav-child" href="admin-support-inbox.html"><span>Live support</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="support-agent-telegram.html"><span>Telegram support</span></a>
 </div></div>
-<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-landing-pages.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4h3l7 4V6l-7 4H4Z M17.5 9a4 4 0 0 1 0 6"/></svg><span>Marketing</span></a><div class="adm-nav-children" role="group" aria-label="Marketing">
+<div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="admin-landing-pages.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 10v4h3l7 4V6l-7 4H4Z M17.5 9a4 4 0 0 1 0 6"/></svg><span>Marketing</span></a><div class="adm-nav-children" role="group" aria-label="Marketing">
 <a class="adm-sidebar-item adm-nav-child" href="admin-landing-pages.html"><span>Landing Pages</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-shop-landing.html"><span>shop.muslimabaya.com</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-landing-templates.html"><span>Landing Page Templates</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-landing-analytics.html"><span>Landing Page Analytics</span></a>
+<a class="adm-sidebar-item adm-nav-child is-current" href="admin-tracking-settings.html" aria-current="page"><span>Meta Pixel Settings</span></a>
 </div></div>
-<div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="admin-setup.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-setup.html" aria-haspopup="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 9v12"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
 <a class="adm-sidebar-item adm-nav-child" href="admin-setup.html"><span>Setup &amp; Status</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-seo.html"><span>SEO Manager</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-staff.html"><span>Staff</span></a>
@@ -121,7 +123,6 @@
 <a class="adm-sidebar-item adm-nav-child" href="admin-ads.html"><span>Meta Ads ROAS</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-whatsapp-assistant.html"><span>WhatsApp সহকারী</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-links.html"><span>Links</span></a>
-<a class="adm-sidebar-item adm-nav-child is-current" href="admin-tracking-settings.html" aria-current="page"><span>Tracking Pixels</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html"><span>SMS গেটওয়ে</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-activity.html"><span>Activity log</span></a>
 </div></div>
@@ -174,6 +175,7 @@
               <label for="trkMeta">Meta Pixel ID <span id="metaBadge"></span></label>
               <input type="text" id="trkMeta" inputmode="numeric" autocomplete="off" placeholder="যেমনঃ 1141629002088045">
               <small>Meta Events Manager → Data sources → আপনার Pixel/Dataset খুলে ID কপি করুন।</small>
+              <small id="trkCapi" hidden></small>
             </div>
             <div class="trk-field">
               <label for="trkTiktok">TikTok Pixel ID <span id="tiktokBadge"></span></label>
@@ -273,6 +275,13 @@
             checkPixelMatch();
             tiktokInput.value = res.tiktok_pixel_id || "";
             badge(metaBadge, !!res.meta_pixel_is_default);
+            if (typeof res.meta_capi_token_set === "boolean") {
+              var capi = document.getElementById("trkCapi");
+              capi.hidden = false;
+              capi.textContent = res.meta_capi_token_set
+                ? "Conversions API token: সার্ভারে গোপনে সেভ করা আছে। নিরাপত্তার জন্য এখানে দেখানো হয় না।"
+                : "Conversions API token: সেট করা নেই, তাই সার্ভার থেকে Meta-তে ইভেন্ট যাচ্ছে না।";
+            }
             badge(tiktokBadge, !!res.tiktok_pixel_is_default);
           })
           .catch(function () { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); });

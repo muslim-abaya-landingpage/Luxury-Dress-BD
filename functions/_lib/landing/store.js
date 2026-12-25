@@ -2,7 +2,9 @@
  * Landing pages in D1 (tables of migrations/d1/0007_landing_pages.sql). Errors carry a code the admin page
  * can explain; every save checks the version the editor started from.
  */
-export const TEMPLATES = [{ id: 'premium-fashion', name: 'Premium Fashion' }];
+import { TEMPLATE_LIST } from './templates.js';
+
+export const TEMPLATES = TEMPLATE_LIST.map(({ id, name, note, fits }) => ({ id, name, note, fits }));
 export const LIMITS = { name: 120, slug: 80, title: 160, subtitle: 300, offer: 160, description: 4000, seoTitle: 120, seoDescription: 320, images: 12, imageUrl: 500, actor: 80 };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
@@ -97,7 +99,7 @@ function newId() {
   return 'lp_' + Array.from(crypto.getRandomValues(new Uint8Array(9)), (b) => b.toString(16).padStart(2, '0')).join('');
 }
 
-function cleanTemplate(value) {
+export function cleanTemplate(value) {
   if (!TEMPLATES.some((t) => t.id === value)) throw fail('BAD_TEMPLATE');
   return value;
 }

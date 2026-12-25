@@ -247,3 +247,27 @@ test('htmlToLines keeps only the text, whatever the markup looks like', async ()
   assert.ok(!/<|alert/.test(htmlToLines('<scr<script>ipt>alert(1)</script>y').join('')));
   assert.deepEqual(htmlToLines('size < 40'), ['size < 40']);
 });
+
+test('templates: every one shows the same facts and one order form, and changing it keeps texts and photos', async () => {
+  const env = makeEnv();
+  const { templates } = await call(env, 'list');
+  assert.deepEqual(templates.map((t) => t.id), ['premium-fashion', 'single-product', 'abaya-collection', 'two-piece-dress', 'panjabi']);
+  let { page } = await call(env, 'create', { productId: 'A-1', slug: 'one', overrides: { title: 'Eid title', description: 'Own text', images: ['/images/a2.webp'] } });
+  ({ page } = await call(env, 'publish', { id: page.id }));
+  const looks = new Set();
+  for (const t of templates) {
+    const before = page;
+    ({ page } = await call(env, 'update', { id: page.id, version: page.version, template: t.id }));
+    assert.equal(page.template, t.id);
+    assert.deepEqual([page.slug, page.status, page.overrides], [before.slug, before.status, before.overrides]);
+    const html = await (await open(env, '/lp/one')).text();
+    const preview = (await call(env, 'preview', { productId: 'A-1', template: t.id, overrides: page.overrides })).html;
+    assert.ok(html.includes('class="t-' + t.id + '"') && preview.includes('class="t-' + t.id + '"'));
+    for (const once of ['<h1>Eid title</h1>', 'id="order"', 'Own text', 'class="track"', 'class="facts"', 'id="lpOrder"']) assert.equal(html.split(once).length - 1, 1, t.id + ' ' + once);
+    assert.ok(html.includes('৳1,500'));
+    assert.ok(!/undefined|\[object/.test(html), t.id);
+    looks.add(html.replace(/<style>[\s\S]*?<\/style>/, '').replace('t-' + t.id, ''));
+  }
+  assert.ok(looks.size >= 4, 'the templates order the parts differently');
+  assert.equal((await call(env, 'update', { id: page.id, version: page.version, template: 'nope' })).error, 'BAD_TEMPLATE');
+});

@@ -8,7 +8,7 @@
  *   duplicate {id}                           → {page} (a new draft)
  *   publish | unpublish | archive | restore {id} → {page}
  *   delete {id}                              → {}
- *   preview {id?, productId, slug?, overrides?}  → {html} (unsaved edits; nothing is stored)
+ *   preview {productId, slug?, template?, overrides?}  → {html} (unsaved edits; nothing is stored)
  * The login is checked against the admin sheet like the other owner APIs (functions/_lib/admin-verify.js).
  */
 import { ownerApi } from '../_lib/landing/owner-api.js';
@@ -19,7 +19,7 @@ import * as store from '../_lib/landing/store.js';
 
 const USER_ERRORS = { CONFLICT: 409, SLUG_TAKEN: 409, PAGE_NOT_FOUND: 404, PRODUCT_NOT_FOUND: 400, PRODUCT_NOT_PUBLISHED: 400, BAD_ACTION: 400, BAD_SLUG: 400, BAD_NAME: 400, BAD_IMAGE: 400, BAD_TEMPLATE: 400, BAD_STATUS: 400, TOO_MANY_IMAGES: 400 };
 
-const brief = (p) => p && { id: p.id, name: p.name, category: p.categoryLabel || p.category, price: p.price, minPrice: p.minPrice, maxPrice: p.maxPrice, regularPrice: p.regularPrice, image: p.card, images: p.images, published: p.published, inStock: p.inStock };
+const brief = (p) => p && { id: p.id, name: p.name, category: p.categoryLabel || p.category, kind: p.category, price: p.price, minPrice: p.minPrice, maxPrice: p.maxPrice, regularPrice: p.regularPrice, image: p.card, images: p.images, published: p.published, inStock: p.inStock };
 
 function productFor(catalog, id) {
   const p = findProduct(catalog, id);
@@ -69,7 +69,7 @@ async function run(p, ctx) {
     case 'preview': {
       const c = await catalog();
       const product = productFor(c, p.productId);
-      const page = { id: 'preview', slug: store.slugify(p.slug || product.name) || 'preview', overrides: store.cleanOverrides(p.overrides) };
+      const page = { id: 'preview', template: store.cleanTemplate(p.template || store.TEMPLATES[0].id), slug: store.slugify(p.slug || product.name) || 'preview', overrides: store.cleanOverrides(p.overrides) };
       return { html: renderLanding({ page, product, catalog: c, preview: true }) };
     }
     default:

@@ -42,7 +42,8 @@ test('shows refused sales with the reason, tests the token, and warns when site 
 test('all sales delivered and same pixel: green, no warning, retry disabled', async ({ page }) => {
   const ok = JSON.parse(JSON.stringify(failing));
   Object.assign(ok.last30, { sales: 3, metaSent: 2, metaFailed: 0, own: 1, lastError: '' });
-  await open(page, ok, { ok: true, meta_pixel_id: '1141629002088045' });
+  await open(page, ok, { ok: true, meta_pixel_id: '1141629002088045', meta_capi_token_set: true });
+  await expect(page.locator('#trkCapi')).toContainText('সার্ভারে গোপনে সেভ করা আছে');
   await expect(page.locator('#trkHealthBody .trk-alert.good')).toBeVisible();
   await expect(page.locator('#trkPixelMismatch')).toBeHidden();
   await expect(page.locator('#trkRetry')).toBeDisabled();

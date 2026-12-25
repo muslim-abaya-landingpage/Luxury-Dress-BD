@@ -65,23 +65,23 @@ export const ORDER_CSS = `
 .of-opts input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .of-opts span{display:flex;align-items:center;gap:8px;min-height:46px;min-width:52px;justify-content:center;padding:6px 14px;border:1px solid #cfcfcf;background:#fff}
 .of-opts img{width:36px;height:45px;object-fit:cover;margin:0 0 0 -8px}
-.of-opts input:checked+span{border-color:#111;box-shadow:inset 0 0 0 1px #111}
-.of-opts input:focus-visible+span{outline:2px solid #111;outline-offset:3px}
+.of-opts input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.of-opts input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
 .of-only{margin:0 0 18px}
 .of-qty{margin-bottom:18px}.of-qty div{display:inline-flex;border:1px solid #cfcfcf}
 .of-qty button{width:48px;height:46px;border:0;background:none;font:inherit;font-size:21px;cursor:pointer}.of-qty button:disabled{color:#a8a8a8;cursor:default}
 .of-qty output{min-width:40px;line-height:46px;text-align:center;font-weight:700}
 .of-f{margin-bottom:16px;min-width:0}
-.of-f input,.of-f select,.of-f textarea{display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #8c8c8c;border-radius:0;background:#fff;color:#111;font:inherit;font-size:16px}
-.of-f textarea{resize:vertical;min-height:78px}.of-f select:disabled{background:#f5f3f0;color:#6b6b6b}
+.of-f input,.of-f select,.of-f textarea{display:block;width:100%;min-height:50px;padding:11px 13px;border:1px solid #8c8c8c;border-radius:0;background:#fff;color:var(--ink);font:inherit;font-size:16px}
+.of-f textarea{resize:vertical;min-height:78px}.of-f select:disabled{background:var(--soft);color:#6b6b6b}
 .of-err{display:none;color:#a3182b;font-size:14px;margin-top:5px}
 .bad>.of-err{display:block}.bad>input,.bad>select,.bad>textarea,.bad .of-opts span{border-color:#a3182b}
-dl.of-sum{margin:8px 0 0;padding:6px 16px;background:#f5f3f0;border:0}
+dl.of-sum{margin:8px 0 0;padding:6px 16px;background:var(--soft);border:0}
 .of-sum>div,.of-sum>div:last-child{display:flex;justify-content:space-between;padding:7px 0;border:0}.of-sum dd{font-weight:600}
-.of-sum>.of-total{border-top:1px solid #dcd7cf;font-size:19px}.of-sum .of-total dt{font-size:inherit;color:#111;font-weight:700}.of-sum .of-total dd{font-weight:700}
+.of-sum>.of-total{border-top:1px solid #dcd7cf;font-size:19px}.of-sum .of-total dt{font-size:inherit;color:var(--ink);font-weight:700}.of-sum .of-total dd{font-weight:700}
 .of-hint{margin-top:9px;font-size:14px;color:#555}
 .of-alert{margin-top:14px;padding:11px 14px;background:#fbeaec;color:#7d1020;white-space:pre-line}
 .of-go{width:100%;border:0;margin-top:16px;cursor:pointer;font-family:inherit}.of-go:disabled{background:#767676;cursor:default}
-.of-done{padding:24px 16px;border:1px solid #111;text-align:center}.of-done dl{text-align:left}.of-done p{margin-top:8px}.of-done .wa{margin-top:18px}
+.of-done{padding:24px 16px;border:1px solid var(--ink);text-align:center}.of-done dl{text-align:left}.of-done p{margin-top:8px}.of-done .wa{margin-top:18px}
 .bar[hidden]{display:none}
 @media(min-width:560px){.of-2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}}`;

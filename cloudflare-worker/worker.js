@@ -247,7 +247,8 @@ async function handleAdminSettingsGet(request, env, url) {
   ]);
   const test = parseMetaTestCode(testRaw);
   return json({ ok: true, meta_pixel_id: meta || META_PIXEL_ID, tiktok_pixel_id: tiktok || TIKTOK_PIXEL_ID, meta_pixel_is_default: !meta, tiktok_pixel_is_default: !tiktok,
-    meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
+    // Only whether the server token is set. The token itself is never sent to a browser.
+    meta_capi_token_set: !!env.META_CAPI_TOKEN, meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
 }
 async function handleAdminSettingsPost(request, env) {
   let body;
