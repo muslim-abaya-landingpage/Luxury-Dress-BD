@@ -6160,7 +6160,7 @@ function sendMessengerText_(pageId, psid, text, quickReplies) {
 /**
  * Messenger "generic template" product card — photo, name, price and an "অর্ডার করুন" button
  * linking to the product page. Used by msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) for automatic
- * catalog-match replies — the Messenger equivalent of WhatsApp's waSendImage_ (Messenger's Send
+ * catalog-match replies — the Messenger equivalent of WhatsApp's photo+caption (Messenger's Send
  * API has no inline image+caption message type, so a card is the closest match). Kept separate
  * from inboxProductCard_ (the admin's manual "🛍 পণ্য" send button): that one also validates
  * admin-typed Title/Url/ImageUrl coming from an HTTP request, while here the catalog data (built
@@ -6439,13 +6439,13 @@ function whatsappMessageLabel_(text) {
   return labels[text] || String(text || '').slice(0, 1000);
 }
 
-function whatsappNotifyOwner_(waId, name, text, message, closedPhones) {
+function whatsappNotifyOwner_(waId, name, text, message) {
   var fromAd = !!(message &amp;&amp; message.referral);
   return telegramOwnerMessage_(message, '💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
     whatsappMessageLabel_(text) + '\n\n' +
     '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
-    (closedPhones &amp;&amp; closedPhones.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closedPhones.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : ''));
+    waClosedNote_());
 }
 
 function handleWhatsAppWebhookRelay_(e) {
@@ -13607,44 +13607,40 @@ function orderAlertAbsoluteImageUrl_(src) {
   return encodeURI(decodeURI(url));
 }
 
+/** One card per ordered product (at most 10): { photo, caption, link }, in the chosen colour. */
+function orderAlertCards_(orderId, cartItems) {
+  var items = (cartItems || []).filter(function (it) { return it &amp;&amp; (it.id || it.name); }).slice(0, 10);
+  if (!items.length) return [];
+  var images = orderAlertProductImages_();
+  return items.map(function (it, index) {
+    var caption = '🛍️ ' + orderId + ' · পণ্য ' + (index + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
+      (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
+      '\nপরিমাণ: ' + (Number(it.qty) || 1);
+    var picked = orderAlertPhotoFor_(it, images);
+    if (picked.url &amp;&amp; !picked.exact) caption += '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি';
+    return { photo: picked.url, caption: caption, link: it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '' };
+  });
+}
+
 /**
- * Sends one photo per ordered product (at most 10), in the chosen colour, to Telegram, captioned with name, colour and size,
- * so the owner sees at a glance which product was ordered. If Telegram refuses a photo, the caption
- * is sent as text with the product link (its preview shows the picture). Never throws.
+ * Sends one photo per ordered product to Telegram, captioned with name, colour and size, so the owner sees at a
+ * glance which product was ordered. If Telegram refuses a photo, the caption is sent as text with the product link
+ * (its preview shows the picture). Never throws.
  */
 function sendOrderProductPhotos_(token, chatId, orderId, cartItems) {
   var sent = 0;
+  var post = function (method, payload) {
+    try {
+      var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/' + method, {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(payload) });
+      return r.getResponseCode() >= 200 &amp;&amp; r.getResponseCode() &lt; 300;
+    } catch (postErr) { return false; }
+  };
   try {
-    var items = (cartItems || []).filter(function (it) { return it &amp;&amp; (it.id || it.name); }).slice(0, 10);
-    if (!items.length) return 0;
-    var images = orderAlertProductImages_();
-    items.forEach(function (it, index) {
-      var caption = '🛍️ ' + orderId + ' · পণ্য ' + (index + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
-        (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
-        '\nপরিমাণ: ' + (Number(it.qty) || 1);
-      var picked = orderAlertPhotoFor_(it, images);
-      if (picked.url &amp;&amp; !picked.exact) caption += '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি';
-      var link = it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '';
-      var photo = picked.url;
-      var ok = false;
-      if (photo) {
-        try {
-          var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendPhoto', {
-            method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-            payload: JSON.stringify({ chat_id: chatId, photo: photo, caption: caption + (link ? '\n' + link : '') })
-          });
-          ok = r.getResponseCode() >= 200 &amp;&amp; r.getResponseCode() &lt; 300;
-        } catch (photoErr) {}
-      }
-      if (!ok &amp;&amp; link) {
-        try {
-          var t = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage', {
-            method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-            payload: JSON.stringify({ chat_id: chatId, text: caption + '\n' + link })
-          });
-          ok = t.getResponseCode() >= 200 &amp;&amp; t.getResponseCode() &lt; 300;
-        } catch (textErr) {}
-      }
+    orderAlertCards_(orderId, cartItems).forEach(function (card) {
+      var text = card.caption + (card.link ? '\n' + card.link : '');
+      var ok = !!card.photo &amp;&amp; post('sendPhoto', { chat_id: chatId, photo: card.photo, caption: text });
+      if (!ok &amp;&amp; card.link) ok = post('sendMessage', { chat_id: chatId, text: text });
       if (ok) sent++;
     });
   } catch (err) { console.error('ORDER_PHOTO_ALERT_FAILED ' + String(err)); }
@@ -13679,7 +13675,7 @@ function sendNewOrderAlertOnce_(orderId, message, cartItems) {
         var response = UrlFetchApp.fetch(
           'https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage',
           { method: 'post', contentType: 'application/json',
-            payload: JSON.stringify({ chat_id: chatId, text: String(message || '') }),
+            payload: JSON.stringify({ chat_id: chatId, text: String(message || '') + (typeof waClosedNote_ === 'function' ? waClosedNote_() : '') }),
             muteHttpExceptions: true }
         );
         if (response.getResponseCode() >= 200 &amp;&amp; response.getResponseCode() &lt; 300) {
@@ -13711,7 +13707,7 @@ function sendNewOrderAlertOnce_(orderId, message, cartItems) {
   try { waSent = JSON.parse(props.getProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS') || '{}') || {}; } catch (waReadErr) {}
   if (!waSent[id]) {
     try {
-      if (typeof waAssistantSendNewOrderAlert_ === 'function' &amp;&amp; waAssistantSendNewOrderAlert_(message)) {
+      if (typeof waAssistantSendNewOrderAlert_ === 'function' &amp;&amp; waAssistantSendNewOrderAlert_(message, id, cartItems)) {
         waSent[id] = new Date().toISOString();
         try {
           props.setProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(waSent));
@@ -17269,11 +17265,14 @@ function waAssistantGetToggles_() {
 // ── নতুন অর্ডার ──
 
 /** Called from sendNewOrderAlertOnce_ (OrderSync.gs) alongside its existing email/Telegram sends. */
-function waAssistantSendNewOrderAlert_(message) {
+function waAssistantSendNewOrderAlert_(message, orderId, cartItems) {
   if (!waAssistantNewOrderEnabled_()) return false;
   try {
-    var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '🔔 ' + String(message || ''));
-    return !!(sent &amp;&amp; sent.ok);
+    var phones = waSendToStaff_('🔔 ' + String(message || ''));
+    if (phones.length &amp;&amp; cartItems &amp;&amp; cartItems.length) {
+      try { waSendOrderPhotos_(phones, orderId, cartItems); } catch (photoErr) {}
+    }
+    return phones.length > 0;
   } catch (e) {
     return false;
   }
@@ -17316,8 +17315,7 @@ function waAssistantSendAbandonedAlert_(message) {
   for (var i = 0; i &lt; chunks.length; i++) {
     var prefix = chunks.length > 1 ? '🛒 (' + (i + 1) + '/' + chunks.length + ') ' : '🛒 ';
     try {
-      var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, prefix + chunks[i]);
-      if (sent &amp;&amp; sent.ok) anyOk = true;
+      if (waSendToStaff_(prefix + chunks[i]).length) anyOk = true;
     } catch (e) {}
   }
   return anyOk;
@@ -17363,7 +17361,7 @@ function waAssistantCheckComplaint_(phone, name, text) {
     'গ্রাহক: ' + (name || '(নাম নেই)') + ' (' + phone + ')\n' +
     'মেসেজ: ' + String(text || '').slice(0, 300) + '\n\n' +
     'Admin → WhatsApp সহকারী পেজে বিস্তারিত দেখুন।';
-  try { sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, complaintMsg); } catch (sendErr) {}
+  try { waSendToStaff_(complaintMsg); } catch (sendErr) {}
   try { if (typeof sendTelegramText_ === 'function') sendTelegramText_(complaintMsg); } catch (tgErr) {}
   return true;
 }
@@ -17602,7 +17600,7 @@ function waAssistantAdminHandle_(type, e) {
  * The same three abilities are also available on native Facebook Messenger (not just WhatsApp)
  * through msgrBuildSmartReply_ below — called from messengerWebhook_ in Code.gs. It reuses this
  * same catalog search, order-auto-create and taught-correction logic; the only channel-specific
- * difference is how a matched product is shown (a WhatsApp image+caption via waSendImage_ here,
+ * difference is how a matched product is shown (a WhatsApp image+caption via waProductPhotoId_ here,
  * versus a Messenger photo "product card" via msgrSendProductCard_ in Code.gs, since Messenger's
  * Send API has no inline image+caption message type).
  */
@@ -17806,31 +17804,6 @@ function waPriceForRequest_(matched, text) {
   return matched.price ? { price: Number(matched.price), type: null } : null;
 }
 
-function waSendImage_(to, imageUrl, caption) {
-  var props = PropertiesService.getScriptProperties();
-  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
-  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
-  if (!token || !phoneNumberId || !imageUrl) return { ok: false, code: 'MISSING_CONFIG' };
-  try {
-    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
-      method: 'post', contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + token },
-      payload: JSON.stringify({
-        messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to),
-        type: 'image', image: { link: imageUrl, caption: String(caption || '').slice(0, 1000) }
-      }),
-      muteHttpExceptions: true
-    });
-    var code = response.getResponseCode(), body = {};
-    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
-    var sentId = body.messages &amp;&amp; body.messages[0] &amp;&amp; body.messages[0].id;
-    if (code >= 200 &amp;&amp; code &lt; 300 &amp;&amp; sentId) return { ok: true, messageId: String(sentId) };
-    return { ok: false, code: 'GRAPH_API_ERROR', message: String((body.error || {}).message || ('HTTP ' + code)).slice(0, 220) };
-  } catch (err) {
-    return { ok: false, code: 'NETWORK_ERROR', message: String(err &amp;&amp; err.message || err).slice(0, 220) };
-  }
-}
-
 function waRememberInterest_(recipient, productName) {
   try { CacheService.getScriptCache().put(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient, productName, WA_LAST_INTEREST_CACHE_SECONDS_); } catch (e) {}
 }
@@ -18024,8 +17997,8 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     var imagesSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
       if (!p.image) return;
-      var imageUrl = /^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image;
-      var sent = waSendImage_(recipient, imageUrl, p.name + ' — ' + waFormatPrice_(p));
+      var photoId = waProductPhotoId_(p.image);
+      var sent = photoId ? waPostMessage_(recipient, { type: 'image', image: { id: photoId, caption: p.name + ' — ' + waFormatPrice_(p) } }) : null;
       if (sent &amp;&amp; sent.ok) imagesSent++;
     });
     waRememberInterest_(recipient, matches[0].name);
@@ -18152,6 +18125,63 @@ function waStaffWindowOpen_(phone) {
   return at > 0 &amp;&amp; Date.now() - at &lt; WA_STAFF_WINDOW_MS_;
 }
 
+/** Staff phones that WhatsApp lets us write to now. */
+function waOpenStaff_() {
+  try { return WA_STAFF_PHONES_.filter(function (p) { return waStaffWindowOpen_(p); }); } catch (e) { return []; }
+}
+
+/** Line for a Telegram alert naming the staff phones that get no WhatsApp copy now; '' when all do. */
+function waClosedNote_() {
+  try {
+    var open = waOpenStaff_(), closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
+    return closed.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closed.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : '';
+  } catch (e) { return ''; }
+}
+
+/** One text to every staff phone that is open; returns the phones that got it. */
+function waSendToStaff_(text) {
+  return waOpenStaff_().filter(function (phone) {
+    try { return !!(sendWhatsAppText_(phone, text) || {}).ok; } catch (e) { return false; }
+  });
+}
+
+/** The ordered products, with photo, to the given staff phones. */
+function waSendOrderPhotos_(phones, orderId, cartItems) {
+  orderAlertCards_(orderId, cartItems).forEach(function (card) {
+    var text = card.caption + (card.link ? '\n' + card.link : ''), mediaId = waProductPhotoId_(card.photo);
+    phones.forEach(function (phone) { try { waSendCopy_(phone, text, mediaId); } catch (e) {} });
+  });
+}
+
+/** WhatsApp takes only JPEG and PNG: other photos have a JPEG copy made by scripts/build-card-thumbs.py. */
+function waJpegUrl_(image) {
+  var m = /^(?:https:\/\/(?:www\.)?muslimabaya\.com)?\/?(images\/[^?#]+)$/i.exec(String(image || '').trim());
+  var r2 = m ? null : /^https:\/\/images\.muslimabaya\.com\/([^?#]+)$/i.exec(String(image || '').trim());
+  if (!m &amp;&amp; !r2) return '';
+  var path = m ? m[1] : r2[1];
+  try { path = decodeURI(path); } catch (e) {}
+  if (/\.(jpe?g|png)$/i.test(path)) return encodeURI((m ? 'https://muslimabaya.com/' : 'https://images.muslimabaya.com/') + path);
+  return encodeURI('https://muslimabaya.com/images/wa/' + (m ? '' : 'r2/') + path + '.jpg');
+}
+
+/** WhatsApp media id of a product photo ('' when it cannot be sent). Uploaded once, then reused for six hours. */
+function waProductPhotoId_(image) {
+  var url = waJpegUrl_(image);
+  if (!url) return '';
+  var cache = CacheService.getScriptCache(), key = 'wa_photo_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url, Utilities.Charset.UTF_8));
+  var hit = cache.get(key);
+  if (hit) return hit;
+  try {
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return '';
+    var blob = res.getBlob(), type = String(blob.getContentType() || '').split(';')[0];
+    if (!/^image\/(jpeg|png)$/.test(type)) return '';
+    var id = waUploadPhoto_(blob.setName(type === 'image/png' ? 'product.png' : 'product.jpg'));
+    if (id) cache.put(key, id, 21600);
+    return id;
+  } catch (e) { return ''; }
+}
+
 /** The customer is already on WhatsApp: the bot must not send them to another number. */
 function waOwnChannelText_(text) {
   return String(text || '')
@@ -18211,13 +18241,11 @@ function waUploadPhoto_(blob) {
 }
 
 function waRelayAnnounce_(customerId, name, label, message) {
-  var open = [];
-  try { open = WA_STAFF_PHONES_.filter(waStaffWindowOpen_); } catch (e) {}
-  var closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
+  var open = waOpenStaff_();
   var blob = waMediaBlob_(message);
   if (blob) message.waBlob = blob;
   try {
-    var tg = whatsappNotifyOwner_(customerId, name, label, message, closed);
+    var tg = whatsappNotifyOwner_(customerId, name, label, message);
     if (tg &amp;&amp; tg.ok &amp;&amp; tg.messageId) waRelayRemember_('tg:' + tg.messageId, customerId);
   } catch (tgErr) {}
   var mediaId = blob &amp;&amp; message.type === 'image' &amp;&amp; open.length ? waUploadPhoto_(blob) : '';

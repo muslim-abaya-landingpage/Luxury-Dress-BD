@@ -1,13 +1,13 @@
 // Builds media-manifest.json: the product photos that live in the website folder (images/…), for the
 // admin Media Library. Photos uploaded from the panel are in R2 and listed by /api/media-library instead.
-// Left out: smaller copies the site makes for speed (card/, card-avif/, m900/, opt/, "-card" files, .avif).
+// Left out: smaller copies the site makes for speed (card/, card-avif/, m900/, wa/, opt/, "-card" files, .avif).
 // Each entry: {path, date} — date = last git commit that changed the file (0 when git history is missing).
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
 const ROOT = 'images';
-const SKIP_DIRS = new Set(['card', 'card-avif', 'm900', 'opt', 'admin']);
+const SKIP_DIRS = new Set(['card', 'card-avif', 'm900', 'wa', 'opt', 'admin']);
 const IMAGE = /\.(webp|jpe?g|png|gif)$/i;
 
 export function isLibraryPhoto(p) {

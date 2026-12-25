@@ -21,7 +21,7 @@
  * The same three abilities are also available on native Facebook Messenger (not just WhatsApp)
  * through msgrBuildSmartReply_ below — called from messengerWebhook_ in Code.gs. It reuses this
  * same catalog search, order-auto-create and taught-correction logic; the only channel-specific
- * difference is how a matched product is shown (a WhatsApp image+caption via waSendImage_ here,
+ * difference is how a matched product is shown (a WhatsApp image+caption via waProductPhotoId_ here,
  * versus a Messenger photo "product card" via msgrSendProductCard_ in Code.gs, since Messenger's
  * Send API has no inline image+caption message type).
  */
@@ -225,31 +225,6 @@ function waPriceForRequest_(matched, text) {
   return matched.price ? { price: Number(matched.price), type: null } : null;
 }
 
-function waSendImage_(to, imageUrl, caption) {
-  var props = PropertiesService.getScriptProperties();
-  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
-  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
-  if (!token || !phoneNumberId || !imageUrl) return { ok: false, code: 'MISSING_CONFIG' };
-  try {
-    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
-      method: 'post', contentType: 'application/json',
-      headers: { Authorization: 'Bearer ' + token },
-      payload: JSON.stringify({
-        messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to),
-        type: 'image', image: { link: imageUrl, caption: String(caption || '').slice(0, 1000) }
-      }),
-      muteHttpExceptions: true
-    });
-    var code = response.getResponseCode(), body = {};
-    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
-    var sentId = body.messages && body.messages[0] && body.messages[0].id;
-    if (code >= 200 && code < 300 && sentId) return { ok: true, messageId: String(sentId) };
-    return { ok: false, code: 'GRAPH_API_ERROR', message: String((body.error || {}).message || ('HTTP ' + code)).slice(0, 220) };
-  } catch (err) {
-    return { ok: false, code: 'NETWORK_ERROR', message: String(err && err.message || err).slice(0, 220) };
-  }
-}
-
 function waRememberInterest_(recipient, productName) {
   try { CacheService.getScriptCache().put(WA_LAST_INTEREST_CACHE_PREFIX_ + recipient, productName, WA_LAST_INTEREST_CACHE_SECONDS_); } catch (e) {}
 }
@@ -443,8 +418,8 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     var imagesSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
       if (!p.image) return;
-      var imageUrl = /^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image;
-      var sent = waSendImage_(recipient, imageUrl, p.name + ' — ' + waFormatPrice_(p));
+      var photoId = waProductPhotoId_(p.image);
+      var sent = photoId ? waPostMessage_(recipient, { type: 'image', image: { id: photoId, caption: p.name + ' — ' + waFormatPrice_(p) } }) : null;
       if (sent && sent.ok) imagesSent++;
     });
     waRememberInterest_(recipient, matches[0].name);

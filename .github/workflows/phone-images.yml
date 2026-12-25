@@ -40,7 +40,7 @@ jobs:
         run: python3 scripts/build-card-thumbs.py
       - name: Commit new copies
         run: |
-          git add images/card images/card-avif images/m900
+          git add images/card images/card-avif images/m900 images/wa
           if git diff --cached --quiet; then echo "Nothing new."; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898699+github-actions[bot]@users.noreply.github.com"

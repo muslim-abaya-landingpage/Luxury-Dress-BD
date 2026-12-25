@@ -234,44 +234,40 @@ function orderAlertAbsoluteImageUrl_(src) {
   return encodeURI(decodeURI(url));
 }
 
+/** One card per ordered product (at most 10): { photo, caption, link }, in the chosen colour. */
+function orderAlertCards_(orderId, cartItems) {
+  var items = (cartItems || []).filter(function (it) { return it && (it.id || it.name); }).slice(0, 10);
+  if (!items.length) return [];
+  var images = orderAlertProductImages_();
+  return items.map(function (it, index) {
+    var caption = '🛍️ ' + orderId + ' · পণ্য ' + (index + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
+      (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
+      '\nপরিমাণ: ' + (Number(it.qty) || 1);
+    var picked = orderAlertPhotoFor_(it, images);
+    if (picked.url && !picked.exact) caption += '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি';
+    return { photo: picked.url, caption: caption, link: it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '' };
+  });
+}
+
 /**
- * Sends one photo per ordered product (at most 10), in the chosen colour, to Telegram, captioned with name, colour and size,
- * so the owner sees at a glance which product was ordered. If Telegram refuses a photo, the caption
- * is sent as text with the product link (its preview shows the picture). Never throws.
+ * Sends one photo per ordered product to Telegram, captioned with name, colour and size, so the owner sees at a
+ * glance which product was ordered. If Telegram refuses a photo, the caption is sent as text with the product link
+ * (its preview shows the picture). Never throws.
  */
 function sendOrderProductPhotos_(token, chatId, orderId, cartItems) {
   var sent = 0;
+  var post = function (method, payload) {
+    try {
+      var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/' + method, {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true, payload: JSON.stringify(payload) });
+      return r.getResponseCode() >= 200 && r.getResponseCode() < 300;
+    } catch (postErr) { return false; }
+  };
   try {
-    var items = (cartItems || []).filter(function (it) { return it && (it.id || it.name); }).slice(0, 10);
-    if (!items.length) return 0;
-    var images = orderAlertProductImages_();
-    items.forEach(function (it, index) {
-      var caption = '🛍️ ' + orderId + ' · পণ্য ' + (index + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
-        (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
-        '\nপরিমাণ: ' + (Number(it.qty) || 1);
-      var picked = orderAlertPhotoFor_(it, images);
-      if (picked.url && !picked.exact) caption += '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি';
-      var link = it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '';
-      var photo = picked.url;
-      var ok = false;
-      if (photo) {
-        try {
-          var r = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendPhoto', {
-            method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-            payload: JSON.stringify({ chat_id: chatId, photo: photo, caption: caption + (link ? '\n' + link : '') })
-          });
-          ok = r.getResponseCode() >= 200 && r.getResponseCode() < 300;
-        } catch (photoErr) {}
-      }
-      if (!ok && link) {
-        try {
-          var t = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage', {
-            method: 'post', contentType: 'application/json', muteHttpExceptions: true,
-            payload: JSON.stringify({ chat_id: chatId, text: caption + '\n' + link })
-          });
-          ok = t.getResponseCode() >= 200 && t.getResponseCode() < 300;
-        } catch (textErr) {}
-      }
+    orderAlertCards_(orderId, cartItems).forEach(function (card) {
+      var text = card.caption + (card.link ? '\n' + card.link : '');
+      var ok = !!card.photo && post('sendPhoto', { chat_id: chatId, photo: card.photo, caption: text });
+      if (!ok && card.link) ok = post('sendMessage', { chat_id: chatId, text: text });
       if (ok) sent++;
     });
   } catch (err) { console.error('ORDER_PHOTO_ALERT_FAILED ' + String(err)); }
@@ -306,7 +302,7 @@ function sendNewOrderAlertOnce_(orderId, message, cartItems) {
         var response = UrlFetchApp.fetch(
           'https://api.telegram.org/bot' + encodeURIComponent(token) + '/sendMessage',
           { method: 'post', contentType: 'application/json',
-            payload: JSON.stringify({ chat_id: chatId, text: String(message || '') }),
+            payload: JSON.stringify({ chat_id: chatId, text: String(message || '') + (typeof waClosedNote_ === 'function' ? waClosedNote_() : '') }),
             muteHttpExceptions: true }
         );
         if (response.getResponseCode() >= 200 && response.getResponseCode() < 300) {
@@ -338,7 +334,7 @@ function sendNewOrderAlertOnce_(orderId, message, cartItems) {
   try { waSent = JSON.parse(props.getProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS') || '{}') || {}; } catch (waReadErr) {}
   if (!waSent[id]) {
     try {
-      if (typeof waAssistantSendNewOrderAlert_ === 'function' && waAssistantSendNewOrderAlert_(message)) {
+      if (typeof waAssistantSendNewOrderAlert_ === 'function' && waAssistantSendNewOrderAlert_(message, id, cartItems)) {
         waSent[id] = new Date().toISOString();
         try {
           props.setProperty('ORDERSYNC_WA_ALERTED_ORDER_IDS', serializeAlertedOrderIds_(waSent));

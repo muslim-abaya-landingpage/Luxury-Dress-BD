@@ -69,11 +69,14 @@ function waAssistantGetToggles_() {
 // ── নতুন অর্ডার ──
 
 /** Called from sendNewOrderAlertOnce_ (OrderSync.gs) alongside its existing email/Telegram sends. */
-function waAssistantSendNewOrderAlert_(message) {
+function waAssistantSendNewOrderAlert_(message, orderId, cartItems) {
   if (!waAssistantNewOrderEnabled_()) return false;
   try {
-    var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, '🔔 ' + String(message || ''));
-    return !!(sent && sent.ok);
+    var phones = waSendToStaff_('🔔 ' + String(message || ''));
+    if (phones.length && cartItems && cartItems.length) {
+      try { waSendOrderPhotos_(phones, orderId, cartItems); } catch (photoErr) {}
+    }
+    return phones.length > 0;
   } catch (e) {
     return false;
   }
@@ -116,8 +119,7 @@ function waAssistantSendAbandonedAlert_(message) {
   for (var i = 0; i < chunks.length; i++) {
     var prefix = chunks.length > 1 ? '🛒 (' + (i + 1) + '/' + chunks.length + ') ' : '🛒 ';
     try {
-      var sent = sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, prefix + chunks[i]);
-      if (sent && sent.ok) anyOk = true;
+      if (waSendToStaff_(prefix + chunks[i]).length) anyOk = true;
     } catch (e) {}
   }
   return anyOk;
@@ -163,7 +165,7 @@ function waAssistantCheckComplaint_(phone, name, text) {
     'গ্রাহক: ' + (name || '(নাম নেই)') + ' (' + phone + ')\n' +
     'মেসেজ: ' + String(text || '').slice(0, 300) + '\n\n' +
     'Admin → WhatsApp সহকারী পেজে বিস্তারিত দেখুন।';
-  try { sendWhatsAppText_(COURIER_APPROVAL_OWNER_TO_, complaintMsg); } catch (sendErr) {}
+  try { waSendToStaff_(complaintMsg); } catch (sendErr) {}
   try { if (typeof sendTelegramText_ === 'function') sendTelegramText_(complaintMsg); } catch (tgErr) {}
   return true;
 }

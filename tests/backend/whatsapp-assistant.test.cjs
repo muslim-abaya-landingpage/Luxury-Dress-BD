@@ -65,6 +65,7 @@ function waContext(options = {}) {
     console,
     COURIER_APPROVAL_OWNER_PHONE_: '01971642683',
     COURIER_APPROVAL_OWNER_TO_: '8801971642683',
+    waSendToStaff_: (text) => { const r = ctx.sendWhatsAppText_('8801971642683', text); return r && r.ok ? ['8801971642683'] : []; },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : ''), setProperty: (k, v) => { props[k] = v; } }) },
     Session: { getScriptTimeZone: () => 'Asia/Dhaka' },
     Utilities: { formatDate: (d) => new Date(d).toISOString().slice(0, 16).replace('T', ' ') },
