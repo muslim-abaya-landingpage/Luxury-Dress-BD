@@ -54,6 +54,12 @@ export async function listPages(db) {
   return results.map(toPage);
 }
 
+/** {id: {name, slug, status}} with deleted pages too, so old orders keep their page name. */
+export async function pageNames(db) {
+  const { results } = await db.prepare('SELECT id, name, slug, status FROM landing_pages ORDER BY updated_at DESC LIMIT 1000').all();
+  return Object.fromEntries(results.map((r) => [r.id, { name: r.name, slug: r.slug, status: r.status }]));
+}
+
 export async function getPage(db, id) {
   const r = await db.prepare("SELECT * FROM landing_pages WHERE id = ? AND status <> 'deleted'").bind(String(id || '')).first();
   if (!r) throw fail('PAGE_NOT_FOUND');

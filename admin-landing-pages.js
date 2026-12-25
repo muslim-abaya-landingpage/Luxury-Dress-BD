@@ -59,12 +59,20 @@
     var live = data.pages.filter(function (p) { return p.status !== "archived"; });
     var count = function (s) { return data.pages.filter(function (p) { return p.status === s; }).length; };
     $("lpTotal").textContent = live.length; $("lpPublished").textContent = count("published"); $("lpDraft").textContent = count("draft");
+    var r = data.results, t = r && r.total;
+    $("lpVisitors").textContent = t ? t.visitors.toLocaleString("en-US") : "—"; $("lpOrders").textContent = t ? t.orders.toLocaleString("en-US") : "—"; $("lpRate").textContent = t ? rate(t) : "—";
     var q = $("lpSearch").value.trim().toLowerCase(), f = $("lpFilter").value;
     var rows = data.pages.filter(function (p) {
       var product = productOf(p.productId);
       return (f ? p.status === f : p.status !== "archived") && (!q || (p.name + " " + p.slug + " " + (product ? product.name : "")).toLowerCase().indexOf(q) >= 0);
     });
     $("lpList").innerHTML = rows.map(rowHtml).join("") || '<p class="adm-empty">' + (data.pages.length ? "এই খোঁজে কোনো পেজ মেলেনি।" : "এখনো কোনো ল্যান্ডিং পেজ নেই। উপরের বোতাম থেকে প্রথমটি বানান।") + "</p>";
+  }
+  function rate(x) { return x.visitors ? (x.orders / x.visitors * 100).toFixed(1) + "%" : "—"; }
+  function figures(p) {
+    if (!data.results) return "";
+    var r = data.results.pages[p.id] || { visitors: 0, orders: 0 };
+    return "<p>ভিজিটর " + r.visitors + " · অর্ডার " + r.orders + " · কনভার্সন " + rate(r) + "</p>";
   }
   function rowHtml(p) {
     var product = productOf(p.productId), b = function (act, label, cls) { return '<button type="button" class="adm-btn adm-btn-secondary ' + (cls || "") + '" data-act="' + act + '">' + label + "</button>"; };
@@ -73,7 +81,7 @@
       : b("edit", "এডিট") + (p.status === "published" ? '<a class="adm-btn adm-btn-secondary" target="_blank" rel="noopener" href="/lp/' + esc(p.slug) + '">দেখুন</a>' + b("copy", "লিংক কপি") + b("unpublish", "অফলাইন করুন") : b("publish", "প্রকাশ করুন")) +
         b("duplicate", "ডুপ্লিকেট") + b("archive", "আর্কাইভ") + (p.status === "draft" ? b("delete", "মুছুন", "is-danger") : "");
     return '<article class="lp-row" data-id="' + esc(p.id) + '">' + (product && product.image ? '<img src="' + esc(product.image) + '" alt="" loading="lazy">' : '<span class="lp-noimg"></span>') +
-      "<div><h3>" + esc(p.name) + ' <span class="lp-status ' + p.status + '">' + STATUS[p.status] + "</span></h3><p>/lp/" + esc(p.slug) + "</p><p>" + (product ? esc(product.name) + " · " + price(product) : "") + "</p>" +
+      "<div><h3>" + esc(p.name) + ' <span class="lp-status ' + p.status + '">' + STATUS[p.status] + "</span></h3><p>/lp/" + esc(p.slug) + "</p><p>" + (product ? esc(product.name) + " · " + price(product) : "") + "</p>" + figures(p) +
       (warn ? '<p class="is-warn">' + warn + "</p>" : "") + '</div><div class="lp-buttons">' + buttons + "</div></article>";
   }
   function load() {

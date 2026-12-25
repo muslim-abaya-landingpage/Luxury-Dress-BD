@@ -119,6 +119,14 @@
     return event.event_id;
   };
   const isThanks=/\/thank-you(?:\.html)?$/.test(location.pathname);
+  // Visitors for the shop's admin panel (Landing Page Analytics): a random browser ID and the ad's name, nothing else.
+  if (!isThanks && location.hostname === 'shop.muslimabaya.com') {
+    try {
+      let id = localStorage.getItem('ma_lp_visitor') || '';
+      if (!/^v\.[a-z0-9]{8,40}$/.test(id)) { id = 'v.' + Math.random().toString(36).slice(2,12) + Date.now().toString(36); localStorage.setItem('ma_lp_visitor', id); }
+      fetch('https://muslimabaya.com/api/landing-visit', { method:'POST', keepalive:true, body:JSON.stringify({ page:'shop', visitor:id, source:attribution.utm_source || (attribution.fbclid ? 'facebook' : ''), campaign:attribution.utm_campaign || '' }) }).catch(()=>{});
+    } catch {}
+  }
   window.dataLayer.push({event:'landing_page_view',brand:c.brand?.name||'',page_type:isThanks?'order_received':'landing'});
   if (isThanks) {
     try {

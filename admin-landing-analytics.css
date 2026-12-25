@@ -1,0 +1,15 @@
+/* Landing Page Analytics (admin-landing-analytics.html) */
+.la-notice{font-size:14px;border-left:4px solid #b32d2e}
+.la-top{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:14px}
+.la-top select{min-height:42px;padding:8px 11px;border:1px solid var(--adm-border,#dcdcde);border-radius:8px;font:inherit;font-size:16px;background:var(--adm-card,#fff);color:inherit}
+.la-top .adm-btn{width:auto}
+.la-scroll{overflow-x:auto}
+.la-table small{display:block;color:var(--adm-muted,#646970)}
+@media(min-width:701px){
+.la-table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+.la-table th,.la-table td{padding:10px 8px;text-align:right;border-bottom:1px solid var(--adm-border,#dcdcde);white-space:nowrap}
+.la-table th:first-child,.la-table td:first-child{text-align:left;white-space:normal;min-width:140px;overflow-wrap:anywhere}
+.la-table th{font-size:13px;color:var(--adm-muted,#646970);font-weight:600}
+#laAds td:nth-child(2),.la-ads th:nth-child(2){text-align:left;white-space:normal}
+}
+.la-hint{font-size:13.5px;line-height:1.6;color:var(--adm-muted,#646970)}

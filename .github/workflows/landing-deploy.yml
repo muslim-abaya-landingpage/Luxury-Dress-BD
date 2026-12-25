@@ -81,3 +81,5 @@ jobs:
           code=$(curl -s -o /dev/null -w '%{http_code}' https://shop.muslimabaya.com/api/order); echo "GET /api/order -> $code"; test "$code" = "405"
           curl -fsS https://shop.muslimabaya.com/config.js -o live-config.js
           cmp live-config.js landing-shop/config.js && echo "Live config.js matches the repository."
+          # The admin panel's content (landing-shop/_worker.js showLive). Without it the page still sells from config.js.
+          if curl -fsS https://shop.muslimabaya.com/ | grep -q 'SHOP_LIVE'; then echo "The page shows the admin panel's content."; else echo "::warning::The page uses its built-in content, not the admin panel's."; fi

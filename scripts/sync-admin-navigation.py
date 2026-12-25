@@ -15,7 +15,7 @@ PAGES = ['admin-dashboard', 'admin-orders', 'admin-order', 'admin-operations',
          'stock-analytics', 'admin-staff', 'admin-growth', 'admin-sizes',
          'admin-support-inbox', 'admin-setup', 'admin-profit',
          'admin-customers', 'admin-activity', 'admin-order-new', 'admin-seo', 'admin-reviews', 'admin-community',
-         'admin-fraud', 'admin-order-settings', 'admin-tracking-settings', 'admin-audience', 'admin-ads', 'admin-landing-pages', 'admin-shop-landing']
+         'admin-fraud', 'admin-order-settings', 'admin-tracking-settings', 'admin-audience', 'admin-ads', 'admin-landing-pages', 'admin-shop-landing', 'admin-landing-analytics']
 GROUPS = json.loads((ROOT / 'admin-navigation.json').read_text())
 
 def navigation(active):

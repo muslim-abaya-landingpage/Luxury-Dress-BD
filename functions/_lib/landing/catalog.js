@@ -100,6 +100,40 @@ function orderSizes(p, win) {
   return out;
 }
 
+/**
+ * What a customer has to pick for one piece, for the order form of a landing page: [{label, options: [[shown,
+ * text in the order], …]}]. The texts joined with " · " are the size text the product page sends for the same
+ * choices. null = this product is ordered on its own page (own measurements, or variations with their own price).
+ */
+function orderChoices(p, win) {
+  if (p.measures && p.measures.length) return null;
+  // Variations are fine as long as they change nothing about price or availability.
+  const same = (v) => v && v.enabled !== false && v.stockStatus !== 'outofstock' && !v.type && !(v.globalAttributes && Object.keys(v.globalAttributes).length) &&
+    (!(v.price > 0) || Number(v.price) === Number(p.price)) && v.saleFrom == null && v.saleTo == null;
+  if ((p.globalAttributes || []).some((a) => a && a.variation === true) || !(p.variations || []).every(same)) return null;
+  const groups = [];
+  const add = (label, values, word) => { values = list(values); if (values.length) groups.push({ label, options: values.map((v) => [v, word ? word + ' ' + v : v]) }); };
+  if (win.isAbayaProduct(p, p.category)) {
+    const cfg = win.getAbayaSizeConfig(p) || {}, bodies = list(cfg.bodySizes);
+    add('বডি', bodies.length ? bodies : (String(cfg.bodySizeLabel || '').match(/\d+/) || []).slice(0, 1), 'Body');
+    add('লম্বা', list(p.lengthSizes || p.sizes || cfg.lengthSizes).filter((l) => /^\d+$/.test(l)), 'Length');
+    return groups.length === 2 ? groups : null;
+  }
+  if (win.isTwoPieceProduct(p, p.category)) {
+    const cfg = win.getTwoPieceSizeConfig(p) || {};
+    const bodies = list(cfg.bodySizes).length ? list(cfg.bodySizes) : list(p.sizes).length ? list(p.sizes) : list([cfg.bodySizeLabel]);
+    const bodyOf = (s) => (/^\d+$/.test(s) ? s : (/Body\s+(\d+)/i.exec(s) || ['', cfg.bodySizeLabel])[1]);
+    if (!bodies.length || !bodies.every(bodyOf)) return null;
+    groups.push({ label: 'বডি', options: bodies.map((s) => [s.replace(/^Body\s+/i, ''), 'Body ' + bodyOf(s)]) });
+    add('লম্বা', cfg.dressLengths || [cfg.lengthSizeLabel], 'Length');
+    add('হাতা', cfg.sleeveSizes, 'Sleeve');
+    add('পালাজ্জো / প্যান্ট', cfg.palazzoLengths, 'Palazzo');
+    return groups;
+  }
+  add('সাইজ', p.sizes);
+  return groups.length ? groups : null;
+}
+
 function viewOf(p, rules, win) {
   const images = [];
   [p.image].concat(p.images || [], (p.colorVariants || []).map((c) => c.image)).forEach((u) => {
@@ -119,9 +153,9 @@ function viewOf(p, rules, win) {
     types: types.length > 1 ? types : [], orderTypes: p.priceByType ? (types.length ? types : Object.keys(byType).map((name) => ({ name, price: parseInt(byType[name], 10) || 0 }))) : [], // with these an order must name its type
     images, card: rootUrl(p.imageCard || p.image || ''),
     colors: p.colorVariants && p.colorVariants.length
-      ? p.colorVariants.map((c) => ({ label: String(c.colorLabel || c.color || ''), image: rootUrl(c.image) })).filter((c) => c.label)
-      : p.colorLabel ? [{ label: String(p.colorLabel), image: '' }] : [],
-    sizes: sizeRows(p), orderSizes: orderSizes(p, win), fabric: String(p.fabric || ''), brand: String(p.brand || 'Muslim Abaya'),
+      ? p.colorVariants.map((c) => ({ label: String(c.colorLabel || c.color || ''), value: String(c.color || c.colorLabel || ''), image: rootUrl(c.image) })).filter((c) => c.label)
+      : p.colorLabel ? [{ label: String(p.colorLabel), value: String(p.color || p.colorLabel), image: '' }] : [],
+    sizes: sizeRows(p), orderSizes: orderSizes(p, win), orderChoices: orderChoices(p, win), fabric: String(p.fabric || ''), brand: String(p.brand || 'Muslim Abaya'),
     summary: htmlToLines(p.shortDescription).join('\n'),
     description: htmlToLines(p.descriptionHtml || p.detailNote).join('\n'),
     seoTitle: seo.title, seoDescription: seo.description,

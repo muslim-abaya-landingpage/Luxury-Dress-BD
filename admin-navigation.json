@@ -130,6 +130,10 @@
       {
         "href": "admin-shop-landing.html",
         "label": "shop.muslimabaya.com"
+      },
+      {
+        "href": "admin-landing-analytics.html",
+        "label": "Landing Page Analytics"
       }
     ]
   },
