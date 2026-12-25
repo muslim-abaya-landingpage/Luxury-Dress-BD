@@ -589,6 +589,13 @@
     var params = Object.assign({}, fields || {}, { RecordType: recordType, Token: s.token });
     var timeout = recordType === "AdminCatalogPublish" ? 120000 : requestTimeout(options, 30000);
     return request(params, timeout, options).then(function (res) {
+      // Website order not yet checked by phone: ask once, on whichever admin page is saving or booking it.
+      if (!res.ok && res.error === "CALL_VERIFY_REQUIRED" && params.CallVerified !== "1" &&
+          window.confirm("📞 অর্ডার " + (res.orderId || params.OrderId || "") + "\n\nগ্রাহককে কল করেছেন, এবং তিনি নিজে বলেছেন অর্ডারটি তাঁর?\n\nOK = হ্যাঁ, কল করে নিশ্চিত হয়েছি (Meta-তে বিক্রি হিসেবে যাবে)\nCancel = এখনো নিশ্চিত নই (কিছুই বদলাবে না)")) {
+        return request(Object.assign({}, params, { CallVerified: "1" }), timeout, options);
+      }
+      return res;
+    }).then(function (res) {
       if (!res.ok) {
         var err = new Error(res.message || res.error || "REQUEST_FAILED");
         err.code = res.error || "";

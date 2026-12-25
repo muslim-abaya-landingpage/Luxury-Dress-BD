@@ -702,6 +702,9 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
+    var callVerified = String(param_(e, 'CallVerified') || '') === '1';
+    if (!callVerified && !isTestOrder && admHasParam_(e, 'Status') && isPurchaseStatus_(newStatus) &&
+        orderNeedsCallCheck_(vals[38], vals[16], newStatus)) return callCheckRequiredResponse_(vals[8]);
     var testStockStage = isTestOrder ? String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() : '';
     var releaseTestReservation = isTestOrder && testStockStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake');
     if ((!isTestOrder || releaseTestReservation) && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
@@ -732,6 +735,7 @@ function adminOrderUpdate_(e) {
     [2, 3, 5, 6, 8, 10].forEach(function (col) { sheet.getRange(row, onlineOrderColumn_(sheet, col)).setValue(vals[col - 1]); });
     sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADMIN_NOTE), 1, ADM_LAST_COL - ADM_COL_ADMIN_NOTE + 1)
       .setValues([vals.slice(ADM_COL_ADMIN_NOTE - 1, ADM_LAST_COL)]);
+    if (callVerified && !isTestOrder) setOnlineOrderTrackingFlags_(sheet, row, { pv: Date.now() });
   } finally {
     lock.releaseLock();
   }
@@ -794,7 +798,7 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'));
+  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'), String(param_(e, 'CallVerified') || '') === '1' ? 'yes' : 'ask');
 }
 
 /** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
@@ -803,7 +807,9 @@ function adminSendCourierByOrderId_(orderId) {
   return adminSendCourierCore_(orderId);
 }
 
-function adminSendCourierCore_(orderId, courierChoice) {
+// callCheck: 'ask' = refuse until the phone check is done, 'yes' = staff just confirmed it,
+// empty = the owner's own WhatsApp approval (the parcel goes; the Purchase still waits for the check or delivery).
+function adminSendCourierCore_(orderId, courierChoice, callCheck) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -825,6 +831,8 @@ function adminSendCourierCore_(orderId, courierChoice) {
     if (!o.name || !o.phone || !o.address) {
       return { ok: false, error: 'MISSING_FIELDS', message: 'নাম, ফোন বা ঠিকানা খালি।' };
     }
+    if (callCheck === 'ask' && orderNeedsCallCheck_(vals[38], vals[16], o.status)) return callCheckRequiredResponse_(o.orderId);
+    if (callCheck === 'yes') setOnlineOrderTrackingFlags_(sheet, row, { pv: Date.now() });
     var gate = courierApprovalGate_(o);
     if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
     if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };

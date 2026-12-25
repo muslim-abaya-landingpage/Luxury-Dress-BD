@@ -21,7 +21,7 @@ var ADMIN_ACTIVITY_LABELS_ = {
   AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড',
   AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া', AdminStockRenameProducts: 'প্রোডাক্ট লিংক বদল—স্টক নতুন ID-তে'
 };
-var ADMIN_ACTIVITY_FIELDS_ = ['List', 'Months', 'OrderId', 'Status', 'CourierStatus', 'Block', 'Phone', 'ProductId', 'Variant', 'Available', 'Reason',
+var ADMIN_ACTIVITY_FIELDS_ = ['List', 'Months', 'OrderId', 'Status', 'CallVerified', 'CourierStatus', 'Block', 'Phone', 'ProductId', 'Variant', 'Available', 'Reason',
   'Path', 'Message', 'Action', 'Email', 'Role', 'Kind', 'Count', 'Amount', 'Reference', 'Name', 'RoleId', 'Permissions', 'Pairs'];
 
 function adminActivityText_(value, max) {

@@ -37,7 +37,7 @@ test('Pathao validation errors are shown', () => {
 
 test('admin booking accepts a Courier choice and sync routes Pathao orders to Pathao', () => {
   const adm = fs.readFileSync(path.join(__dirname, '../../apps-script/AdminOrders.gs'), 'utf8');
-  assert.match(adm, /adminSendCourierCore_\(param_\(e, 'OrderId'\), param_\(e, 'Courier'\)\)/);
+  assert.match(adm, /adminSendCourierCore_\(param_\(e, 'OrderId'\), param_\(e, 'Courier'\), /);
   assert.match(adm, /pathaoCreateOrder_\(\{/);
   const code = fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8');
   assert.match(code, /pathaoOrderStatus_\(cid \|\| tracking\)/);

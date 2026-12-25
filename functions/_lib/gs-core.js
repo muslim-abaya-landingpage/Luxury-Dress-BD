@@ -1969,16 +1969,92 @@ function assessOrderHistoryRisk_(stats, successRate) {
   };
 }
 
+// ── Phone check before a sale counts ──
+// An order the shopper placed on the website may use somebody else's phone number. Until staff say they called and
+// the customer agreed (flag pv in "Tracking Client"), it cannot be confirmed or booked with a courier from the admin,
+// and no Purchase goes to Meta / TikTok / GA4 (Meta cannot take a Purchase back). Orders typed by staff have no v flag
+// and are not asked about. A delivered parcel is its own proof.
+
+/** infoCell = "Tracking Client" JSON text or the parsed object; notes = the order's note cell. */
+function orderNeedsCallCheck_(infoCell, notes, status) {
+  var info = infoCell;
+  if (!info || typeof info !== 'object') {
+    try { info = JSON.parse(String(infoCell || '') || '{}') || {}; } catch (err) { info = {}; }
+  }
+  if (!(Number(info.v) >= 2) || info.pv) return false;
+  if (String(status || '').toLowerCase().trim() === 'delivered') return false;
+  return String(notes || '').indexOf('META_PURCHASE_SENT') === -1;
+}
+
+function callCheckRequiredResponse_(orderId) {
+  return { ok: false, error: 'CALL_VERIFY_REQUIRED', orderId: String(orderId || ''),
+    message: 'আগে গ্রাহককে কল করে নিশ্চিত হোন যে অর্ডারটি তিনিই দিয়েছেন।' };
+}
+
+/** The network part of an address: a whole IPv4, or the first four groups (/64) of an IPv6. '' when unknown. */
+function orderNetworkKey_(ip) {
+  var v = String(ip || '').trim().toLowerCase();
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v)) return v;
+  if (v.indexOf(':') === -1 || v.indexOf('.') !== -1) return '';
+  var halves = v.split('::');
+  var head = halves[0] ? halves[0].split(':') : [];
+  if (halves.length > 1) {
+    var tail = halves[1] ? halves[1].split(':') : [];
+    while (head.length + tail.length < 8) head.push('0');
+    head = head.concat(tail);
+  }
+  if (head.length !== 8) return '';
+  return head.slice(0, 4).map(function (g) { return g.replace(/^0+(?=.)/, ''); }).join(':');
+}
+
+/**
+ * Earlier orders marked Fake (or cancelled because the customer never ordered) that came from the same browser or the
+ * same network as this one. A hint for staff only: phone networks and VPNs are shared by many people.
+ */
+function matchEarlierFakeOrders_(rows, info, orderId) {
+  var out = { browser: [], network: [] };
+  var net = orderNetworkKey_(info && info.ip);
+  rows.forEach(function (r) {
+    var id = String(r[8] || '').trim();
+    if (!id || id === orderId || isOwnTestPhone_(r[2])) return;
+    var status = String(r[9] || '').toLowerCase().trim();
+    var fake = status === 'fake' || (status === 'cancelled' && /fraud|অর্ডার করেননি/i.test(String(r[39] || '')));
+    if (!fake) return;
+    var old = {};
+    try { old = JSON.parse(String(r[38] || '') || '{}') || {}; } catch (err) {}
+    if ((info.x && info.x === old.x) || (info.gc && info.gc === old.gc)) out.browser.push(id);
+    else if (net && net === orderNetworkKey_(old.ip)) out.network.push(id);
+  });
+  return out;
+}
+
+function fakeMatchLine_(sheet, row, orderId) {
+  var info = readOnlineOrderTrackingInfo_(sheet, row);
+  if (!info.ip && !info.x && !info.gc) return '';
+  var first = Math.max(2, row - 400);
+  if (row <= first) return '';
+  var m = matchEarlierFakeOrders_(readOnlineOrderRows_(sheet, first, row - first, 40), info, orderId);
+  var ids = m.browser.length ? m.browser : m.network;
+  if (!ids.length) return '';
+  return '⚠ আগের Fake অর্ডারের সাথে মিল (' + (m.browser.length ? 'একই ব্রাউজার' : 'একই নেটওয়ার্ক') + '): ' +
+    ids.slice(-3).join(', ') + ' — কল করে নিশ্চিত হোন';
+}
+
 function flagNewOrderRisk_(sheet, row, phone, orderId) {
   if (typeof admHistoryForPhone_ !== 'function' || !row) return '';
+  var lines = [];
   var h = admHistoryForPhone_(admReadHistory_(sheet), normalizePhone_(phone), orderId);
   var assessment = assessOrderHistoryRisk_(h.stats, h.successRate);
-  if (assessment.level === 'low') return '';
-  var s = h.stats;
-  var line = '⚠ ঝুঁকি ' + (assessment.level === 'high' ? 'বেশি' : 'রিভিউ') + ' (' + assessment.score + '/100): ' +
-    assessment.reasons.join(' · ') + ' — আগের অর্ডার ' + s.total +
-    'টি (ডেলিভারি ' + s.delivered + ', Fake ' + s.fake + ', বাতিল ' + s.cancelled + ', রিটার্ন ' + s.returned + ')' +
-    (h.successRate === null ? '' : ' (সফলতা ' + h.successRate + '%)');
+  if (assessment.level !== 'low') {
+    var s = h.stats;
+    lines.push('⚠ ঝুঁকি ' + (assessment.level === 'high' ? 'বেশি' : 'রিভিউ') + ' (' + assessment.score + '/100): ' +
+      assessment.reasons.join(' · ') + ' — আগের অর্ডার ' + s.total +
+      'টি (ডেলিভারি ' + s.delivered + ', Fake ' + s.fake + ', বাতিল ' + s.cancelled + ', রিটার্ন ' + s.returned + ')' +
+      (h.successRate === null ? '' : ' (সফলতা ' + h.successRate + '%)'));
+  }
+  try { var match = fakeMatchLine_(sheet, row, orderId); if (match) lines.push(match); } catch (matchErr) {}
+  if (!lines.length) return '';
+  var line = lines.join(' | ');
   var cell = sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADMIN_NOTE));
   var existing = String(cell.getValue() || '');
   cell.setValue(existing ? line + ' | ' + existing : line);
@@ -3445,6 +3521,11 @@ function autoCourierOnEditTrigger(e) {
     var tracking = String(vals[10] || '').trim();
     var consignment = String(vals[11] || '').trim();
     if (tracking || consignment) return; // already sent
+    // Confirmed by hand in the sheet without the phone check: no parcel is booked until the check is done in the admin.
+    if (orderNeedsCallCheck_(readOnlineOrderTrackingInfo_(sheet, row), vals[16], newStatus)) {
+      appendAutoCourierNote_(sheet, row, 'CALL_CHECK_WAIT');
+      return;
+    }
 
     var autoRes = tryAutoCourierForOrder_({
       sheet: sheet,
@@ -3594,6 +3675,7 @@ function maybeSendConfirmedPurchaseCapiForRow_(sheet, row) {
       // Never route these orders with test_event_code: Meta may still use test-code events for measurement.
       return { ok: false, code: 'SKIP_OWN_PHONE' };
     }
+    if (orderNeedsCallCheck_(readOnlineOrderTrackingInfo_(sheet, row), notes, vals[9])) return { ok: false, code: 'CALL_NOT_VERIFIED' };
     // GA4 Purchase (server-side, ServerConversions.gs). Has its own once-only flag.
     var ga4Code = 'SKIP';
     try {
@@ -10056,6 +10138,9 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
+    var callVerified = String(param_(e, 'CallVerified') || '') === '1';
+    if (!callVerified && !isTestOrder && admHasParam_(e, 'Status') && isPurchaseStatus_(newStatus) &&
+        orderNeedsCallCheck_(vals[38], vals[16], newStatus)) return callCheckRequiredResponse_(vals[8]);
     var testStockStage = isTestOrder ? String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() : '';
     var releaseTestReservation = isTestOrder && testStockStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake');
     if ((!isTestOrder || releaseTestReservation) && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
@@ -10086,6 +10171,7 @@ function adminOrderUpdate_(e) {
     [2, 3, 5, 6, 8, 10].forEach(function (col) { sheet.getRange(row, onlineOrderColumn_(sheet, col)).setValue(vals[col - 1]); });
     sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADMIN_NOTE), 1, ADM_LAST_COL - ADM_COL_ADMIN_NOTE + 1)
       .setValues([vals.slice(ADM_COL_ADMIN_NOTE - 1, ADM_LAST_COL)]);
+    if (callVerified && !isTestOrder) setOnlineOrderTrackingFlags_(sheet, row, { pv: Date.now() });
   } finally {
     lock.releaseLock();
   }
@@ -10148,7 +10234,7 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'));
+  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'), String(param_(e, 'CallVerified') || '') === '1' ? 'yes' : 'ask');
 }
 
 /** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
@@ -10157,7 +10243,9 @@ function adminSendCourierByOrderId_(orderId) {
   return adminSendCourierCore_(orderId);
 }
 
-function adminSendCourierCore_(orderId, courierChoice) {
+// callCheck: 'ask' = refuse until the phone check is done, 'yes' = staff just confirmed it,
+// empty = the owner's own WhatsApp approval (the parcel goes; the Purchase still waits for the check or delivery).
+function adminSendCourierCore_(orderId, courierChoice, callCheck) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -10179,6 +10267,8 @@ function adminSendCourierCore_(orderId, courierChoice) {
     if (!o.name || !o.phone || !o.address) {
       return { ok: false, error: 'MISSING_FIELDS', message: 'নাম, ফোন বা ঠিকানা খালি।' };
     }
+    if (callCheck === 'ask' && orderNeedsCallCheck_(vals[38], vals[16], o.status)) return callCheckRequiredResponse_(o.orderId);
+    if (callCheck === 'yes') setOnlineOrderTrackingFlags_(sheet, row, { pv: Date.now() });
     var gate = courierApprovalGate_(o);
     if (gate.gate === 'hold') return { ok: false, error: 'AWAITING_WHATSAPP_APPROVAL', message: gate.message };
     if (gate.gate === 'rejected') return { ok: false, error: 'REJECTED_VIA_WHATSAPP', message: gate.message };
