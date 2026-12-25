@@ -55,46 +55,52 @@ test('product page: review photos show, open full size, and a buyer can add phot
   expect(sent.get('OrderID')).toBe('MA-1001');
 });
 
-test('home: "ক্রেতাদের তোলা ছবি" strip shows approved photo reviews and links to the product; nothing when there are none', async ({ page }) => {
+const LOOK = { id: 'p000000000000001', kind: 'review', name: 'Sumi', body: 'খুব সুন্দর', size: '54', verified: true, photos: [URL1], product: { id: 'ABY-MAROON-1', name: 'Maroon Abaya Set' }, reactionTotal: 3 };
+async function openHome(page, posts) {
   await page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook|script\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
   await page.route('https://images.muslimabaya.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
-  await page.route('**/api/photo-reviews', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, reviews: [{ productId: 'ABY-MAROON-1', productName: 'Maroon Abaya Set', name: 'Sumi', rating: 5, comment: 'খুব সুন্দর', verifiedPurchase: true, photos: [URL1] }] }) }));
+  await page.route('**/api/community?photos=1', (r) => r.fulfill({ contentType: 'application/json', body: JSON.stringify({ ok: true, posts }) }));
   await page.goto('/');
   await page.locator('#site-footer-mount').scrollIntoViewIfNeeded();
-  const sec = page.locator('#maCustomerPhotos');
-  await expect(sec).toBeVisible();
-  await expect(sec.locator('.mcp-shop')).toHaveAttribute('href', /\/product\/ABY-MAROON-1$/);
-  await expect(sec).toContainText('✓ যাচাইকৃত');
-  const radius = await sec.locator('.mcp-card').first().evaluate((el) => getComputedStyle(el).borderRadius);
-  expect(radius).toBe('0px');
+}
+
+test('home: Real Customer Looks shows approved photos with size, name and real love count; flat cards', async ({ page }) => {
+  await openHome(page, [LOOK, { ...LOOK, id: 'p000000000000002', name: '<img src=x>', verified: false, size: '', body: '' }]);
+  const cards = page.locator('#maLookbook .mlb-card');
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first()).toContainText('Size 54');
+  await expect(cards.first()).toContainText('Verified Buyer');
+  await expect(cards.first().locator('.mlb-photo')).toHaveAttribute('href', /\/community\?post=p000000000000001$/);
+  await expect(cards.nth(1)).not.toContainText('Verified Buyer');
+  await expect(cards.nth(1).locator('.mlb-who')).toContainText('<img src=x>');
+  expect(await cards.first().evaluate((el) => getComputedStyle(el).borderRadius)).toBe('0px');
 });
 
-test('home: no photo reviews → no strip', async ({ page }) => {
-  await page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook|script\.google\.com/, (r) => r.fulfill({ status: 204, body: '' }));
-  await page.route('**/api/photo-reviews', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"reviews":[]}' }));
-  await page.goto('/');
-  await page.locator('#site-footer-mount').scrollIntoViewIfNeeded();
+test('home: a love is saved without an account, remembered, taken back; a failed save restores the count', async ({ page }) => {
+  const sent = []; let fail = false;
+  await page.route('**/api/community', (r) => {
+    const b = JSON.parse(r.request().postData()); sent.push(b);
+    return r.fulfill({ status: fail ? 429 : 200, contentType: 'application/json', body: JSON.stringify(fail ? { ok: false, error: 'TOO_MANY' } : { ok: true, reactionTotal: b.on ? 4 : 3 }) });
+  });
+  await openHome(page, [LOOK]);
+  const love = page.locator('#maLookbook .mlb-love');
+  await love.click();
+  await expect(love).toHaveAttribute('aria-pressed', 'true');
+  await expect(love).toHaveText('4');
+  expect(sent[0]).toMatchObject({ action: 'guest_love', postId: LOOK.id, on: true });
+  await openHome(page, [LOOK]);
+  await expect(love).toHaveAttribute('aria-pressed', 'true');
+  await love.click();
+  await expect(love).toHaveText('3');
+  fail = true;
+  await love.click();
+  await expect(love).toBeEnabled();
+  await expect(love).toHaveText('3');
+  await expect(love).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('home: no customer photos yet → no strip', async ({ page }) => {
+  await openHome(page, []);
   await page.waitForTimeout(500);
-  await expect(page.locator('#maCustomerPhotos')).toHaveCount(0);
-});
-
-test('Admin → Reviews: pending list with photos; Approve moves it to published', async ({ page }) => {
-  const calls = [];
-  await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
-  const list = { ok: true, counts: { Pending: 1, Approved: 0, Rejected: 0 }, reviews: [{ id: 'r1', productId: 'ABY-1', productName: 'Abaya', name: 'Sumi', rating: 5, comment: 'ভালো', status: 'Pending', verifiedPurchase: true, orderId: 'MA-1', photos: [URL1], date: '2026-11-17 10:00' }] };
-  await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body:
-    'window.__calls=[];window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},cached:function(){return null},' +
-    'call:function(t,f){window.__calls.push([t,f]);return Promise.resolve(t==="AdminReviewList"?' + JSON.stringify(list) + ':{ok:true});}};' }));
-  await page.route('https://images.muslimabaya.com/**', (r) => r.fulfill({ contentType: 'image/png', body: PNG }));
-  await page.goto('/admin-reviews.html');
-  const item = page.locator('.rv-item');
-  await expect(item).toHaveCount(1);
-  await expect(item).toContainText('যাচাইকৃত ক্রেতা · অর্ডার MA-1');
-  await expect(item.locator('.rv-photos img')).toHaveAttribute('src', URL1);
-  await item.locator('.rv-ok').click();
-  await expect(page.locator('#rvCountApproved')).toHaveText('1');
-  await expect(page.locator('.rv-item')).toHaveCount(0);
-  expect(await page.evaluate(() => window.__calls.find((c) => c[0] === 'AdminReviewStatus'))).toEqual(['AdminReviewStatus', { ReviewID: 'r1', Status: 'Approved' }]);
-  await page.locator('.rv-tab[data-status="Approved"]').click();
-  await expect(page.locator('.rv-item')).toHaveCount(1);
+  await expect(page.locator('#maLookbook')).toHaveCount(0);
 });

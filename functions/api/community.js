@@ -1,11 +1,13 @@
 /**
  * /api/community — the customer community feed (see functions/_lib/community.js).
+ * GET  ?photos=1&cursor=     only posts with a photo (home page strip)
  * GET  ?tab=&q=&cursor=      public feed page {ok, posts, next, total, stories}
  * GET  ?post=<id>            one post with its comments
  * POST {action, token, ...}  customer actions (create, react, vote, comment, save, unsave, state, saved, mine)
+ * POST {action: 'guest_love', postId, visitor, on}  a love without an account
  * POST {action: 'admin_*', adminToken}  owner moderation (Admin → Community)
  */
-import { ensureSchema, listFeed, getPost, customerAction, adminAction } from '../_lib/community.js';
+import { ensureSchema, listFeed, getPost, guestLove, customerAction, adminAction } from '../_lib/community.js';
 import { verifyAdminSession } from '../_lib/admin-verify.js';
 
 function json(body, status = 200, cache = 'no-store') {
@@ -23,7 +25,7 @@ export async function handleCommunity(request, env, deps = {}) {
       const post = await getPost(db, request, id, deps);
       return post ? json({ ok: true, post }, 200, 'public, max-age=15') : json({ ok: false, error: 'NOT_FOUND' }, 404);
     }
-    const out = await listFeed(db, request, { tab: url.searchParams.get('tab'), q: url.searchParams.get('q'), cursor: url.searchParams.get('cursor') }, deps);
+    const out = await listFeed(db, request, { tab: url.searchParams.get('tab'), q: url.searchParams.get('q'), cursor: url.searchParams.get('cursor'), photos: url.searchParams.get('photos') === '1' }, deps);
     return json(Object.assign({ ok: true }, out), 200, 'public, max-age=15');
   }
   if (request.method !== 'POST') return json({ ok: false, error: 'METHOD' }, 405);
@@ -38,6 +40,8 @@ export async function handleCommunity(request, env, deps = {}) {
     const v = await verifyAdminSession(body.adminToken, env, deps.fetch);
     if (!v || !v.ok) return json({ ok: false, error: 'ADMIN_REQUIRED' }, 401);
     res = await adminAction(db, body, deps);
+  } else if (body.action === 'guest_love') {
+    res = await guestLove(db, request, body, deps);
   } else {
     res = await customerAction(db, request, body, deps);
   }

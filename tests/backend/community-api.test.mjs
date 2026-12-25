@@ -147,3 +147,48 @@ test('post rate limit: 5 a day per customer', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'q' + i } })).ok, true);
   assert.equal((await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'q6' } })).http, 429);
 });
+
+test('owner adds a customer photo from a chat: needs admin, name, photo and consent; verified only with an order number', async () => {
+  const s = setup();
+  const post = { name: 'Sumi', body: 'কাপড় নরম', size: '54', source: 'messenger', photos: [PHOTO], consent: true, product: { id: 'ABY-1', name: 'Abaya', price: 1450 } };
+  assert.equal((await s.post({ action: 'admin_create', adminToken: 'x', post })).http, 401);
+  assert.equal((await s.post({ action: 'admin_create', adminToken: 'admin', post: { ...post, consent: false } })).error, 'CONSENT_REQUIRED');
+  assert.equal((await s.post({ action: 'admin_create', adminToken: 'admin', post: { ...post, name: ' ' } })).error, 'NAME_REQUIRED');
+  assert.equal((await s.post({ action: 'admin_create', adminToken: 'admin', post: { ...post, photos: [] } })).error, 'PHOTO_REQUIRED');
+  assert.equal((await s.post({ action: 'admin_create', adminToken: 'admin', post })).verified, false);
+  assert.equal((await s.post({ action: 'admin_create', adminToken: 'admin', post: { ...post, name: 'Rima', orderId: 'MA-1', size: '<b>' } })).verified, true);
+  const feed = (await s.get('?photos=1')).posts;
+  assert.deepEqual(feed.map((p) => [p.name, p.verified, p.size, p.reactionTotal]), [['Rima', true, '', 0], ['Sumi', false, '54', 0]]);
+});
+
+test('?photos=1 leaves out posts without a photo', async () => {
+  const s = setup();
+  const q = await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'q' } });
+  await s.post({ action: 'admin_status', adminToken: 'admin', postId: q.id, status: 'approved' });
+  assert.equal((await s.get('')).total, 1);
+  assert.equal((await s.get('?photos=1')).total, 0);
+});
+
+test('guest love: one per browser, can be taken back, limited per network, unknown post refused', async () => {
+  const s = setup();
+  const { id } = await s.post({ action: 'admin_create', adminToken: 'admin', post: { name: 'Sumi', photos: [PHOTO], consent: true } });
+  const love = (visitor, on = true, postId = id) => s.post({ action: 'guest_love', postId, visitor, on });
+  assert.equal((await love('visitor-0001')).reactionTotal, 1);
+  assert.equal((await love('visitor-0001')).reactionTotal, 1);
+  assert.equal((await love('visitor-0002')).reactionTotal, 2);
+  assert.equal((await love('visitor-0002', false)).reactionTotal, 1);
+  assert.equal((await love('x')).http, 400);
+  assert.equal((await love('visitor-0003', true, 'pnone')).http, 404);
+  let last; for (let i = 0; i < 25; i++) last = await love('visitor-1' + String(i).padStart(3, '0'));
+  assert.equal(last.http, 429);
+  assert.ok((await s.get('?photos=1')).posts[0].reactionTotal <= 20);
+});
+
+test('an older database gets the new columns without losing posts', async () => {
+  const s = setup();
+  s.env.STOCK_DB.raw.exec("CREATE TABLE cm_posts (id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', photos TEXT NOT NULL DEFAULT '[]', poll TEXT NOT NULL DEFAULT '[]', product TEXT NOT NULL DEFAULT '', author_key TEXT NOT NULL, author_name TEXT NOT NULL, verified INTEGER NOT NULL DEFAULT 0, order_id TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pending', created_at INTEGER NOT NULL, reviewed_at INTEGER)");
+  s.env.STOCK_DB.raw.exec("INSERT INTO cm_posts (id, kind, body, author_key, author_name, status, created_at) VALUES ('pold', 'review', 'old', 'u', 'Old', 'approved', 1)");
+  assert.equal((await s.get('')).posts[0].id, 'pold');
+  resetSchemaFlag();
+  assert.equal((await s.get('')).posts[0].size, '');
+});

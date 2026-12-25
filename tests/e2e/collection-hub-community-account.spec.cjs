@@ -96,7 +96,10 @@ test.describe('community feed', () => {
     await page.locator('[data-cf-close="detail"]').click();
     await page.locator('.cf-prompt').click();
     await expect(page.locator('#cfComposer')).toBeVisible();
+    await expect(page.locator('#cfPollEdit')).toBeHidden(); // poll fields only for a poll
+    await expect(page.locator('#cfComposeForm [name="size"]')).toBeVisible();
     await page.locator('[data-cf-kind="poll"]').click();
+    await expect(page.locator('#cfComposeForm [name="size"]')).toBeHidden();
     await page.locator('#cfBody').fill('কোন রং?');
     await page.locator('[name="opt0"]').fill('কালো');
     await page.locator('[name="opt1"]').fill('মেরুন');

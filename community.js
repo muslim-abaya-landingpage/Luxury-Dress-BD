@@ -104,7 +104,7 @@
   function headHtml(p) {
     return '<div class="cf-user"><span class="cf-avatar" aria-hidden="true">' + initial(p.name) + "</span>" +
       '<span class="cf-who"><strong>' + esc(p.name || "ক্রেতা") + "</strong>" + (p.verified ? '<span class="cf-ver">✓ যাচাইকৃত</span>' : "") +
-      "<small>" + esc(ago(p.createdAt)) + (p.kind ? " · " + esc(KIND_LABEL[p.kind]) : "") + "</small></span>" +
+      "<small>" + esc(ago(p.createdAt)) + (p.kind ? " · " + esc(KIND_LABEL[p.kind]) : "") + (p.size ? " · Size " + esc(p.size) : "") + "</small></span>" +
       (p.rating ? '<span class="cf-rating" aria-label="' + p.rating + ' / 5">' + "★★★★★".slice(0, Math.round(p.rating)) + "</span>" : "") + "</div>";
   }
   function card(p) {
@@ -289,6 +289,7 @@
       b.classList.toggle("is-active", on); b.setAttribute("aria-checked", on ? "true" : "false");
     });
     $("cfPollEdit").hidden = kind !== "poll";
+    $("cfSizeEdit").hidden = kind !== "review" && kind !== "look";
     $("cfBody").placeholder = kind === "poll" ? "আপনার প্রশ্ন লিখুন (যেমন: বিয়ের দাওয়াতে কোন ফেব্রিক ভালো লাগে?)" :
       kind === "question" ? "সাইজ, ফেব্রিক বা স্টাইলিং নিয়ে প্রশ্ন লিখুন…" : "আপনার সৎ মতামত, সাইজের পরামর্শ বা স্টাইলিং আইডিয়া লিখুন…";
   }
@@ -386,6 +387,7 @@
     if (compose.uploading) { msg.textContent = "ছবি আপলোড শেষ হওয়া পর্যন্ত একটু অপেক্ষা করুন।"; return; }
     var post = { kind: compose.kind, body: f.elements.body.value.trim(), photos: compose.photos.map(function (p) { return p.url; }).filter(Boolean),
       product: compose.product, orderId: compose.orderId };
+    if (!$("cfSizeEdit").hidden) post.size = f.elements.size.value.trim();
     if (compose.kind === "poll") post.poll = ["opt0", "opt1", "opt2", "opt3"].map(function (k) { return f.elements[k].value.trim(); }).filter(Boolean);
     var btn = $("cfSubmit"); btn.disabled = true; msg.textContent = "পাঠানো হচ্ছে…";
     api({ action: "create", post: post }).then(function (j) {
@@ -453,4 +455,6 @@
   var deep = null;
   try { deep = new URLSearchParams(g.location.search).get("post"); } catch (e) {}
   if (deep && /^[A-Za-z0-9-]{3,40}$/.test(deep)) openDetail(deep);
+  // "আপনার ছবি দিন" on the home page: open the composer (signed-out visitors go to sign-in first and come back here).
+  if (/[?&]compose=look(&|$)/.test(g.location.search)) openComposer("look");
 })(window);

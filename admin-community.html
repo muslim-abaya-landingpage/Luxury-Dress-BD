@@ -108,6 +108,26 @@
             <h2 id="cmxTitle" class="adm-card-title">কমিউনিটি পোস্ট</h2>
             <p class="cmx-note">ক্রেতাদের পোস্ট Approve না করা পর্যন্ত /community পেজে দেখায় না। মন্তব্য সাথে সাথে দেখায়, দরকার হলে লুকাতে পারেন।</p>
           </div>
+          <details class="cmx-add" id="cmxAdd">
+            <summary>＋ ক্রেতার ছবি যোগ করুন (Messenger / WhatsApp-এ পাওয়া)</summary>
+            <form id="cmxAddForm">
+              <p class="cmx-note">শুধু আপনার আসল ক্রেতার পাঠানো ছবি দিন। যোগ করলেই হোমপেজের “Real Customer Looks” অংশে ও /community পেজে দেখাবে।</p>
+              <label>ছবি (১–৫টা)<input type="file" id="cmxFile" accept="image/*" multiple></label>
+              <div class="cmx-photos" id="cmxThumbs"></div>
+              <label>ক্রেতার নাম<input name="name" maxlength="60" required autocomplete="off"></label>
+              <label>ক্রেতার নিজের লেখা রিভিউ (থাকলে)<textarea name="body" rows="3" maxlength="1500"></textarea></label>
+              <div class="cmx-cols">
+                <label>সাইজ<input name="size" maxlength="12" placeholder="54" autocomplete="off"></label>
+                <label>কোথায় পেয়েছেন<select name="source"><option value="messenger">Messenger</option><option value="whatsapp">WhatsApp</option><option value="facebook">Facebook</option><option value="other">অন্য</option></select></label>
+              </div>
+              <label>পণ্য (নাম লিখে বেছে নিন)<input name="product" list="cmxProducts" autocomplete="off"></label>
+              <datalist id="cmxProducts"></datalist>
+              <label>অর্ডার নম্বর — দিলে “Verified Buyer” দেখাবে<input name="orderId" maxlength="60" autocomplete="off"></label>
+              <label class="cmx-check"><input type="checkbox" name="consent" required> ছবি ও নাম সাইটে দেখানোর অনুমতি ক্রেতা দিয়েছেন</label>
+              <div class="cmx-actions"><button type="submit" class="cmx-ok" id="cmxAddBtn">যোগ করুন</button></div>
+              <p class="cmx-status" id="cmxAddMsg" role="status"></p>
+            </form>
+          </details>
           <div class="cmx-tabs" role="tablist">
             <button type="button" class="cmx-tab is-active" data-status="pending" role="tab">অপেক্ষমাণ <span id="cmxCount-pending">0</span></button>
             <button type="button" class="cmx-tab" data-status="approved" role="tab">প্রকাশিত <span id="cmxCount-approved">0</span></button>
@@ -120,6 +140,13 @@
         <style>
           .cmx-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
           .cmx-note{margin:0;font-size:13px;color:#646970}
+          .cmx-add{margin:14px 0 0;border:1px solid #dcdcde;background:#fff}
+          .cmx-add summary{padding:12px 14px;font-size:14px;font-weight:700;cursor:pointer}
+          .cmx-add form{display:grid;gap:12px;padding:0 14px 14px;max-width:640px}
+          .cmx-add label{display:grid;gap:5px;font-size:13px;font-weight:600}
+          .cmx-add input:not([type=checkbox]),.cmx-add textarea,.cmx-add select{width:100%;box-sizing:border-box;border:1px solid #c3c4c7;background:#fff;color:#1d2327;padding:9px 10px;font:inherit;font-weight:400;font-size:15px}
+          .cmx-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+          .cmx-add .cmx-check{display:flex;align-items:flex-start;gap:8px;font-weight:400}
           .cmx-tabs{display:flex;gap:6px;margin:14px 0;flex-wrap:wrap}
           .cmx-tab{border:1px solid #c3c4c7;background:#fff;padding:7px 12px;font-size:13px;cursor:pointer}
           .cmx-tab.is-active{background:#1d2327;color:#fff;border-color:#1d2327}
