@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -6135,7 +6135,7 @@ function getPageAccessToken_(pageId) {
   return msgrPageToken_(pageId);
 }
 
-function sendMessengerText_(pageId, psid, text) {
+function sendMessengerText_(pageId, psid, text, quickReplies) {
   var token = getPageAccessToken_(pageId);
   if (!token || !psid) return { ok: false, code: 'MISSING_TOKEN' };
   var payload = {
@@ -6143,6 +6143,7 @@ function sendMessengerText_(pageId, psid, text) {
     messaging_type: 'RESPONSE',
     message: { text: String(text || '').slice(0, 2000), metadata: 'ma_bot' }
   };
+  if (quickReplies &amp;&amp; quickReplies.length) payload.message.quick_replies = quickReplies;
   try {
     var res = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/me/messages?access_token=' + encodeURIComponent(token), {
       method: 'post',
@@ -6233,43 +6234,15 @@ function lookupOrderStatusForMessenger_(query) {
 function buildMessengerAutoReplyWithMatch_(rawText) {
   var text = normalizeMsgrText_(rawText);
   var phoneDigits = text.replace(/\D/g, '');
-  var looksLikeOrderId = /^[a-z]{1,4}[-_]?[0-9a-z]{4,}$/i.test(String(rawText || '').trim());
 
   if (/^01\d{9}$/.test(phoneDigits)) {
     return { text: 'গ্রাহকের অর্ডারের তথ্য নিরাপদ রাখতে শুধু ফোন নম্বর দিয়ে স্ট্যাটাস দেখানো হয় না। অর্ডার নিশ্চিতকরণ মেসেজে থাকা অর্ডার আইডি পাঠান; না পেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।', specific: true };
   }
-  if (looksLikeOrderId) {
-    var found = lookupOrderStatusForMessenger_(String(rawText || '').trim());
-    if (found &amp;&amp; found.length) {
-      return {
-        text: found.map(function (row) {
-          return '📦 অর্ডার আইডি: ' + row[8] + '\nস্ট্যাটাস: ' + (row[9] || 'Pending') +
-            '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0];
-        }).join('\n\n'),
-        specific: true
-      };
-    }
-    return { text: 'এই অর্ডার আইডি খুঁজে পাইনি। অর্ডার আইডি যাচাই করে আবার পাঠান, অথবা WhatsApp করুন: 01971642683', specific: true };
-  }
-
-  if (/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(text)) {
-    return { text: messengerGreetingText_(), specific: true };
-  }
-  if (/(দাম|price|rate|কত)/i.test(text)) {
-    return { text: '💰 প্রতিটি প্রোডাক্টের দাম আমাদের ওয়েবসাইটে দেখা যাবে:\nhttps://muslimabaya.com\n\nনির্দিষ্ট কোনো প্রোডাক্টের নাম বা ছবি পাঠালে দাম জানিয়ে দিচ্ছি।', specific: true };
-  }
-  if (/(delivery|ডেলিভারি|shipping|কতদিন)/i.test(text)) {
-    return { text: '🚚 ডেলিভারি সময়: ঢাকার ভিতরে ১-২ কার্যদিবস, ঢাকার বাইরে ৩-৫ কার্যদিবস।\nডেলিভারি চার্জ সাধারণত ৳১৫০ (৩+ পিস অর্ডারে ফ্রি ডেলিভারি)।', specific: true };
-  }
-  if (/(payment|পেমেন্ট|bkash|বিকাশ|nagad|নগদ|cod|ক্যাশ)/i.test(text)) {
-    return { text: '💳 পেমেন্ট মাধ্যম: ক্যাশ অন ডেলিভারি (COD), বিকাশ ও নগদ।\nঅর্ডার করার সময় আপনি পছন্দমতো মাধ্যম বেছে নিতে পারবেন।', specific: true };
-  }
-  if (/(return|রিটার্ন|exchange|এক্সচেঞ্জ|ফেরত)/i.test(text)) {
-    return { text: '↩️ প্রোডাক্টে সমস্যা থাকলে ডেলিভারির ২৪ ঘণ্টার মধ্যে জানালে রিটার্ন/এক্সচেঞ্জ করা যাবে। বিস্তারিত জানতে WhatsApp করুন: 01971642683', specific: true };
-  }
-  if (/(size|সাইজ|মাপ)/i.test(text)) {
-    return { text: '📏 সাইজ গাইড:\nAbaya/Kaftan — Free Size (Body 46), Length: 50/52/54/56\nPremium Two-Piece — Free Size (Body 42), Length: 37-38 inch\nকাস্টম সাইজ দরকার হলে অর্ডারের সময় জানাতে পারবেন।', specific: true };
-  }
+  // Order IDs and topics: CustomerHelp.gs.
+  var orderReply = custOrderReply_(rawText);
+  if (orderReply) return { text: orderReply, specific: true };
+  var topicText = custTopicText_(custTopic_(rawText), null);
+  if (topicText) return { text: topicText, specific: true };
 
   return {
     text: 'ধন্যবাদ আপনার মেসেজের জন্য! 🙏\n\n' +
@@ -6335,7 +6308,18 @@ function messengerWebhook_(e) {
           var replySent = '';
           if (ev.postback &amp;&amp; ev.postback.payload === 'GET_STARTED') {
             var greeting = messengerGreetingText_();
-            if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
+            if (sendMessengerText_(pageId, psid, greeting, custQuickReplies_()).ok) replySent = greeting;
+          } else if (ev.message &amp;&amp; ev.message.quick_reply &amp;&amp; /^menu_/.test(String(ev.message.quick_reply.payload || ''))) {
+            var pickedText = msgrMenuAnswer_(pageId, String(psid), String(ev.message.quick_reply.payload).slice(5));
+            if (pickedText &amp;&amp; sendMessengerText_(pageId, psid, pickedText, custQuickReplies_()).ok) replySent = pickedText;
+          } else if (custHumanActive_(pageId, String(psid))) {
+            // A person of the shop is answering: only a complete order or an order ID gets an automatic answer.
+            var quietText = ev.message &amp;&amp; ev.message.text ? waTryAutoCreateOrder_('msgr:' + pageId + ':' + psid, ev.message.text) || custOrderReply_(ev.message.text) : '';
+            if (quietText &amp;&amp; sendMessengerText_(pageId, psid, quietText).ok) replySent = quietText;
+          } else if (ev.message &amp;&amp; !ev.message.text &amp;&amp; ev.message.attachments &amp;&amp; ev.message.attachments.length) {
+            var att = ev.message.attachments[0] || {};
+            var mediaText = att.payload &amp;&amp; att.payload.sticker_id ? '' : custMediaReply_(att.type);
+            if (mediaText &amp;&amp; custOnce_('media', pageId, psid, CUST_MEDIA_SECONDS_) &amp;&amp; sendMessengerText_(pageId, psid, mediaText).ok) replySent = mediaText;
           } else if (ev.message &amp;&amp; ev.message.text) {
             var fallbackBuilt = buildMessengerAutoReplyWithMatch_(ev.message.text);
             var built = { text: fallbackBuilt.text, imagesSent: 0, specific: fallbackBuilt.specific };
@@ -6369,8 +6353,11 @@ function messengerWebhook_(e) {
                 }
               } catch (noteErr) {}
             }
-            if (isNew) replyText = messengerGreetingText_() + '\n\n' + replyText;
-            if (sendMessengerText_(pageId, psid, replyText).ok) replySent = replyText;
+            var saidHello = custTopic_(ev.message.text) === 'greeting';
+            if (isNew &amp;&amp; !saidHello) replyText = messengerGreetingText_() + '\n\n' + replyText;
+            var genericAgain = !isNew &amp;&amp; built.specific === false &amp;&amp; !custOnce_('generic', pageId, psid, CUST_GENERIC_SECONDS_);
+            if (!genericAgain &amp;&amp; sendMessengerText_(pageId, psid, replyText, isNew || saidHello || built.specific === false ? custQuickReplies_() : null).ok) replySent = replyText;
+            if (custTopic_(ev.message.text) === 'human') msgrTellOwnerHuman_(pageId, String(psid));
           }
           if (replySent) {
             try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, '', 'Bot', ''); } catch (recErr2) {}
@@ -6380,6 +6367,27 @@ function messengerWebhook_(e) {
     });
   } catch (err) {}
   return ContentService.createTextOutput('EVENT_RECEIVED');
+}
+
+/** The order ID saved on this Messenger chat (admin inbox), else ''. */
+function msgrChatOrderId_(pageId, psid) {
+  try {
+    var values = msgrContactsSheet_().getDataRange().getValues(), row = msgrFindContactRow_(values, pageId, psid);
+    return row === -1 ? '' : String(values[row - 1][MC.ORDER_ID - 1] || '');
+  } catch (e) { return ''; }
+}
+
+function msgrMenuAnswer_(pageId, psid, topic) {
+  if (!Object.prototype.hasOwnProperty.call(CUST_MENU_, topic)) return '';
+  if (topic === 'human') msgrTellOwnerHuman_(pageId, psid);
+  return custTopicText_(topic, topic === 'status' ? { orderId: msgrChatOrderId_(pageId, psid) } : null);
+}
+
+/** Messenger chats are not alerted one by one, so a customer who asks for a person is. Once an hour per chat. */
+function msgrTellOwnerHuman_(pageId, psid) {
+  try {
+    if (custOnce_('ask', pageId, psid, 3600)) sendTelegramText_('🙋 Messenger-এ একজন গ্রাহক কথা বলতে চান · ' + msgrPageName_(pageId) + '\n\nউত্তর দিন: https://muslimabaya.com/admin-inbox');
+  } catch (e) {}
 }
 
 function whatsappVerify_(e) {
@@ -6413,18 +6421,27 @@ function whatsappWebhookMessageText_(message) {
   if (!message) return '';
   if (message.type === 'text') return String((message.text &amp;&amp; message.text.body) || '');
   if (message.type === 'reaction') return '';
+  if (message.type === 'interactive') {
+    var picked = message.interactive || {};
+    return String((picked.list_reply || picked.button_reply || {}).title || '[interactive]');
+  }
+  // A photo's caption is kept: "[image] দাম কত?".
+  var caption = String((message[message.type] || {}).caption || '').trim();
+  if (caption) return '[' + String(message.type).slice(0, 40) + '] ' + caption;
   return message.type ? '[' + String(message.type).slice(0, 40) + ']' : '[message]';
 }
 
 /** A Cloud API number has no phone app, so every new customer message is also sent to the owner's Telegram. */
 function whatsappMessageLabel_(text) {
   var labels = { '[image]': '📷 ছবি', '[audio]': '🎤 ভয়েস', '[video]': '🎬 ভিডিও', '[document]': '📄 ফাইল', '[sticker]': '😊 স্টিকার', '[location]': '📍 লোকেশন' };
+  var m = /^(\[[a-z]+\]) ([\s\S]+)$/.exec(String(text || ''));
+  if (m &amp;&amp; labels[m[1]]) return labels[m[1]] + ': ' + m[2].slice(0, 900);
   return labels[text] || String(text || '').slice(0, 1000);
 }
 
 function whatsappNotifyOwner_(waId, name, text, message, closedPhones) {
   var fromAd = !!(message &amp;&amp; message.referral);
-  return sendTelegramText_('💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
+  return telegramOwnerMessage_(message, '💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
     whatsappMessageLabel_(text) + '\n\n' +
     '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
@@ -6477,26 +6494,21 @@ function handleWhatsAppWebhookRelay_(e) {
           if (recorded) {
             try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
-          if (!recorded || message.type !== 'text') return;
+          if (!recorded) return;
           var rawBody = message.text &amp;&amp; message.text.body;
           // Keyword-based complaint detection for customer messages (never the owner's own
           // number) — logs to the Complaints sheet and alerts the owner, but never changes
           // what the bot replies to the customer below.
           try {
-            if (normalizePhone_(recipient) !== COURIER_APPROVAL_OWNER_PHONE_) {
+            if (rawBody &amp;&amp; normalizePhone_(recipient) !== COURIER_APPROVAL_OWNER_PHONE_) {
               waAssistantCheckComplaint_(recipient, names[recipient] || '', rawBody);
             }
           } catch (complaintErr) {}
-          var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
-          try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
-            try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
-          }
-          var reply = smart.text;
-          if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
-            reply = messengerGreetingText_() + '\n\n' + reply;
-          }
-          reply = waOwnChannelText_(reply);
-          var sent = sendWhatsAppText_(recipient, reply);
+          // CustomerHelp.gs: product, order, menu and FAQ answers; nothing while a person is answering.
+          var answer = custWhatsAppAnswer_(recipient, message, isNew);
+          if (!answer.text) return;
+          var reply = waOwnChannelText_(answer.text);
+          var sent = custSendWhatsApp_(recipient, reply, answer.menu);
           if (sent &amp;&amp; sent.ok) {
             msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', reply, sent.messageId || '', 'Bot', '');
           } else {
@@ -6723,6 +6735,7 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
       return true;
     }
     var cur = values[rowNum - 1];
+    if (direction === 'out' &amp;&amp; typeof custNoteOutgoing_ === 'function') custNoteOutgoing_(pageId, psid, by, msgrCellMs_(cur[MC.LAST_IN - 1]));
     cur[MC.LAST - 1] = now;
     cur[MC.PAGE - 1] = pageId;
     cur[MC.LAST_MSG - 1] = preview;
@@ -12009,8 +12022,240 @@ function customerCodeSetupRow_() {
 }
 </textarea><br>
 <button type="button" id="copyFile13">CustomerAccountCodes.gs কপি</button>
-<h2>14. DataFixes.gs</h2>
+<h2>14. CustomerHelp.gs</h2>
 <textarea id="fileBox14" readonly>/**
+ * What a customer gets from the bot on WhatsApp and Messenger, besides product search (WhatsAppCatalogBot.gs):
+ * a tap menu, order status from the customer's own number, delivery/size/payment/return answers in Bangla, English
+ * and Banglish, an answer to photos and voice messages, and silence while a person of the shop is talking.
+ */
+var CUST_HUMAN_SECONDS_ = 3 * 3600;    // the bot stays quiet this long after a person's answer
+var CUST_GENERIC_SECONDS_ = 3600;      // the "I did not understand" answer: at most once an hour per chat
+var CUST_MEDIA_SECONDS_ = 600;         // several photos in a row get one answer
+var CUST_AUTO_ECHO_MS_ = 20000;        // a Page answer this soon after the customer is Meta's own automatic reply
+var CUST_TRACK_URL_ = 'https://muslimabaya.com/order-track';
+
+// id → [WhatsApp title (max 24), description (max 72), Messenger title (max 20)]
+var CUST_MENU_ = {
+  products: ['🛍️ পণ্য ও দাম', 'সব ডিজাইন ও দাম দেখুন', '🛍️ পণ্য ও দাম'],
+  howto: ['📝 অর্ডার করব', 'কীভাবে অর্ডার করবেন', '📝 অর্ডার করব'],
+  status: ['📦 আমার অর্ডার', 'অর্ডার এখন কোথায় আছে', '📦 আমার অর্ডার'],
+  delivery: ['🚚 ডেলিভারি', 'চার্জ ও কত দিন লাগে', '🚚 ডেলিভারি'],
+  size: ['📏 সাইজ', 'সঠিক সাইজ বেছে নিন', '📏 সাইজ'],
+  payment: ['💳 পেমেন্ট', 'কীভাবে টাকা দেবেন', '💳 পেমেন্ট'],
+  'return': ['↩️ রিটার্ন', 'সমস্যা হলে কী করবেন', '↩️ রিটার্ন'],
+  human: ['🙋 কথা বলতে চাই', 'আমাদের টিম উত্তর দেবে', '🙋 কথা বলতে চাই']
+};
+
+/** One spelling for letters that can be typed two ways (য়, ড়), lower case, one space. */
+function custNorm_(text) {
+  return String(text || '').normalize('NFC').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+function custHas_(text, words) { return new RegExp(words.normalize('NFC')).test(text); }
+
+/** What the message is about: a CUST_MENU_ id, 'price', 'greeting', 'thanks', or ''. The order of the checks matters. */
+function custTopic_(rawText) {
+  var t = custNorm_(rawText);
+  if (!t) return '';
+  if (/^(ধন্যবাদ|thanks?|thank you|thnx|tnx|ok|okay|ওকে|আচ্ছা|ঠিক আছে|জি|জ্বি)[\s!.,।🌸❤️👍🙏😊]*$/u.test(t)) return 'thanks';
+  if (custHas_(t, 'অর্ডার|\\border|পার্সেল|\\bparcel') &amp;&amp; custHas_(t, 'কোথায়|\\sকই|স্ট্যাটাস|status|অবস্থা|খবর|ট্র্যাক|track|পাইনি|পাই নি|পাই নাই|আসেনি|আসে নি|কবে পা|কখন পা|\\bkothay|\\bkoi\\b|\\bpai ?n[ia]') &amp;&amp;
+    !custHas_(t, 'করলে|\\bkorle')) return 'status';
+  if (custHas_(t, 'মানুষের সাথে|মানুষের সঙ্গে|কথা বলতে|কথা বলব|এজেন্ট|এডমিন|অ্যাডমিন|কল দেন|কল দিন|কল করেন|কল করুন|ফোন দেন|ফোন দিন|\\bagent\\b|\\badmin\\b|\\bhuman\\b|call me|kotha bol')) return 'human';
+  if (custHas_(t, '(কিভাবে|কীভাবে|\\bkivabe|\\bkibhabe|\\bhow).*(অর্ডার|\\border|কিনব|কিনতে)|(অর্ডার|\\border).*(কিভাবে|কীভাবে|\\bkivabe|\\bkibhabe|করতে চাই|করব|korte chai|korbo)')) return 'howto';
+  if (custHas_(t, 'ডেলিভারি|\\bdelivery|\\bdelivary|\\bshipping|শিপিং|কুরিয়ার|\\bcourier|কতদিন|কত দিন|\\bkoto ?din|কবে পাব|কখন পাব|\\bkobe pab')) return 'delivery';
+  if (custHas_(t, 'পেমেন্ট|\\bpayment|বিকাশ|\\bbkash|নগদ|\\bnagad|ক্যাশ|\\bcod\\b')) return 'payment';
+  if (custHas_(t, 'রিটার্ন|\\breturn|এক্সচেঞ্জ|\\bexchange|ফেরত|রিফান্ড|\\brefund|বদলা')) return 'return';
+  if (custHas_(t, 'সাইজ|\\bsize|মাপ')) return 'size';
+  if (custHas_(t, 'দাম|মূল্য|\\bprice|\\brate\\b|\\bdam\\b|কত|\\bkoto\\b')) return 'price';
+  if (custHas_(t, 'ডিজাইন|কালেকশন|\\bcollection|\\bdesign|কি কি আছে|কী কী আছে|ki ki ache')) return 'products';
+  if (custHas_(t, '(^|[\\s,!.])(hi+|hello|hlw|hey|salam|assalam\\S*|হাই|হ্যালো|সালাম|আসসালামু|আসসালামুয়ালাইকুম|শুরু|start)([\\s,!.।]|$)')) return 'greeting';
+  return '';
+}
+
+/** Bangla digits as 0-9. */
+function custDigits_(text) {
+  return String(text || '').replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 0x9E6); });
+}
+
+/** The order ID written anywhere in the message ("MA-20261011-4777"; Bangla digits and spaces are fine), else ''. */
+function custOrderId_(rawText) {
+  var t = custDigits_(rawText).toUpperCase();
+  var m = /(?:^|[^A-Z0-9])MA[-_\s]?(\d{8})[-_\s]?(\d{4})(?!\d)/.exec(t);
+  if (m) return 'MA-' + m[1] + '-' + m[2];
+  m = /(?:^|[^A-Z0-9])(MA-[A-Z]+-[A-Z0-9]{2,})/.exec(t);
+  return m ? m[1] : '';
+}
+
+function custStatusBn_(status) {
+  var map = { Pending: 'অর্ডার পেয়েছি, নিশ্চিত করার অপেক্ষায়', Confirmed: 'নিশ্চিত হয়েছে ✓', Processing: 'প্যাকিং চলছে',
+    Shipped: 'কুরিয়ারে পাঠানো হয়েছে 🚚', Delivered: 'ডেলিভারি হয়েছে ✅', Cancelled: 'বাতিল হয়েছে', Fake: 'যাচাইয়ের অপেক্ষায়' };
+  return map[String(status || 'Pending')] || String(status);
+}
+
+function custOrderText_(orderId) {
+  var found = lookupOrderStatusForMessenger_(orderId);
+  if (!found || !found.length) return '';
+  var row = found[0];
+  return '📦 অর্ডার আইডি: ' + row[8] + '\nঅবস্থা: ' + custStatusBn_(row[9]) + '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0] + '\n\nবিস্তারিত: ' + CUST_TRACK_URL_;
+}
+
+/** Answer to a message that holds an order ID; '' when it holds none. */
+function custOrderReply_(rawText) {
+  var id = custOrderId_(rawText);
+  if (id) return custOrderText_(id) || 'এই অর্ডার আইডি খুঁজে পাইনি: ' + id + '\nআইডিটা মিলিয়ে আবার পাঠান, অথবা মোবাইল নম্বর দিয়ে দেখুন: ' + CUST_TRACK_URL_;
+  // Older IDs without "MA-": only when such an order really exists, so "hello" or a product code is never taken for one.
+  var whole = String(rawText || '').trim();
+  return /^[a-z]{1,4}[-_]?[0-9a-z]{4,}$/i.test(whole) &amp;&amp; /\d/.test(whole) ? custOrderText_(whole) : '';
+}
+
+/** Order status of the person writing. phone: a WhatsApp number (proved by WhatsApp itself); orderId: known in the chat. */
+function custStatusText_(who) {
+  who = who || {};
+  var id = String(who.orderId || '');
+  if (!id &amp;&amp; who.phone) {
+    var order = null;
+    try { order = waFindLatestOrderByPhone_(who.phone); } catch (e) {}
+    if (order) id = order.orderId;
+  }
+  var text = id ? custOrderText_(id) : '';
+  if (text) return who.phone ? 'আপনার সর্বশেষ অর্ডার:\n\n' + text : text;
+  return (who.phone ? 'এই নম্বরে কোনো অর্ডার পাইনি। অন্য নম্বরে অর্ডার করে থাকলে ' : 'অর্ডারের খবর জানতে ') +
+    'অর্ডার আইডি পাঠান (যেমন MA-20261225-1234), অথবা মোবাইল নম্বর দিয়ে এখানে দেখুন:\n' + CUST_TRACK_URL_;
+}
+
+function custDeliveryText_() {
+  var s = opsDeliverySettings_();
+  return '🚚 ডেলিভারি চার্জ:\n• ঢাকা: ৳' + s.dhaka + '\n• ঢাকার বাইরে: ৳' + s.outside +
+    (s.freeQty > 0 ? '\n• একসাথে ' + s.freeQty + 'টি বা বেশি পণ্যে ফ্রি 🎁' : '') +
+    '\n\nসময়: ঢাকায় ১-২ কার্যদিবস, ঢাকার বাইরে ৩-৫ কার্যদিবস।\nপণ্য হাতে পেয়ে টাকা দেওয়া যায়।';
+}
+
+/** The answer for one topic. who: see custStatusText_. */
+function custTopicText_(topic, who) {
+  var designs = '• আবায়া: https://muslimabaya.com/abaya\n• প্রিমিয়াম টু-পিস: https://muslimabaya.com/premium-two-piece\n• কুর্তি ও টপস: https://muslimabaya.com/tops-kurti\n• সব পণ্য: https://muslimabaya.com';
+  switch (topic) {
+    case 'products': return '🛍️ ডিজাইন ও দাম দেখুন:\n\n' + designs + '\n\nকোনোটা পছন্দ হলে নাম বা ছবি এখানে পাঠান।';
+    case 'price': return '💰 প্রতিটি পণ্যের সাথে দাম লেখা আছে:\n\n' + designs + '\n\nপণ্যের নাম লিখলে এখনই দাম জানাবো। ছবি পাঠালে আমাদের টিম দেখে জানাবে।';
+    case 'howto': return '📝 দুইভাবে অর্ডার করা যায়:\n\n১) ওয়েবসাইটে পণ্য বেছে "অর্ডার করুন" চাপুন: https://muslimabaya.com\n\n২) এখানেই এভাবে লিখে পাঠান:\nনাম: \nমোবাইল: \nজেলা: \nঠিকানা: \nপণ্য: \nপরিমাণ: ১\n\nআমরা ফোন করে নিশ্চিত করব। পণ্য হাতে পেয়ে টাকা দেওয়া যায়।';
+    case 'status': return custStatusText_(who);
+    case 'delivery': return custDeliveryText_();
+    case 'payment': return '💳 পেমেন্ট মাধ্যম: ক্যাশ অন ডেলিভারি (COD), বিকাশ ও নগদ।\nঅর্ডার করার সময় আপনি পছন্দমতো মাধ্যম বেছে নিতে পারবেন।';
+    case 'return': return '↩️ পণ্যে সমস্যা থাকলে পার্সেল পাওয়ার ২৪ ঘণ্টার মধ্যে পরিষ্কার ছবিসহ এখানেই জানান। পণ্য অব্যবহৃত ও ট্যাগসহ থাকতে হবে।\n\nপলিসি: https://muslimabaya.com/refund';
+    case 'size': return '📏 প্রতিটি পণ্যের পেজে সাইজ ও মাপ দেওয়া আছে। সাইজ চার্ট: https://muslimabaya.com/size-chart\n\nনিশ্চিত না হলে পণ্যের নাম, আপনার উচ্চতা ও বডির মাপ লিখে পাঠান, আমাদের টিম সাইজ বলে দেবে।';
+    case 'human': return '🙋 জি, আমাদের টিম এখানেই আপনাকে উত্তর দেবে। এর মধ্যে আপনার প্রশ্নটা লিখে রাখুন, তাহলে দ্রুত সাহায্য করতে পারব।';
+    case 'thanks': return '🌸 ধন্যবাদ! আর কিছু জানার থাকলে লিখুন।';
+    case 'greeting': return messengerGreetingText_();
+  }
+  return '';
+}
+
+/** Questions answered before product search: their words ("delivery", "order") are never a product. */
+function custPriorityReply_(rawText, who) {
+  var order = custOrderReply_(rawText);
+  if (order) return order;
+  var topic = custTopic_(rawText);
+  return { status: 1, human: 1, howto: 1, delivery: 1, thanks: 1 }[topic] ? custTopicText_(topic, who) : '';
+}
+
+// ---- a person is answering ----
+
+function custKey_(kind, pageId, id) { return 'cust_' + kind + '_' + pageId + '_' + id; }
+
+/** Called for every outgoing message. A person's answer keeps the bot quiet for a while. */
+function custNoteOutgoing_(pageId, id, by, lastInMs) {
+  if (!by || by === 'Bot' || by === 'System') return;
+  // Business Suite's own instant reply looks like a person's answer, but comes within seconds.
+  if (by === 'Facebook inbox' &amp;&amp; lastInMs &amp;&amp; Date.now() - lastInMs &lt; CUST_AUTO_ECHO_MS_) return;
+  try { CacheService.getScriptCache().put(custKey_('human', pageId, id), '1', CUST_HUMAN_SECONDS_); } catch (e) {}
+}
+
+function custHumanActive_(pageId, id) {
+  try { return CacheService.getScriptCache().get(custKey_('human', pageId, id)) === '1'; } catch (e) { return false; }
+}
+
+/** True the first time in the given number of seconds. */
+function custOnce_(kind, pageId, id, seconds) {
+  try {
+    var cache = CacheService.getScriptCache(), key = custKey_(kind, pageId, id);
+    if (cache.get(key)) return false;
+    cache.put(key, '1', seconds);
+  } catch (e) {}
+  return true;
+}
+
+function custMediaReply_(type) {
+  if (type === 'image') return '📷 ছবি পেয়েছি। আমাদের টিম দেখে দাম ও সাইজ জানাবে।\n\nএখনই দাম দেখতে পণ্যের নাম লিখুন, বা এখানে দেখুন: https://muslimabaya.com';
+  if (type === 'audio' || type === 'video') return '🎤 আপনার মেসেজ পেয়েছি। আমাদের টিম দেখে/শুনে উত্তর দেবে। দ্রুত উত্তরের জন্য লিখেও পাঠাতে পারেন।';
+  return '';
+}
+
+/**
+ * The bot's answer to one WhatsApp message: { text, menu }. Empty text = say nothing.
+ * While a person is answering, only a complete order, an order ID or a menu tap is answered.
+ */
+function custWhatsAppAnswer_(to, message, isNew) {
+  var human = custHumanActive_(WA_CHANNEL_ID_, to), who = { phone: to };
+  var picked = custPickedTopic_(message);
+  if (picked) return { text: custTopicText_(picked, who), menu: false };
+  if (message.type !== 'text') {
+    var ack = human ? '' : custMediaReply_(message.type);
+    return { text: ack &amp;&amp; custOnce_('media', WA_CHANNEL_ID_, to, CUST_MEDIA_SECONDS_) ? ack : '', menu: false };
+  }
+  var raw = String((message.text &amp;&amp; message.text.body) || '');
+  if (human) return { text: waTryAutoCreateOrder_(to, raw) || custOrderReply_(raw), menu: false };
+  var smart;
+  try { smart = waBuildSmartReply_(to, raw, !isNew); } catch (smartErr) {
+    try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr &amp;&amp; smartErr.message || smartErr).slice(0, 200)); } catch (logErr) {}
+    smart = buildMessengerAutoReplyWithMatch_(raw);
+  }
+  var greeting = custTopic_(raw) === 'greeting', generic = smart.specific === false;
+  if (generic &amp;&amp; !custOnce_('generic', WA_CHANNEL_ID_, to, CUST_GENERIC_SECONDS_)) return { text: '', menu: false };
+  return { text: isNew &amp;&amp; !greeting ? messengerGreetingText_() + '\n\n' + smart.text : smart.text, menu: isNew || greeting || generic };
+}
+
+/** The menu row or button the customer tapped: a CUST_MENU_ id, else ''. */
+function custPickedTopic_(message) {
+  var i = (message &amp;&amp; message.interactive) || {};
+  var m = /^menu_([a-z]+)$/.exec(String((i.list_reply || i.button_reply || {}).id || ''));
+  return m &amp;&amp; Object.prototype.hasOwnProperty.call(CUST_MENU_, m[1]) ? m[1] : '';
+}
+
+/** Text with a "মেনু" button on WhatsApp (free inside the 24-hour window). Falls back to plain text. */
+function custSendWhatsApp_(to, text, withMenu) {
+  if (withMenu) {
+    var rows = Object.keys(CUST_MENU_).map(function (id) { return { id: 'menu_' + id, title: CUST_MENU_[id][0], description: CUST_MENU_[id][1] }; });
+    var sent = waPostMessage_(to, { type: 'interactive', interactive: { type: 'list', body: { text: String(text).slice(0, 2000) },
+      action: { button: '☰ মেনু দেখুন', sections: [{ title: 'কী জানতে চান?', rows: rows }] } } });
+    if (sent.ok || sent.unsure) return sent;
+  }
+  return sendWhatsAppText_(to, text);
+}
+
+/** Quick-reply buttons for Messenger. */
+function custQuickReplies_() {
+  return Object.keys(CUST_MENU_).map(function (id) { return { content_type: 'text', title: CUST_MENU_[id][2], payload: 'menu_' + id }; });
+}
+
+/** One Cloud API message. unsure = no answer from Meta, so it may have been sent: never send it again. */
+function waPostMessage_(to, body) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim(), phoneId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  if (!token || !phoneId) return { ok: false, code: 'MISSING_CONFIG' };
+  var payload = { messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to) };
+  Object.keys(body).forEach(function (k) { payload[k] = body[k]; });
+  var res;
+  try {
+    res = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneId) + '/messages', { method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token }, payload: JSON.stringify(payload), muteHttpExceptions: true });
+  } catch (err) { return { ok: false, unsure: true, code: 'NETWORK_ERROR' }; }
+  var out = {};
+  try { out = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
+  var id = out.messages &amp;&amp; out.messages[0] &amp;&amp; out.messages[0].id;
+  return id ? { ok: true, messageId: String(id) } : { ok: false, code: 'GRAPH_API_ERROR', message: String((out.error || {}).message || '').slice(0, 220) };
+}
+</textarea><br>
+<button type="button" id="copyFile14">CustomerHelp.gs কপি</button>
+<h2>15. DataFixes.gs</h2>
+<textarea id="fileBox15" readonly>/**
  * One-off data corrections approved by the owner on 2026-10-21. Editor-only.
  * Run dataFix20261021DryRun() first (read-only; logs no names/phones), then dataFix20261021Apply().
  * Apply re-checks every cell before writing and records before/after in AutomationLogs.
@@ -12115,18 +12360,18 @@ function dataFix20261021Apply() {
   return done;
 }
 </textarea><br>
-<button type="button" id="copyFile14">DataFixes.gs কপি</button>
-<h2>15. Fix-doGet.gs</h2>
-<textarea id="fileBox15" readonly>/**
+<button type="button" id="copyFile15">DataFixes.gs কপি</button>
+<h2>16. Fix-doGet.gs</h2>
+<textarea id="fileBox16" readonly>/**
  * Compatibility note: this file intentionally defines no doGet().
  * A former fallback implementation here shadowed Code.gs and returned the
  * generic health text for StockStatus, OrderSchema, auth and other GET APIs.
  * The canonical GET router is the single doGet() in Code.gs.
  */
 </textarea><br>
-<button type="button" id="copyFile15">Fix-doGet.gs কপি</button>
-<h2>16. GithubApp.gs</h2>
-<textarea id="fileBox16" readonly>/**
+<button type="button" id="copyFile16">Fix-doGet.gs কপি</button>
+<h2>17. GithubApp.gs</h2>
+<textarea id="fileBox17" readonly>/**
  * GitHub App sign-in for Apps Script's own GitHub writes (the backup save path, image upload/list).
  *
  * The owner pastes the GitHub App's .pem once in Admin → Setup (stored in Script Properties as
@@ -12224,18 +12469,18 @@ function saveGithubAppKey_(e) {
   return { ok: true, message: 'GitHub App সংযুক্ত হয়েছে। বিকল্প পথের সেভও এখন নিজে থেকে নবায়ন হওয়া টোকেনে চলবে — আর কখনো নবায়ন লাগবে না।' };
 }
 </textarea><br>
-<button type="button" id="copyFile16">GithubApp.gs কপি</button>
-<h2>17. InstallDateTrigger.gs</h2>
-<textarea id="fileBox17" readonly>function installBoostAutoDateTriggerNow() {
+<button type="button" id="copyFile17">GithubApp.gs কপি</button>
+<h2>18. InstallDateTrigger.gs</h2>
+<textarea id="fileBox18" readonly>function installBoostAutoDateTriggerNow() {
   const triggers = ScriptApp.getProjectTriggers();
   const exists = triggers.some(t => t.getHandlerFunction() === 'boostAutoDateOnEdit' &amp;&amp; t.getEventType() === ScriptApp.EventType.ON_EDIT);
   if (!exists) {
     ScriptApp.newTrigger('boostAutoDateOnEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   }
 }</textarea><br>
-<button type="button" id="copyFile17">InstallDateTrigger.gs কপি</button>
-<h2>18. LiveStock.gs</h2>
-<textarea id="fileBox18" readonly>/**
+<button type="button" id="copyFile18">InstallDateTrigger.gs কপি</button>
+<h2>19. LiveStock.gs</h2>
+<textarea id="fileBox19" readonly>/**
  * Live Stock overrides: a fast, authenticated stock switch separate from GitHub catalog publishing.
  * Deploy this file alongside Code.gs in the SAME Apps Script project.
  * Stock quantities/variant reservations remain managed by the existing inventory workflow.
@@ -12351,9 +12596,9 @@ function adminStockRenameProducts_(e) {
   return { ok: true, moved: moved };
 }
 </textarea><br>
-<button type="button" id="copyFile18">LiveStock.gs কপি</button>
-<h2>19. MessengerLabels.gs</h2>
-<textarea id="fileBox19" readonly>/**
+<button type="button" id="copyFile19">LiveStock.gs কপি</button>
+<h2>20. MessengerLabels.gs</h2>
+<textarea id="fileBox20" readonly>/**
  * Messenger inbox auto-labels — puts a label on the conversation in Meta's own Page inbox
  * (Business Suite / Pages app), using the Messenger Platform Custom Labels API:
  *   POST /{page-id}/custom_labels  page_label_name=…   → creates the label once per Page
@@ -12512,9 +12757,9 @@ function msgrLabelForStatus_(pageId, psid, status) {
   return { ok: false, skipped: true };
 }
 </textarea><br>
-<button type="button" id="copyFile19">MessengerLabels.gs কপি</button>
-<h2>20. MetaAds.gs</h2>
-<textarea id="fileBox20" readonly>/**
+<button type="button" id="copyFile20">MessengerLabels.gs কপি</button>
+<h2>21. MetaAds.gs</h2>
+<textarea id="fileBox21" readonly>/**
  * Meta Ads ROAS report for the admin "Meta Ads ROAS" page (admin-ads.html). Owner only, read only.
  *
  * Token: Script Property ADS_ACCESS_TOKEN if set, otherwise the Messenger System User token
@@ -12758,9 +13003,9 @@ function adsFilterMode_() {
   return String(PropertiesService.getScriptProperties().getProperty('ADS_CAMPAIGN_MODE') || '') === 'include' ? 'include' : 'exclude';
 }
 </textarea><br>
-<button type="button" id="copyFile20">MetaAds.gs কপি</button>
-<h2>21. MetaTokenCheck.gs</h2>
-<textarea id="fileBox21" readonly>/**
+<button type="button" id="copyFile21">MetaAds.gs কপি</button>
+<h2>22. MetaTokenCheck.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Meta token health check, run by the Apps Script Deploy workflow after each deploy
  * (GET ?RecordType=MetaTokenStatus). Answers only whether a token is set and whether Meta
  * accepts it — never the token or Meta's reply. It changes nothing: a new token is set from the
@@ -12782,9 +13027,9 @@ function metaTokenStatus_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile21">MetaTokenCheck.gs কপি</button>
-<h2>22. Monitor.gs</h2>
-<textarea id="fileBox22" readonly>/**
+<button type="button" id="copyFile22">MetaTokenCheck.gs কপি</button>
+<h2>23. Monitor.gs</h2>
+<textarea id="fileBox23" readonly>/**
  * Free uptime monitor: checks the storefront every hour and e-mails the admin
  * (and Telegram, if configured) after 2 failed checks in a row, then once more
  * when the site is reachable again. One-time setup: run setupUptimeMonitorTrigger().
@@ -12935,9 +13180,9 @@ function ensureRecentBackup_(nowMs) {
   return 'RETRY_FAILED';
 }
 </textarea><br>
-<button type="button" id="copyFile22">Monitor.gs কপি</button>
-<h2>23. Operations.gs</h2>
-<textarea id="fileBox23" readonly>function opsNotifyVariant_(id,variant,available){
+<button type="button" id="copyFile23">Monitor.gs কপি</button>
+<h2>24. Operations.gs</h2>
+<textarea id="fileBox24" readonly>function opsNotifyVariant_(id,variant,available){
  if(available&lt;=0)return;
  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('StockWaitlist');if(!sh||sh.getLastRow()&lt;2)return;
  var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues(),sent=0;
@@ -13053,9 +13298,9 @@ function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
 function opsDhakaTime_(iso){if(!iso)return null;var d=new Date(iso);return isNaN(d.getTime())?String(iso):Utilities.formatDate(d,'Asia/Dhaka','yyyy-MM-dd HH:mm');}
 </textarea><br>
-<button type="button" id="copyFile23">Operations.gs কপি</button>
-<h2>24. OrderDateRepair.gs</h2>
-<textarea id="fileBox24" readonly>/**
+<button type="button" id="copyFile24">Operations.gs কপি</button>
+<h2>25. OrderDateRepair.gs</h2>
+<textarea id="fileBox25" readonly>/**
  * Repairs order dates that Google Sheets swapped (day ↔ month) before the time cell was kept as text.
  * The order sheet read "06-12-2026 02:20:00" (6 Dec) with a month-first locale and stored 12 June.
  *
@@ -13124,9 +13369,9 @@ function adminOrderDateRepair_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile24">OrderDateRepair.gs কপি</button>
-<h2>25. OrderSync.gs</h2>
-<textarea id="fileBox25" readonly>/**
+<button type="button" id="copyFile25">OrderDateRepair.gs কপি</button>
+<h2>26. OrderSync.gs</h2>
+<textarea id="fileBox26" readonly>/**
  * OrderSync — Online Order sheet mirror
  *
  * Setup:
@@ -14397,9 +14642,9 @@ function setupOperationsTriggersFromMenu() {
   );
 }
 </textarea><br>
-<button type="button" id="copyFile25">OrderSync.gs কপি</button>
-<h2>26. PathaoCourier.gs</h2>
-<textarea id="fileBox26" readonly>/**
+<button type="button" id="copyFile26">OrderSync.gs কপি</button>
+<h2>27. PathaoCourier.gs</h2>
+<textarea id="fileBox27" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -14595,9 +14840,9 @@ function pathaoOrderStatus_(consignmentId) {
   return { ok: !!label, label: String(label), courierStatus: pathaoStatusToCourierStatus_(label) };
 }
 </textarea><br>
-<button type="button" id="copyFile26">PathaoCourier.gs কপি</button>
-<h2>27. ProductPicker.html</h2>
-<textarea id="fileBox27" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile27">PathaoCourier.gs কপি</button>
+<h2>28. ProductPicker.html</h2>
+<textarea id="fileBox28" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -14808,9 +15053,9 @@ function pathaoOrderStatus_(consignmentId) {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile27">ProductPicker.html কপি</button>
-<h2>28. ProductProfit.gs</h2>
-<textarea id="fileBox28" readonly>/**
+<button type="button" id="copyFile28">ProductPicker.html কপি</button>
+<h2>29. ProductProfit.gs</h2>
+<textarea id="fileBox29" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -15048,9 +15293,9 @@ function adminDailyPnl_(e) {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile28">ProductProfit.gs কপি</button>
-<h2>29. ReviewPhotos.gs</h2>
-<textarea id="fileBox29" readonly>/**
+<button type="button" id="copyFile29">ProductProfit.gs কপি</button>
+<h2>30. ReviewPhotos.gs</h2>
+<textarea id="fileBox30" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -15156,9 +15401,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile29">ReviewPhotos.gs কপি</button>
-<h2>30. ServerConversions.gs</h2>
-<textarea id="fileBox30" readonly>/**
+<button type="button" id="copyFile30">ReviewPhotos.gs কপি</button>
+<h2>31. ServerConversions.gs</h2>
+<textarea id="fileBox31" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -15452,9 +15697,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile30">ServerConversions.gs কপি</button>
-<h2>31. SetupStatus.gs</h2>
-<textarea id="fileBox31" readonly>/**
+<button type="button" id="copyFile31">ServerConversions.gs কপি</button>
+<h2>32. SetupStatus.gs</h2>
+<textarea id="fileBox32" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -16229,9 +16474,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: masked, hasKey: !!settings.apiKey };
 }
 </textarea><br>
-<button type="button" id="copyFile31">SetupStatus.gs কপি</button>
-<h2>32. SizeCore.gs</h2>
-<textarea id="fileBox32" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile32">SetupStatus.gs কপি</button>
+<h2>33. SizeCore.gs</h2>
+<textarea id="fileBox33" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -16384,9 +16629,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile32">SizeCore.gs কপি</button>
-<h2>33. SmartPosFraud.gs</h2>
-<textarea id="fileBox33" readonly>/**
+<button type="button" id="copyFile33">SizeCore.gs কপি</button>
+<h2>34. SmartPosFraud.gs</h2>
+<textarea id="fileBox34" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -16634,9 +16879,9 @@ function smartposCheckPhone_(phone) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile33">SmartPosFraud.gs কপি</button>
-<h2>34. TrackingStatus.gs</h2>
-<textarea id="fileBox34" readonly>/**
+<button type="button" id="copyFile34">SmartPosFraud.gs কপি</button>
+<h2>35. TrackingStatus.gs</h2>
+<textarea id="fileBox35" readonly>/**
  * Admin → Tracking settings: health of the order-side ad tracking (Meta / TikTok Purchase sent from
  * this script), so the owner can see whether sales reach the ad accounts without opening the sheet.
  * Owner only. Tokens are never returned, only whether one is set and its first/last 4 characters.
@@ -16951,9 +17196,9 @@ function trackingPurchaseLogMap_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile34">TrackingStatus.gs কপি</button>
-<h2>35. WhatsAppAssistant.gs</h2>
-<textarea id="fileBox35" readonly>/**
+<button type="button" id="copyFile35">TrackingStatus.gs কপি</button>
+<h2>36. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox36" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -17332,9 +17577,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile35">WhatsAppAssistant.gs কপি</button>
-<h2>36. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox36" readonly>/**
+<button type="button" id="copyFile36">WhatsAppAssistant.gs কপি</button>
+<h2>37. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox37" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -17678,7 +17923,7 @@ function waReturningCustomerNote_(phone) {
   var order = null;
   try { order = waFindLatestOrderByPhone_(phone); } catch (e) {}
   if (!order || !order.orderId) return '';
-  return 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার সর্বশেষ অর্ডার (' + order.orderId + ') বর্তমানে "' + order.status + '" অবস্থায় আছে।\n\n';
+  return 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার সর্বশেষ অর্ডার (' + order.orderId + ') বর্তমানে "' + custStatusBn_(order.status) + '" অবস্থায় আছে।\n\n';
 }
 
 /**
@@ -17689,6 +17934,7 @@ function waReturningCustomerNote_(phone) {
  * Returns the confirmation reply text, or '' if no order was created.
  */
 function waTryAutoCreateOrder_(recipient, rawText) {
+  rawText = custDigits_(rawText); // "০১৭…" and "পরিমাণ: ২" count too
   var parsed;
   try { parsed = parseWhatsappOrderText_(rawText); } catch (e) { return ''; }
   if (!parsed || !parsed.phone || !parsed.address) return '';
@@ -17705,10 +17951,13 @@ function waTryAutoCreateOrder_(recipient, rawText) {
   var matched = waMatchCatalogProducts_(design, products)[0];
   var priceInfo = waPriceForRequest_(matched, rawText + ' ' + design);
 
-  var total = parsed.total;
-  if ((!total || Number(total) &lt;= 0) &amp;&amp; priceInfo) {
-    total = String(priceInfo.price * (parseInt(parsed.qty, 10) || 1));
-  }
+  // The order's total includes delivery, as on the website: it is what the courier collects. The shop's own price
+  // counts, not an amount the customer typed (that is kept in the note for the confirmation call).
+  var qty = parseInt(parsed.qty, 10) || 1;
+  var district = custDistrict_(parsed.district, parsed.address);
+  var charge = opsDeliveryCharge_(district, qty);
+  var typed = Number(parsed.total) || 0;
+  var total = priceInfo &amp;&amp; priceInfo.price > 0 ? String(priceInfo.price * qty + charge) : parsed.total;
   if (!total || Number(total) &lt;= 0) return ''; // not enough to safely create a priced order
 
   var name = parsed.name || 'WhatsApp গ্রাহক';
@@ -17718,13 +17967,13 @@ function waTryAutoCreateOrder_(recipient, rawText) {
     result = submitWhatsappMiniOrder({
       name: name,
       phone: parsed.phone,
-      district: parsed.district || '',
+      district: district,
       address: parsed.address,
       design: orderDesign,
       qty: parsed.qty || '1',
       total: total,
       payment: parsed.payment || 'Cash On Delivery',
-      notes: 'WhatsApp bot (auto)',
+      notes: 'WhatsApp bot (auto)' + (typed > 0 &amp;&amp; String(typed) !== String(total) ? ' · গ্রাহকের লেখা মোট: ' + typed : ''),
       sendCourierNow: false
     });
   } catch (e) {
@@ -17735,7 +17984,16 @@ function waTryAutoCreateOrder_(recipient, rawText) {
 
   try { recordAutomationLog_('WHATSAPP_BOT_ORDER', true, 0, 0, 'order ' + result.orderId); } catch (logErr2) {}
   return '✅ ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে।\n\nঅর্ডার আইডি: ' + result.orderId +
-    '\nমোট: ৳' + total + '\nআমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+    '\nপণ্য: ' + orderDesign + ' × ' + qty +
+    '\nমোট: ৳' + total + (priceInfo &amp;&amp; priceInfo.price > 0 ? (charge ? ' (ডেলিভারি ৳' + charge + ' সহ)' : ' (ডেলিভারি ফ্রি)') : '') + '\nঠিকানা: ' + parsed.address + '\n\nকোনো ভুল থাকলে এখানেই লিখুন। আমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+}
+
+/** District for the delivery charge: "Dhaka" / "মিরপুর, ঢাকা" → "ঢাকা"; the address counts only when no district is given. */
+function custDistrict_(district, address) {
+  var d = String(district || '').trim();
+  if (/^(ঢাকা|dhaka)(\s*(জেলা|city|সিটি|district))?[.।\s]*$/i.test(d)) return 'ঢাকা';
+  if (d) return d;
+  return /(ঢাকা|dhaka)[\s.।-]*\d*$/i.test(String(address || '').trim()) ? 'ঢাকা' : '';
 }
 
 /**
@@ -17749,15 +18007,19 @@ function waTryAutoCreateOrder_(recipient, rawText) {
 function waBuildSmartReply_(recipient, rawText, isReturning) {
   var orderReply = '';
   try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
-  if (orderReply) return { text: orderReply, imagesSent: 0 };
+  if (orderReply) return { text: orderReply, imagesSent: 0, specific: true };
 
   var corrected = '';
   try { corrected = botFindCorrection_(rawText); } catch (e) {}
-  if (corrected) return { text: corrected, imagesSent: 0 };
+  if (corrected) return { text: corrected, imagesSent: 0, specific: true };
+
+  var priority = custPriorityReply_(rawText, { phone: recipient });
+  if (priority) return { text: priority, imagesSent: 0, specific: true };
 
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (!matches.length &amp;&amp; custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipient), products).slice(0, 1);
   if (matches.length) {
     var imagesSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
@@ -17767,7 +18029,7 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
       if (sent &amp;&amp; sent.ok) imagesSent++;
     });
     waRememberInterest_(recipient, matches[0].name);
-    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent, specific: true };
   }
 
   var built = buildMessengerAutoReplyWithMatch_(rawText);
@@ -17777,7 +18039,7 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     try { note = waReturningCustomerNote_(recipient); } catch (e) {}
     if (note) fallback = note + fallback;
   }
-  return { text: fallback, imagesSent: 0 };
+  return { text: fallback, imagesSent: 0, specific: built.specific };
 }
 
 /**
@@ -17809,9 +18071,13 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   try { corrected = botFindCorrection_(rawText); } catch (e) {}
   if (corrected) return { text: corrected, imagesSent: 0, specific: true };
 
+  var priority = custPriorityReply_(rawText, { orderId: custTopic_(rawText) === 'status' ? msgrChatOrderId_(pageId, psid) : '' });
+  if (priority) return { text: priority, imagesSent: 0, specific: true };
+
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (!matches.length &amp;&amp; custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipientKey), products).slice(0, 1);
   if (matches.length) {
     var cardsSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
@@ -17827,9 +18093,9 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile36">WhatsAppCatalogBot.gs কপি</button>
-<h2>37. WhatsAppRelay.gs</h2>
-<textarea id="fileBox37" readonly>/**
+<button type="button" id="copyFile37">WhatsAppCatalogBot.gs কপি</button>
+<h2>38. WhatsAppRelay.gs</h2>
+<textarea id="fileBox38" readonly>/**
  * Answer a WhatsApp customer from anywhere. The customer always sees the shop's API number.
  *
  *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
@@ -17894,18 +18160,71 @@ function waOwnChannelText_(text) {
 }
 
 /** One new customer message → Telegram alert and staff-phone copies. One failing never stops the others. */
+var WA_MEDIA_MAX_ = 5 * 1024 * 1024; // WhatsApp's own limit for a photo
+
+/** The file a customer sent, as a blob, or null. Meta's link works only with the token and for a few minutes. */
+function waMediaBlob_(message) {
+  var media = message &amp;&amp; message[message.type];
+  if (!media || !media.id || !/^(image|audio|video|document)$/.test(message.type)) return null;
+  var auth = { headers: { Authorization: 'Bearer ' + String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim() }, muteHttpExceptions: true };
+  try {
+    var info = JSON.parse(UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(media.id), auth).getContentText() || '{}');
+    if (!info.url || Number(info.file_size) > WA_MEDIA_MAX_) return null;
+    var res = UrlFetchApp.fetch(info.url, auth);
+    if (res.getResponseCode() !== 200) return null;
+    var type = String(info.mime_type || '').split(';')[0] || 'application/octet-stream';
+    return res.getBlob().setContentType(type).setName('whatsapp-' + message.type + '.' + (type.split('/')[1] || 'bin').replace('jpeg', 'jpg'));
+  } catch (e) { return null; }
+}
+
+/** Telegram alert; a photo, voice message or file goes with it. Falls back to the text alone. */
+function telegramOwnerMessage_(message, text) {
+  var blob = message &amp;&amp; message.waBlob, method = { image: 'sendPhoto', audio: 'sendVoice' }[message &amp;&amp; message.type] || 'sendDocument';
+  if (blob) {
+    try {
+      var props = PropertiesService.getScriptProperties(), form = { chat_id: String(props.getProperty('TELEGRAM_CHAT_ID') || ''), caption: text.slice(0, 1000) };
+      form[{ sendPhoto: 'photo', sendVoice: 'voice', sendDocument: 'document' }[method]] = blob;
+      var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(String(props.getProperty('TELEGRAM_BOT_TOKEN') || '')) + '/' + method, { method: 'post', payload: form, muteHttpExceptions: true });
+      var out = JSON.parse(res.getContentText() || '{}');
+      if (out.ok) return { ok: true, messageId: String((out.result || {}).message_id || '') };
+    } catch (e) {}
+  }
+  return sendTelegramText_(text);
+}
+
+/** A copy for one staff phone, with the photo when there is one. */
+function waSendCopy_(phone, text, mediaId) {
+  if (mediaId) {
+    var sent = waPostMessage_(phone, { type: 'image', image: { id: mediaId, caption: text.slice(0, 1000) } });
+    if (sent.ok || sent.unsure) return sent;
+  }
+  return sendWhatsAppText_(phone, text);
+}
+
+function waUploadPhoto_(blob) {
+  var props = PropertiesService.getScriptProperties();
+  try {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim()) + '/media', { method: 'post',
+      headers: { Authorization: 'Bearer ' + String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim() }, payload: { messaging_product: 'whatsapp', type: blob.getContentType(), file: blob }, muteHttpExceptions: true });
+    return String(JSON.parse(res.getContentText() || '{}').id || '');
+  } catch (e) { return ''; }
+}
+
 function waRelayAnnounce_(customerId, name, label, message) {
   var open = [];
   try { open = WA_STAFF_PHONES_.filter(waStaffWindowOpen_); } catch (e) {}
   var closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
+  var blob = waMediaBlob_(message);
+  if (blob) message.waBlob = blob;
   try {
     var tg = whatsappNotifyOwner_(customerId, name, label, message, closed);
     if (tg &amp;&amp; tg.ok &amp;&amp; tg.messageId) waRelayRemember_('tg:' + tg.messageId, customerId);
   } catch (tgErr) {}
+  var mediaId = blob &amp;&amp; message.type === 'image' &amp;&amp; open.length ? waUploadPhoto_(blob) : '';
   open.forEach(function (phone) {
     try {
-      var copy = sendWhatsAppText_(phone, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
-        whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন');
+      var copy = waSendCopy_(phone, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
+        whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন', mediaId);
       if (copy &amp;&amp; copy.ok) waRelayRemember_('wa:' + copy.messageId, customerId);
     } catch (waErr) {}
   });
@@ -17990,7 +18309,7 @@ function handleWaTelegramReply_(e) {
   return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
 }
 </textarea><br>
-<button type="button" id="copyFile37">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile38">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -18026,4 +18345,5 @@ bind('copyFile33', 'fileBox33');
 bind('copyFile34', 'fileBox34');
 bind('copyFile35', 'fileBox35');
 bind('copyFile36', 'fileBox36');
-bind('copyFile37', 'fileBox37');</script></body></html>
+bind('copyFile37', 'fileBox37');
+bind('copyFile38', 'fileBox38');</script></body></html>

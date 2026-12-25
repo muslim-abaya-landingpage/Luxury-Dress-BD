@@ -9,6 +9,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const codeGs = fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8');
+const helpGs = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
 const botGs = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
 
 // Brace-counting extractor (regex alone breaks on the nested { } in these function bodies).
@@ -32,6 +33,7 @@ function setup(overrides) {
   const sent = [];
   const ctx = Object.assign({
     JSON, String, Math, Number, Array, Object, RegExp, Error, isFinite, parseInt, encodeURIComponent,
+    lookupOrderStatusForMessenger_: () => [], msgrChatOrderId_: () => '', opsDeliverySettings_: () => ({ dhaka: 80, outside: 150, freeQty: 3 }), messengerGreetingText_: () => 'স্বাগতম',
     msgrPageToken_: (p) => (p === 'P1' ? 'tok123' : ''),
     UrlFetchApp: { fetch: (url, o) => {
       sent.push(JSON.parse(o.payload));
@@ -56,6 +58,7 @@ function setup(overrides) {
     varFrom(botGs, 'WA_STOPWORDS_'),
   ].forEach((decl) => vm.runInContext(decl, ctx));
   vm.runInContext(fnFrom(codeGs, 'msgrSendProductCard_'), ctx);
+  vm.runInContext(helpGs, ctx);
   ['waSearchableText_', 'waQueryTokens_', 'waHayWords_', 'waMatchCatalogProducts_', 'waProductUrl_', 'waFormatPrice_',
     'waBuildCatalogReplyText_', 'waRememberInterest_', 'waRecallInterest_', 'msgrBuildSmartReply_']
     .forEach((n) => vm.runInContext(fnFrom(botGs, n), ctx));

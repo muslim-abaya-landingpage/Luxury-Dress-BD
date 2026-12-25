@@ -63,18 +63,71 @@ function waOwnChannelText_(text) {
 }
 
 /** One new customer message → Telegram alert and staff-phone copies. One failing never stops the others. */
+var WA_MEDIA_MAX_ = 5 * 1024 * 1024; // WhatsApp's own limit for a photo
+
+/** The file a customer sent, as a blob, or null. Meta's link works only with the token and for a few minutes. */
+function waMediaBlob_(message) {
+  var media = message && message[message.type];
+  if (!media || !media.id || !/^(image|audio|video|document)$/.test(message.type)) return null;
+  var auth = { headers: { Authorization: 'Bearer ' + String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim() }, muteHttpExceptions: true };
+  try {
+    var info = JSON.parse(UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(media.id), auth).getContentText() || '{}');
+    if (!info.url || Number(info.file_size) > WA_MEDIA_MAX_) return null;
+    var res = UrlFetchApp.fetch(info.url, auth);
+    if (res.getResponseCode() !== 200) return null;
+    var type = String(info.mime_type || '').split(';')[0] || 'application/octet-stream';
+    return res.getBlob().setContentType(type).setName('whatsapp-' + message.type + '.' + (type.split('/')[1] || 'bin').replace('jpeg', 'jpg'));
+  } catch (e) { return null; }
+}
+
+/** Telegram alert; a photo, voice message or file goes with it. Falls back to the text alone. */
+function telegramOwnerMessage_(message, text) {
+  var blob = message && message.waBlob, method = { image: 'sendPhoto', audio: 'sendVoice' }[message && message.type] || 'sendDocument';
+  if (blob) {
+    try {
+      var props = PropertiesService.getScriptProperties(), form = { chat_id: String(props.getProperty('TELEGRAM_CHAT_ID') || ''), caption: text.slice(0, 1000) };
+      form[{ sendPhoto: 'photo', sendVoice: 'voice', sendDocument: 'document' }[method]] = blob;
+      var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(String(props.getProperty('TELEGRAM_BOT_TOKEN') || '')) + '/' + method, { method: 'post', payload: form, muteHttpExceptions: true });
+      var out = JSON.parse(res.getContentText() || '{}');
+      if (out.ok) return { ok: true, messageId: String((out.result || {}).message_id || '') };
+    } catch (e) {}
+  }
+  return sendTelegramText_(text);
+}
+
+/** A copy for one staff phone, with the photo when there is one. */
+function waSendCopy_(phone, text, mediaId) {
+  if (mediaId) {
+    var sent = waPostMessage_(phone, { type: 'image', image: { id: mediaId, caption: text.slice(0, 1000) } });
+    if (sent.ok || sent.unsure) return sent;
+  }
+  return sendWhatsAppText_(phone, text);
+}
+
+function waUploadPhoto_(blob) {
+  var props = PropertiesService.getScriptProperties();
+  try {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim()) + '/media', { method: 'post',
+      headers: { Authorization: 'Bearer ' + String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim() }, payload: { messaging_product: 'whatsapp', type: blob.getContentType(), file: blob }, muteHttpExceptions: true });
+    return String(JSON.parse(res.getContentText() || '{}').id || '');
+  } catch (e) { return ''; }
+}
+
 function waRelayAnnounce_(customerId, name, label, message) {
   var open = [];
   try { open = WA_STAFF_PHONES_.filter(waStaffWindowOpen_); } catch (e) {}
   var closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
+  var blob = waMediaBlob_(message);
+  if (blob) message.waBlob = blob;
   try {
     var tg = whatsappNotifyOwner_(customerId, name, label, message, closed);
     if (tg && tg.ok && tg.messageId) waRelayRemember_('tg:' + tg.messageId, customerId);
   } catch (tgErr) {}
+  var mediaId = blob && message.type === 'image' && open.length ? waUploadPhoto_(blob) : '';
   open.forEach(function (phone) {
     try {
-      var copy = sendWhatsAppText_(phone, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
-        whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন');
+      var copy = waSendCopy_(phone, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
+        whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন', mediaId);
       if (copy && copy.ok) waRelayRemember_('wa:' + copy.messageId, customerId);
     } catch (waErr) {}
   });

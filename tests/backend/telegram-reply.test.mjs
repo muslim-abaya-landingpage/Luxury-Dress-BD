@@ -126,6 +126,9 @@ test('a Reply to a WhatsApp alert goes to Apps Script signed, once, and the owne
   await hook(env, alert(22)); assert.equal(gas(calls).length, 1, 'never retried'); assert.match(said(calls)[0], /নিশ্চিত হওয়া যায়নি/);
   calls = fetchMock();
   await hook(env, alert(23, { text: undefined, photo: [{}] })); assert.equal(gas(calls).length, 0); assert.match(said(calls)[0], /শুধু লেখা/);
+  calls = fetchMock();
+  await hook(env, alert(25, { reply_to_message: { message_id: 502, from: { id: 1, is_bot: true }, caption: '💬 নতুন WhatsApp মেসেজ\nAyesha\n📷 ছবি' } }));
+  assert.equal(gas(calls).length, 1, 'a Reply to a photo alert');
   // an order alert from the same bot is still ignored
   calls = fetchMock();
   await hook(env, alert(24, { reply_to_message: { message_id: 9, from: { id: 1, is_bot: true }, text: '🛒 নতুন অর্ডার' } }));

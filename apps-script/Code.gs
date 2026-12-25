@@ -6134,7 +6134,7 @@ function getPageAccessToken_(pageId) {
   return msgrPageToken_(pageId);
 }
 
-function sendMessengerText_(pageId, psid, text) {
+function sendMessengerText_(pageId, psid, text, quickReplies) {
   var token = getPageAccessToken_(pageId);
   if (!token || !psid) return { ok: false, code: 'MISSING_TOKEN' };
   var payload = {
@@ -6142,6 +6142,7 @@ function sendMessengerText_(pageId, psid, text) {
     messaging_type: 'RESPONSE',
     message: { text: String(text || '').slice(0, 2000), metadata: 'ma_bot' }
   };
+  if (quickReplies && quickReplies.length) payload.message.quick_replies = quickReplies;
   try {
     var res = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/me/messages?access_token=' + encodeURIComponent(token), {
       method: 'post',
@@ -6232,43 +6233,15 @@ function lookupOrderStatusForMessenger_(query) {
 function buildMessengerAutoReplyWithMatch_(rawText) {
   var text = normalizeMsgrText_(rawText);
   var phoneDigits = text.replace(/\D/g, '');
-  var looksLikeOrderId = /^[a-z]{1,4}[-_]?[0-9a-z]{4,}$/i.test(String(rawText || '').trim());
 
   if (/^01\d{9}$/.test(phoneDigits)) {
     return { text: 'গ্রাহকের অর্ডারের তথ্য নিরাপদ রাখতে শুধু ফোন নম্বর দিয়ে স্ট্যাটাস দেখানো হয় না। অর্ডার নিশ্চিতকরণ মেসেজে থাকা অর্ডার আইডি পাঠান; না পেলে অ্যাডমিনের সঙ্গে যোগাযোগ করুন।', specific: true };
   }
-  if (looksLikeOrderId) {
-    var found = lookupOrderStatusForMessenger_(String(rawText || '').trim());
-    if (found && found.length) {
-      return {
-        text: found.map(function (row) {
-          return '📦 অর্ডার আইডি: ' + row[8] + '\nস্ট্যাটাস: ' + (row[9] || 'Pending') +
-            '\nমোট: ৳' + row[7] + '\nতারিখ: ' + row[0];
-        }).join('\n\n'),
-        specific: true
-      };
-    }
-    return { text: 'এই অর্ডার আইডি খুঁজে পাইনি। অর্ডার আইডি যাচাই করে আবার পাঠান, অথবা WhatsApp করুন: 01971642683', specific: true };
-  }
-
-  if (/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(text)) {
-    return { text: messengerGreetingText_(), specific: true };
-  }
-  if (/(দাম|price|rate|কত)/i.test(text)) {
-    return { text: '💰 প্রতিটি প্রোডাক্টের দাম আমাদের ওয়েবসাইটে দেখা যাবে:\nhttps://muslimabaya.com\n\nনির্দিষ্ট কোনো প্রোডাক্টের নাম বা ছবি পাঠালে দাম জানিয়ে দিচ্ছি।', specific: true };
-  }
-  if (/(delivery|ডেলিভারি|shipping|কতদিন)/i.test(text)) {
-    return { text: '🚚 ডেলিভারি সময়: ঢাকার ভিতরে ১-২ কার্যদিবস, ঢাকার বাইরে ৩-৫ কার্যদিবস।\nডেলিভারি চার্জ সাধারণত ৳১৫০ (৩+ পিস অর্ডারে ফ্রি ডেলিভারি)।', specific: true };
-  }
-  if (/(payment|পেমেন্ট|bkash|বিকাশ|nagad|নগদ|cod|ক্যাশ)/i.test(text)) {
-    return { text: '💳 পেমেন্ট মাধ্যম: ক্যাশ অন ডেলিভারি (COD), বিকাশ ও নগদ।\nঅর্ডার করার সময় আপনি পছন্দমতো মাধ্যম বেছে নিতে পারবেন।', specific: true };
-  }
-  if (/(return|রিটার্ন|exchange|এক্সচেঞ্জ|ফেরত)/i.test(text)) {
-    return { text: '↩️ প্রোডাক্টে সমস্যা থাকলে ডেলিভারির ২৪ ঘণ্টার মধ্যে জানালে রিটার্ন/এক্সচেঞ্জ করা যাবে। বিস্তারিত জানতে WhatsApp করুন: 01971642683', specific: true };
-  }
-  if (/(size|সাইজ|মাপ)/i.test(text)) {
-    return { text: '📏 সাইজ গাইড:\nAbaya/Kaftan — Free Size (Body 46), Length: 50/52/54/56\nPremium Two-Piece — Free Size (Body 42), Length: 37-38 inch\nকাস্টম সাইজ দরকার হলে অর্ডারের সময় জানাতে পারবেন।', specific: true };
-  }
+  // Order IDs and topics: CustomerHelp.gs.
+  var orderReply = custOrderReply_(rawText);
+  if (orderReply) return { text: orderReply, specific: true };
+  var topicText = custTopicText_(custTopic_(rawText), null);
+  if (topicText) return { text: topicText, specific: true };
 
   return {
     text: 'ধন্যবাদ আপনার মেসেজের জন্য! 🙏\n\n' +
@@ -6334,7 +6307,18 @@ function messengerWebhook_(e) {
           var replySent = '';
           if (ev.postback && ev.postback.payload === 'GET_STARTED') {
             var greeting = messengerGreetingText_();
-            if (sendMessengerText_(pageId, psid, greeting).ok) replySent = greeting;
+            if (sendMessengerText_(pageId, psid, greeting, custQuickReplies_()).ok) replySent = greeting;
+          } else if (ev.message && ev.message.quick_reply && /^menu_/.test(String(ev.message.quick_reply.payload || ''))) {
+            var pickedText = msgrMenuAnswer_(pageId, String(psid), String(ev.message.quick_reply.payload).slice(5));
+            if (pickedText && sendMessengerText_(pageId, psid, pickedText, custQuickReplies_()).ok) replySent = pickedText;
+          } else if (custHumanActive_(pageId, String(psid))) {
+            // A person of the shop is answering: only a complete order or an order ID gets an automatic answer.
+            var quietText = ev.message && ev.message.text ? waTryAutoCreateOrder_('msgr:' + pageId + ':' + psid, ev.message.text) || custOrderReply_(ev.message.text) : '';
+            if (quietText && sendMessengerText_(pageId, psid, quietText).ok) replySent = quietText;
+          } else if (ev.message && !ev.message.text && ev.message.attachments && ev.message.attachments.length) {
+            var att = ev.message.attachments[0] || {};
+            var mediaText = att.payload && att.payload.sticker_id ? '' : custMediaReply_(att.type);
+            if (mediaText && custOnce_('media', pageId, psid, CUST_MEDIA_SECONDS_) && sendMessengerText_(pageId, psid, mediaText).ok) replySent = mediaText;
           } else if (ev.message && ev.message.text) {
             var fallbackBuilt = buildMessengerAutoReplyWithMatch_(ev.message.text);
             var built = { text: fallbackBuilt.text, imagesSent: 0, specific: fallbackBuilt.specific };
@@ -6368,8 +6352,11 @@ function messengerWebhook_(e) {
                 }
               } catch (noteErr) {}
             }
-            if (isNew) replyText = messengerGreetingText_() + '\n\n' + replyText;
-            if (sendMessengerText_(pageId, psid, replyText).ok) replySent = replyText;
+            var saidHello = custTopic_(ev.message.text) === 'greeting';
+            if (isNew && !saidHello) replyText = messengerGreetingText_() + '\n\n' + replyText;
+            var genericAgain = !isNew && built.specific === false && !custOnce_('generic', pageId, psid, CUST_GENERIC_SECONDS_);
+            if (!genericAgain && sendMessengerText_(pageId, psid, replyText, isNew || saidHello || built.specific === false ? custQuickReplies_() : null).ok) replySent = replyText;
+            if (custTopic_(ev.message.text) === 'human') msgrTellOwnerHuman_(pageId, String(psid));
           }
           if (replySent) {
             try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, '', 'Bot', ''); } catch (recErr2) {}
@@ -6379,6 +6366,27 @@ function messengerWebhook_(e) {
     });
   } catch (err) {}
   return ContentService.createTextOutput('EVENT_RECEIVED');
+}
+
+/** The order ID saved on this Messenger chat (admin inbox), else ''. */
+function msgrChatOrderId_(pageId, psid) {
+  try {
+    var values = msgrContactsSheet_().getDataRange().getValues(), row = msgrFindContactRow_(values, pageId, psid);
+    return row === -1 ? '' : String(values[row - 1][MC.ORDER_ID - 1] || '');
+  } catch (e) { return ''; }
+}
+
+function msgrMenuAnswer_(pageId, psid, topic) {
+  if (!Object.prototype.hasOwnProperty.call(CUST_MENU_, topic)) return '';
+  if (topic === 'human') msgrTellOwnerHuman_(pageId, psid);
+  return custTopicText_(topic, topic === 'status' ? { orderId: msgrChatOrderId_(pageId, psid) } : null);
+}
+
+/** Messenger chats are not alerted one by one, so a customer who asks for a person is. Once an hour per chat. */
+function msgrTellOwnerHuman_(pageId, psid) {
+  try {
+    if (custOnce_('ask', pageId, psid, 3600)) sendTelegramText_('🙋 Messenger-এ একজন গ্রাহক কথা বলতে চান · ' + msgrPageName_(pageId) + '\n\nউত্তর দিন: https://muslimabaya.com/admin-inbox');
+  } catch (e) {}
 }
 
 function whatsappVerify_(e) {
@@ -6412,18 +6420,27 @@ function whatsappWebhookMessageText_(message) {
   if (!message) return '';
   if (message.type === 'text') return String((message.text && message.text.body) || '');
   if (message.type === 'reaction') return '';
+  if (message.type === 'interactive') {
+    var picked = message.interactive || {};
+    return String((picked.list_reply || picked.button_reply || {}).title || '[interactive]');
+  }
+  // A photo's caption is kept: "[image] দাম কত?".
+  var caption = String((message[message.type] || {}).caption || '').trim();
+  if (caption) return '[' + String(message.type).slice(0, 40) + '] ' + caption;
   return message.type ? '[' + String(message.type).slice(0, 40) + ']' : '[message]';
 }
 
 /** A Cloud API number has no phone app, so every new customer message is also sent to the owner's Telegram. */
 function whatsappMessageLabel_(text) {
   var labels = { '[image]': '📷 ছবি', '[audio]': '🎤 ভয়েস', '[video]': '🎬 ভিডিও', '[document]': '📄 ফাইল', '[sticker]': '😊 স্টিকার', '[location]': '📍 লোকেশন' };
+  var m = /^(\[[a-z]+\]) ([\s\S]+)$/.exec(String(text || ''));
+  if (m && labels[m[1]]) return labels[m[1]] + ': ' + m[2].slice(0, 900);
   return labels[text] || String(text || '').slice(0, 1000);
 }
 
 function whatsappNotifyOwner_(waId, name, text, message, closedPhones) {
   var fromAd = !!(message && message.referral);
-  return sendTelegramText_('💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
+  return telegramOwnerMessage_(message, '💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
     whatsappMessageLabel_(text) + '\n\n' +
     '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
@@ -6476,26 +6493,21 @@ function handleWhatsAppWebhookRelay_(e) {
           if (recorded) {
             try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
-          if (!recorded || message.type !== 'text') return;
+          if (!recorded) return;
           var rawBody = message.text && message.text.body;
           // Keyword-based complaint detection for customer messages (never the owner's own
           // number) — logs to the Complaints sheet and alerts the owner, but never changes
           // what the bot replies to the customer below.
           try {
-            if (normalizePhone_(recipient) !== COURIER_APPROVAL_OWNER_PHONE_) {
+            if (rawBody && normalizePhone_(recipient) !== COURIER_APPROVAL_OWNER_PHONE_) {
               waAssistantCheckComplaint_(recipient, names[recipient] || '', rawBody);
             }
           } catch (complaintErr) {}
-          var smart = { text: buildMessengerAutoReply_(rawBody), imagesSent: 0 };
-          try { smart = waBuildSmartReply_(recipient, rawBody, !isNew); } catch (smartErr) {
-            try { recordAutomationLog_('WHATSAPP_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
-          }
-          var reply = smart.text;
-          if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
-            reply = messengerGreetingText_() + '\n\n' + reply;
-          }
-          reply = waOwnChannelText_(reply);
-          var sent = sendWhatsAppText_(recipient, reply);
+          // CustomerHelp.gs: product, order, menu and FAQ answers; nothing while a person is answering.
+          var answer = custWhatsAppAnswer_(recipient, message, isNew);
+          if (!answer.text) return;
+          var reply = waOwnChannelText_(answer.text);
+          var sent = custSendWhatsApp_(recipient, reply, answer.menu);
           if (sent && sent.ok) {
             msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', reply, sent.messageId || '', 'Bot', '');
           } else {
@@ -6722,6 +6734,7 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
       return true;
     }
     var cur = values[rowNum - 1];
+    if (direction === 'out' && typeof custNoteOutgoing_ === 'function') custNoteOutgoing_(pageId, psid, by, msgrCellMs_(cur[MC.LAST_IN - 1]));
     cur[MC.LAST - 1] = now;
     cur[MC.PAGE - 1] = pageId;
     cur[MC.LAST_MSG - 1] = preview;

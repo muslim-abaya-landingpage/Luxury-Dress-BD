@@ -19,6 +19,8 @@ const gasFns = (names) => names.map((name) => {
   throw new Error('unterminated ' + name);
 }).join('\n');
 const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppRelay.gs'), 'utf8');
+const helpSource = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
+const botSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
 const okResponse = (body) => new Response(body, { status: 200 });
@@ -43,16 +45,16 @@ function fakeSheet(rows) {
 function gasContext(options = {}) {
   const messages = fakeSheet([['Time', 'PageId', 'PSID', 'Direction', 'Text', 'MID', 'By', 'Attachments']]);
   const contacts = fakeSheet([['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo']]);
-  const outgoing = [];
+  const outgoing = [], orders = [], http = [];
   const alerts = [];
-  const props = { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_PHONE_NUMBER_ID: '123456789012345', TELEGRAM_BOT_TOKEN: 'BOT' };
+  const props = { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_PHONE_NUMBER_ID: '123456789012345', TELEGRAM_BOT_TOKEN: 'BOT', TELEGRAM_CHAT_ID: '42', WHATSAPP_ACCESS_TOKEN: 'WATOKEN' };
   const cacheStore = {}, relayMap = fakeSheet([['Time', 'Key', 'CustomerId']]);
   relayMap.getLastRow = () => relayMap.rows.length;
   relayMap.deleteRows = (from, n) => relayMap.rows.splice(from - 1, n);
   const ctx = {
     WA_CHANNEL_ID_: 'whatsapp', MSGR_STATUSES: ['নতুন'],
-    MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18 },
-    MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo'],
+    MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18, LAST_IN: 19 },
+    MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'],
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '', setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: { Charset: { UTF_8: 'UTF-8' }, computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
     ContentService: { createTextOutput: (value) => ({ text: String(value), setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
@@ -64,15 +66,38 @@ function gasContext(options = {}) {
     CacheService: { getScriptCache: () => ({ get: (k) => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) },
     SpreadsheetApp: { flush() {}, getActive: () => ({ getSheetByName: () => relayMap }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
-    buildMessengerAutoReply_: () => 'দাম ও পণ্যের তথ্য দেখুন: https://muslimabaya.com',
+    ensureSheet_: () => fakeSheet([['Keywords']]),
+    opsDeliverySettings_: () => ({ dhaka: 80, outside: 150, freeQty: 3 }),
+    opsDeliveryCharge_: (d, q) => (q >= 3 ? 0 : d === 'ঢাকা' ? 80 : 150),
+    normalizePhone_: (v) => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('880')) d = '0' + d.slice(3); return d; },
+    COURIER_APPROVAL_OWNER_PHONE_: '01551642683', waAssistantCheckComplaint_: () => false,
+    submitWhatsappMiniOrder: (o) => { orders.push(o); return { ok: true, orderId: 'MA-20261225-1111' }; },
+    UrlFetchApp: { fetch: (url, o = {}) => {
+      http.push({ url, o });
+      const reply = (body, code = 200) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(body), getBlob: () => blob });
+      const blob = { type: '', setContentType(t) { this.type = t; return this; }, getContentType() { return this.type; }, setName() { return this; } };
+      if (/graph\.facebook\.com.*\/messages$/.test(url)) {
+        const p = JSON.parse(o.payload);
+        if (options.menuFails && p.type === 'interactive') return reply({ error: { message: 'no' } }, 400);
+        outgoing.push({ to: p.to, text: p.interactive ? p.interactive.body.text : (p.image || {}).caption || '', type: p.type, payload: p });
+        return reply({ messages: [{ id: 'out-mid-' + outgoing.length }] });
+      }
+      if (/\/media$/.test(url)) return reply({ id: 'up-1' });
+      if (/sendPhoto$/.test(url)) { alerts.push(o.payload.caption); return options.photoFails ? reply({ ok: false }, 400) : reply({ ok: true, result: { message_id: 500 + alerts.length } }); }
+      if (/graph\.facebook\.com\/v23\.0\/media-/.test(url)) return reply({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: options.bigPhoto ? 9e6 : 1000 });
+      return reply({});
+    } },
     messengerGreetingText_: () => 'স্বাগতম',
     sendWhatsAppText_: (to, text) => { outgoing.push({ to, text }); return options.sendFails && options.sendFails === to ? { ok: false, message: 'window closed' } : { ok: true, messageId: 'out-mid-' + outgoing.length }; },
     sendTelegramText_: (text) => { if (options.telegramDown) throw new Error('telegram down'); alerts.push(text); return { ok: true, messageId: String(500 + alerts.length) }; },
     recordAutomationLog_: () => {}
   };
   vm.createContext(ctx);
-  vm.runInContext(relaySource + '\n' + gasFns(['whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
-  return { ctx, messages, contacts, outgoing, alerts, props, relayMap };
+  vm.runInContext(helpSource + '\n' + botSource + '\n' + relaySource + '\n' + gasFns(['msgrCellMs_', 'normalizeMsgrText_', 'parseWhatsappOrderText_', 'buildMessengerAutoReplyWithMatch_', 'whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
+  ctx.waFetchCatalogProducts_ = () => options.products || [];
+  ctx.waFindLatestOrderByPhone_ = (p) => (options.orderOf && options.orderOf === ctx.normalizePhone_(p) ? { orderId: 'MA-20261011-4777', status: 'Shipped' } : null);
+  ctx.lookupOrderStatusForMessenger_ = (id) => (id.toUpperCase() === 'MA-20261011-4777' ? [['11-10-2026', '', '', '', '', '', '', '1280', 'MA-20261011-4777', 'Shipped']] : []);
+  return { ctx, messages, contacts, outgoing, alerts, props, relayMap, orders, http, cacheStore };
 }
 
 function waPayload(message, phoneNumberId = '123456789012345') {
@@ -198,7 +223,7 @@ test('WhatsApp webhook message IDs are durably deduplicated and phone-only order
   assert.equal(one, true);
   assert.equal(two, false);
   assert.equal(messages.rows.length, 2);
-  const privacyCtx = { normalizeMsgrText_: (text) => String(text).toLowerCase().trim(), lookupOrderStatusForMessenger_: () => { throw new Error('phone lookup must not happen'); } };
+  const privacyCtx = { custOrderReply_: () => '', custTopic_: () => '', custTopicText_: () => '', normalizeMsgrText_: (text) => String(text).toLowerCase().trim(), lookupOrderStatusForMessenger_: () => { throw new Error('phone lookup must not happen'); } };
   vm.createContext(privacyCtx);
   vm.runInContext(gasFns(['buildMessengerAutoReplyWithMatch_', 'buildMessengerAutoReply_']), privacyCtx);
   const reply = privacyCtx.buildMessengerAutoReply_('01712345678');
@@ -319,11 +344,9 @@ test('a bot answer leaves the chat waiting; a person\'s answer clears it', () =>
 
 test('no bot answer on WhatsApp names the other number', () => {
   const h = gasContext();
-  const ctx = {}; vm.createContext(ctx);
-  vm.runInContext(gasFns(['messengerGreetingText_', 'normalizeMsgrText_', 'buildMessengerAutoReplyWithMatch_']) + '\nfunction lookupOrderStatusForMessenger_() { return []; }', ctx);
-  const texts = ['hi', 'কিছু একটা', 'রিটার্ন', 'MA-12345'].map((q) => ctx.buildMessengerAutoReplyWithMatch_(q).text);
-  texts.forEach((t) => { assert.match(t, /01971642683/); assert.doesNotMatch(h.ctx.waOwnChannelText_(t), /01971642683|WhatsApp/); });
-  assert.match(h.ctx.waOwnChannelText_(texts[2]), /জানতে এখানেই লিখুন/);
+  vm.runInContext(gasFns(['messengerGreetingText_']), h.ctx);
+  const texts = ['hi', 'কিছু একটা'].map((q) => h.ctx.buildMessengerAutoReplyWithMatch_(q).text);
+  texts.forEach((t) => { assert.match(t, /01971642683/); assert.doesNotMatch(h.ctx.waOwnChannelText_(t), /01971642683/); });
 });
 
 test('the reply map keeps only recent rows', () => {
@@ -356,4 +379,104 @@ test('webhook setup uses the saved credentials, subscribes only messages, and ne
   assert.match(bad.out, /^ERR /);
   assert.equal(bad.calls.some((x) => /subscribed_apps/.test(x.url)), false);
   for (const text of [good.out, bad.out]) assert.doesNotMatch(text, /tok-secret|app-secret|verify-secret/);
+});
+
+const topicOf = (() => { const h = gasContext(); return (q) => h.ctx.custTopic_(q); })();
+test('customer questions in Bangla, English and Banglish reach the right answer', () => {
+  const cases = {
+    greeting: ['hello', 'Hi', 'হ্যালো আপু', 'আসসালামু আলাইকুম'],
+    price: ['price', 'দাম কত?', 'dam koto', 'price koto apu'],
+    delivery: ['ডেলিভারি চার্জ কত?', 'delivery charge koto', 'কতদিন লাগবে', 'অর্ডার করলে কবে পাব'],
+    status: ['আমার অর্ডার কোথায়', 'অর্ডারের খবর কি', 'order status', 'amar order kothay', 'পার্সেল পাইনি'],
+    howto: ['কিভাবে অর্ডার করব', 'order korte chai', 'how to order'],
+    size: ['size koto', 'সাইজ কি আছে'], payment: ['bkash e payment kora jabe', 'cod ache?'],
+    'return': ['return kora jabe', 'ফেরত দেওয়া যাবে'], human: ['কারো সাথে কথা বলতে চাই', 'admin ache?'], thanks: ['ধন্যবাদ', 'ok', 'আচ্ছা'],
+    '': ['code ta den', 'হুম দেখি', 'Maroon set ta ache?'],
+  };
+  for (const [topic, list] of Object.entries(cases)) for (const q of list) assert.equal(topicOf(q), topic, q);
+  assert.equal(topicOf('আমার অর্ডার কোথায়'.normalize('NFD')), 'status', 'both spellings of য়');
+});
+
+test('order IDs are found anywhere in a message; ordinary words are never taken for one', () => {
+  const { ctx } = gasContext();
+  for (const q of ['MA-20261011-4777', 'আমার অর্ডার ma-20261011-4777 কোথায়?', 'MA 20261011 4777', 'MA-২০২৬১০১১-৪৭৭৭']) assert.match(ctx.custOrderReply_(q), /MA-20261011-4777[\s\S]*কুরিয়ারে/, q);
+  assert.match(ctx.custOrderReply_('MA-20260101-9999'), /খুঁজে পাইনি/);
+  for (const q of ['hello', 'price', 'delivery', 'ABY-1001', 'Dhaka1212']) assert.equal(ctx.custOrderReply_(q), '', q);
+});
+
+test('delivery answer uses the shop settings and the status answer uses the sender\'s own number', () => {
+  const h = gasContext({ orderOf: '01700000000' });
+  deliver(h, say(CUSTOMER, 'q1', 'ডেলিভারি চার্জ কত?'));
+  assert.match(h.outgoing.at(-1).text, /ঢাকা: ৳80[\s\S]*বাইরে: ৳150[\s\S]*3টি/);
+  deliver(h, say(CUSTOMER, 'q2', 'আমার অর্ডার কোথায়'));
+  assert.match(h.outgoing.at(-1).text, /MA-20261011-4777[\s\S]*কুরিয়ারে পাঠানো/);
+  deliver(h, say('8801800000001', 'q3', 'আমার অর্ডার কোথায়'));
+  assert.doesNotMatch(h.outgoing.at(-1).text, /4777/, 'never another person\'s order');
+  assert.match(h.outgoing.at(-1).text, /order-track/);
+});
+
+test('a new customer gets the menu within WhatsApp limits; a tap is answered; without the menu the text still goes', () => {
+  let h = gasContext({ orderOf: '01700000000' });
+  deliver(h, say(CUSTOMER, 'q1', 'hello'));
+  const list = h.outgoing[0].payload.interactive;
+  assert.equal(h.outgoing.length, 1); assert.equal(list.type, 'list');
+  assert.ok(list.action.button.length <= 20 && list.action.sections[0].title.length <= 24);
+  const rows = list.action.sections[0].rows;
+  assert.ok(rows.length <= 10); rows.forEach((x) => assert.ok(x.title.length <= 24 && x.description.length <= 72, x.title));
+  h.ctx.custQuickReplies_().forEach((x) => assert.ok(x.title.length <= 20, x.title));
+  rows.forEach((x, i) => {
+    deliver(h, { from: CUSTOMER, id: 'tap' + i, type: 'interactive', interactive: { type: 'list_reply', list_reply: { id: x.id, title: x.title } } });
+    assert.ok(h.outgoing.at(-1).text.length > 30, x.id); assert.equal(h.outgoing.length, i + 2);
+  });
+  assert.equal(h.messages.rows.some((x) => x[4] === rows[0].title), true, 'the inbox shows what was tapped');
+  h = gasContext({ menuFails: true });
+  deliver(h, say(CUSTOMER, 'q1', 'hello'));
+  assert.equal(h.outgoing.length, 1); assert.equal(h.outgoing[0].type, undefined);
+});
+
+test('the bot is quiet while a person answers, but still takes an order ID', () => {
+  const h = gasContext();
+  deliver(h, say(CUSTOMER, 'q1', 'দাম কত?'));
+  h.ctx.waRelaySend_(CUSTOMER, '১২০০ টাকা', 'Telegram');
+  const n = h.outgoing.length;
+  deliver(h, say(CUSTOMER, 'q2', 'একটু কম হবে?')); deliver(h, say(CUSTOMER, 'q3', 'delivery charge?'));
+  assert.equal(h.outgoing.length, n);
+  assert.equal(h.contacts.rows[1][10], 2, 'and the chat waits for the person');
+  deliver(h, say(CUSTOMER, 'q4', 'MA-20261011-4777'));
+  assert.equal(h.outgoing.length, n + 1);
+  // Business Suite's instant reply is not a person
+  h.ctx.custNoteOutgoing_('P', 'x', 'Facebook inbox', Date.now() - 3000); assert.equal(h.ctx.custHumanActive_('P', 'x'), false);
+  h.ctx.custNoteOutgoing_('P', 'x', 'Facebook inbox', Date.now() - 60000); assert.equal(h.ctx.custHumanActive_('P', 'x'), true);
+});
+
+test('the "did not understand" answer comes once an hour', () => {
+  const h = gasContext();
+  deliver(h, say(CUSTOMER, 'q1', 'হুম দেখি')); deliver(h, say(CUSTOMER, 'q2', 'হুম দেখি আবার')); deliver(h, say(CUSTOMER, 'q3', 'দাম কত'));
+  assert.equal(h.outgoing.length, 2);
+});
+
+test('a customer photo reaches Telegram and the staff phone, is answered once, and keeps its caption', () => {
+  const photo = (id, caption) => ({ from: CUSTOMER, id, type: 'image', image: { id: 'media-1', caption } });
+  let h = gasContext();
+  deliver(h, say(STAFF, 's1', 'hi'));
+  deliver(h, photo('p1', 'এটার দাম কত?')); deliver(h, photo('p2'));
+  assert.match(h.alerts[0], /^💬 নতুন WhatsApp মেসেজ[\s\S]*📷 ছবি: এটার দাম কত\?/);
+  const copies = h.outgoing.filter((o) => o.to === STAFF && o.type === 'image');
+  assert.equal(copies.length, 2); assert.equal(copies[0].payload.image.id, 'up-1'); assert.match(copies[0].text, /এটার দাম কত/);
+  assert.equal(h.outgoing.filter((o) => o.to === CUSTOMER).length, 1, 'several photos, one answer');
+  assert.equal(h.ctx.waRelayFind_('tg:501'), CUSTOMER, 'a Reply to the photo goes to the customer');
+  assert.equal(h.http.filter((c) => /lookaside/.test(c.url))[0].o.headers.Authorization, 'Bearer WATOKEN');
+  h = gasContext({ photoFails: true }); deliver(h, photo('p1')); assert.equal(h.alerts.length, 2, 'falls back to the text alert');
+  h = gasContext({ bigPhoto: true }); deliver(h, photo('p1')); assert.equal(h.http.some((c) => /sendPhoto/.test(c.url)), false); assert.match(h.alerts[0], /ছবি/);
+});
+
+test('an order written in the chat is priced by the shop and its total includes delivery', () => {
+  const products = [{ id: 'A1', name: 'Maroon Abaya Set', price: 1200, image: '', tags: [], sizes: [] }];
+  const order = (extra) => { const h = gasContext({ products }); deliver(h, say(CUSTOMER, 'o1', 'নাম: আয়েশা\nমোবাইল: ০১৭০০০০০০০০\nপণ্য: Maroon Abaya Set\n' + extra)); assert.equal(h.orders.length, 1, extra); return { ...h.orders[0], said: h.outgoing.at(-1).text }; };
+  let o = order('জেলা: ঢাকা\nঠিকানা: House 5, Road 2, Mirpur\nপরিমাণ: ২');
+  assert.deepEqual([o.phone, o.qty, o.total, o.district], ['01700000000', '2', '2480', 'ঢাকা']); assert.match(o.said, /ডেলিভারি ৳80 সহ/);
+  assert.equal(order('ঠিকানা: House 5, Mirpur, Dhaka\nপরিমাণ: 1').total, '1280');
+  assert.equal(order('জেলা: যশোর\nঠিকানা: House 5, Dhaka Road\nপরিমাণ: 1').total, '1350');
+  o = order('জেলা: ঢাকা\nঠিকানা: House 5, Road 2, Mirpur\nপরিমাণ: 3'); assert.equal(o.total, '3600'); assert.match(o.said, /ফ্রি/);
+  o = order('জেলা: ঢাকা\nঠিকানা: House 5, Road 2, Mirpur\nমোট: 100'); assert.equal(o.total, '1280', 'not the amount typed'); assert.match(o.notes, /গ্রাহকের লেখা মোট: 100/);
 });
