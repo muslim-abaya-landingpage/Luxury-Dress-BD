@@ -225,6 +225,7 @@ function doPost(e) {
     if (type === 'AdminLogin') {
       return jsonOut_(loginAdmin_(e));
     }
+    if (type === 'AdminLogout' || type === 'AdminLogoutAll') return jsonOut_(logoutAdmin_(e, type === 'AdminLogoutAll'));
     if (type === 'AdminVerify') {
       return jsonOut_(verifyAdminSession_(param_(e, 'Token')));
     }
@@ -998,7 +999,7 @@ var STAFF_PERMISSIONS_ = [
   { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
 ];
 // Requests every signed-in admin may make whatever their role: login checks and the online list.
-var STAFF_ROLE_ALWAYS_ALLOWED_ = ['AdminVerify', 'AdminLogin', 'AdminPasswordResetRequest', 'AdminPasswordResetConfirm', 'AdminPresence'];
+var STAFF_ROLE_ALWAYS_ALLOWED_ = ['AdminVerify', 'AdminLogin', 'AdminLogout', 'AdminLogoutAll', 'AdminPasswordResetRequest', 'AdminPasswordResetConfirm', 'AdminPresence'];
 var ADMIN_ROLES_SHEET_ = 'AdminRoles';
 // RecordType of the request being handled (set in doPost). verifyAdminSession_ applies the role
 // check to it, so every handler that checks the login also checks the role.
@@ -4473,6 +4474,9 @@ function createSession_(user, role) {
   var token = Utilities.getUuid() + Utilities.getUuid();
   var expires = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
   if (role === 'customer') expires = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+  // The owner's login does not run out (owner's choice, Dec 2026); it ends with Logout, "logout from all
+  // devices" or a password reset. Staff keep 7 days.
+  if (role === 'admin') expires = new Date(Date.UTC(2099, 11, 31));
   appendRow_(getSessionsSheet_(), [token, user.email, user.phone, user.name, new Date(), expires, role]);
   var out = {
     ok: true,
@@ -4600,6 +4604,34 @@ function loginAdmin_(e) {
   var session = createSession_({ email: user.email, phone: user.phone, name: user.name }, role);
   applyStaffRole_(session, user);
   return session;
+}
+
+/**
+ * Ends logins on the server, so a copied or forgotten login stops working too. all = every device of this
+ * account; otherwise only the login that asked. Customer logins with the same email are not touched.
+ */
+function logoutAdmin_(e, all) {
+  var token = String(param_(e, 'Token') || '');
+  var v = verifyAdminSession_(token);
+  if (!v.ok) return v;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: 'BUSY', message: 'সার্ভার ব্যস্ত। আবার চেষ্টা করুন।' };
+  var removed = 0;
+  try {
+    var email = normalizeEmail_(v.email), phone = normalizePhone_(v.phone);
+    var sessions = getSessionsSheet_(), rows = sessions.getDataRange().getValues();
+    for (var i = rows.length - 1; i >= 1; i--) {
+      var role = String(rows[i][6] || '');
+      var mine = (role === 'admin' || role === 'staff') &amp;&amp;
+        ((email &amp;&amp; normalizeEmail_(rows[i][1]) === email) || (phone &amp;&amp; normalizePhone_(rows[i][2]) === phone));
+      if (String(rows[i][0]) === token || (all &amp;&amp; mine)) { sessions.deleteRow(i + 1); removed++; }
+    }
+    SpreadsheetApp.flush();
+    bumpAdminAuthGeneration_();
+  } finally {
+    lock.releaseLock();
+  }
+  return { ok: true, removed: removed };
 }
 
 function verifySession_(token) {
