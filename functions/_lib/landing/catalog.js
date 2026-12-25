@@ -129,11 +129,28 @@ function sizeRows(p) {
 }
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+/** Text outside the tags, in one pass (nothing can re-form a tag); script and style bodies are skipped. */
+function dropTags(html) {
+  const [first, ...rest] = String(html || '').split('<');
+  let out = first, skipUntil = '';
+  for (const part of rest) {
+    const end = part.indexOf('>');
+    const name = (/^\/?[a-z][a-z0-9]*/i.exec(part) || [''])[0].toLowerCase();
+    if (skipUntil) {
+      if (name !== skipUntil || end < 0) continue;
+      skipUntil = '';
+      out += ' ' + part.slice(end + 1);
+    } else if (end < 0) out += (/^[\s\d]/.test(part) ? '<' : ' ') + part;
+    else {
+      if (name === 'script' || name === 'style') { skipUntil = '/' + name; continue; }
+      out += (name === 'li' ? '\n• ' : /^(?:br|hr|\/p|\/li|\/div|\/h\d)$/.test(name) ? '\n' : '') + part.slice(end + 1);
+    }
+  }
+  return out;
+}
 /** Description HTML (or plain text) → plain lines. The page escapes them, so no catalog markup reaches it. */
 export function htmlToLines(html) {
-  return String(html || '')
-    .replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ')
-    .replace(/<li\b[^>]*>/gi, '\n• ').replace(/<(?:br|\/p|\/li|\/h\d|\/div|hr)\b[^>]*>/gi, '\n').replace(/<[^>]*>/g, '')
+  return dropTags(html)
     .replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]+);/gi, (m, e) => {
       if (e[0] !== '#') return ENTITIES[e.toLowerCase()] || m;
       const n = /^#x/i.test(e) ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);

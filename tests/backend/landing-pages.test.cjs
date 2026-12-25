@@ -239,3 +239,11 @@ test('migration only adds tables and can be undone', () => {
   db.exec(up); db.exec(up); db.exec(read('migrations/d1/0007_landing_pages.down.sql'));
   assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type = 'table'").get().n, 0);
 });
+
+test('htmlToLines keeps only the text, whatever the markup looks like', async () => {
+  const { htmlToLines } = await import('../../functions/_lib/landing/catalog.js');
+  assert.deepEqual(htmlToLines('<p>A &amp; B</p><ul><li>x</li><li>y</li></ul>'), ['A & B', '• x', '• y']);
+  assert.deepEqual(htmlToLines('a<script>alert(1)</script>b<STYLE>p{}</STYLE >c'), ['a b c']);
+  assert.ok(!/<|alert/.test(htmlToLines('<scr<script>ipt>alert(1)</script>y').join('')));
+  assert.deepEqual(htmlToLines('size < 40'), ['size < 40']);
+});
