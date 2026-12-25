@@ -28,12 +28,12 @@ function trackingMask_(token) {
 
 /** Last-30-day sale counts (Confirmed or later) and whether each Purchase reached Meta. No auth: callers check. */
 function trackingStats_() {
-  var out = { last30: { sales: 0, metaSent: 0, metaFailed: 0, metaPending: 0, own: 0, tiktokSent: 0, lastError: '' }, recent: [], failedIds: [], pendingIds: [] };
+  var out = { last30: { sales: 0, metaSent: 0, metaFailed: 0, metaPending: 0, metaHeld: 0, own: 0, tiktokSent: 0, lastError: '' }, recent: [], failedIds: [], pendingIds: [], heldIds: [] };
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   if (!sheet) return out;
   var last = lastOnlineOrderDataRow_(sheet);
   if (last < 2) return out;
-  var rows = readOnlineOrderRows_(sheet, 2, last - 1, 17);
+  var rows = readOnlineOrderRows_(sheet, 2, last - 1, 39);
   var logMap = trackingPurchaseLogMap_();
   for (var i = rows.length - 1; i >= 0; i--) {
     var r = rows[i];
@@ -41,10 +41,12 @@ function trackingStats_() {
     if (!scOrderIdIsRecent_(orderId, 30)) continue;
     if (!isPurchaseStatus_(String(r[9] || '').toLowerCase().trim())) continue;
     var st = trackingRowMetaState_(r[16], r[2]);
+    if (st.state === 'pending' && orderNeedsCallCheck_(r[38], r[16], r[9])) st = { state: 'held' };
     out.last30.sales++;
     if (st.state === 'sent') out.last30.metaSent++;
     else if (st.state === 'own') out.last30.own++;
     else if (st.state === 'failed') { out.last30.metaFailed++; out.failedIds.push(orderId); if (!out.last30.lastError) out.last30.lastError = st.code; }
+    else if (st.state === 'held') { out.last30.metaHeld++; out.heldIds.push(orderId); }
     else { out.last30.metaPending++; out.pendingIds.push(orderId); }
     if (trackingRowTiktokState_(r[16]) === 'sent') out.last30.tiktokSent++;
     if (out.recent.length < 12) {
@@ -235,6 +237,9 @@ function trackingFindProblems_() {
   }
   if (stats.last30.metaPending) {
     problems.push(stats.last30.metaPending + 'টি Confirmed বিক্রি এখনো Meta-তে যায়নি: ' + stats.pendingIds.slice(0, 10).join(', '));
+  }
+  if (stats.last30.metaHeld) {
+    problems.push(stats.last30.metaHeld + 'টি Confirmed অর্ডারে গ্রাহককে কল করে যাচাই বাকি, তাই Meta-তে পাঠানো হয়নি: ' + stats.heldIds.slice(0, 10).join(', ') + ' (অ্যাডমিনে অর্ডারটি খুলে Save চাপুন)');
   }
   return problems;
 }
