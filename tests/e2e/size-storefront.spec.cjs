@@ -105,8 +105,8 @@ test('category card: a product with the new fields opens its page instead of add
   await page.goto('/abaya');
   const card = page.locator('#productGrid .premium-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
   await expect(card).toBeVisible();
-  // The card's button now opens the chat; the product name opens the product page.
-  await card.locator('.card-title-btn').first().click();
+  // The card's order button and the product name both open the product page.
+  await card.locator('.card-cta').first().click();
   await expect(page).toHaveURL(/\/product\/ABY-MAROON-1$/);
   expect(await cartLines(page)).toHaveLength(0);
 });

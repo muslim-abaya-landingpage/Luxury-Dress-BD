@@ -1613,15 +1613,16 @@ function pqvHomeCardHtml(p) {
     "<span class='ah-card-price'>" +
     formatCardPriceText(p) +
     "</span>" +
-    // Like the reference store: the card's button opens the live chat with this product (size, price, order
-    // are settled there). The photo and name still open the product page with its Buy Now checkout.
-    "<button type='button' class='ah-card-cta ah-card-chat' style='border:0;cursor:pointer;gap:4px'" + maChatProductAttrs(p, catName) + "><span aria-hidden='true'>💬</span> চ্যাটে অর্ডার</button>" +
+    // In stock: straight to the product page (size/colour, then the order button there). Sold out: ask in the live chat.
+    (outOfStock
+      ? "<button type='button' class='ah-card-cta ah-card-chat' style='border:0;cursor:pointer;gap:4px'" + maChatProductAttrs(p, catName) + "><span aria-hidden='true'>💬</span> চ্যাটে জানুন</button>"
+      : "<a class='ah-card-cta' href='" + escapeHtml(dHref) + "'>অর্ডার করুন</a>") +
     "</div>" +
     "</div>" +
     "</article>"
   );
 }
-/* Data for a "💬 চ্যাটে অর্ডার" button: a click opens the site's live chat with this product's card
+/* Data for a "💬 চ্যাটে ..." button: a click opens the site's live chat with this product's card
    (support-chat.js maOpenSupportChatAbout, wired in site-footer.js on every page). */
 function maChatProductAttrs(p, cat) {
   return ' data-ma-chat-product="1"' +
@@ -3202,7 +3203,7 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     (stock.inStock ? "" : " disabled") +
     ">" +
     PQV_BOLT_ICON +
-    "<span>Buy Now</span></button>" +
+    "<span lang='bn' style='letter-spacing:0;font-size:15px'>অর্ডার করুন</span></button>" +
     "</div>" +
     // Ask about this product in the site's own live chat (support-chat.js): the product card and an automatic
     // price/stock answer are shown there, and the question box is pre-filled.
@@ -3213,7 +3214,7 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     ' data-chat-url="' + escapeHtml("/product/" + encodeURIComponent(p.id || "")) + '"' +
     ' data-chat-stock="' + (stock.inStock ? "in" : "out") + '"' +
     ' data-chat-cat="' + escapeHtml(String(p.categoryLabel || categoryKey || p.category || "")) + '">' +
-    '<span aria-hidden="true">💬</span> চ্যাটে অর্ডার করুন / প্রশ্ন করুন</button>' +
+    '<span aria-hidden="true">💬</span> চ্যাটে প্রশ্ন করুন</button>' +
     '<div class="pqv-impression">' +
     '<div class="pqv-impression-head"><span class="pqv-dot-label">Your Impression</span><span class="pqv-impression-hint">Tap to rate</span></div>' +
     '<div class="pqv-impression-row"><div class="pqv-impression-stars" role="group" aria-label="Rate this product">' +
@@ -4549,9 +4550,10 @@ waOrderText +
     '<span class="card-price">' +
     priceText +
     "</span>" +
-    // Like the reference store: the card's button opens the live chat with this product (also when it is out of
-    // stock, to ask when it comes back). The photo and name open the product page with its Buy Now checkout.
-    '<button type="button" class="card-cta card-chat"' + maChatProductAttrs(p, pqvCategoryName(categoryKey)) + "><span lang='bn'>💬 চ্যাটে অর্ডার</span></button>" +
+    // In stock: straight to the product page (size/colour, then the order button there). Sold out: ask in the live chat.
+    (stock.inStock
+      ? '<a class="card-cta" href="/product/' + encodeURIComponent(p.id) + '"><span lang="bn">অর্ডার করুন</span></a>'
+      : '<button type="button" class="card-cta card-chat"' + maChatProductAttrs(p, pqvCategoryName(categoryKey)) + "><span lang='bn'>💬 চ্যাটে জানুন</span></button>") +
 "</div></div></article>"
 );
 

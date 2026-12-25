@@ -698,6 +698,7 @@ button.img-wrap {
   border: none;
   border-radius: 999px;
   cursor: pointer;
+  text-decoration: none;
   white-space: nowrap;
   transition: background 0.2s ease, transform 0.2s ease;
 }
@@ -3356,7 +3357,7 @@ body.pqv-sc-open {
   }
   .premium-card .card-bottom-row .card-price .ma-price-was { display: none; }
   .premium-card .card-bottom-row .card-cta {
-    flex: 0 0 auto; padding: 6px 10px; font-size: 10.5px; line-height: 1.1; border-radius: 999px; white-space: nowrap;
+    flex: 0 0 auto; padding: 8px 11px; font-size: 12px; line-height: 1.1; border-radius: 999px; white-space: nowrap;
   }
 }
 /* Mid widths (tablet / small laptop, 3-4 narrow cards): same compact row so a sale price never pushes the pill out. */
@@ -3368,7 +3369,7 @@ body.pqv-sc-open {
 }
 @media (max-width: 340px) {
   .premium-card .card-bottom-row .card-price { font-size: 13px; }
-  .premium-card .card-bottom-row .card-cta { padding: 6px 7px; font-size: 10px; }
+  .premium-card .card-bottom-row .card-cta { padding: 7px 8px; font-size: 11px; }
 }
 
 /* Size guide button never sits on a size label: when sizes are shown side by side (e.g. Body | Dress Length |
