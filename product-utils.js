@@ -733,6 +733,26 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     return out;
   }
 
+  /**
+   * Products of the /borka page: every published borka / burqa / khimar design or full set, taken from the
+   * categories the Product Manager already uses. Nothing to maintain by hand: a new set shows up by itself.
+   * Single abayas (no full-set option) stay on /abaya only.
+   */
+  var BORKA_SOURCES = ["abaya", "embroidery", "karchupi", "cover-up"];
+  function borkaSets(categories) {
+    var out = [], seen = {};
+    BORKA_SOURCES.forEach(function (key) {
+      ((categories || {})[key] || []).forEach(function (p) {
+        if (!p || !p.id || p._extraCategory || p.isImageView === true || seen[p.id] || !isPublishedProduct(p)) return;
+        var types = Object.keys(p.priceByType || {}).concat(Array.isArray(p.types) ? p.types : []);
+        if (!/borka|borkha|burqa|khimar|full\s*set|বোরকা|বোরখা|খিমার|ফুল\s*সেট/i.test([p.name].concat(types).join(" | "))) return;
+        seen[p.id] = true;
+        out.push(Object.assign({}, p, { _extraCategory: true, _primaryCategory: key }));
+      });
+    });
+    return out;
+  }
+
   function normalizeAllEntries(categories, linkLists, options) {
     var opts = options || {};
     var mode =
@@ -1614,6 +1634,7 @@ g.getCartLineBaseName = getCartLineBaseName;
   g.maCatalog = {
     addedTime: addedTime,
     newestUploadsFirst: newestUploadsFirst,
+    borkaSets: borkaSets,
     resolveImageUrl: resolveImageUrl,
     resolveProductPageLink: resolveProductPageLink,
     hasExplicitProductLink: hasExplicitProductLink,

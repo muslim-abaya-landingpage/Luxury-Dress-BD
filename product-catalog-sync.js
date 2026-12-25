@@ -97,6 +97,13 @@ window.CATALOG_SECTIONS = [
 /** মেনুতে অতিরিক্ত লিংক (ক্যাটালগ ছাড়া) */
 window.SITE_NAV_EXTRAS = [
   {
+    key: "borka",
+    menu: "BORKA",
+    page: "borka.html",
+    path: "/borka",
+    enabled: true
+  },
+  {
     key: "video",
     menu: "VIDEO",
     page: "video.html",

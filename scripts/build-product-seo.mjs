@@ -136,6 +136,8 @@ for (const [category, rows] of Object.entries(listed)) {
   fillCategoryPage(`${category}.html`, label, rows, `${site}/${category}`);
   categoryPages++;
 }
+// /borka: borka sets from several categories (see borkaSets in product-utils.js and borka-page.js).
+fillCategoryPage('borka.html', 'বোরকা কালেকশন', w.maCatalog.borkaSets(listed), `${site}/borka`);
 fillCategoryPage('category.html', 'All Products', Object.values(listed).flat(), `${site}/category`);
 console.log(`Pre-rendered product lists on ${categoryPages} category pages + /category.`);
 let sitemap = read('sitemap.xml').replace(/\s*<url>\s*<loc>https:\/\/muslimabaya\.com\/product\/[^<]+<\/loc>[\s\S]*?<\/url>/g, '');

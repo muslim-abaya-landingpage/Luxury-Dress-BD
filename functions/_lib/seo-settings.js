@@ -146,7 +146,7 @@ export function sanitizeSettings(input) {
     const v = String(d || '').trim();
     if (!v) return;
     if (!/^\/[A-Za-z0-9\-._~\/*$%]*$/.test(v) || v === '/' || v === '/*') { errors.push('robots.txt: "' + v.slice(0, 40) + '" is not allowed (it must be a path, and the whole site cannot be blocked).'); return; }
-    if (/^\/(?:product|abaya|cover-up|premium-two-piece|tops-kurti|embroidery|karchupi|kaftan|hijab|panjabi|three-piece-dress|category|sitemap\.xml|images)(?:[\/*$]|$)/i.test(v)) { errors.push('robots.txt: "' + v + '" would hide products or category pages from Google.'); return; }
+    if (/^\/(?:product|abaya|borka|cover-up|premium-two-piece|tops-kurti|embroidery|karchupi|kaftan|hijab|panjabi|three-piece-dress|category|sitemap\.xml|images)(?:[\/*$]|$)/i.test(v)) { errors.push('robots.txt: "' + v + '" would hide products or category pages from Google.'); return; }
     if (out.robots.disallow.indexOf(v) < 0) out.robots.disallow.push(v);
   });
 
