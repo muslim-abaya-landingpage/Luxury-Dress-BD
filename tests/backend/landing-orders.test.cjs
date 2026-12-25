@@ -159,3 +159,18 @@ test('migration 0009 only adds tables and can be undone', () => {
   db.exec(up); db.exec(up); db.exec(read('migrations/d1/0009_landing_results.down.sql'));
   assert.equal(db.prepare("SELECT count(*) n FROM sqlite_master WHERE type = 'table'").get().n, 0);
 });
+
+test('the Worker deploy uploads every file that the Worker imports', () => {
+  const fs = require('node:fs'), path = require('node:path');
+  const dir = path.resolve(__dirname, '../../cloudflare-worker');
+  const deploy = fs.readFileSync(path.resolve(__dirname, '../../.github/workflows/worker-deploy.yml'), 'utf8');
+  const seen = new Set(), todo = ['worker.js'];
+  while (todo.length) {
+    const file = todo.pop();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    for (const m of fs.readFileSync(path.join(dir, file), 'utf8').matchAll(/^(?:import|export)\b[^;]*?from\s+['"]\.\/([^'"]+)['"]/gm)) todo.push(m[1]);
+  }
+  assert.ok(seen.has('landing-orders.js') && seen.has('fraud-risk.js'));
+  for (const file of seen) assert.ok(deploy.includes('-F "' + file + '=@cloudflare-worker/' + file + ';'), file + ' is not uploaded by worker-deploy.yml');
+});

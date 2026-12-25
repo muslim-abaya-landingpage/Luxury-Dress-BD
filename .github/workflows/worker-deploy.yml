@@ -104,6 +104,7 @@ jobs:
           node --check cloudflare-worker/tracking-admin.js
           node --check cloudflare-worker/fraud-admin.js
           node --check cloudflare-worker/order-validate.js
+          node --check cloudflare-worker/landing-orders.js
           status=$(curl -sS -w '%{http_code}' -X PUT -H "Authorization: Bearer $CF_TOKEN" \
             -F 'metadata={"main_module":"worker.js"};type=application/json' \
             -F "worker.js=@cloudflare-worker/worker.js;type=application/javascript+module" \
@@ -112,6 +113,7 @@ jobs:
             -F "tracking-admin.js=@cloudflare-worker/tracking-admin.js;type=application/javascript+module" \
             -F "fraud-admin.js=@cloudflare-worker/fraud-admin.js;type=application/javascript+module" \
             -F "order-validate.js=@cloudflare-worker/order-validate.js;type=application/javascript+module" \
+            -F "landing-orders.js=@cloudflare-worker/landing-orders.js;type=application/javascript+module" \
             "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT_ID/workers/scripts/$SCRIPT/content" -o deploy.json)
           echo "Cloudflare upload HTTP status: $status"
           node -e "const r=require('./deploy.json'); if(!r.success){console.error('Cloudflare deploy errors:', JSON.stringify(r.errors || r)); process.exit(1)} console.log('Deployed', r.result && r.result.id || '')"
@@ -136,6 +138,7 @@ jobs:
             if(!raw.includes('fraud-review.js')){console.error('Live Worker response is missing fraud-review.js'); process.exit(1)}
             if(!raw.includes('tracking-admin.js')){console.error('Live Worker response is missing tracking-admin.js'); process.exit(1)}
             if(!raw.includes('fraud-admin.js')){console.error('Live Worker response is missing fraud-admin.js'); process.exit(1)}
+            if(!raw.includes('landing-orders.js')){console.error('Live Worker response is missing landing-orders.js'); process.exit(1)}
             console.log('Live Worker response contains worker.js and '+moduleName+':', h(want).slice(0,12));"
           sleep 5
           test "$(curl -s -o /dev/null -w '%{http_code}' https://muslimabaya.com/_ma/order)" = "405"
