@@ -142,7 +142,7 @@ function doPost(e) {
       return jsonOut_(adminLiveStockHandle_(type, e));
     }
     if (type === 'NotifyBackInStockV2') return jsonOut_(opsSaveWaitlist_(e));
-    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone') {
+    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone' || type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate') {
       adminRateLimit_(param_(e, 'Token') || 'admin_global');
       return jsonOut_(waAssistantAdminHandle_(type, e));
     }
@@ -6559,6 +6559,7 @@ function handleWhatsAppWebhookRelay_(e) {
           var id = String(c.wa_id || c.user_id || '');
           if (id) names[id] = String((c.profile || {}).name || '');
         });
+        if (value.statuses) waPaymentProblem_(value.statuses);
         (value.messages || []).forEach(function (message) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');

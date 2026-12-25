@@ -225,5 +225,6 @@ function waPostMessage_(to, body) {
   var out = {};
   try { out = JSON.parse(res.getContentText() || '{}'); } catch (e) {}
   var id = out.messages && out.messages[0] && out.messages[0].id;
+  if (id) waCountSent_(body.type === 'template');
   return id ? { ok: true, messageId: String(id) } : { ok: false, code: 'GRAPH_API_ERROR', message: String((out.error || {}).message || '').slice(0, 220) };
 }

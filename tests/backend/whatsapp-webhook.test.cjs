@@ -21,6 +21,7 @@ const gasFns = (names) => names.map((name) => {
 const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppRelay.gs'), 'utf8');
 const helpSource = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
 const botSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
+const alwaysSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppAlways.gs'), 'utf8');
 const alertSource = ['OrderSync.gs', 'WhatsAppAssistant.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
@@ -57,7 +58,7 @@ function gasContext(options = {}) {
     MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18, LAST_IN: 19 },
     MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'],
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '', setProperty: (k, v) => { props[k] = v; } }) },
-    Utilities: { Charset: { UTF_8: 'UTF-8' }, DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, v) => v, base64EncodeWebSafe: (v) => String(v), computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
+    Utilities: { formatDate: (d, z, f) => { const x = new Date(d.getTime() + 6 * 3600000).toISOString(); return f === 'H' ? String(+x.slice(11, 13)) : x.slice(0, 7); }, Charset: { UTF_8: 'UTF-8' }, DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, v) => v, base64EncodeWebSafe: (v) => String(v), computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
     ContentService: { createTextOutput: (value) => ({ text: String(value), setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
     param_: (event, key) => event[key],
     msgrMessagesSheet_: () => messages,
@@ -83,6 +84,7 @@ function gasContext(options = {}) {
         outgoing.push({ to: p.to, text: p.interactive ? p.interactive.body.text : (p.image || {}).caption || '', type: p.type, payload: p });
         return reply({ messages: [{ id: 'out-mid-' + outgoing.length }] });
       }
+      if (/message_templates/.test(url)) return o.method === 'post' ? reply({ id: 't1' }) : reply({ data: options.template ? [{ name: 'ma_order_alert', language: 'bn', status: options.template }] : [] });
       if (/\/media$/.test(url)) return reply({ id: 'up-1' });
       if (/sendPhoto$/.test(url)) { alerts.push(o.payload.caption); return options.photoFails ? reply({ ok: false }, 400) : reply({ ok: true, result: { message_id: 500 + alerts.length } }); }
       if (/graph\.facebook\.com\/v23\.0\/media-/.test(url)) return reply({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: options.bigPhoto ? 9e6 : 1000 });
@@ -95,10 +97,12 @@ function gasContext(options = {}) {
     recordAutomationLog_: () => {}
   };
   vm.createContext(ctx);
-  vm.runInContext(helpSource + '\n' + botSource + '\n' + relaySource + '\n' + gasFns(['msgrCellMs_', 'normalizeMsgrText_', 'parseWhatsappOrderText_', 'buildMessengerAutoReplyWithMatch_', 'whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
+  vm.runInContext(helpSource + '\n' + botSource + '\n' + alwaysSource + '\n' + relaySource + '\n' + gasFns(['msgrCellMs_', 'normalizeMsgrText_', 'parseWhatsappOrderText_', 'buildMessengerAutoReplyWithMatch_', 'whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
   ctx.waFetchCatalogProducts_ = () => options.products || [];
   ctx.waFindLatestOrderByPhone_ = (p) => (options.orderOf && options.orderOf === ctx.normalizePhone_(p) ? { orderId: 'MA-20261011-4777', status: 'Shipped' } : null);
   ctx.lookupOrderStatusForMessenger_ = (id) => (id.toUpperCase() === 'MA-20261011-4777' ? [['11-10-2026', '', '', '', '', '', '', '1280', 'MA-20261011-4777', 'Shipped']] : []);
+  ctx.whatsappSetupGraphGet_ = (p) => { const res = ctx.UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + p, {}); return { code: res.getResponseCode(), body: JSON.parse(res.getContentText()) }; };
+  ctx.whatsappSetupSafeError_ = (b) => (b.error || {}).message || '';
   return { ctx, messages, contacts, outgoing, alerts, props, relayMap, orders, http, cacheStore };
 }
 
@@ -525,4 +529,72 @@ test('a new order goes to every open staff phone with its photo; a closed phone 
   assert.doesNotMatch(tgText(h).at(-1), /বন্ধ/);
   h.ctx.sendNewOrderAlertOnce_('MA-2', 'নতুন online order এসেছে', items);
   assert.equal(h.outgoing.length, 4, 'never twice');
+});
+
+const OWNER2 = '8801551642683', H = 3600000;
+const dhaka = (text) => Date.parse(text + '+06:00');
+test('free mode: a staff phone is asked once, by day, before its 24 hours end, and a tap keeps it on', () => {
+  const h = gasContext(), realNow = Date.now;
+  h.ctx.Date = Date;
+  const at = (t, f) => { Date.now = () => t; try { return f(); } finally { Date.now = realNow; } };
+  const last = dhaka('2026-12-25T15:00:00');
+  h.props['WA_STAFF_LAST_IN_' + STAFF] = String(last);
+  const check = (t) => at(dhaka(t), () => h.ctx.waKeepOpenCheck_());
+  assert.equal(check('2026-12-26T09:00:00'), 0, 'too early');
+  assert.equal(check('2026-12-26T12:00:00'), 1); assert.equal(check('2026-12-26T12:15:00'), 0, 'once');
+  const ask = h.outgoing[0].payload.interactive;
+  assert.equal(h.outgoing[0].to, STAFF); assert.equal(ask.type, 'button'); assert.ok(ask.action.buttons[0].reply.title.length <= 20);
+  deliver(h, { from: STAFF, id: 'tap', type: 'interactive', context: { id: 'out-mid-1' }, interactive: { type: 'button_reply', button_reply: { id: 'staff_on', title: 'x' } } });
+  assert.match(h.outgoing.at(-1).text, /চালু আছে/); assert.equal(h.ctx.waStaffWindowOpen_(STAFF), true);
+  // written at 2 at night: asked the evening before, never at night
+  h.props['WA_STAFF_LAST_IN_' + STAFF] = String(dhaka('2026-12-27T02:00:00'));
+  assert.equal(check('2026-12-27T19:00:00'), 0); assert.equal(check('2026-12-27T20:30:00'), 1); assert.equal(check('2026-12-28T01:00:00'), 0);
+});
+
+test('free mode: the last free messages of the month are kept for customers', () => {
+  const h = gasContext();
+  h.props['WA_STAFF_LAST_IN_' + STAFF] = String(Date.now());
+  const month = new Date(Date.now() + 6 * H).toISOString().slice(0, 7);
+  h.props.WA_SENT_COUNT = JSON.stringify({ month, free: 799, paid: 0 });
+  assert.deepEqual([...h.ctx.waOpenStaff_()], [STAFF]);
+  h.ctx.waCountSent_(false);
+  assert.match(h.alerts.at(-1), /ফ্রি WhatsApp মেসেজ/); assert.equal(h.ctx.waOpenStaff_().length, 0);
+  deliver(h, say(CUSTOMER, 'q1', 'hello')); assert.equal(h.outgoing.length, 1); assert.equal(h.outgoing[0].to, CUSTOMER);
+  h.props.WA_ALWAYS_ON = 'true'; assert.equal(h.ctx.waOpenStaff_().length, 1, 'no limit once the owner pays');
+  h.props.WA_ALWAYS_ON = 'false'; h.props.WA_SENT_COUNT = JSON.stringify({ month: '2020-01', free: 999 }); assert.equal(h.ctx.waOpenStaff_().length, 1, 'a new month starts at zero');
+});
+
+test('the paid template is never used unless switched on, and only for a phone whose 24 hours are over', () => {
+  const order = 'নতুন online order এসেছে\nOrder ID: MA-1\nCustomer: Ayesha\nPhone: 01700000000\nপণ্য: Two\n Piece\nTotal: ৳910\nStatus: Pending';
+  const h = gasContext({ template: 'APPROVED' }); h.props.WHATSAPP_BUSINESS_ACCOUNT_ID = '1';
+  h.props['WA_STAFF_LAST_IN_' + STAFF] = String(Date.now());
+  assert.equal(h.ctx.waSendOrderTemplate_(order), 0); assert.equal(h.outgoing.length, 0);
+  assert.equal(h.ctx.waAlwaysAdmin_('AdminWaAlwaysSet', true).ok, true);
+  assert.equal(h.ctx.waSendOrderTemplate_(order), 1);
+  assert.equal(h.outgoing[0].to, OWNER2);
+  const p = h.outgoing[0].payload.template;
+  assert.deepEqual(p.components[0].parameters.map((x) => x.text), ['MA-1', 'Ayesha, 01700000000', 'Two', '910']);
+  assert.equal(h.ctx.waCount_().paid, 1); assert.equal(h.ctx.waCount_().free, 0);
+  deliver(h, { from: OWNER2, id: 'tap', type: 'button', context: { id: 'out-mid-1' }, button: { text: 'বিস্তারিত দেখুন' } });
+  assert.match(h.outgoing.at(-1).text, /Order ID: MA-1[\s\S]*Total: ৳910/, 'the tap shows the whole order');
+  assert.equal(h.ctx.waSendOrderTemplate_(order), 0, 'and now the phone is open: free');
+  assert.equal(h.ctx.waAlwaysAdmin_('AdminWaAlwaysSet', false).whatsapp.always, false);
+});
+
+test('the switch needs an approved template, and creating one sends no message', () => {
+  for (const template of ['', 'PENDING', 'REJECTED']) {
+    const h = gasContext({ template });
+    assert.equal(h.ctx.waAlwaysAdmin_('AdminWaAlwaysSet', true).error, 'TEMPLATE_NOT_READY'); assert.equal(h.ctx.waAlwaysOn_(), false);
+  }
+  const h = gasContext(); h.props.WHATSAPP_BUSINESS_ACCOUNT_ID = '1';
+  assert.equal(h.ctx.waAlwaysAdmin_('AdminWaTemplateCreate', false).ok, true);
+  const made = JSON.parse(h.http.find((c) => c.o.method === 'post').o.payload);
+  assert.equal(made.category, 'UTILITY'); assert.equal(made.components[0].example.body_text[0].length, 4);
+  assert.ok(made.components[1].buttons[0].text.length <= 25); assert.equal(h.outgoing.length, 0);
+});
+
+test('a missing payment card is told on Telegram once', () => {
+  const h = gasContext(), bad = [{ status: 'failed', errors: [{ code: 131042 }] }];
+  h.ctx.waPaymentProblem_([{ status: 'delivered' }]); assert.equal(h.alerts.length, 0);
+  h.ctx.waPaymentProblem_(bad); h.ctx.waPaymentProblem_(bad); assert.equal(h.alerts.length, 1);
 });

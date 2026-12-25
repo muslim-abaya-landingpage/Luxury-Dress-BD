@@ -25,6 +25,15 @@
     .wa-toggle-row strong{font-size:0.92rem}
     .wa-toggle-row span{display:block;font-size:0.8rem;color:var(--adm-muted)}
     .wa-toggle-row input{width:18px;height:18px;flex:0 0 auto}
+    .wa-ways{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin:14px 0 0}
+    .wa-way{border:1px solid var(--adm-border,#e2e7ee);border-radius:12px;padding:14px 16px;font-size:0.9rem;line-height:1.7}
+    .wa-way.is-on{border:2px solid #15803d}
+    .wa-way h3{margin:0 0 6px;font-size:1rem}
+    .wa-way ol{margin:8px 0 12px;padding-left:1.3em}
+    .wa-way .adm-btn{min-height:44px}
+    .wa-badge{display:inline-block;background:#15803d;color:#fff;border-radius:99px;padding:1px 10px;font-size:0.78rem;font-weight:600}
+    #waWays [hidden]{display:none!important}
+    .wa-now{margin:0;padding:0;list-style:none;font-size:0.92rem;line-height:1.9}
     .wa-cheatsheet{background:var(--adm-panel-muted,#f6f8fb);border-radius:10px;padding:12px 14px;font-size:0.85rem;line-height:1.7}
     .wa-cheatsheet code{background:rgba(0,0,0,0.06);padding:1px 6px;border-radius:5px}
   </style>
@@ -104,6 +113,29 @@
       </header>
 
       <main class="adm-main">
+        <section class="adm-panel" id="waWays">
+          <h2>অর্ডারের খবর কোথায় আসবে</h2>
+          <ul class="wa-now" id="waNow"><li>লোড হচ্ছে…</li></ul>
+          <div class="wa-ways">
+            <div class="wa-way" id="waFree">
+              <h3>ফ্রি <span class="wa-badge" hidden>এখন চালু</span></h3>
+              Telegram-এ সবসময় আসবে। WhatsApp-এ দিনে একবার বোতামসহ মেসেজ যাবে, তাতে চাপলে পরের ২৪ ঘণ্টা সব খবর আসবে। কোনো টাকা লাগে না।
+              <p style="margin:12px 0 0"><button type="button" class="adm-btn adm-btn-secondary" id="waFreeBtn" hidden>ফ্রিতে ফিরে যান</button></p>
+            </div>
+            <div class="wa-way" id="waPaid">
+              <h3>WhatsApp সবসময় (টাকা লাগবে) <span class="wa-badge" hidden>এখন চালু</span></h3>
+              বোতামে না চাপলেও প্রতিটা নতুন অর্ডার WhatsApp-এ আসবে। এই বাড়তি মেসেজে, আর মাসে ১,০০০ ফ্রি মেসেজ শেষ হলে তার পরেরগুলোতে, Meta টাকা কাটে। একেকটা আনুমানিক ৪৫ পয়সা (দাম Meta বদলাতে পারে)।
+              <ol>
+                <li><strong>মেসেজের নমুনা অনুমোদন:</strong> <span id="waTpl">—</span> <button type="button" class="adm-btn adm-btn-secondary" id="waTplBtn" hidden>Meta-তে পাঠান (ফ্রি)</button></li>
+                <li><strong>কার্ড যোগ:</strong> <a href="https://business.facebook.com/billing_hub" target="_blank" rel="noopener">Meta Billing Hub</a> খুলে WhatsApp অ্যাকাউন্টে কার্ড যোগ করুন।</li>
+                <li><strong>চালু:</strong> নিচের বোতামে চাপুন।</li>
+              </ol>
+              <button type="button" class="adm-btn adm-btn-primary" id="waPaidBtn">সবসময় চালু করুন</button>
+            </div>
+          </div>
+          <p id="waWaysMsg" role="status" style="font-size:0.9rem;margin:12px 0 0"></p>
+        </section>
+
         <section class="adm-panel">
           <h2>কীভাবে কাজ করে</h2>
           <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">নতুন অর্ডার, অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার, সম্ভাব্য অভিযোগ ও রিমাইন্ডারের খবর এখন আপনার নিজের WhatsApp নম্বরে (<strong id="waOwnerPhone">—</strong>) <strong>এবং</strong> Telegram-এ — দুই জায়গাতেই একসাথে যায়, যাতে যেখানেই থাকুন খবরটা মিস না হয়। Telegram-এ পেতে হলে Admin → সেটআপ পেজ থেকে Telegram বট টোকেন ও চ্যাট আইডি একবার সেট করে নিন। নিচের NOTE/REMIND কমান্ডগুলো আপনার নিজের WhatsApp নম্বর থেকে লিখে পাঠালে কাজ করবে — গ্রাহকের নম্বর থেকে নয়।</p>
@@ -179,6 +211,50 @@
 
       var state = { toggles: {} };
 
+      var TPL = { APPROVED: "✅ অনুমোদিত", PENDING: "⏳ Meta দেখছে, অপেক্ষা করুন", REJECTED: "❌ Meta নেয়নি", PAUSED: "⚠️ Meta থামিয়ে রেখেছে", NONE: "এখনো পাঠানো হয়নি" };
+      function bn(n) { return Number(n || 0).toLocaleString("bn-BD"); }
+      function renderWays(w) {
+        if (!w) return;
+        var phones = (w.phones || []).map(function (p) {
+          var state = w.freeUsedUp ? "⏸ এ মাসের ফ্রি মেসেজ প্রায় শেষ, আগামী মাসে আবার আসবে"
+            : p.openUntil ? "✅ চালু, " + new Date(p.openUntil).toLocaleString("bn-BD", { timeZone: "Asia/Dhaka", weekday: "long", hour: "numeric", minute: "2-digit" }) + " পর্যন্ত"
+            : w.always ? "✅ নতুন অর্ডার আসবে (টাকা কাটবে)"
+            : "⏸ বন্ধ। চালু করতে এই নম্বর থেকে 01947-186391-এ hi লিখুন";
+          return "<li><strong>WhatsApp " + escapeHtml(p.phone) + ":</strong> " + escapeHtml(state) + "</li>";
+        });
+        document.getElementById("waNow").innerHTML = "<li><strong>Telegram:</strong> ✅ সবসময়, ফ্রি</li>" + phones.join("") +
+          "<li><strong>এ মাসে ফ্রি WhatsApp মেসেজ:</strong> " + bn(w.sent) + " / " + bn(w.freeLimit) + (w.paid ? " · টাকার মেসেজ: " + bn(w.paid) : "") +
+          ' <small>(সাইটের নিজের গোনা; Meta-র হিসাব একটু আলাদা হতে পারে)</small></li>';
+        [["waFree", !w.always], ["waPaid", w.always]].forEach(function (x) {
+          document.getElementById(x[0]).classList.toggle("is-on", x[1]);
+          document.querySelector("#" + x[0] + " .wa-badge").hidden = !x[1];
+        });
+        var tpl = (w.template || {}).status || "UNKNOWN";
+        document.getElementById("waTpl").textContent = TPL[tpl] || "জানা যায়নি, Refresh চাপুন";
+        document.getElementById("waTplBtn").hidden = tpl !== "NONE";
+        document.getElementById("waFreeBtn").hidden = !w.always;
+        document.getElementById("waPaidBtn").hidden = !!w.always;
+        document.getElementById("waPaidBtn").disabled = tpl !== "APPROVED";
+      }
+      function waysCall(type, on, done) {
+        var msg = document.getElementById("waWaysMsg"), buttons = document.querySelectorAll("#waWays button");
+        msg.textContent = "একটু অপেক্ষা করুন…";
+        buttons.forEach(function (b) { b.disabled = true; });
+        MaAdmin.call(type, { On: on ? "true" : "false" }).then(function (res) {
+          msg.textContent = done;
+          buttons.forEach(function (b) { b.disabled = false; });
+          renderWays(res.whatsapp);
+        }).catch(function (err) {
+          buttons.forEach(function (b) { b.disabled = false; });
+          msg.textContent = "হয়নি: " + (err.message || err);
+        });
+      }
+      document.getElementById("waTplBtn").addEventListener("click", function () { waysCall("AdminWaTemplateCreate", false, "Meta-তে পাঠানো হয়েছে। অনুমোদন হলে এখানে ✅ দেখাবে।"); });
+      document.getElementById("waFreeBtn").addEventListener("click", function () { waysCall("AdminWaAlwaysSet", false, "এখন ফ্রি চলছে। আর টাকা কাটবে না।"); });
+      document.getElementById("waPaidBtn").addEventListener("click", function () {
+        if (confirm("চালু করলে WhatsApp-এর কিছু মেসেজে Meta টাকা কাটবে। Meta-তে কার্ড যোগ করেছেন তো?\n\nচালু করবেন?")) waysCall("AdminWaAlwaysSet", true, "চালু হয়েছে। এখন প্রতিটা নতুন অর্ডার WhatsApp-এ আসবে।");
+      });
+
       function renderToggles() {
         var grid = document.getElementById("waToggleGrid");
         grid.innerHTML = TOGGLE_DEFS.map(function (t) {
@@ -225,6 +301,7 @@
         MaAdmin.call("AdminWaAssistantGet", {}).then(function (res) {
           state.toggles = res.toggles || {};
           document.getElementById("waOwnerPhone").textContent = res.ownerPhone || "—";
+          renderWays(res.whatsapp);
           renderToggles();
           renderComplaints(res.complaints || []);
           renderNotes(res.notes || []);

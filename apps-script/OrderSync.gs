@@ -447,7 +447,10 @@ function sendWhatsAppText_(to, text) {
     var code = response.getResponseCode(), body = {};
     try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
     var sentId = body.messages && body.messages[0] && body.messages[0].id;
-    if (code >= 200 && code < 300 && sentId) return { ok: true, messageId: String(sentId) };
+    if (code >= 200 && code < 300 && sentId) {
+      if (typeof waCountSent_ === 'function') waCountSent_(false);
+      return { ok: true, messageId: String(sentId) };
+    }
     var apiError = body.error || {};
     var detail = String(apiError.message || ('HTTP ' + code));
     if (Number(apiError.code) === 131047) detail = '২৪ ঘণ্টার customer-service window পেরিয়েছে; এখন অনুমোদিত WhatsApp template পাঠাতে হবে।';
@@ -475,7 +478,10 @@ function sendWhatsAppImage_(to, imageUrl) {
     var code = response.getResponseCode(), body = {};
     try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
     var sentId = body.messages && body.messages[0] && body.messages[0].id;
-    if (code >= 200 && code < 300 && sentId) return { ok: true, messageId: String(sentId) };
+    if (code >= 200 && code < 300 && sentId) {
+      if (typeof waCountSent_ === 'function') waCountSent_(false);
+      return { ok: true, messageId: String(sentId) };
+    }
     var apiError = body.error || {};
     var detail = String(apiError.message || ('HTTP ' + code));
     if (Number(apiError.code) === 131047) detail = '২৪ ঘণ্টার customer-service window পেরিয়েছে; এখন অনুমোদিত WhatsApp template পাঠাতে হবে।';
@@ -901,6 +907,7 @@ function orderSyncTriggerHandler() {
     new Date().toISOString()
   );
   try { if (typeof flushLowStockAlerts_ === 'function') flushLowStockAlerts_(); } catch (lowErr) {}
+  try { if (typeof waKeepOpenCheck_ === 'function') waKeepOpenCheck_(); } catch (waOpenErr) { console.error('WA_KEEP_OPEN_FAILED ' + String(waOpenErr)); }
   try { if (typeof waAssistantReminderCheck_ === 'function') waAssistantReminderCheck_(); } catch (waRemindErr) { console.error('WA_ASSISTANT_REMINDER_CHECK_FAILED ' + String(waRemindErr)); }
   try {
     if (typeof serverConversionsRefundSweep_ === 'function') {

@@ -76,7 +76,8 @@ function waAssistantSendNewOrderAlert_(message, orderId, cartItems) {
     if (phones.length && cartItems && cartItems.length) {
       try { waSendOrderPhotos_(phones, orderId, cartItems); } catch (photoErr) {}
     }
-    return phones.length > 0;
+    // Phones whose 24 hours are over: only when the owner turned the paid messages on (WhatsAppAlways.gs).
+    return waSendOrderTemplate_(message) + phones.length > 0;
   } catch (e) {
     return false;
   }
@@ -353,7 +354,8 @@ function waAssistantAdminHandle_(type, e) {
       toggles: waAssistantGetToggles_(),
       ownerPhone: WA_STAFF_PHONES_.map(function (p) { return p.slice(2); }).join(', '),
       complaints: complaints,
-      notes: waAssistantListOpen_()
+      notes: waAssistantListOpen_(),
+      whatsapp: waAlwaysState_()
     };
   }
 
@@ -368,6 +370,8 @@ function waAssistantAdminHandle_(type, e) {
     });
     return { ok: true, toggles: waAssistantGetToggles_() };
   }
+
+  if (type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate') return waAlwaysAdmin_(type, param_(e, 'On') === 'true');
 
   if (type === 'AdminWaAssistantDone') {
     var doneRow = parseInt(param_(e, 'Row'), 10);
