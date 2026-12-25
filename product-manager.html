@@ -1551,7 +1551,7 @@
   }
   /**
    * Before saving: any photo change not handled yet is handled, then every colour name is compared with its
-   * photo, and photos of a colour that has no colour button are offered as new colours (not with namesOnly).
+   * photo, and photos of a colour that has no colour button get one without a question (not with namesOnly).
    * Resolves true (save) or false (the owner wants to go back). Never blocks a save by itself failing.
    */
   function checkColorNames(p, namesOnly) {
@@ -1578,44 +1578,54 @@
         spare = newColorPhotos(C, p, plan.rows, spare.filter(function (u) { return found[u] && !kept["+|" + u]; }), found, false);
         var planned = C.planRows(plan.rows, spare, found) || plan.rows, added = planned.slice(rows.length);
         if (!wrong.length && !added.length) { if (given) applyColorRows(p, rows, []); return true; }
-        return askColorNames(wrong.map(function (i) { return { key: rows[i].colorLabel + "|" + rows[i].image, label: rows[i].colorLabel, to: plan.rows[i].colorLabel, image: rows[i].image }; })
-          .concat(added.map(function (r) { return { key: "+|" + r.image, add: true, to: r.colorLabel, image: r.image }; }))).then(function (answer) {
+        var ask = wrong.length ? askColorNames(wrong.map(function (i) { return { key: rows[i].colorLabel + "|" + rows[i].image, label: rows[i].colorLabel, to: plan.rows[i].colorLabel, image: rows[i].image }; })) : Promise.resolve([]);
+        return ask.then(function (answer) {
           if (!answer) return false;
-          // answer = the keys to change; the others stay as they are and are not asked about again.
-          var keep = function (key) { if (answer.indexOf(key) !== -1) return false; kept[key] = 1; return true; };
+          // answer = the names to change; the others stay as they are and are not asked about again.
           var renamed = [];
           var out = rows.map(function (r, i) {
-            if (wrong.indexOf(i) === -1 || keep(r.colorLabel + "|" + r.image)) return r;
+            if (wrong.indexOf(i) === -1) return r;
+            var key = r.colorLabel + "|" + r.image;
+            if (answer.indexOf(key) === -1) { kept[key] = 1; return r; }
             renamed.push({ from: r.colorLabel, to: plan.rows[i].colorLabel });
             return plan.rows[i];
           });
-          var extra = added.filter(function (r) { return !keep("+|" + r.image); });
-          try { localStorage.setItem("ma_color_names_ok", JSON.stringify(kept)); } catch (e) {}
-          if (answer.length || given) applyColorRows(p, out.concat(extra), renamed);
-          savedColorNote += newColorPriceNote(p, extra);
+          if (wrong.length) try { localStorage.setItem("ma_color_names_ok", JSON.stringify(kept)); } catch (e) {}
+          if (answer.length || given || added.length) applyColorRows(p, out.concat(added), renamed);
+          if (added.length) {
+            var note = " Colours added from the photos: " + added.map(function (r) { return r.colorLabel; }).join(", ") + "." + newColorPriceNote(p, added);
+            savedColorNote += note; toast(note.trim());
+          }
           return true;
         });
       });
     }).catch(function (err) { console.warn("[Product Manager] colour check skipped", err); return true; });
   }
-  /** Asks about names that do not match their photo and photos without a colour. Resolves the keys of the items
+  /** The owner removed this colour: its photo is only another view, so no later save adds the colour again. */
+  function rememberRemovedColor(image) {
+    if (!image) return;
+    try {
+      var kept = JSON.parse(localStorage.getItem("ma_color_names_ok") || "{}") || {};
+      kept["+|" + image] = 1;
+      localStorage.setItem("ma_color_names_ok", JSON.stringify(kept));
+    } catch (e) {}
+  }
+  /** Asks about names that do not match their photo. Resolves the keys of the items
    *  to change ([] = keep everything as it is), or null for "Go back". */
   function askColorNames(items) {
     return new Promise(function (resolve) {
-      var last = document.activeElement, box = document.createElement("div"), names = items.some(function (x) { return !x.add; }), adds = items.some(function (x) { return x.add; });
+      var last = document.activeElement, box = document.createElement("div");
       box.id = "pmColorCheck";
       box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-labelledby", "pmColorCheckTitle");
       box.innerHTML = '<style>#pmColorCheck{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:#1d2327}' +
         '#pmColorCheck .cc-box{background:#fff;width:100%;max-width:480px;max-height:90vh;overflow:auto;padding:18px}#pmColorCheck h2{font-size:18px;margin:0 0 6px}#pmColorCheck p{margin:0 0 12px}' +
         '#pmColorCheck ul{list-style:none;margin:0 0 14px;padding:0}#pmColorCheck li{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid #dcdcde}#pmColorCheck li label{display:flex;gap:12px;align-items:center;min-height:44px;flex:1;cursor:pointer}#pmColorCheck li input{width:20px;height:20px;flex:none}#pmColorCheck li img{width:56px;height:72px;object-fit:cover}' +
         '#pmColorCheck .cc-act{display:flex;flex-wrap:wrap;gap:8px}#pmColorCheck button{min-height:44px;padding:0 14px;border:1px solid #1d2327;background:#fff;color:#1d2327;font:inherit;cursor:pointer}#pmColorCheck button[data-cc="fix"]{background:#1d2327;color:#fff}</style>' +
-        '<div class="cc-box"><h2 id="pmColorCheckTitle">' + (names ? "Colour name and photo do not match" : "New colour in the photos") + '</h2><p>' +
-        (names ? "Customers, order alerts and the sheet will show this name next to this photo." : "") + (names && adds ? " " : "") +
-        (adds ? "A photo without a colour button cannot be chosen by customers. Untick it if it is only another view." : "") + '</p><ul>' +
+        '<div class="cc-box"><h2 id="pmColorCheckTitle">Colour name and photo do not match</h2><p>Customers, order alerts and the sheet will show this name next to this photo.</p><ul>' +
         items.map(function (x) {
           return '<li><label><input type="checkbox" checked><img src="' + escapeAttr(resolveImgForPreview(x.image)) + '" alt=""><span>' +
-            (x.add ? 'No colour button for this photo<br>Add colour: <b>' : 'Name: <b>' + escapeHtml(x.label) + '</b><br>The photo looks like: <b>') + escapeHtml(x.to) + '</b></span></label></li>';
-        }).join("") + '</ul><div class="cc-act"><button type="button" data-cc="fix">' + (names ? (adds ? "Fix names, add colours and save" : "Fix names and save") : "Add colours and save") + '</button><button type="button" data-cc="keep">' + (names ? "Keep my names and save" : "Do not add, just save") + '</button><button type="button" data-cc="back">Go back</button></div></div>';
+            'Name: <b>' + escapeHtml(x.label) + '</b><br>The photo looks like: <b>' + escapeHtml(x.to) + '</b></span></label></li>';
+        }).join("") + '</ul><div class="cc-act"><button type="button" data-cc="fix">Fix names and save</button><button type="button" data-cc="keep">Keep my names and save</button><button type="button" data-cc="back">Go back</button></div></div>';
       function done(answer) {
         var ticks = [].slice.call(box.querySelectorAll("li input"));
         document.removeEventListener("keydown", key, true); box.remove(); if (last && last.focus) last.focus();
@@ -2188,7 +2198,8 @@
         if (!remove) return;
         event.preventDefault();
         colorRows = colorRowsFromDom();
-        colorRows.splice(parseInt(remove.getAttribute("data-color-remove"), 10), 1);
+        var gone = colorRows.splice(parseInt(remove.getAttribute("data-color-remove"), 10), 1)[0];
+        rememberRemovedColor(gone && gone.image);
         colorList.innerHTML = colorRowsMarkup(colorRows, p);
         syncColorRows(p, colorList);
         changed();

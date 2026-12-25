@@ -221,14 +221,13 @@ test('light checked fabrics: every new photo of another check becomes its own co
   for (const n of all) expect(n).toMatch(/ Check$/);
 });
 
-test('an older product: a photo without a colour button is offered on Update, wrong names are fixed, variations follow', async ({ page }) => {
+test('an older product: a photo without a colour button gets one on Update, wrong names are asked about, variations follow', async ({ page }) => {
   await openProduct(page, { main: 'peachcheck', gallery: ['mintcheck', 'lilaccheck'], rows: [['Pink', 'peachcheck'], ['White', 'mintcheck']],
     extra: 'productType: "variable", variations: [{color: "pink", price: 990}, {color: "white", price: 1050}], defaultAttributes: {"color":"white"},' });
   await page.click('#pmEditUpdate');
   const box = page.locator('#pmColorCheck');
   await expect(box).toContainText('Name: White');
-  await expect(box).toContainText('Add colour:');
-  await expect(box.locator('li')).toHaveCount(2);
+  await expect(box.locator('li')).toHaveCount(1);
   await box.locator('[data-cc="fix"]').click();
   const p = await saved(page);
   expect(p.rows.map((r) => r.image)).toEqual(['peachcheck', 'mintcheck', 'lilaccheck'].map((c) => '/images/uploads/t-' + c + '.png'));
@@ -238,26 +237,22 @@ test('an older product: a photo without a colour button is offered on Update, wr
   expect(p.block).not.toMatch(/"color":\s*"white"/);
 });
 
-test('a photo the owner says is only another view is not added and not asked about again', async ({ page }) => {
+test('Update gives a photo without a colour button its colour without asking; removed, it stays removed', async ({ page }) => {
   await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue']] });
   await page.click('#pmEditUpdate');
-  const box = page.locator('#pmColorCheck');
-  await expect(box.locator('li')).toHaveCount(1);
-  await box.locator('li input').uncheck();
-  await box.getByRole('button', { name: 'Add colours and save' }).click();
-  expect((await saved(page)).label).toBe('Blue');
-  await page.evaluate(() => { window.__published = null; });
+  expect((await saved(page)).label).toBe('Blue, Pink');
+  await expect(page.locator('#pmColorCheck')).toHaveCount(0);
   await expect(page.locator('#pmEditUpdate')).toBeEnabled();
+  await page.locator('[data-color-remove="1"]').evaluate((b) => b.click());
+  // Another visit to the panel: the product is saved again with the photo still in the gallery.
+  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue']] });
   await page.click('#pmEditUpdate');
-  await saved(page);
-  await expect(box).toHaveCount(0);
+  expect((await saved(page)).label).toBe('Blue');
 });
 
-test('a mint check next to a plain mint dress is offered as its own colour', async ({ page }) => {
+test('a mint check next to a plain mint dress becomes its own colour', async ({ page }) => {
   await openProduct(page, { main: 'mint', gallery: ['mintcheck'], rows: [['Mint', 'mint']] });
   await page.click('#pmEditUpdate');
-  await expect(page.locator('#pmColorCheck li')).toHaveCount(1);
-  await page.locator('[data-cc="fix"]').click();
   const p = await saved(page);
   expect(p.rows).toHaveLength(2);
   expect(p.rows[1].colorLabel).toMatch(/ Check$/);
@@ -271,7 +266,7 @@ test('a colour without a photo gets the gallery photo that shows it, without a q
   expect(p.rows.map((r) => r.image)).toEqual(['/images/uploads/t-blue.png', '/images/uploads/t-olive.png']);
 });
 
-test('an automatically added colour the owner removes is not offered again on Update', async ({ page }) => {
+test('an automatically added colour the owner removes is not added again on Update', async ({ page }) => {
   await openProduct(page, { main: 'blue', rows: [['Blue', 'blue']] });
   await page.locator('#pmGalHidden .pm-gallery-file-input').setInputFiles(file('pink'));
   await expect.poll(() => names(page)).toEqual(['Blue', 'Pink']);
