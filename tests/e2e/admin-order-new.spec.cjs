@@ -1,5 +1,10 @@
 const { test, expect } = require('@playwright/test');
 
+/** The first catalogue product may come in several colours; one must then be chosen. */
+async function pickFirstColour(page) {
+  if (await page.locator('#noColourWrap').isVisible()) await page.locator('#noColour').selectOption({ index: (await page.locator('#noColour option').count()) - 1 });
+}
+
 async function stubAdmin(page, calls) {
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: '' }));
   await page.route('**/admin-panel.js*', (r) => r.fulfill({ contentType: 'application/javascript', body:
@@ -42,6 +47,7 @@ test('new order page: customer lookup, add item, coupon, create + send to courie
   await expect(page.locator('#noProdPick')).toBeVisible();
   await page.locator('#noSize').selectOption({ index: 1 });
   await page.fill('#noItemPrice', '1000');
+  await pickFirstColour(page);
   await page.click('#noAddPicked');
   await expect(page.locator('#noItems tr')).toHaveCount(1);
   await expect(page.locator('#noSub')).toHaveText('৳1,000');
@@ -116,9 +122,32 @@ test('order opened from an inbox chat: name and phone prefilled, and the chat is
   await page.locator('#noProdSearch').dispatchEvent('change');
   await page.locator('#noSize').selectOption({ index: 1 });
   await page.fill('#noItemPrice', '1000');
+  await pickFirstColour(page);
   await page.click('#noAddPicked');
   await page.click('#noCreate');
   await expect(page.locator('#noStatusMsg')).toContainText('চ্যাটে অর্ডারটি যুক্ত হয়েছে');
   const upd = await page.evaluate(() => window.__calls.find((c) => c[0] === 'InboxUpdate')[1]);
   expect(upd).toMatchObject({ PageId: '381729145014885', PSID: 'abc123', Status: 'অর্ডার কনফার্ম', OrderId: 'MA-20261021-1234', OrderValue: '1080' });
+});
+
+test('new order page: a product in several colours needs a colour, and its photo and order text follow it', async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto('/admin-order-new.html');
+  await page.click('#noAddBtn');
+  await expect.poll(() => page.locator('#noProdList option').count()).toBeGreaterThan(0);
+  const pick = await page.evaluate(() => {
+    const p = Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => new Set((x.colorVariants || []).filter((v) => v.image).map((v) => v.colorLabel)).size > 1);
+    const v = p.colorVariants.filter((x) => x.image && x.image !== p.image)[0];
+    return { label: p.name + ' · ' + p.id, colour: v.colorLabel, image: v.image };
+  });
+  await page.fill('#noProdSearch', pick.label);
+  await page.locator('#noProdSearch').dispatchEvent('change');
+  await page.fill('#noItemPrice', '760');
+  await page.click('#noAddPicked');
+  await expect(page.locator('#noItems .no-empty')).toHaveCount(1);
+  await page.selectOption('#noColour', pick.colour);
+  await expect(page.locator('#noProdImg img')).toHaveAttribute('src', pick.image);
+  await page.click('#noAddPicked');
+  await expect(page.locator('#noItems')).toContainText('Color: ' + pick.colour);
+  await expect(page.locator('#noItems img')).toHaveAttribute('src', pick.image);
 });

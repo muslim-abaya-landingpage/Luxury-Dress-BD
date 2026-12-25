@@ -68,3 +68,15 @@ test('customer search keeps one entry per phone with the latest details', () => 
   assert.equal(c.length, 1);
   assert.equal(J([c[0].name, c[0].address, c[0].orders]), J(['A', 'Mirpur 10 road 2', 2]));
 });
+
+test('the chosen colour is saved with the product name, as in website orders', () => {
+  const s = base();
+  s.items = [{ name: 'Linen Set', sku: 'set-1', color: 'Navy Blue & White', size: '52', price: 760, qty: 1 }, { name: 'Kurti', price: 250, qty: 1 }];
+  const items = JSON.parse(N.payloads(s).create.ItemsJSON);
+  assert.equal(items[0].name, 'Linen Set [Color: Navy Blue & White]'); assert.equal(items[0].id, 'set-1');
+  assert.equal(items[1].name, 'Kurti');
+  const long = JSON.parse(N.payloads({ ...s, items: [{ ...s.items[0], name: 'x'.repeat(200) }] }).create.ItemsJSON)[0].name;
+  assert.ok(long.length <= 150 && long.endsWith('[Color: Navy Blue & White]'));
+  assert.equal(J(N.coloursOf({ colorVariants: [{ color: 'red', colorLabel: 'Red', image: 'r.webp' }, { color: 'red', colorLabel: 'Red', image: 'r2.webp' }] })), J([{ label: 'Red', image: 'r.webp' }]));
+  assert.equal(J(N.coloursOf({})), '[]');
+});
