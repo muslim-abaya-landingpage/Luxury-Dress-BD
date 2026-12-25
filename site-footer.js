@@ -122,7 +122,7 @@
         var href = footerHref(sec.path || "/" + sec.key);
         return '<li><a href="' + esc(href) + '">' + esc(label) + "</a></li>";
       })
-      .join("");
+      .join("") + '<li><a href="' + esc(footerHref("/borka")) + '">BORKA</a></li>';
   }
 
   function footerPanel(title, innerHtml, colClass) {

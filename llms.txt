@@ -9,6 +9,7 @@ Prices, stock and product details change often; use the collection pages below f
 - [Home](https://muslimabaya.com/): featured products from every collection
 - [All categories](https://muslimabaya.com/category): overview of every collection
 - [Abaya](https://muslimabaya.com/abaya): abaya collection
+- [Borka](https://muslimabaya.com/borka): borka (burqa) sets with current prices
 - [Premium two-piece](https://muslimabaya.com/premium-two-piece): two-piece dresses and sets
 - [Cover up](https://muslimabaya.com/cover-up): modest cover-up collection
 - [Tops and kurti](https://muslimabaya.com/tops-kurti): tops and kurtis

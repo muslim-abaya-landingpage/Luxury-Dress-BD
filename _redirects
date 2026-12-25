@@ -9,6 +9,7 @@
 # Cloudflare Pages from the matching .html file — no explicit rewrite
 # rule is needed, and adding one causes a redirect loop on Pages.
 /abaya.html              /abaya              301
+/borka.html              /borka              301
 /cover-up.html           /cover-up           301
 /tops-kurti.html         /tops-kurti         301
 /premium-two-piece.html  /premium-two-piece  301

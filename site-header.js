@@ -220,6 +220,7 @@
   var SITE_ROUTE_FILES = {
     '/': 'index.html',
     '/abaya': 'abaya.html',
+    '/borka': 'borka.html',
     '/cover-up': 'cover-up.html',
     '/tops-kurti': 'tops-kurti.html',
     '/premium-two-piece': 'premium-two-piece.html',
