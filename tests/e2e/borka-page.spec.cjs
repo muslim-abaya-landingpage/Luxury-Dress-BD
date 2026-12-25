@@ -1,7 +1,7 @@
 // /borka: borka sets from several categories on their own page (borka-page.js, borkaSets in product-utils.js).
 const { test, expect } = require('@playwright/test');
 
-test('borka page lists borka sets, keeps its heading, intro and questions, and links to product pages', async ({ page }) => {
+test('borka page lists borka sets, shows its heading without an intro block, and links to product pages', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   await page.goto('/borka.html');
@@ -14,6 +14,7 @@ test('borka page lists borka sets, keeps its heading, intro and questions, and l
   expect(ids).toContain('ABY-White-7');
   expect(ids).not.toContain('premium-long-zafran-abaya');
   expect(await page.locator('#productGrid a[href*="ABY-White-7"]').count()).toBeGreaterThan(0);
+  await expect(page.locator('#maCatIntro')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
