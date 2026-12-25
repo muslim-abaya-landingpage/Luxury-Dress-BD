@@ -2536,7 +2536,7 @@ export function supabaseServerHeaders(key) {
 // retried: a lost answer from Apps Script could mean the customer already has the message.
 export const WA_ALERT_START = '💬 নতুন WhatsApp মেসেজ';
 async function whatsappTelegramReply(env, update, m, replied, ok) {
-  const isAlert = String(replied.text || '').startsWith(WA_ALERT_START) && !!(replied.from && replied.from.is_bot);
+  const isAlert = String(replied.text || replied.caption || '').startsWith(WA_ALERT_START) && !!(replied.from && replied.from.is_bot);
   const isOwn = !!(replied.from && m.from && !replied.from.is_bot && replied.from.id === m.from.id);
   if (!isAlert && !isOwn) return ok(); // a reply to an order alert or anything else
   const text = String(m.text || '').trim();

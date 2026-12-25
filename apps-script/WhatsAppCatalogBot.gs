@@ -342,7 +342,7 @@ function waReturningCustomerNote_(phone) {
   var order = null;
   try { order = waFindLatestOrderByPhone_(phone); } catch (e) {}
   if (!order || !order.orderId) return '';
-  return 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার সর্বশেষ অর্ডার (' + order.orderId + ') বর্তমানে "' + order.status + '" অবস্থায় আছে।\n\n';
+  return 'আবার যোগাযোগ করার জন্য ধন্যবাদ! আপনার সর্বশেষ অর্ডার (' + order.orderId + ') বর্তমানে "' + custStatusBn_(order.status) + '" অবস্থায় আছে।\n\n';
 }
 
 /**
@@ -353,6 +353,7 @@ function waReturningCustomerNote_(phone) {
  * Returns the confirmation reply text, or '' if no order was created.
  */
 function waTryAutoCreateOrder_(recipient, rawText) {
+  rawText = custDigits_(rawText); // "০১৭…" and "পরিমাণ: ২" count too
   var parsed;
   try { parsed = parseWhatsappOrderText_(rawText); } catch (e) { return ''; }
   if (!parsed || !parsed.phone || !parsed.address) return '';
@@ -369,10 +370,13 @@ function waTryAutoCreateOrder_(recipient, rawText) {
   var matched = waMatchCatalogProducts_(design, products)[0];
   var priceInfo = waPriceForRequest_(matched, rawText + ' ' + design);
 
-  var total = parsed.total;
-  if ((!total || Number(total) <= 0) && priceInfo) {
-    total = String(priceInfo.price * (parseInt(parsed.qty, 10) || 1));
-  }
+  // The order's total includes delivery, as on the website: it is what the courier collects. The shop's own price
+  // counts, not an amount the customer typed (that is kept in the note for the confirmation call).
+  var qty = parseInt(parsed.qty, 10) || 1;
+  var district = custDistrict_(parsed.district, parsed.address);
+  var charge = opsDeliveryCharge_(district, qty);
+  var typed = Number(parsed.total) || 0;
+  var total = priceInfo && priceInfo.price > 0 ? String(priceInfo.price * qty + charge) : parsed.total;
   if (!total || Number(total) <= 0) return ''; // not enough to safely create a priced order
 
   var name = parsed.name || 'WhatsApp গ্রাহক';
@@ -382,13 +386,13 @@ function waTryAutoCreateOrder_(recipient, rawText) {
     result = submitWhatsappMiniOrder({
       name: name,
       phone: parsed.phone,
-      district: parsed.district || '',
+      district: district,
       address: parsed.address,
       design: orderDesign,
       qty: parsed.qty || '1',
       total: total,
       payment: parsed.payment || 'Cash On Delivery',
-      notes: 'WhatsApp bot (auto)',
+      notes: 'WhatsApp bot (auto)' + (typed > 0 && String(typed) !== String(total) ? ' · গ্রাহকের লেখা মোট: ' + typed : ''),
       sendCourierNow: false
     });
   } catch (e) {
@@ -399,7 +403,16 @@ function waTryAutoCreateOrder_(recipient, rawText) {
 
   try { recordAutomationLog_('WHATSAPP_BOT_ORDER', true, 0, 0, 'order ' + result.orderId); } catch (logErr2) {}
   return '✅ ধন্যবাদ! আপনার অর্ডার নেওয়া হয়েছে।\n\nঅর্ডার আইডি: ' + result.orderId +
-    '\nমোট: ৳' + total + '\nআমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+    '\nপণ্য: ' + orderDesign + ' × ' + qty +
+    '\nমোট: ৳' + total + (priceInfo && priceInfo.price > 0 ? (charge ? ' (ডেলিভারি ৳' + charge + ' সহ)' : ' (ডেলিভারি ফ্রি)') : '') + '\nঠিকানা: ' + parsed.address + '\n\nকোনো ভুল থাকলে এখানেই লিখুন। আমরা শীঘ্রই ফোনে যোগাযোগ করে নিশ্চিত করব।';
+}
+
+/** District for the delivery charge: "Dhaka" / "মিরপুর, ঢাকা" → "ঢাকা"; the address counts only when no district is given. */
+function custDistrict_(district, address) {
+  var d = String(district || '').trim();
+  if (/^(ঢাকা|dhaka)(\s*(জেলা|city|সিটি|district))?[.।\s]*$/i.test(d)) return 'ঢাকা';
+  if (d) return d;
+  return /(ঢাকা|dhaka)[\s.।-]*\d*$/i.test(String(address || '').trim()) ? 'ঢাকা' : '';
 }
 
 /**
@@ -413,15 +426,19 @@ function waTryAutoCreateOrder_(recipient, rawText) {
 function waBuildSmartReply_(recipient, rawText, isReturning) {
   var orderReply = '';
   try { orderReply = waTryAutoCreateOrder_(recipient, rawText); } catch (e) {}
-  if (orderReply) return { text: orderReply, imagesSent: 0 };
+  if (orderReply) return { text: orderReply, imagesSent: 0, specific: true };
 
   var corrected = '';
   try { corrected = botFindCorrection_(rawText); } catch (e) {}
-  if (corrected) return { text: corrected, imagesSent: 0 };
+  if (corrected) return { text: corrected, imagesSent: 0, specific: true };
+
+  var priority = custPriorityReply_(rawText, { phone: recipient });
+  if (priority) return { text: priority, imagesSent: 0, specific: true };
 
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (!matches.length && custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipient), products).slice(0, 1);
   if (matches.length) {
     var imagesSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
@@ -431,7 +448,7 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
       if (sent && sent.ok) imagesSent++;
     });
     waRememberInterest_(recipient, matches[0].name);
-    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent };
+    return { text: waBuildCatalogReplyText_(matches), imagesSent: imagesSent, specific: true };
   }
 
   var built = buildMessengerAutoReplyWithMatch_(rawText);
@@ -441,7 +458,7 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
     try { note = waReturningCustomerNote_(recipient); } catch (e) {}
     if (note) fallback = note + fallback;
   }
-  return { text: fallback, imagesSent: 0 };
+  return { text: fallback, imagesSent: 0, specific: built.specific };
 }
 
 /**
@@ -473,9 +490,13 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   try { corrected = botFindCorrection_(rawText); } catch (e) {}
   if (corrected) return { text: corrected, imagesSent: 0, specific: true };
 
+  var priority = custPriorityReply_(rawText, { orderId: custTopic_(rawText) === 'status' ? msgrChatOrderId_(pageId, psid) : '' });
+  if (priority) return { text: priority, imagesSent: 0, specific: true };
+
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
+  if (!matches.length && custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipientKey), products).slice(0, 1);
   if (matches.length) {
     var cardsSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
