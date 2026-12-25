@@ -18,6 +18,7 @@ const gasFns = (names) => names.map((name) => {
   }
   throw new Error('unterminated ' + name);
 }).join('\n');
+const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppRelay.gs'), 'utf8');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
 const okResponse = (body) => new Response(body, { status: 200 });
@@ -44,29 +45,34 @@ function gasContext(options = {}) {
   const contacts = fakeSheet([['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo']]);
   const outgoing = [];
   const alerts = [];
-  const props = { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_PHONE_NUMBER_ID: '123456789012345' };
+  const props = { WHATSAPP_APP_SECRET: appSecret, WHATSAPP_PHONE_NUMBER_ID: '123456789012345', TELEGRAM_BOT_TOKEN: 'BOT' };
+  const cacheStore = {}, relayMap = fakeSheet([['Time', 'Key', 'CustomerId']]);
+  relayMap.getLastRow = () => relayMap.rows.length;
+  relayMap.deleteRows = (from, n) => relayMap.rows.splice(from - 1, n);
   const ctx = {
     WA_CHANNEL_ID_: 'whatsapp', MSGR_STATUSES: ['নতুন'],
     MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18 },
     MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo'],
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '' }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '', setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: { Charset: { UTF_8: 'UTF-8' }, computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
-    ContentService: { createTextOutput: (value) => ({ text: String(value) }) },
+    ContentService: { createTextOutput: (value) => ({ text: String(value), setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
     param_: (event, key) => event[key],
     msgrMessagesSheet_: () => messages,
     msgrContactsSheet_: () => { if (options.contactsUnavailable) throw new Error('temporary spreadsheet outage'); return contacts; },
     msgrFindContactRow_: (rows, pageId, psid) => { for (let i = 1; i < rows.length; i++) if (String(rows[i][0]) === String(psid) && String(rows[i][5]) === String(pageId)) return i + 1; return -1; },
     msgrAttachments_: (items) => items || [],
+    CacheService: { getScriptCache: () => ({ get: (k) => cacheStore[k] || null, put: (k, v) => { cacheStore[k] = v; } }) },
+    SpreadsheetApp: { flush() {}, getActive: () => ({ getSheetByName: () => relayMap }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     buildMessengerAutoReply_: () => 'দাম ও পণ্যের তথ্য দেখুন: https://muslimabaya.com',
     messengerGreetingText_: () => 'স্বাগতম',
-    sendWhatsAppText_: (to, text) => { outgoing.push({ to, text }); return { ok: true, messageId: 'out-mid-1' }; },
-    sendTelegramText_: (text) => { if (options.telegramDown) throw new Error('telegram down'); alerts.push(text); return { ok: true }; },
+    sendWhatsAppText_: (to, text) => { outgoing.push({ to, text }); return options.sendFails && options.sendFails === to ? { ok: false, message: 'window closed' } : { ok: true, messageId: 'out-mid-' + outgoing.length }; },
+    sendTelegramText_: (text) => { if (options.telegramDown) throw new Error('telegram down'); alerts.push(text); return { ok: true, messageId: String(500 + alerts.length) }; },
     recordAutomationLog_: () => {}
   };
   vm.createContext(ctx);
-  vm.runInContext(gasFns(['whatsappSignatureValid_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
-  return { ctx, messages, contacts, outgoing, alerts };
+  vm.runInContext(relaySource + '\n' + gasFns(['whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
+  return { ctx, messages, contacts, outgoing, alerts, props, relayMap };
 }
 
 function waPayload(message, phoneNumberId = '123456789012345') {
@@ -212,6 +218,98 @@ test('each new customer message alerts the owner on Telegram once, and a Telegra
   const down = gasContext({ telegramDown: true });
   assert.equal(send(down, msg), 'EVENT_RECEIVED');
   assert.equal(down.outgoing.length, 1);
+});
+
+const deliver = (h, message) => { const raw = waPayload(message); return h.ctx.handleWhatsAppWebhookRelay_({ Payload: raw, Signature: hmac(raw) }).text; };
+const STAFF = '8801971642683', CUSTOMER = '8801700000000';
+const say = (from, id, body, quoted) => ({ from, id, type: 'text', text: { body }, ...(quoted ? { context: { id: quoted } } : {}) });
+
+test('the staff phone gets a copy of each customer message and its Reply goes to that customer only', () => {
+  const h = gasContext();
+  deliver(h, say(CUSTOMER, 'c1', 'দাম কত?'));
+  assert.equal(h.outgoing.some((o) => o.to === STAFF), false, 'no copy before the staff phone opened its 24 hours');
+  assert.match(h.alerts[0], /01971642683-এ কপি এখন বন্ধ/);
+  deliver(h, say(STAFF, 's1', 'hi'));
+  assert.equal(h.outgoing.at(-1).to, STAFF);
+  assert.match(h.outgoing.at(-1).text, /২৪ ঘণ্টা/);
+  assert.equal(h.contacts.rows.length, 2, 'the staff phone is not stored as a customer');
+  assert.equal(h.alerts.length, 1, 'and is not alerted as one');
+  deliver(h, say('8801800000000', 'c2', 'অন্য গ্রাহক'));
+  deliver(h, say(CUSTOMER, 'c3', 'সাইজ আছে?'));
+  assert.doesNotMatch(h.alerts.at(-1), /কপি এখন বন্ধ/);
+  const copyAt = h.outgoing.findIndex((o) => o.to === STAFF && /সাইজ আছে/.test(o.text));
+  assert.match(h.outgoing[copyAt].text, /\+8801700000000/);
+  const before = h.outgoing.length;
+  deliver(h, say(STAFF, 's2', 'জি, আছে', 'out-mid-' + (copyAt + 1)));
+  deliver(h, say(STAFF, 's2', 'জি, আছে', 'out-mid-' + (copyAt + 1)));
+  const sent = h.outgoing.slice(before);
+  assert.deepEqual(JSON.parse(JSON.stringify(sent.map((o) => o.to))), [CUSTOMER, STAFF], 'sent once, then confirmed');
+  assert.equal(sent[0].text, 'জি, আছে');
+  assert.deepEqual([h.messages.rows.at(-1)[2], h.messages.rows.at(-1)[3], h.messages.rows.at(-1)[6]], [CUSTOMER, 'out', 'WhatsApp 01971642683']);
+  // a further Reply to the staff phone's own answer goes to the same customer
+  deliver(h, say(STAFF, 's3', 'আরও একটা কথা', 's2'));
+  assert.equal(h.outgoing.at(-2).to, CUSTOMER);
+});
+
+test('staff messages that cannot be matched, are not text, or fail are never silently lost', () => {
+  const h = gasContext({ sendFails: CUSTOMER });
+  deliver(h, say(STAFF, 's1', 'উত্তর', 'unknown-id'));
+  assert.deepEqual(h.outgoing.map((o) => o.to), [STAFF]);
+  assert.match(h.outgoing[0].text, /যায়নি/);
+  h.ctx.waRelayRemember_('wa:copy1', CUSTOMER);
+  deliver(h, { from: STAFF, id: 's2', type: 'image', image: { id: '1' }, context: { id: 'copy1' } });
+  assert.match(h.outgoing.at(-1).text, /শুধু লেখা/);
+  deliver(h, say(STAFF, 's3', 'উত্তর', 'copy1'));
+  assert.match(h.outgoing.at(-1).text, /❌[\s\S]*window closed/);
+  assert.equal(h.messages.rows.length, 1, 'an answer that did not go is not stored as sent');
+  h.props.WA_STAFF_LAST_IN = String(Date.now() - 25 * 3600000);
+  assert.equal(h.ctx.waStaffWindowOpen_(), false);
+});
+
+test('a signed Telegram Reply is sent once to the right customer; forged, old and unknown ones are refused', () => {
+  const h = gasContext();
+  deliver(h, say(CUSTOMER, 'c1', 'দাম কত?'));
+  const post = (p, key = 'BOT') => {
+    const raw = JSON.stringify({ at: Date.now(), ...p });
+    return JSON.parse(h.ctx.handleWaTelegramReply_({ Payload: raw, Signature: 'sha256=' + crypto.createHmac('sha256', key).update('wa-tg-reply|' + raw).digest('hex') }).text);
+  };
+  const n = h.outgoing.length;
+  assert.equal(post({ replyTo: 501, messageId: 900, text: 'x' }, 'wrong').error, 'FORBIDDEN');
+  assert.equal(post({ replyTo: 501, messageId: 900, text: 'x', at: Date.now() - 3600000 }).error, 'EXPIRED');
+  assert.equal(post({ replyTo: 77, messageId: 900, text: 'x' }).error, 'NOT_FOUND');
+  assert.equal(h.outgoing.length, n);
+  assert.deepEqual(post({ replyTo: 501, messageId: 900, text: '১২০০ টাকা' }), { ok: true, to: '+' + CUSTOMER });
+  assert.equal(post({ replyTo: 501, messageId: 900, text: '১২০০ টাকা' }).error, 'DUPLICATE');
+  assert.equal(h.outgoing.length, n + 1);
+  assert.equal(h.outgoing.at(-1).to, CUSTOMER);
+  assert.equal(h.messages.rows.at(-1)[6], 'Telegram');
+  assert.equal(post({ replyTo: 900, messageId: 901, text: 'আরও' }).ok, true, 'a Reply to the own answer');
+});
+
+test('a bot answer leaves the chat waiting; a person\'s answer clears it', () => {
+  const h = gasContext();
+  deliver(h, say(CUSTOMER, 'c1', 'দাম কত?'));
+  assert.equal(h.messages.rows.at(-1)[6], 'Bot');
+  assert.equal(h.contacts.rows[1][10], 1);
+  h.ctx.waRelaySend_(CUSTOMER, '১২০০', 'Telegram');
+  assert.equal(h.contacts.rows[1][10], 0);
+});
+
+test('no bot answer on WhatsApp names the other number', () => {
+  const h = gasContext();
+  const ctx = {}; vm.createContext(ctx);
+  vm.runInContext(gasFns(['messengerGreetingText_', 'normalizeMsgrText_', 'buildMessengerAutoReplyWithMatch_']) + '\nfunction lookupOrderStatusForMessenger_() { return []; }', ctx);
+  const texts = ['hi', 'কিছু একটা', 'রিটার্ন', 'MA-12345'].map((q) => ctx.buildMessengerAutoReplyWithMatch_(q).text);
+  texts.forEach((t) => { assert.match(t, /01971642683/); assert.doesNotMatch(h.ctx.waOwnChannelText_(t), /01971642683|WhatsApp/); });
+  assert.match(h.ctx.waOwnChannelText_(texts[2]), /জানতে এখানেই লিখুন/);
+});
+
+test('the reply map keeps only recent rows', () => {
+  const h = gasContext();
+  for (let i = 0; i < 1900; i++) h.ctx.waRelayRemember_('tg:' + i, CUSTOMER);
+  assert.ok(h.relayMap.rows.length <= 1801);
+  assert.equal(h.relayMap.rows[0][1], 'Key');
+  assert.equal(h.ctx.waRelayFind_('tg:1899'), CUSTOMER);
 });
 
 test('webhook setup uses the saved credentials, subscribes only messages, and never shows a secret', () => {

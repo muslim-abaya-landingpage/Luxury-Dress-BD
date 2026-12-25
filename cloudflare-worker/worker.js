@@ -2531,6 +2531,42 @@ export function supabaseServerHeaders(key) {
   return h;
 }
 
+// A Reply to a "new WhatsApp message" alert (sent by Apps Script), or to the owner's own earlier answer, goes to Apps
+// Script, which knows the customer and holds the WhatsApp token. Signed with the bot token both sides have. Never
+// retried: a lost answer from Apps Script could mean the customer already has the message.
+export const WA_ALERT_START = '💬 নতুন WhatsApp মেসেজ';
+async function whatsappTelegramReply(env, update, m, replied, ok) {
+  const isAlert = String(replied.text || '').startsWith(WA_ALERT_START) && !!(replied.from && replied.from.is_bot);
+  const isOwn = !!(replied.from && m.from && !replied.from.is_bot && replied.from.id === m.from.id);
+  if (!isAlert && !isOwn) return ok(); // a reply to an order alert or anything else
+  const text = String(m.text || '').trim();
+  if (!text) { if (isAlert) await tgReply(env, m.chat.id, m.message_id, '⚠️ Telegram থেকে শুধু লেখা উত্তর গ্রাহকের WhatsApp-এ যায়। এটা পাঠানো হয়নি।'); return ok(); }
+  await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_tg_updates (update_id INTEGER PRIMARY KEY, created_at INTEGER)').run();
+  const fresh = await env.DB.prepare('INSERT OR IGNORE INTO chat_tg_updates (update_id, created_at) VALUES (?, ?)').bind(Number(update.update_id) || 0, Date.now()).run();
+  if (!fresh.meta || !fresh.meta.changes) return ok();
+  const payload = JSON.stringify({ replyTo: replied.message_id, messageId: m.message_id, text: text.slice(0, 4000), at: Date.now() });
+  let answer = null;
+  try {
+    const enc = new TextEncoder();
+    const key = await crypto.subtle.importKey('raw', enc.encode(env.TELEGRAM_BOT_TOKEN), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+    const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, enc.encode('wa-tg-reply|' + payload)));
+    const signature = 'sha256=' + Array.from(mac).map((b) => b.toString(16).padStart(2, '0')).join('');
+    const res = await fetch(env.ADMIN_API_URL || DEFAULT_ADMIN_API_URL, {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, redirect: 'follow',
+      body: new URLSearchParams({ RecordType: 'WhatsAppTelegramReply', Payload: payload, Signature: signature }).toString()
+    });
+    answer = await res.json();
+  } catch (e) { console.log('wa_tg_reply_error', String(e)); }
+  let note = '';
+  if (answer && answer.ok) note = '✅ গ্রাহকের WhatsApp-এ পাঠানো হয়েছে (' + answer.to + ')';
+  else if (!answer) note = '⚠️ উত্তরটি গেছে কি না নিশ্চিত হওয়া যায়নি। আবার পাঠানোর আগে ইনবক্সে দেখুন: https://muslimabaya.com/admin-inbox';
+  else if (answer.error === 'DUPLICATE' || (answer.error === 'NOT_FOUND' && isOwn)) return ok();
+  else if (answer.error === 'NOT_FOUND') note = '⚠️ উত্তরটি যায়নি: এই পুরনো নোটিফিকেশনের গ্রাহক পাওয়া যায়নি। ইনবক্স থেকে দিন: https://muslimabaya.com/admin-inbox';
+  else note = '❌ উত্তরটি পাঠানো যায়নি: ' + String(answer.message || answer.error || 'অজানা সমস্যা').slice(0, 300);
+  await tgReply(env, m.chat.id, m.message_id, note);
+  return ok();
+}
+
 export async function handleTelegramHook(request, env) {
   const ok = () => new Response('ok', { status: 200 });
   if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return ok();
@@ -2543,7 +2579,7 @@ export async function handleTelegramHook(request, env) {
   if (!replied || !replied.message_id || !env.DB) return ok();
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_tg_map (tg_message_id INTEGER PRIMARY KEY, conversation_id TEXT NOT NULL, customer_message_id TEXT, created_at INTEGER)').run();
   const row = await env.DB.prepare('SELECT conversation_id FROM chat_tg_map WHERE tg_message_id = ?').bind(replied.message_id).first();
-  if (!row) return ok(); // a reply to an order alert or anything else: not a chat, ignore
+  if (!row) return whatsappTelegramReply(env, update, m, replied, ok);
   // Telegram can deliver an update twice; each update is used once.
   await env.DB.prepare('CREATE TABLE IF NOT EXISTS chat_tg_updates (update_id INTEGER PRIMARY KEY, created_at INTEGER)').run();
   const fresh = await env.DB.prepare('INSERT OR IGNORE INTO chat_tg_updates (update_id, created_at) VALUES (?, ?)').bind(Number(update.update_id) || 0, Date.now()).run();

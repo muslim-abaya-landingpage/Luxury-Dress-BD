@@ -104,7 +104,7 @@ var SETUP_ACTIONS_ = {
   testTelegram: function () {
     var r = sendTelegramText_('✅ Muslim Abaya অ্যাডমিন: Telegram টেস্ট মেসেজ।');
     if (!r.ok) throw new Error(r.error || 'Telegram মেসেজ যায়নি।');
-    return 'Telegram-এ টেস্ট মেসেজ পাঠানো হয়েছে।';
+    return 'Telegram-এ টেস্ট মেসেজ পাঠানো হয়েছে।' + telegramReplyState_();
   },
   installUptimeMonitor: function () { setupUptimeMonitorTrigger(); return 'সাইট মনিটর চালু হয়েছে (প্রতি ঘণ্টা)।'; },
   disableUptimeMonitor: function () { disableUptimeMonitorTrigger_(); return 'সাইট মনিটর বন্ধ করা হয়েছে।'; },
@@ -125,6 +125,17 @@ var SETUP_ACTIONS_ = {
     return 'Pathao API token যাচাই হয়েছে; কোনো অর্ডার তৈরি করা হয়নি।';
   }
 };
+
+/** Can a Telegram Reply reach the site? True only when this bot's webhook is the Worker's address. No token is shown. */
+function telegramReplyState_() {
+  try {
+    var token = String(PropertiesService.getScriptProperties().getProperty('TELEGRAM_BOT_TOKEN') || '');
+    var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/getWebhookInfo', { muteHttpExceptions: true });
+    var url = String((JSON.parse(res.getContentText()).result || {}).url || '');
+    return url === 'https://muslimabaya.com/_ma/tg-hook' ? ' Telegram থেকে Reply দিয়ে উত্তর: চালু ✓' :
+      ' ⚠️ Telegram থেকে Reply দিয়ে উত্তর চালু নেই (' + (url ? 'বটের webhook অন্য ঠিকানায়' : 'বটের webhook বসানো নেই') + ')।';
+  } catch (e) { return ' Telegram থেকে Reply চালু কি না জানা যায়নি।'; }
+}
 
 function messengerPageTokenStatus_(props) {
   return Object.keys(MSGR_PAGES).map(function (pageId) {

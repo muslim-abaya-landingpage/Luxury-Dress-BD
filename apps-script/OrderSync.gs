@@ -115,7 +115,12 @@ function sendTelegramText_(message) {
       payload: JSON.stringify({ chat_id: chatId, text: message }), muteHttpExceptions: true
     });
     var ok = response.getResponseCode() >= 200 && response.getResponseCode() < 300;
-    return ok ? { ok: true } : { ok: false, error: response.getContentText().slice(0, 500) };
+    if (ok) {
+      var sentId = '';
+      try { sentId = String((JSON.parse(response.getContentText()).result || {}).message_id || ''); } catch (idErr) {}
+      return { ok: true, messageId: sentId };
+    }
+    return { ok: false, error: response.getContentText().slice(0, 500) };
   } catch (err) { return { ok: false, error: String(err && err.message || err) }; }
 }
 

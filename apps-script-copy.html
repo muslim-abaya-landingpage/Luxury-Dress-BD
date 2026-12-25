@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, PathaoCourier.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -110,6 +110,7 @@ function doPost(e) {
     var incomingType = param_(e, 'RecordType');
     adminCurrentRequestType_ = String(incomingType || '');
     if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
+    if (incomingType === 'WhatsAppTelegramReply') return handleWaTelegramReply_(e);
     if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents &amp;&amp; e.postData.type &amp;&amp; String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);
       if (webhookBody &amp;&amp; webhookBody.object === 'page') return messengerWebhook_(e);
@@ -6393,7 +6394,11 @@ function whatsappVerify_(e) {
 }
 
 function whatsappSignatureValid_(raw, signature) {
-  var secret = String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_APP_SECRET') || '');
+  return hmacSha256Matches_(raw, String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_APP_SECRET') || ''), signature);
+}
+
+/** Constant-time check of a "sha256=&lt;hex>" signature. */
+function hmacSha256Matches_(raw, secret, signature) {
   var match = /^sha256=([0-9a-f]{64})$/i.exec(String(signature || ''));
   if (!secret || !match) return false;
   var bytes = Utilities.computeHmacSha256Signature(String(raw || ''), secret, Utilities.Charset.UTF_8);
@@ -6412,13 +6417,18 @@ function whatsappWebhookMessageText_(message) {
 }
 
 /** A Cloud API number has no phone app, so every new customer message is also sent to the owner's Telegram. */
-function whatsappNotifyOwner_(waId, name, text, message) {
+function whatsappMessageLabel_(text) {
   var labels = { '[image]': '📷 ছবি', '[audio]': '🎤 ভয়েস', '[video]': '🎬 ভিডিও', '[document]': '📄 ফাইল', '[sticker]': '😊 স্টিকার', '[location]': '📍 লোকেশন' };
+  return labels[text] || String(text || '').slice(0, 1000);
+}
+
+function whatsappNotifyOwner_(waId, name, text, message, staffCopyOn) {
   var fromAd = !!(message &amp;&amp; message.referral);
   return sendTelegramText_('💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
-    (labels[text] || String(text || '').slice(0, 1000)) + '\n\n' +
-    'উত্তর দিন: https://muslimabaya.com/admin-inbox');
+    whatsappMessageLabel_(text) + '\n\n' +
+    '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
+    (staffCopyOn ? '' : '\n\nℹ️ 01971642683-এ কপি এখন বন্ধ। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।'));
 }
 
 function handleWhatsAppWebhookRelay_(e) {
@@ -6448,6 +6458,8 @@ function handleWhatsAppWebhookRelay_(e) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
           if (!recipient || !mid) return;
+          // The staff phone answering a customer (WhatsAppRelay.gs): never a customer chat itself.
+          if (waRelayHandleStaff_(message)) return;
           // Click-to-WhatsApp ads attach this to the first inbound message of the conversation;
           // save it so a later Meta Purchase CAPI event for this customer (sendToFacebookCAPI) can
           // credit the ad that actually started the chat (waStoreCtwaClid_/waRecallCtwaClid_ in
@@ -6463,7 +6475,7 @@ function handleWhatsAppWebhookRelay_(e) {
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (recorded) {
-            try { whatsappNotifyOwner_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
+            try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text &amp;&amp; message.text.body;
@@ -6479,7 +6491,7 @@ function handleWhatsAppWebhookRelay_(e) {
           }
           if (ownerReply) {
             var sentOwner = sendWhatsAppText_(recipient, ownerReply);
-            if (sentOwner &amp;&amp; sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'Bot', '');
+            if (sentOwner &amp;&amp; sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'System', '');
             return;
           }
           // Keyword-based complaint detection for customer messages (never the owner's own
@@ -6498,6 +6510,7 @@ function handleWhatsAppWebhookRelay_(e) {
           if (isNew &amp;&amp; !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
             reply = messengerGreetingText_() + '\n\n' + reply;
           }
+          reply = waOwnChannelText_(reply);
           var sent = sendWhatsAppText_(recipient, reply);
           if (sent &amp;&amp; sent.ok) {
             msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', reply, sent.messageId || '', 'Bot', '');
@@ -6729,7 +6742,9 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
     cur[MC.PAGE - 1] = pageId;
     cur[MC.LAST_MSG - 1] = preview;
     cur[MC.LAST_DIR - 1] = direction;
-    cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
+    // An automatic answer is not a person's answer: the chat stays "to answer" until someone opens it or replies.
+    var waiting = parseInt(cur[MC.UNREAD - 1], 10) || 0;
+    cur[MC.UNREAD - 1] = direction === 'in' ? waiting + 1 : (by === 'Bot' ? waiting : 0);
     while (cur.length &lt; MC_HEADERS.length) cur.push('');
     if (direction === 'in') cur[MC.LAST_IN - 1] = now;
     if (fromAd) cur[MC.FROM_AD - 1] = 'yes';
@@ -13243,7 +13258,12 @@ function sendTelegramText_(message) {
       payload: JSON.stringify({ chat_id: chatId, text: message }), muteHttpExceptions: true
     });
     var ok = response.getResponseCode() >= 200 &amp;&amp; response.getResponseCode() &lt; 300;
-    return ok ? { ok: true } : { ok: false, error: response.getContentText().slice(0, 500) };
+    if (ok) {
+      var sentId = '';
+      try { sentId = String((JSON.parse(response.getContentText()).result || {}).message_id || ''); } catch (idErr) {}
+      return { ok: true, messageId: sentId };
+    }
+    return { ok: false, error: response.getContentText().slice(0, 500) };
   } catch (err) { return { ok: false, error: String(err &amp;&amp; err.message || err) }; }
 }
 
@@ -15555,7 +15575,7 @@ var SETUP_ACTIONS_ = {
   testTelegram: function () {
     var r = sendTelegramText_('✅ Muslim Abaya অ্যাডমিন: Telegram টেস্ট মেসেজ।');
     if (!r.ok) throw new Error(r.error || 'Telegram মেসেজ যায়নি।');
-    return 'Telegram-এ টেস্ট মেসেজ পাঠানো হয়েছে।';
+    return 'Telegram-এ টেস্ট মেসেজ পাঠানো হয়েছে।' + telegramReplyState_();
   },
   installUptimeMonitor: function () { setupUptimeMonitorTrigger(); return 'সাইট মনিটর চালু হয়েছে (প্রতি ঘণ্টা)।'; },
   disableUptimeMonitor: function () { disableUptimeMonitorTrigger_(); return 'সাইট মনিটর বন্ধ করা হয়েছে।'; },
@@ -15576,6 +15596,17 @@ var SETUP_ACTIONS_ = {
     return 'Pathao API token যাচাই হয়েছে; কোনো অর্ডার তৈরি করা হয়নি।';
   }
 };
+
+/** Can a Telegram Reply reach the site? True only when this bot's webhook is the Worker's address. No token is shown. */
+function telegramReplyState_() {
+  try {
+    var token = String(PropertiesService.getScriptProperties().getProperty('TELEGRAM_BOT_TOKEN') || '');
+    var res = UrlFetchApp.fetch('https://api.telegram.org/bot' + encodeURIComponent(token) + '/getWebhookInfo', { muteHttpExceptions: true });
+    var url = String((JSON.parse(res.getContentText()).result || {}).url || '');
+    return url === 'https://muslimabaya.com/_ma/tg-hook' ? ' Telegram থেকে Reply দিয়ে উত্তর: চালু ✓' :
+      ' ⚠️ Telegram থেকে Reply দিয়ে উত্তর চালু নেই (' + (url ? 'বটের webhook অন্য ঠিকানায়' : 'বটের webhook বসানো নেই') + ')।';
+  } catch (e) { return ' Telegram থেকে Reply চালু কি না জানা যায়নি।'; }
+}
 
 function messengerPageTokenStatus_(props) {
   return Object.keys(MSGR_PAGES).map(function (pageId) {
@@ -17811,7 +17842,153 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile36">WhatsAppCatalogBot.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile36">WhatsAppCatalogBot.gs কপি</button>
+<h2>37. WhatsAppRelay.gs</h2>
+<textarea id="fileBox37" readonly>/**
+ * Answer a WhatsApp customer from anywhere. The customer always sees the shop's API number.
+ *
+ *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
+ *    (/_ma/tg-hook), which posts it here (handleWaTelegramReply_) and it is sent to the customer.
+ *  - Staff phone (WA_STAFF_PHONE_): gets a copy of every customer message from the API number; a Reply (swipe) to
+ *    the copy is sent to that customer. WhatsApp allows free messages only for 24 hours after the staff phone last
+ *    wrote to the API number, so outside that time no copy is sent and the Telegram alert says how to turn it on.
+ *
+ * Sheet "WaReplyMap" remembers which alert or copy belongs to which customer.
+ */
+var WA_STAFF_PHONE_ = '8801971642683';
+var WA_RELAY_SHEET_ = 'WaReplyMap';
+var WA_RELAY_KEEP_ = 1500;
+var WA_STAFF_LAST_IN_KEY_ = 'WA_STAFF_LAST_IN';
+var WA_STAFF_WINDOW_MS_ = 24 * 3600000 - 5 * 60000;
+
+function waRelaySheet_() {
+  var ss = SpreadsheetApp.getActive();
+  var sh = ss.getSheetByName(WA_RELAY_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(WA_RELAY_SHEET_);
+    sh.appendRow(['Time', 'Key', 'CustomerId']);
+    try { sh.hideSheet(); } catch (e) {}
+  }
+  return sh;
+}
+
+function waRelayRemember_(key, customerId) {
+  if (!key || !customerId) return;
+  var sh = waRelaySheet_();
+  // The leading apostrophe keeps a long number as text.
+  sh.appendRow([new Date(), String(key), "'" + String(customerId)]);
+  var last = sh.getLastRow();
+  if (last > WA_RELAY_KEEP_ + 300) sh.deleteRows(2, last - 1 - WA_RELAY_KEEP_);
+}
+
+function waRelayFind_(key) {
+  var values = waRelaySheet_().getDataRange().getValues();
+  for (var i = values.length - 1; i >= 1; i--) {
+    if (String(values[i][1]) === String(key)) return String(values[i][2] || '').replace(/^'/, '');
+  }
+  return '';
+}
+
+function waIsStaffPhone_(waId) {
+  var d = String(waId || '').replace(/\D/g, '');
+  return d.length >= 10 &amp;&amp; d.slice(-10) === WA_STAFF_PHONE_.slice(-10);
+}
+
+function waStaffWindowOpen_() {
+  var at = Number(PropertiesService.getScriptProperties().getProperty(WA_STAFF_LAST_IN_KEY_) || 0);
+  return at > 0 &amp;&amp; Date.now() - at &lt; WA_STAFF_WINDOW_MS_;
+}
+
+/** The customer is already on WhatsApp: the bot must not send them to another number. */
+function waOwnChannelText_(text) {
+  return String(text || '')
+    .replace(/^WhatsApp: 01971642683\n/gm, '')
+    .replace(/WhatsApp করুন: 01971642683/g, 'এখানেই লিখুন');
+}
+
+/** One new customer message → Telegram alert and staff-phone copy. One failing never stops the other. */
+function waRelayAnnounce_(customerId, name, label, message) {
+  var open = false;
+  try { open = waStaffWindowOpen_(); } catch (e) {}
+  try {
+    var tg = whatsappNotifyOwner_(customerId, name, label, message, open);
+    if (tg &amp;&amp; tg.ok &amp;&amp; tg.messageId) waRelayRemember_('tg:' + tg.messageId, customerId);
+  } catch (tgErr) {}
+  if (!open) return;
+  try {
+    var copy = sendWhatsAppText_(WA_STAFF_PHONE_, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
+      whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন');
+    if (copy &amp;&amp; copy.ok) waRelayRemember_('wa:' + copy.messageId, customerId);
+  } catch (waErr) {}
+}
+
+/** Sends one staff answer and stores it in the inbox. */
+function waRelaySend_(customerId, text, by) {
+  var body = String(text || '').trim();
+  if (!body) return { ok: false, message: 'লেখা পাওয়া যায়নি।' };
+  if (body.length > 2000) return { ok: false, message: 'মেসেজ ২০০০ অক্ষরের বেশি হতে পারবে না।' };
+  var sent = sendWhatsAppText_(customerId, body);
+  if (!sent || !sent.ok) return { ok: false, message: String((sent &amp;&amp; (sent.message || sent.error)) || 'WhatsApp-এ পাঠানো যায়নি।').slice(0, 240) };
+  // Already with the customer: a storing problem must not look like a failed send.
+  try { msgrRecordMessage_(WA_CHANNEL_ID_, customerId, 'out', body, sent.messageId || '', by, ''); } catch (recErr) {}
+  return { ok: true, messageId: sent.messageId || '' };
+}
+
+/** Messages from the staff phone are never customer chats. Returns true when the message was from it. */
+function waRelayHandleStaff_(message) {
+  var from = String(message &amp;&amp; message.from || '');
+  if (!waIsStaffPhone_(from)) return false;
+  var mid = String(message.id || '');
+  var cache = CacheService.getScriptCache();
+  if (mid &amp;&amp; cache.get('wa_staff_' + mid)) return true; // the same event again
+  if (mid) cache.put('wa_staff_' + mid, '1', 21600);
+  PropertiesService.getScriptProperties().setProperty(WA_STAFF_LAST_IN_KEY_, String(Date.now()));
+  if (message.type === 'reaction') return true;
+  var quoted = String((message.context &amp;&amp; message.context.id) || '');
+  if (!quoted) {
+    sendWhatsAppText_(from, '✅ আগামী ২৪ ঘণ্টা গ্রাহকের মেসেজের কপি এই নম্বরে আসবে।\n\nগ্রাহককে উত্তর দিতে তার মেসেজটা টেনে Reply করে লিখুন। এই মেসেজটা কোনো গ্রাহকের কাছে যায়নি।');
+    return true;
+  }
+  var customer = waRelayFind_('wa:' + quoted);
+  if (!customer) {
+    sendWhatsAppText_(from, '⚠️ উত্তরটা কারও কাছে যায়নি: যে মেসেজে Reply করেছেন, সেটা কোন গ্রাহকের তা পাওয়া যায়নি। ইনবক্স থেকে দিন: https://muslimabaya.com/admin-inbox');
+    return true;
+  }
+  if (message.type !== 'text') {
+    sendWhatsAppText_(from, '⚠️ এখান থেকে শুধু লেখা উত্তর গ্রাহকের কাছে যায়। এটা পাঠানো হয়নি।');
+    return true;
+  }
+  var res = waRelaySend_(customer, message.text &amp;&amp; message.text.body, 'WhatsApp 01971642683');
+  if (res.ok &amp;&amp; mid) { try { waRelayRemember_('wa:' + mid, customer); } catch (mapErr) {} }
+  var note = sendWhatsAppText_(from, res.ok ? '✅ +' + customer.replace(/\D/g, '') + ' নম্বরে পাঠানো হয়েছে' : '❌ পাঠানো যায়নি: ' + res.message);
+  if (res.ok &amp;&amp; note &amp;&amp; note.ok) { try { waRelayRemember_('wa:' + note.messageId, customer); } catch (mapErr2) {} }
+  return true;
+}
+
+/**
+ * The Worker posts an owner's Telegram Reply here. Signed with the bot token, which only the Worker and this script
+ * hold, and valid for ten minutes.
+ */
+function handleWaTelegramReply_(e) {
+  var out = function (o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); };
+  var raw = String(param_(e, 'Payload') || '');
+  var token = String(PropertiesService.getScriptProperties().getProperty('TELEGRAM_BOT_TOKEN') || '');
+  if (!raw || raw.length > 20000 || !token || !hmacSha256Matches_('wa-tg-reply|' + raw, token, param_(e, 'Signature'))) return out({ ok: false, error: 'FORBIDDEN' });
+  var p = {};
+  try { p = JSON.parse(raw) || {}; } catch (err) { return out({ ok: false, error: 'BAD_JSON' }); }
+  if (!(Math.abs(Date.now() - Number(p.at)) &lt; 600000)) return out({ ok: false, error: 'EXPIRED' });
+  var cache = CacheService.getScriptCache(), once = 'wa_tg_' + String(p.messageId || '');
+  if (cache.get(once)) return out({ ok: false, error: 'DUPLICATE' });
+  var customer = waRelayFind_('tg:' + String(p.replyTo || ''));
+  if (!customer) return out({ ok: false, error: 'NOT_FOUND' });
+  cache.put(once, '1', 21600);
+  var res = waRelaySend_(customer, p.text, 'Telegram');
+  if (!res.ok) return out({ ok: false, error: 'SEND_FAILED', message: res.message });
+  try { waRelayRemember_('tg:' + String(p.messageId || ''), customer); } catch (mapErr) {}
+  return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
+}
+</textarea><br>
+<button type="button" id="copyFile37">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -17846,4 +18023,5 @@ bind('copyFile32', 'fileBox32');
 bind('copyFile33', 'fileBox33');
 bind('copyFile34', 'fileBox34');
 bind('copyFile35', 'fileBox35');
-bind('copyFile36', 'fileBox36');</script></body></html>
+bind('copyFile36', 'fileBox36');
+bind('copyFile37', 'fileBox37');</script></body></html>
