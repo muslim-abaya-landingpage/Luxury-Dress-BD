@@ -114,10 +114,30 @@ function row(env) {
   return { body, track, prev, next };
 }
 
-test('mobile row keeps native arrows without background timers or layout reads', () => {
+test('mobile row slides only while mostly in view, and never during a page scroll or right after a touch', () => {
   const env = environment(); const api = env.expose('index-home-muslim-abaya.js', '{ bindRowSlider }'); const r = row(env);
   api.bindRowSlider(r.body); env.flushFrames(); assert.equal(env.intervals.size, 0); assert.equal(env.count.layoutReads, 0);
-  r.next.emit('click'); assert.equal(env.count.scrolls, 1); assert.equal(env.intervals.size, 0);
+  const see = (isIntersecting, intersectionRatio) => env.observers[0].callback([{ target: r.body, isIntersecting, intersectionRatio }]);
+  see(true, 0.2); assert.equal(env.intervals.size, 0);
+  see(true, 0.9); assert.equal(env.intervals.size, 1); assert.equal(env.count.layoutReads, 0);
+  const tick = [...env.intervals.values()][0].fn;
+  tick(); assert.equal(env.count.scrolls, 1); assert.ok(r.track.scrollLeft > 0);
+  const reads = env.count.layoutReads;
+  env.dispatch('scroll'); tick(); assert.equal(env.count.scrolls, 1); assert.equal(env.count.layoutReads, reads);
+  see(false, 0); assert.equal(env.intervals.size, 0);
+  const env2 = environment(); const api2 = env2.expose('index-home-muslim-abaya.js', '{ bindRowSlider }'); const r2 = row(env2);
+  api2.bindRowSlider(r2.body); env2.observers[0].callback([{ target: r2.body, isIntersecting: true, intersectionRatio: 1 }]);
+  const tick2 = [...env2.intervals.values()][0].fn;
+  r2.body.emit('touchstart'); tick2(); r2.body.emit('touchend'); tick2(); assert.equal(env2.count.scrolls, 0);
+  r2.next.emit('click'); assert.equal(env2.count.scrolls, 1);
+});
+
+test('mobile row turns back at the end instead of jumping to the start', () => {
+  const env = environment(); const api = env.expose('index-home-muslim-abaya.js', '{ bindRowSlider }'); const r = row(env);
+  api.bindRowSlider(r.body); env.observers[0].callback([{ target: r.body, isIntersecting: true, intersectionRatio: 1 }]);
+  const tick = [...env.intervals.values()][0].fn;
+  r.track.scrollLeft = 840; tick(); assert.equal(r.track.scrollLeft, 660); tick(); assert.equal(r.track.scrollLeft, 480);
+  r.track.scrollLeft = 0; tick(); assert.equal(r.track.scrollLeft, 180);
 });
 
 test('desktop rows autoplay only while visible', () => {
@@ -128,9 +148,10 @@ test('desktop rows autoplay only while visible', () => {
   observer.callback([{ target: r.body, isIntersecting: false }]); assert.equal(env.intervals.size, 0);
 });
 
-test('coarse-pointer tablets avoid row autoplay even at desktop width', () => {
+test('coarse-pointer tablets use the touch rules even at desktop width', () => {
   const env = environment({ width: 1200, coarse: true }); const api = env.expose('index-home-muslim-abaya.js', '{ startRowAuto }'); const r = row(env);
-  r.body.__ahRowVisible = true; api.startRowAuto(r.body, r.track); assert.equal(env.intervals.size, 0);
+  r.body.__ahRowVisible = true; r.body.__ahRowInView = false; api.startRowAuto(r.body, r.track); assert.equal(env.intervals.size, 0);
+  r.body.__ahRowInView = true; api.startRowAuto(r.body, r.track); assert.equal(env.intervals.size, 1);
 });
 
 test('autoplay follows width and motion preference changes after the page is running', () => {
@@ -140,9 +161,9 @@ test('autoplay follows width and motion preference changes after the page is run
   root.querySelectorAll = () => [r.body]; hero.__ahHeroVisible = true;
   env.ids.set('homeSections', root); env.ids.set('homeHero', hero);
   api.bindRowSlider(r.body); api.ready(3);
-  env.observers[0].callback([{ target: r.body, isIntersecting: true }]); api.startHero(hero, 3);
+  env.observers[0].callback([{ target: r.body, isIntersecting: true, intersectionRatio: 1 }]); api.startHero(hero, 3);
   assert.equal(env.intervals.size, 2);
-  env.state.width = 390; env.notifyMedia(); env.flushFrames(); assert.equal(env.intervals.size, 0);
+  env.state.width = 390; env.notifyMedia(); env.flushFrames(); assert.equal(env.intervals.size, 1); // the row; the hero stays manual
   env.state.reduced = true; env.notifyMedia(); env.flushFrames(); assert.equal(env.intervals.size, 0);
   env.state.width = 1200; env.state.reduced = false; env.notifyMedia(); env.flushFrames(); assert.equal(env.intervals.size, 2);
 });

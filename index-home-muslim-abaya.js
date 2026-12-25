@@ -510,10 +510,34 @@
   }
 
   function rowAutoplayAllowed() {
-    // Touch visitors use the native swipe/arrow controls. Running a smooth
-    // horizontal scroll in every category competes with vertical momentum.
-    return !prefersReducedMotion() &&
-      !(window.matchMedia && window.matchMedia("(max-width: 900px), (pointer: coarse)").matches);
+    return !prefersReducedMotion();
+  }
+
+  // Phones and tablets: a category row also slides by itself (one card at a time, back and forth), but only the
+  // row that is mostly on screen, never while the page is being scrolled, and not right after the visitor
+  // touched the row, so it cannot compete with vertical scrolling or with a swipe.
+  var ROW_TOUCH_INTERVAL = 3200;
+  var ROW_TOUCH_VISIBLE = 0.6;
+  var ROW_SCROLL_QUIET = 900;
+  var ROW_TOUCH_REST = 5000;
+  var lastPageScroll = 0;
+  window.addEventListener("scroll", function () { lastPageScroll = Date.now(); }, { passive: true });
+
+  function rowTouchMode() {
+    return !!(window.matchMedia && window.matchMedia("(max-width: 900px), (pointer: coarse)").matches);
+  }
+
+  function touchRowTick(body, rowEl) {
+    var now = Date.now();
+    if (now - lastPageScroll < ROW_SCROLL_QUIET || now < (body.__ahRowRestUntil || 0)) return;
+    var max = rowEl.scrollWidth - rowEl.clientWidth;
+    if (max <= 8) return;
+    // Distance between two shown cards (sold-out cards may be hidden).
+    var shown = Array.prototype.filter.call(rowEl.children, function (c) { return c.offsetWidth > 0; });
+    var step = shown.length > 1 ? shown[1].offsetLeft - shown[0].offsetLeft : rowEl.clientWidth / 2;
+    if (rowEl.scrollLeft >= max - 8) body.__ahRowDir = -1;
+    else if (rowEl.scrollLeft <= 8) body.__ahRowDir = 1;
+    rowEl.scrollBy({ left: step * (body.__ahRowDir || 1), behavior: "smooth" });
   }
 
   function rowCanSlide(rowEl) {
@@ -553,12 +577,16 @@
       if (idx >= 0) rowTimers.splice(idx, 1);
       body.__ahRowTimer = 0;
     }
+    var touch = rowTouchMode();
+    // The width is not measured here on touch screens (that would force a layout mid-scroll); touchRowTick checks it.
     if (!rowAutoplayAllowed() || document.hidden || body.isConnected === false ||
-        body.__ahRowVisible === false || !rowCanSlide(rowEl)) return;
+        body.__ahRowVisible === false || (touch && body.__ahRowInView === false) ||
+        (!touch && !rowCanSlide(rowEl))) return;
     body.__ahRowTimer = setInterval(function () {
       if (body.__ahRowPaused || document.hidden) return;
-      scrollRowBy(rowEl, 1);
-    }, ROW_INTERVAL);
+      if (touch) touchRowTick(body, rowEl);
+      else scrollRowBy(rowEl, 1);
+    }, touch ? ROW_TOUCH_INTERVAL : ROW_INTERVAL);
     rowTimers.push(body.__ahRowTimer);
   }
 
@@ -575,9 +603,10 @@
           entries.forEach(function (entry) {
             var target = entry.target;
             target.__ahRowVisible = entry.isIntersecting;
+            target.__ahRowInView = entry.intersectionRatio >= ROW_TOUCH_VISIBLE;
             startRowAuto(target, target.querySelector(".home-row"));
           });
-        }, { threshold: 0.05 });
+        }, { threshold: [0.05, ROW_TOUCH_VISIBLE] });
       }
       rowVisibilityObserver.observe(body);
     }
@@ -596,6 +625,7 @@
     }
 
     body.addEventListener("mouseenter", function () {
+      if (rowTouchMode()) return; // a tap also fires mouseenter, and there is no mouseleave after it
       body.__ahRowPaused = true;
     });
     body.addEventListener("mouseleave", function () {
@@ -604,12 +634,12 @@
     body.addEventListener("touchstart", function () {
       body.__ahRowPaused = true;
     }, { passive: true });
-    body.addEventListener("touchend", function () {
-      body.__ahRowPaused = false;
-    }, { passive: true });
-    body.addEventListener("touchcancel", function () {
-      body.__ahRowPaused = false;
-    }, { passive: true });
+    ["touchend", "touchcancel"].forEach(function (name) {
+      body.addEventListener(name, function () {
+        body.__ahRowPaused = false;
+        body.__ahRowRestUntil = Date.now() + ROW_TOUCH_REST;
+      }, { passive: true });
+    });
 
     window.requestAnimationFrame(function () {
       startRowAuto(body, rowEl);
