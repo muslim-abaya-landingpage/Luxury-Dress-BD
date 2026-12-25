@@ -6159,7 +6159,7 @@ function sendMessengerText_(pageId, psid, text, quickReplies) {
 /**
  * Messenger "generic template" product card — photo, name, price and an "অর্ডার করুন" button
  * linking to the product page. Used by msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) for automatic
- * catalog-match replies — the Messenger equivalent of WhatsApp's waSendImage_ (Messenger's Send
+ * catalog-match replies — the Messenger equivalent of WhatsApp's photo+caption (Messenger's Send
  * API has no inline image+caption message type, so a card is the closest match). Kept separate
  * from inboxProductCard_ (the admin's manual "🛍 পণ্য" send button): that one also validates
  * admin-typed Title/Url/ImageUrl coming from an HTTP request, while here the catalog data (built
@@ -6438,13 +6438,13 @@ function whatsappMessageLabel_(text) {
   return labels[text] || String(text || '').slice(0, 1000);
 }
 
-function whatsappNotifyOwner_(waId, name, text, message, closedPhones) {
+function whatsappNotifyOwner_(waId, name, text, message) {
   var fromAd = !!(message && message.referral);
   return telegramOwnerMessage_(message, '💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
     whatsappMessageLabel_(text) + '\n\n' +
     '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
-    (closedPhones && closedPhones.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closedPhones.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : ''));
+    waClosedNote_());
 }
 
 function handleWhatsAppWebhookRelay_(e) {

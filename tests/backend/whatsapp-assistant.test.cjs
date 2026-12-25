@@ -65,6 +65,8 @@ function waContext(options = {}) {
     console,
     COURIER_APPROVAL_OWNER_PHONE_: '01971642683',
     COURIER_APPROVAL_OWNER_TO_: '8801971642683',
+    WA_STAFF_PHONES_: ['8801971642683', '8801551642683'],
+    waSendToStaff_: (text) => { const r = ctx.sendWhatsAppText_('8801971642683', text); return r && r.ok ? ['8801971642683'] : []; },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : ''), setProperty: (k, v) => { props[k] = v; } }) },
     Session: { getScriptTimeZone: () => 'Asia/Dhaka' },
     Utilities: { formatDate: (d) => new Date(d).toISOString().slice(0, 16).replace('T', ' ') },
@@ -248,7 +250,7 @@ test('admin API: Get requires a valid session, and Save only changes the toggles
 
   const got = ctx.waAssistantAdminHandle_('AdminWaAssistantGet', { Token: 'good-token' });
   assert.equal(got.ok, true);
-  assert.equal(got.ownerPhone, '01971642683');
+  assert.equal(got.ownerPhone, '01971642683, 01551642683');
   assert.deepEqual(plain(got.toggles), { master: true, newOrder: true, abandoned: true, complaint: true, notes: true });
 
   const saved = ctx.waAssistantAdminHandle_('AdminWaAssistantSave', { Token: 'good-token', Toggles: JSON.stringify({ complaint: false }) });

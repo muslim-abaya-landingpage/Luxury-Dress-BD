@@ -21,6 +21,7 @@ const gasFns = (names) => names.map((name) => {
 const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppRelay.gs'), 'utf8');
 const helpSource = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
 const botSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
+const alertSource = ['OrderSync.gs', 'WhatsAppAssistant.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
 const okResponse = (body) => new Response(body, { status: 200 });
@@ -56,7 +57,7 @@ function gasContext(options = {}) {
     MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18, LAST_IN: 19 },
     MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'],
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '', setProperty: (k, v) => { props[k] = v; } }) },
-    Utilities: { Charset: { UTF_8: 'UTF-8' }, computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
+    Utilities: { Charset: { UTF_8: 'UTF-8' }, DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, v) => v, base64EncodeWebSafe: (v) => String(v), computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
     ContentService: { createTextOutput: (value) => ({ text: String(value), setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
     param_: (event, key) => event[key],
     msgrMessagesSheet_: () => messages,
@@ -85,6 +86,7 @@ function gasContext(options = {}) {
       if (/\/media$/.test(url)) return reply({ id: 'up-1' });
       if (/sendPhoto$/.test(url)) { alerts.push(o.payload.caption); return options.photoFails ? reply({ ok: false }, 400) : reply({ ok: true, result: { message_id: 500 + alerts.length } }); }
       if (/graph\.facebook\.com\/v23\.0\/media-/.test(url)) return reply({ url: 'https://lookaside.fbsbx.com/x', mime_type: 'image/jpeg', file_size: options.bigPhoto ? 9e6 : 1000 });
+      if (/muslimabaya\.com\/images\//.test(url)) { blob.type = 'image/jpeg'; return reply({}, options.noCopy ? 404 : 200); }
       return reply({});
     } },
     messengerGreetingText_: () => 'স্বাগতম',
@@ -479,4 +481,48 @@ test('an order written in the chat is priced by the shop and its total includes 
   assert.equal(order('জেলা: যশোর\nঠিকানা: House 5, Dhaka Road\nপরিমাণ: 1').total, '1350');
   o = order('জেলা: ঢাকা\nঠিকানা: House 5, Road 2, Mirpur\nপরিমাণ: 3'); assert.equal(o.total, '3600'); assert.match(o.said, /ফ্রি/);
   o = order('জেলা: ঢাকা\nঠিকানা: House 5, Road 2, Mirpur\nমোট: 100'); assert.equal(o.total, '1280', 'not the amount typed'); assert.match(o.notes, /গ্রাহকের লেখা মোট: 100/);
+});
+
+test('product photos reach WhatsApp as JPEG: WebP ones through their copy', () => {
+  const h = gasContext();
+  assert.equal(h.ctx.waJpegUrl_('/images/a b.webp'), 'https://muslimabaya.com/images/wa/images/a%20b.webp.jpg');
+  assert.equal(h.ctx.waJpegUrl_('https://muslimabaya.com/images/a%20b.WebP'), 'https://muslimabaya.com/images/wa/images/a%20b.WebP.jpg');
+  assert.equal(h.ctx.waJpegUrl_('/images/x.jpeg'), 'https://muslimabaya.com/images/x.jpeg');
+  assert.equal(h.ctx.waJpegUrl_('https://images.muslimabaya.com/images/uploads/t.webp'), 'https://muslimabaya.com/images/wa/r2/images/uploads/t.webp.jpg');
+  assert.equal(h.ctx.waJpegUrl_('https://example.com/x.jpg'), '');
+  const products = [{ id: 'A1', name: 'Maroon Abaya Set', price: 1200, image: '/images/m.webp', tags: [], sizes: [] }];
+  const c = gasContext({ products }); deliver(c, say(CUSTOMER, 'q1', 'Maroon Abaya')); deliver(c, say('8801800000001', 'q2', 'Maroon Abaya'));
+  assert.equal(c.outgoing.filter((o) => o.type === 'image' && o.payload.image.id === 'up-1').length, 2);
+  assert.equal(c.http.filter((x) => /\/media$/.test(x.url)).length, 1, 'uploaded once');
+  const no = gasContext({ products, noCopy: true }); deliver(no, say(CUSTOMER, 'q1', 'Maroon Abaya'));
+  assert.equal(no.outgoing.some((o) => o.type === 'image'), false); assert.match(no.outgoing.at(-1).text, /product\/A1/);
+});
+
+test('a new order goes to every open staff phone with its photo; a closed phone is named in the Telegram alert', () => {
+  const setup = () => {
+    const h = gasContext(), real = { t: h.ctx.sendTelegramText_, w: h.ctx.sendWhatsAppText_ };
+    vm.runInContext('var console = { error() {} };\n' + alertSource, h.ctx);
+    h.ctx.sendTelegramText_ = real.t; h.ctx.sendWhatsAppText_ = real.w; h.ctx.recordAutomationLog_ = () => {};
+    h.ctx.orderAlertProductImages_ = () => ({ T1: { image: 'https://muslimabaya.com/images/t.webp', colors: {}, multi: false } });
+    return h;
+  };
+  const items = [{ id: 'T1', name: 'Two-Piece', qty: 1 }];
+  const tgText = (h) => h.http.filter((c) => /api\.telegram.*sendMessage/.test(c.url)).map((c) => JSON.parse(c.o.payload).text);
+  let h = setup();
+  h.ctx.sendNewOrderAlertOnce_('MA-1', 'নতুন online order এসেছে', items);
+  assert.equal(h.outgoing.length, 0);
+  assert.match(tgText(h)[0], /কপি এখন বন্ধ: 01971642683, 01551642683/);
+  h.props['WA_STAFF_LAST_IN_8801551642683'] = String(Date.now());
+  h.ctx.sendNewOrderAlertOnce_('MA-1', 'নতুন online order এসেছে', items);
+  assert.equal(h.outgoing.filter((o) => o.to === '8801551642683').length, 2, 'sent once the phone is open: text and photo');
+  h.props['WA_STAFF_LAST_IN_8801971642683'] = String(Date.now());
+  h.outgoing.length = 0;
+  h.ctx.sendNewOrderAlertOnce_('MA-2', 'নতুন online order এসেছে', items);
+  for (const phone of ['8801551642683', '8801971642683']) {
+    const got = h.outgoing.filter((o) => o.to === phone);
+    assert.match(got[0].text, /🔔 নতুন online order/); assert.equal(got[1].type, 'image'); assert.match(got[1].text, /MA-2 · পণ্য 1\/1[\s\S]*product\/T1/);
+  }
+  assert.doesNotMatch(tgText(h).at(-1), /বন্ধ/);
+  h.ctx.sendNewOrderAlertOnce_('MA-2', 'নতুন online order এসেছে', items);
+  assert.equal(h.outgoing.length, 4, 'never twice');
 });

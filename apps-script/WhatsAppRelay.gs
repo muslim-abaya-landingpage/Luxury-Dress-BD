@@ -55,6 +55,63 @@ function waStaffWindowOpen_(phone) {
   return at > 0 && Date.now() - at < WA_STAFF_WINDOW_MS_;
 }
 
+/** Staff phones that WhatsApp lets us write to now. */
+function waOpenStaff_() {
+  try { return WA_STAFF_PHONES_.filter(function (p) { return waStaffWindowOpen_(p); }); } catch (e) { return []; }
+}
+
+/** Line for a Telegram alert naming the staff phones that get no WhatsApp copy now; '' when all do. */
+function waClosedNote_() {
+  try {
+    var open = waOpenStaff_(), closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
+    return closed.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closed.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : '';
+  } catch (e) { return ''; }
+}
+
+/** One text to every staff phone that is open; returns the phones that got it. */
+function waSendToStaff_(text) {
+  return waOpenStaff_().filter(function (phone) {
+    try { return !!(sendWhatsAppText_(phone, text) || {}).ok; } catch (e) { return false; }
+  });
+}
+
+/** The ordered products, with photo, to the given staff phones. */
+function waSendOrderPhotos_(phones, orderId, cartItems) {
+  orderAlertCards_(orderId, cartItems).forEach(function (card) {
+    var text = card.caption + (card.link ? '\n' + card.link : ''), mediaId = waProductPhotoId_(card.photo);
+    phones.forEach(function (phone) { try { waSendCopy_(phone, text, mediaId); } catch (e) {} });
+  });
+}
+
+/** WhatsApp takes only JPEG and PNG: other photos have a JPEG copy made by scripts/build-card-thumbs.py. */
+function waJpegUrl_(image) {
+  var m = /^(?:https:\/\/(?:www\.)?muslimabaya\.com)?\/?(images\/[^?#]+)$/i.exec(String(image || '').trim());
+  var r2 = m ? null : /^https:\/\/images\.muslimabaya\.com\/([^?#]+)$/i.exec(String(image || '').trim());
+  if (!m && !r2) return '';
+  var path = m ? m[1] : r2[1];
+  try { path = decodeURI(path); } catch (e) {}
+  if (/\.(jpe?g|png)$/i.test(path)) return encodeURI((m ? 'https://muslimabaya.com/' : 'https://images.muslimabaya.com/') + path);
+  return encodeURI('https://muslimabaya.com/images/wa/' + (m ? '' : 'r2/') + path + '.jpg');
+}
+
+/** WhatsApp media id of a product photo ('' when it cannot be sent). Uploaded once, then reused for six hours. */
+function waProductPhotoId_(image) {
+  var url = waJpegUrl_(image);
+  if (!url) return '';
+  var cache = CacheService.getScriptCache(), key = 'wa_photo_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, url, Utilities.Charset.UTF_8));
+  var hit = cache.get(key);
+  if (hit) return hit;
+  try {
+    var res = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return '';
+    var blob = res.getBlob(), type = String(blob.getContentType() || '').split(';')[0];
+    if (!/^image\/(jpeg|png)$/.test(type)) return '';
+    var id = waUploadPhoto_(blob.setName(type === 'image/png' ? 'product.png' : 'product.jpg'));
+    if (id) cache.put(key, id, 21600);
+    return id;
+  } catch (e) { return ''; }
+}
+
 /** The customer is already on WhatsApp: the bot must not send them to another number. */
 function waOwnChannelText_(text) {
   return String(text || '')
@@ -114,13 +171,11 @@ function waUploadPhoto_(blob) {
 }
 
 function waRelayAnnounce_(customerId, name, label, message) {
-  var open = [];
-  try { open = WA_STAFF_PHONES_.filter(waStaffWindowOpen_); } catch (e) {}
-  var closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
+  var open = waOpenStaff_();
   var blob = waMediaBlob_(message);
   if (blob) message.waBlob = blob;
   try {
-    var tg = whatsappNotifyOwner_(customerId, name, label, message, closed);
+    var tg = whatsappNotifyOwner_(customerId, name, label, message);
     if (tg && tg.ok && tg.messageId) waRelayRemember_('tg:' + tg.messageId, customerId);
   } catch (tgErr) {}
   var mediaId = blob && message.type === 'image' && open.length ? waUploadPhoto_(blob) : '';
