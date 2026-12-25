@@ -3341,7 +3341,7 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     "</div>" +
     '<div class="pqv-browsing" id="pqvBrowsing" hidden><span class="pqv-live-dot"></span><span class="pqv-browsing-text"></span></div>' +
     '<div class="pqv-acc" id="pqvDescBlock">' +
-    pqvAccItem("01. Product Description", descHtml, true) +
+    pqvAccItem("01. Product Description", descHtml, false) +
     pqvAccItem("02. Fabric & Care", specRows, false) +
     pqvAccItem("03. Exchange, Return & Refund", pqvReturnPolicyHtml(), false) +
     pqvAccItem("04. Delivery Details", pqvDeliveryHtml(), false) +
