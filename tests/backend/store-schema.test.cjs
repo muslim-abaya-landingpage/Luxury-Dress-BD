@@ -17,11 +17,12 @@ function runConfig(existing) {
   vm.runInNewContext(read('site-seo-config.js'), { window, document });
   return added;
 }
-const homeSchemas = () => (read('index.html').match(/<script type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/g) || [])
-  .map((b) => b.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, ''));
+// Plain string scan of our own index.html: the text between each JSON-LD opening tag and the next closing tag.
+const homeSchemas = () => read('index.html').split('<script type="application/ld+json">').slice(1).map((part) => part.slice(0, part.indexOf('</script')));
 
 test('homepage has exactly one OnlineStore and the script does not add another', () => {
   const blocks = homeSchemas();
+  assert.ok(blocks.length >= 1);
   const nodes = blocks.flatMap((b) => { const d = JSON.parse(b); return d['@graph'] || [d]; });
   assert.equal(nodes.filter((n) => n['@type'] === 'OnlineStore').length, 1);
   assert.equal(runConfig(blocks).length, 0);
