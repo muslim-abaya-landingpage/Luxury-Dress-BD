@@ -179,9 +179,9 @@ test('the shop page gets the saved content, escaped, and the page script uses it
   assert.equal(apply('#mainImage').attrs.src, 'https://images.muslimabaya.com/a.webp');
   assert.equal(apply('#featureList').html, '<li>&lt;i&gt;এক&lt;/i&gt;</li>');
   const script = apply('head').html;
-  assert.equal(script.match(/<\/script>/g).length, 1);
+  assert.equal(script.split('</script>').length, 2);
   const box = { window: { LANDING_CONFIG: shopConfig() } };
-  vm.createContext(box); vm.runInContext(script.replace(/^<script>|<\/script>$/g, ''), box); vm.runInContext(read('landing-shop/sites/shop.js'), box);
+  vm.createContext(box); vm.runInContext(script.slice('<script>'.length, -'</script>'.length), box); vm.runInContext(read('landing-shop/sites/shop.js'), box);
   const c = box.window.LANDING_CONFIG;
   assert.equal(c.hero.badge, '</script><b>x');
   assert.equal(c.hero.galleryStyle, 'glass3d', 'settings the editor does not have stay');

@@ -76,6 +76,7 @@
     $("slDelivery").innerHTML = "ডেলিভারি চার্জ: ঢাকার ভিতরে ৳" + d.dhaka + ", বাইরে ৳" + d.outside + (d.freeQty ? ", " + d.freeQty + "টি বা বেশি নিলে ফ্রি" : "") + '। মূল সাইটের একই নিয়ম। <a href="product-manager.html#store-settings" target="_blank" rel="noopener">বদলান</a>';
     $("slVersions").innerHTML = data.versions.map(function (v, i) { return '<option value="' + v.version + '">' + esc(when(v.savedAt)) + (i ? "" : " (এখন লাইভ)") + "</option>"; }).join("") + '<option value="0">পেজের প্রথম লেখা ও ছবি</option>';
   }
+  function kindOf(el, name) { return el.getAttribute(name) === "images" ? "images" : "reviews"; }
   function photosOf(kind) { return kind === "images" ? content.hero.images : content.reviews; }
   function paintPhotos(kind) {
     var list = photosOf(kind);
@@ -140,12 +141,12 @@
   $("slForm").addEventListener("click", function (e) {
     var move = e.target.closest("[data-move]"), add = e.target.closest("[data-photos]"), act = e.target.closest("[data-do]");
     if (move) {
-      var box = move.closest("[data-kind]"), kind = box.getAttribute("data-kind"), i = Number(box.getAttribute("data-i")), step = Number(move.getAttribute("data-move"));
+      var box = move.closest("[data-kind]"), kind = kindOf(box, "data-kind"), i = Number(box.getAttribute("data-i")), step = Number(move.getAttribute("data-move"));
       var item = photosOf(kind).splice(i, 1)[0];
       if (step) photosOf(kind).splice(i + step, 0, item);
       paintPhotos(kind); changed();
     } else if (add) {
-      var k = add.getAttribute("data-photos"), room = LIMIT[k] - photosOf(k).length;
+      var k = kindOf(add, "data-photos"), room = LIMIT[k] - photosOf(k).length;
       if (room < 1) return note(ERRORS.TOO_MANY_IMAGES, true);
       pick({ title: "ছবি যোগ করুন", button: "যোগ করুন", multiple: true, max: room }, function (urls) {
         urls.forEach(function (u) { if (photosOf(k).indexOf(u) < 0) photosOf(k).push(u); });
