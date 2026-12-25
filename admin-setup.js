@@ -393,6 +393,17 @@
     if (btn && !btn.disabled) runAction(btn);
   });
 
+  var logoutAllBtn = byId("stLogoutAll");
+  if (logoutAllBtn) logoutAllBtn.addEventListener("click", function () {
+    if (!window.confirm("সব ডিভাইস থেকে Logout করবেন? এই ডিভাইসেও আবার পাসওয়ার্ড দিতে হবে।")) return;
+    var out = byId("stLogoutAllResult");
+    logoutAllBtn.disabled = true;
+    out.textContent = "Logout হচ্ছে…";
+    MaAdmin.logoutAll().then(function () { location.href = "admin-login.html"; }).catch(function (err) {
+      logoutAllBtn.disabled = false;
+      out.textContent = "Logout হয়নি: " + (err && err.message || err);
+    });
+  });
   var messengerPageSelect = byId("stMessengerPage");
   function syncMessengerTokenLabel() {
     var system = messengerPageSelect && messengerPageSelect.value === "system";

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
   <link rel="preload" as="script" href="admin-config.js?v=765c69bebedc46a8">
-  <link rel="preload" as="script" href="admin-api.js?v=20261225-pathao1">
+  <link rel="preload" as="script" href="admin-api.js?v=20261225-login1">
   <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -114,6 +114,12 @@
           <p class="st-hint">ফোন বা কম্পিউটারে অ্যাডমিনকে অ্যাপের মতো চালান, আর নতুন অর্ডার এলে নোটিফিকেশন পান (কোনো অ্যাডমিন পেজ খোলা থাকলে, পেছনে থাকলেও)। অ্যাপ বন্ধ থাকলেও জানতে চাইলে Telegram চালু রাখুন।</p>
           <ul class="st-list" id="stDevice"><li class="st-empty">Loading…</li></ul>
           <p class="st-result" id="stDeviceResult" role="status" aria-live="polite"></p>
+        </section>
+        <section class="adm-panel" id="stLogins">
+          <h2>লগইন</h2>
+          <p class="st-hint">মালিকের পাসওয়ার্ড লগইনের মেয়াদ নেই — একবার লগইন করলে Logout না চাপা পর্যন্ত থাকে। ফোন বা কম্পিউটার হারালে নিচের বাটন চাপুন: এই অ্যাকাউন্ট সব ডিভাইস থেকে বের হয়ে যাবে (এই ডিভাইসসহ)।</p>
+          <button type="button" class="adm-btn adm-btn-secondary" id="stLogoutAll">সব ডিভাইস থেকে Logout</button>
+          <p class="st-result" id="stLogoutAllResult" role="status" aria-live="polite"></p>
         </section>
         <section class="adm-panel">
           <h2>অটোমেটিক কাজ</h2>
@@ -350,10 +356,10 @@
 
   <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
-  <script src="admin-api.js?v=20261225-pathao1"></script>
+  <script src="admin-api.js?v=20261225-login1"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-page-shell.js?v=1"></script>
-  <script src="admin-setup.js?v=20261225-pathao1"></script>
+  <script src="admin-setup.js?v=20261225-login1"></script>
   <script src="admin-date-repair.js"></script>
 <script src="admin-search.js?v=1" defer></script>
 <script src="admin-app.js?v=1" defer></script>

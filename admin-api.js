@@ -200,6 +200,26 @@
     } catch (e) {}
   }
 
+  /** The Logout button: this login also ends on the server (keepalive: the page changes right after). */
+  function logoutHere() {
+    var s = getSession();
+    if (s && cfg.apiUrl) {
+      try { fetch(cfg.apiUrl, { method: "POST", body: new URLSearchParams({ RecordType: "AdminLogout", Token: s.token }), keepalive: true, credentials: "omit" }).catch(function () {}); } catch (e) {}
+    }
+    logout();
+  }
+
+  /** Ends this account's login on every device, this one included. */
+  function logoutAll() {
+    var s = getSession();
+    if (!s) return Promise.reject(new Error("NOT_LOGGED_IN"));
+    return apiPost({ RecordType: "AdminLogoutAll", Token: s.token }).then(function (res) {
+      if (!res.ok) throw new Error(res.message || res.error || "LOGOUT_FAILED");
+      logout();
+      return res;
+    });
+  }
+
   function login(data) {
     var loginId = String(data.login || "").trim();
     var password = String(data.password || "");
@@ -785,7 +805,8 @@
     login: login,
     requestPasswordReset: requestPasswordReset,
     confirmPasswordReset: confirmPasswordReset,
-    logout: logout,
+    logout: logoutHere,
+    logoutAll: logoutAll,
     getSession: getSession,
     verifySession: verifySession,
     fetchOrders: fetchOrders,
