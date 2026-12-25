@@ -109,6 +109,7 @@ function doPost(e) {
     var incomingType = param_(e, 'RecordType');
     adminCurrentRequestType_ = String(incomingType || '');
     if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
+    if (incomingType === 'WhatsAppTelegramReply') return handleWaTelegramReply_(e);
     if (e && e.postData && e.postData.contents && e.postData.type && String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);
       if (webhookBody && webhookBody.object === 'page') return messengerWebhook_(e);
@@ -6392,7 +6393,11 @@ function whatsappVerify_(e) {
 }
 
 function whatsappSignatureValid_(raw, signature) {
-  var secret = String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_APP_SECRET') || '');
+  return hmacSha256Matches_(raw, String(PropertiesService.getScriptProperties().getProperty('WHATSAPP_APP_SECRET') || ''), signature);
+}
+
+/** Constant-time check of a "sha256=<hex>" signature. */
+function hmacSha256Matches_(raw, secret, signature) {
   var match = /^sha256=([0-9a-f]{64})$/i.exec(String(signature || ''));
   if (!secret || !match) return false;
   var bytes = Utilities.computeHmacSha256Signature(String(raw || ''), secret, Utilities.Charset.UTF_8);
@@ -6411,13 +6416,18 @@ function whatsappWebhookMessageText_(message) {
 }
 
 /** A Cloud API number has no phone app, so every new customer message is also sent to the owner's Telegram. */
-function whatsappNotifyOwner_(waId, name, text, message) {
+function whatsappMessageLabel_(text) {
   var labels = { '[image]': '📷 ছবি', '[audio]': '🎤 ভয়েস', '[video]': '🎬 ভিডিও', '[document]': '📄 ফাইল', '[sticker]': '😊 স্টিকার', '[location]': '📍 লোকেশন' };
+  return labels[text] || String(text || '').slice(0, 1000);
+}
+
+function whatsappNotifyOwner_(waId, name, text, message, closedPhones) {
   var fromAd = !!(message && message.referral);
   return sendTelegramText_('💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
-    (labels[text] || String(text || '').slice(0, 1000)) + '\n\n' +
-    'উত্তর দিন: https://muslimabaya.com/admin-inbox');
+    whatsappMessageLabel_(text) + '\n\n' +
+    '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
+    (closedPhones && closedPhones.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closedPhones.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : ''));
 }
 
 function handleWhatsAppWebhookRelay_(e) {
@@ -6447,6 +6457,8 @@ function handleWhatsAppWebhookRelay_(e) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
           if (!recipient || !mid) return;
+          // A staff phone answering a customer, or an owner command (WhatsAppRelay.gs): never a customer chat itself.
+          if (waRelayHandleStaff_(message)) return;
           // Click-to-WhatsApp ads attach this to the first inbound message of the conversation;
           // save it so a later Meta Purchase CAPI event for this customer (sendToFacebookCAPI) can
           // credit the ad that actually started the chat (waStoreCtwaClid_/waRecallCtwaClid_ in
@@ -6462,25 +6474,10 @@ function handleWhatsAppWebhookRelay_(e) {
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
           var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
           if (recorded) {
-            try { whatsappNotifyOwner_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
+            try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text && message.text.body;
-          // Owner-only "APPROVE <orderId>" / "REJECT <orderId>" — gates a risky order's courier
-          // dispatch (courierApprovalGate_, CourierApproval.gs). Checked before the normal
-          // customer auto-reply pipeline so it never falls through to the catalog/FAQ bot.
-          var ownerReply = '';
-          try { ownerReply = courierApprovalHandleInboundIfOwner_(recipient, rawBody); } catch (ownerErr) {}
-          if (!ownerReply) {
-            // Owner-only NOTE/REMIND/NOTES/DONE commands (WhatsAppAssistant.gs) — same
-            // owner-number guard as the courier-approval commands just above.
-            try { ownerReply = waAssistantHandleInboundIfOwner_(recipient, rawBody); } catch (waOwnerErr) {}
-          }
-          if (ownerReply) {
-            var sentOwner = sendWhatsAppText_(recipient, ownerReply);
-            if (sentOwner && sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'Bot', '');
-            return;
-          }
           // Keyword-based complaint detection for customer messages (never the owner's own
           // number) — logs to the Complaints sheet and alerts the owner, but never changes
           // what the bot replies to the customer below.
@@ -6497,6 +6494,7 @@ function handleWhatsAppWebhookRelay_(e) {
           if (isNew && !/(^|\s)(hi|hello|hey|salam|সালাম|আসসালামু|শুরু|start)(\s|$)/i.test(String(rawBody || ''))) {
             reply = messengerGreetingText_() + '\n\n' + reply;
           }
+          reply = waOwnChannelText_(reply);
           var sent = sendWhatsAppText_(recipient, reply);
           if (sent && sent.ok) {
             msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', reply, sent.messageId || '', 'Bot', '');
@@ -6728,7 +6726,9 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
     cur[MC.PAGE - 1] = pageId;
     cur[MC.LAST_MSG - 1] = preview;
     cur[MC.LAST_DIR - 1] = direction;
-    cur[MC.UNREAD - 1] = direction === 'in' ? (parseInt(cur[MC.UNREAD - 1], 10) || 0) + 1 : 0;
+    // An automatic answer is not a person's answer: the chat stays "to answer" until someone opens it or replies.
+    var waiting = parseInt(cur[MC.UNREAD - 1], 10) || 0;
+    cur[MC.UNREAD - 1] = direction === 'in' ? waiting + 1 : (by === 'Bot' ? waiting : 0);
     while (cur.length < MC_HEADERS.length) cur.push('');
     if (direction === 'in') cur[MC.LAST_IN - 1] = now;
     if (fromAd) cur[MC.FROM_AD - 1] = 'yes';

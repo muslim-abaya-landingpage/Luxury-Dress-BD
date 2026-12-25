@@ -23,7 +23,7 @@
  *                      orderSyncTriggerHandler_ (OrderSync.gs).
  *
  * All owner-only inbound commands are recognized in waAssistantHandleInboundIfOwner_, checked
- * right after courierApprovalHandleInboundIfOwner_ in handleWhatsAppWebhookRelay_ — same place,
+ * right after courierApprovalHandleInboundIfOwner_ in waOwnerCommand_ (WhatsAppRelay.gs) — same place,
  * same "only this exact phone number, never a customer" guard.
  */
 

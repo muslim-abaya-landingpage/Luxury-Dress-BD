@@ -32,6 +32,7 @@ function fetchMock(opts = {}) {
     calls.push({ url: String(url), o });
     const u = new URL(String(url));
     if (u.hostname === 'aajeqlgwlracqnfycdnb.supabase.co') return new Response('', { status: opts.insertStatus || 201 });
+    if (u.hostname === 'script.google.com') { if (opts.gasDown) throw new Error('down'); return new Response(JSON.stringify(opts.gas || { ok: true, to: '+8801700000000' })); }
     if (u.pathname.endsWith('/getWebhookInfo')) return new Response(JSON.stringify({ ok: true, result: { url: opts.currentHook || '' } }));
     return new Response('{"ok":true,"result":{"message_id":999}}');
   };
@@ -102,4 +103,31 @@ test('server key headers: new sb_secret key only as apikey; legacy JWT key also 
   assert.equal(n.apikey, 'sb_secret_abc123'); assert.equal(n.Authorization, undefined);
   const j = supabaseServerHeaders('aaa.bbb.ccc');
   assert.equal(j.Authorization, 'Bearer aaa.bbb.ccc');
+});
+
+test('a Reply to a WhatsApp alert goes to Apps Script signed, once, and the owner is told what happened', async () => {
+  const { createHmac } = await import('node:crypto');
+  const alert = (id, extra = {}) => ({ update_id: id, message: { message_id: 800 + id, chat: { id: 42 }, from: { id: 7 }, text: '১২০০ টাকা', reply_to_message: { message_id: 501, from: { id: 1, is_bot: true }, text: '💬 নতুন WhatsApp মেসেজ\nAyesha' }, ...extra } });
+  const gas = (calls) => calls.filter((c) => new URL(c.url).hostname === 'script.google.com');
+  const said = (calls) => calls.filter((c) => c.url.endsWith('/sendMessage')).map((c) => JSON.parse(c.o.body).text);
+  const env = baseEnv({ DB: memDb() });
+  let calls = fetchMock();
+  await hook(env, alert(20)); await hook(env, alert(20));
+  assert.equal(gas(calls).length, 1);
+  const form = new URLSearchParams(gas(calls)[0].o.body);
+  assert.equal(form.get('RecordType'), 'WhatsAppTelegramReply');
+  assert.equal(form.get('Signature'), 'sha256=' + createHmac('sha256', 'BOT').update('wa-tg-reply|' + form.get('Payload')).digest('hex'));
+  const p = JSON.parse(form.get('Payload'));
+  assert.deepEqual([p.replyTo, p.messageId, p.text], [501, 820, '১২০০ টাকা']);
+  assert.match(said(calls)[0], /✅.*\+8801700000000/);
+  calls = fetchMock({ gas: { ok: false, error: 'SEND_FAILED', message: '২৪ ঘণ্টা পেরিয়েছে' } });
+  await hook(env, alert(21)); assert.match(said(calls)[0], /❌.*২৪ ঘণ্টা/);
+  calls = fetchMock({ gasDown: true });
+  await hook(env, alert(22)); assert.equal(gas(calls).length, 1, 'never retried'); assert.match(said(calls)[0], /নিশ্চিত হওয়া যায়নি/);
+  calls = fetchMock();
+  await hook(env, alert(23, { text: undefined, photo: [{}] })); assert.equal(gas(calls).length, 0); assert.match(said(calls)[0], /শুধু লেখা/);
+  // an order alert from the same bot is still ignored
+  calls = fetchMock();
+  await hook(env, alert(24, { reply_to_message: { message_id: 9, from: { id: 1, is_bot: true }, text: '🛒 নতুন অর্ডার' } }));
+  assert.equal(calls.length, 0);
 });
