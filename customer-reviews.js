@@ -179,46 +179,8 @@
     );
   }
 
-  function injectSchema() {
-    var site = (global.SITE_SEO && global.SITE_SEO.siteUrl) || "https://muslimabaya.com";
-    site = String(site).replace(/\/$/, "");
-    var brand = (global.SITE_SEO && global.SITE_SEO.brand) || "Muslim Abaya";
-    var reviews = REVIEWS.map(function (r) {
-      return {
-        "@type": "Review",
-        author: { "@type": "Person", name: r.name },
-        datePublished: "2026-05-01",
-        reviewBody: r.text,
-        name: r.product + " review",
-        reviewRating: {
-          "@type": "Rating",
-          ratingValue: r.rating,
-          bestRating: 5
-        }
-      };
-    });
-    var data = {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": site + "/#organization",
-      name: brand,
-      aggregateRating: {
-        "@type": "AggregateRating",
-        ratingValue: "4.9",
-        reviewCount: String(REVIEWS.length),
-        bestRating: "5"
-      },
-      review: reviews
-    };
-    var el = document.getElementById("ma-reviews-schema");
-    if (!el) {
-      el = document.createElement("script");
-      el.type = "application/ld+json";
-      el.id = "ma-reviews-schema";
-      document.head.appendChild(el);
-    }
-    el.textContent = JSON.stringify(data);
-  }
+  // No review/rating structured data here: Google does not accept a store's own reviews about itself
+  // on Organization/OnlineStore markup. Real product reviews belong in Product markup on that product's page.
 
   function initCarousel(track) {
     if (!track) return;
@@ -699,7 +661,6 @@
       "https://wa.me/8801551642683";
 
     mountEl.innerHTML = buildHtml(fbUrl, waUrl);
-    injectSchema();
     var activateCarousel = initCarousel(document.getElementById("maReviewsTrack"));
     global.__maCustomerReviewsMounted = true;
 

@@ -12,6 +12,8 @@ Disallow: /admin-
 Disallow: /stock-analytics
 Disallow: /product-manager
 Disallow: /product-links
+# Product photo links the shop pages need to render — Google must be able to load this file
+Allow: /product-links-data.js
 Disallow: /admin-login.html
 Disallow: /admin-dashboard.html
 Disallow: /admin-orders.html

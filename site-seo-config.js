@@ -118,20 +118,26 @@ window.SITE_SEO = {
     // নিশ্চিত হয়ে নেওয়া যে SEO অবজেক্টটি লোড হয়েছে
     if (!window.SITE_SEO) return;
 
+    // The homepage already has the full store schema in its HTML; never add a second OnlineStore there.
+    const storeId = window.SITE_SEO.siteUrl + "/#store";
+    const existing = document.querySelectorAll('script[type="application/ld+json"]');
+    for (let i = 0; i < existing.length; i++) {
+        if (existing[i].textContent.indexOf(storeId) >= 0) return;
+    }
+
     const schema = {
     "@context": "https://schema.org",
     "@type": "OnlineStore",
+    "@id": storeId,
     "name": window.SITE_SEO.brand,
     "alternateName": window.SITE_SEO.brandBn,
     "url": window.SITE_SEO.siteUrl,
     "image": window.SITE_SEO.defaultImage, // এটি ইমেজ এরর সমাধান করবে
     "telephone": window.SITE_SEO.phone,
-    "priceRange": "$$",
-    "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Dhaka",
-        "addressCountry": "BD"
-    },
+    "priceRange": "550-2500 BDT",
+    "currenciesAccepted": "BDT",
+    "paymentAccepted": "Cash on Delivery",
+    "areaServed": { "@type": "Country", "name": "Bangladesh" },
     "contactPoint": {
         "@type": "ContactPoint",
         "telephone": window.SITE_SEO.phone,
