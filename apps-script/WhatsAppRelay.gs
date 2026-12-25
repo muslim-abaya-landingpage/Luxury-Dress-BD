@@ -3,16 +3,17 @@
  *
  *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
  *    (/_ma/tg-hook), which posts it here (handleWaTelegramReply_) and it is sent to the customer.
- *  - Staff phone (WA_STAFF_PHONE_): gets a copy of every customer message from the API number; a Reply (swipe) to
- *    the copy is sent to that customer. WhatsApp allows free messages only for 24 hours after the staff phone last
- *    wrote to the API number, so outside that time no copy is sent and the Telegram alert says how to turn it on.
+ *  - Staff phones (WA_STAFF_PHONES_): each gets a copy of every customer message from the API number; a Reply (swipe)
+ *    to the copy is sent to that customer. WhatsApp allows free messages only for 24 hours after a staff phone last
+ *    wrote to the API number, so outside that time that phone gets no copy and the Telegram alert says how to turn
+ *    it on. The owner's commands (APPROVE, NOTE, REMIND …) keep working from the owner's phone.
  *
  * Sheet "WaReplyMap" remembers which alert or copy belongs to which customer.
  */
-var WA_STAFF_PHONE_ = '8801971642683';
+var WA_STAFF_PHONES_ = ['8801971642683', '8801551642683'];
 var WA_RELAY_SHEET_ = 'WaReplyMap';
 var WA_RELAY_KEEP_ = 1500;
-var WA_STAFF_LAST_IN_KEY_ = 'WA_STAFF_LAST_IN';
+var WA_STAFF_LAST_IN_KEY_ = 'WA_STAFF_LAST_IN_'; // + phone
 var WA_STAFF_WINDOW_MS_ = 24 * 3600000 - 5 * 60000;
 
 function waRelaySheet_() {
@@ -43,13 +44,14 @@ function waRelayFind_(key) {
   return '';
 }
 
-function waIsStaffPhone_(waId) {
+/** The staff phone this WhatsApp id belongs to, else ''. */
+function waStaffPhone_(waId) {
   var d = String(waId || '').replace(/\D/g, '');
-  return d.length >= 10 && d.slice(-10) === WA_STAFF_PHONE_.slice(-10);
+  return WA_STAFF_PHONES_.filter(function (p) { return d.length >= 10 && d.slice(-10) === p.slice(-10); })[0] || '';
 }
 
-function waStaffWindowOpen_() {
-  var at = Number(PropertiesService.getScriptProperties().getProperty(WA_STAFF_LAST_IN_KEY_) || 0);
+function waStaffWindowOpen_(phone) {
+  var at = Number(PropertiesService.getScriptProperties().getProperty(WA_STAFF_LAST_IN_KEY_ + phone) || 0);
   return at > 0 && Date.now() - at < WA_STAFF_WINDOW_MS_;
 }
 
@@ -60,20 +62,22 @@ function waOwnChannelText_(text) {
     .replace(/WhatsApp করুন: 01971642683/g, 'এখানেই লিখুন');
 }
 
-/** One new customer message → Telegram alert and staff-phone copy. One failing never stops the other. */
+/** One new customer message → Telegram alert and staff-phone copies. One failing never stops the others. */
 function waRelayAnnounce_(customerId, name, label, message) {
-  var open = false;
-  try { open = waStaffWindowOpen_(); } catch (e) {}
+  var open = [];
+  try { open = WA_STAFF_PHONES_.filter(waStaffWindowOpen_); } catch (e) {}
+  var closed = WA_STAFF_PHONES_.filter(function (p) { return open.indexOf(p) === -1; }).map(function (p) { return p.slice(2); });
   try {
-    var tg = whatsappNotifyOwner_(customerId, name, label, message, open);
+    var tg = whatsappNotifyOwner_(customerId, name, label, message, closed);
     if (tg && tg.ok && tg.messageId) waRelayRemember_('tg:' + tg.messageId, customerId);
   } catch (tgErr) {}
-  if (!open) return;
-  try {
-    var copy = sendWhatsAppText_(WA_STAFF_PHONE_, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
-      whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন');
-    if (copy && copy.ok) waRelayRemember_('wa:' + copy.messageId, customerId);
-  } catch (waErr) {}
+  open.forEach(function (phone) {
+    try {
+      var copy = sendWhatsAppText_(phone, '💬 ' + (name ? name + ' · ' : '') + '+' + String(customerId).replace(/\D/g, '') + '\n\n' +
+        whatsappMessageLabel_(label) + '\n\n↩️ উত্তর দিতে এই মেসেজটা টেনে Reply করুন');
+      if (copy && copy.ok) waRelayRemember_('wa:' + copy.messageId, customerId);
+    } catch (waErr) {}
+  });
 }
 
 /** Sends one staff answer and stores it in the inbox. */
@@ -88,22 +92,35 @@ function waRelaySend_(customerId, text, by) {
   return { ok: true, messageId: sent.messageId || '' };
 }
 
-/** Messages from the staff phone are never customer chats. Returns true when the message was from it. */
+/** The owner's APPROVE/REJECT (CourierApproval.gs) and NOTE/REMIND/NOTES/DONE (WhatsAppAssistant.gs); '' if none. */
+function waOwnerCommand_(from, text) {
+  var reply = '';
+  try { reply = courierApprovalHandleInboundIfOwner_(from, text); } catch (ownerErr) {}
+  if (!reply) { try { reply = waAssistantHandleInboundIfOwner_(from, text); } catch (waOwnerErr) {} }
+  return reply;
+}
+
+/** Messages from a staff phone are never customer chats. Returns true when the message was from one. */
 function waRelayHandleStaff_(message) {
   var from = String(message && message.from || '');
-  if (!waIsStaffPhone_(from)) return false;
+  var phone = waStaffPhone_(from);
+  if (!phone) return false;
   var mid = String(message.id || '');
   var cache = CacheService.getScriptCache();
   if (mid && cache.get('wa_staff_' + mid)) return true; // the same event again
   if (mid) cache.put('wa_staff_' + mid, '1', 21600);
-  PropertiesService.getScriptProperties().setProperty(WA_STAFF_LAST_IN_KEY_, String(Date.now()));
+  PropertiesService.getScriptProperties().setProperty(WA_STAFF_LAST_IN_KEY_ + phone, String(Date.now()));
   if (message.type === 'reaction') return true;
   var quoted = String((message.context && message.context.id) || '');
+  var customer = quoted ? waRelayFind_('wa:' + quoted) : '';
+  if (!customer && message.type === 'text') {
+    var command = waOwnerCommand_(from, message.text && message.text.body);
+    if (command) { sendWhatsAppText_(from, command); return true; }
+  }
   if (!quoted) {
     sendWhatsAppText_(from, '✅ আগামী ২৪ ঘণ্টা গ্রাহকের মেসেজের কপি এই নম্বরে আসবে।\n\nগ্রাহককে উত্তর দিতে তার মেসেজটা টেনে Reply করে লিখুন। এই মেসেজটা কোনো গ্রাহকের কাছে যায়নি।');
     return true;
   }
-  var customer = waRelayFind_('wa:' + quoted);
   if (!customer) {
     sendWhatsAppText_(from, '⚠️ উত্তরটা কারও কাছে যায়নি: যে মেসেজে Reply করেছেন, সেটা কোন গ্রাহকের তা পাওয়া যায়নি। ইনবক্স থেকে দিন: https://muslimabaya.com/admin-inbox');
     return true;
@@ -112,7 +129,7 @@ function waRelayHandleStaff_(message) {
     sendWhatsAppText_(from, '⚠️ এখান থেকে শুধু লেখা উত্তর গ্রাহকের কাছে যায়। এটা পাঠানো হয়নি।');
     return true;
   }
-  var res = waRelaySend_(customer, message.text && message.text.body, 'WhatsApp 01971642683');
+  var res = waRelaySend_(customer, message.text && message.text.body, 'WhatsApp ' + phone.slice(2));
   if (res.ok && mid) { try { waRelayRemember_('wa:' + mid, customer); } catch (mapErr) {} }
   var note = sendWhatsAppText_(from, res.ok ? '✅ +' + customer.replace(/\D/g, '') + ' নম্বরে পাঠানো হয়েছে' : '❌ পাঠানো যায়নি: ' + res.message);
   if (res.ok && note && note.ok) { try { waRelayRemember_('wa:' + note.messageId, customer); } catch (mapErr2) {} }

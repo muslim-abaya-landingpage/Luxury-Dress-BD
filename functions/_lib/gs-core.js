@@ -6428,13 +6428,13 @@ function whatsappMessageLabel_(text) {
   return labels[text] || String(text || '').slice(0, 1000);
 }
 
-function whatsappNotifyOwner_(waId, name, text, message, staffCopyOn) {
+function whatsappNotifyOwner_(waId, name, text, message, closedPhones) {
   var fromAd = !!(message && message.referral);
   return sendTelegramText_('💬 নতুন WhatsApp মেসেজ' + (fromAd ? ' · 📢 বিজ্ঞাপন থেকে' : '') + '\n' +
     (name ? name + ' · ' : '') + '+' + String(waId).replace(/\D/g, '') + '\n\n' +
     whatsappMessageLabel_(text) + '\n\n' +
     '↩️ উত্তর দিতে এই মেসেজে Reply করুন, বা ইনবক্সে যান: https://muslimabaya.com/admin-inbox' +
-    (staffCopyOn ? '' : '\n\nℹ️ 01971642683-এ কপি এখন বন্ধ। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।'));
+    (closedPhones && closedPhones.length ? '\n\nℹ️ WhatsApp কপি এখন বন্ধ: ' + closedPhones.join(', ') + '। চালু করতে ওই নম্বর থেকে 01947-186391-এ যেকোনো একটা মেসেজ দিন।' : ''));
 }
 
 function handleWhatsAppWebhookRelay_(e) {
@@ -6464,7 +6464,7 @@ function handleWhatsAppWebhookRelay_(e) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
           if (!recipient || !mid) return;
-          // The staff phone answering a customer (WhatsAppRelay.gs): never a customer chat itself.
+          // A staff phone answering a customer, or an owner command (WhatsAppRelay.gs): never a customer chat itself.
           if (waRelayHandleStaff_(message)) return;
           // Click-to-WhatsApp ads attach this to the first inbound message of the conversation;
           // save it so a later Meta Purchase CAPI event for this customer (sendToFacebookCAPI) can
@@ -6485,21 +6485,6 @@ function handleWhatsAppWebhookRelay_(e) {
           }
           if (!recorded || message.type !== 'text') return;
           var rawBody = message.text && message.text.body;
-          // Owner-only "APPROVE <orderId>" / "REJECT <orderId>" — gates a risky order's courier
-          // dispatch (courierApprovalGate_, CourierApproval.gs). Checked before the normal
-          // customer auto-reply pipeline so it never falls through to the catalog/FAQ bot.
-          var ownerReply = '';
-          try { ownerReply = courierApprovalHandleInboundIfOwner_(recipient, rawBody); } catch (ownerErr) {}
-          if (!ownerReply) {
-            // Owner-only NOTE/REMIND/NOTES/DONE commands (WhatsAppAssistant.gs) — same
-            // owner-number guard as the courier-approval commands just above.
-            try { ownerReply = waAssistantHandleInboundIfOwner_(recipient, rawBody); } catch (waOwnerErr) {}
-          }
-          if (ownerReply) {
-            var sentOwner = sendWhatsAppText_(recipient, ownerReply);
-            if (sentOwner && sentOwner.ok) msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'out', ownerReply, sentOwner.messageId || '', 'System', '');
-            return;
-          }
           // Keyword-based complaint detection for customer messages (never the owner's own
           // number) — logs to the Complaints sheet and alerts the owner, but never changes
           // what the bot replies to the customer below.

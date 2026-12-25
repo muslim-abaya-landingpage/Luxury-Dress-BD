@@ -228,7 +228,7 @@ test('the staff phone gets a copy of each customer message and its Reply goes to
   const h = gasContext();
   deliver(h, say(CUSTOMER, 'c1', 'দাম কত?'));
   assert.equal(h.outgoing.some((o) => o.to === STAFF), false, 'no copy before the staff phone opened its 24 hours');
-  assert.match(h.alerts[0], /01971642683-এ কপি এখন বন্ধ/);
+  assert.match(h.alerts[0], /কপি এখন বন্ধ: 01971642683, 01551642683/);
   deliver(h, say(STAFF, 's1', 'hi'));
   assert.equal(h.outgoing.at(-1).to, STAFF);
   assert.match(h.outgoing.at(-1).text, /২৪ ঘণ্টা/);
@@ -236,7 +236,7 @@ test('the staff phone gets a copy of each customer message and its Reply goes to
   assert.equal(h.alerts.length, 1, 'and is not alerted as one');
   deliver(h, say('8801800000000', 'c2', 'অন্য গ্রাহক'));
   deliver(h, say(CUSTOMER, 'c3', 'সাইজ আছে?'));
-  assert.doesNotMatch(h.alerts.at(-1), /কপি এখন বন্ধ/);
+  assert.match(h.alerts.at(-1), /কপি এখন বন্ধ: 01551642683।/, 'only the phone that is still closed');
   const copyAt = h.outgoing.findIndex((o) => o.to === STAFF && /সাইজ আছে/.test(o.text));
   assert.match(h.outgoing[copyAt].text, /\+8801700000000/);
   const before = h.outgoing.length;
@@ -251,6 +251,28 @@ test('the staff phone gets a copy of each customer message and its Reply goes to
   assert.equal(h.outgoing.at(-2).to, CUSTOMER);
 });
 
+test('both staff phones get the copy, either can answer, and owner commands still work', () => {
+  const h = gasContext(), OWNER = '8801551642683';
+  deliver(h, say(STAFF, 'a1', 'hi')); deliver(h, say(OWNER, 'b1', 'hi'));
+  let from = h.outgoing.length;
+  deliver(h, say(CUSTOMER, 'c1', 'সাইজ আছে?'));
+  const at = h.outgoing.findIndex((o, i) => i >= from && o.to === OWNER);
+  assert.equal(h.outgoing.slice(from).filter((o) => o.to === STAFF).length, 1);
+  assert.ok(at > 0); assert.doesNotMatch(h.alerts.at(-1), /কপি এখন বন্ধ/);
+  from = h.outgoing.length;
+  deliver(h, say(OWNER, 'b2', 'জি', 'out-mid-' + (at + 1)));
+  assert.deepEqual(h.outgoing.slice(from).map((o) => o.to), [CUSTOMER, OWNER]);
+  assert.equal(h.messages.rows.at(-1)[6], 'WhatsApp 01551642683');
+  const seen = [];
+  h.ctx.courierApprovalHandleInboundIfOwner_ = (f, t) => { seen.push(t); return /^APPROVE/.test(t) ? 'অনুমোদিত' : ''; };
+  h.ctx.waAssistantHandleInboundIfOwner_ = (f, t) => (/^NOTE /.test(t) ? 'নোট হলো' : '');
+  deliver(h, say(OWNER, 'b3', 'APPROVE MA-1', 'some-order-alert')); assert.equal(h.outgoing.at(-1).text, 'অনুমোদিত');
+  deliver(h, say(OWNER, 'b4', 'NOTE কল দিতে হবে')); assert.equal(h.outgoing.at(-1).text, 'নোট হলো');
+  deliver(h, say(OWNER, 'b5', 'APPROVE দিলাম', 'out-mid-' + (at + 1)));
+  assert.equal(seen.includes('APPROVE দিলাম'), false, 'a Reply to a customer copy is always the customer\'s');
+  assert.equal(h.contacts.rows.length, 2);
+});
+
 test('staff messages that cannot be matched, are not text, or fail are never silently lost', () => {
   const h = gasContext({ sendFails: CUSTOMER });
   deliver(h, say(STAFF, 's1', 'উত্তর', 'unknown-id'));
@@ -262,8 +284,8 @@ test('staff messages that cannot be matched, are not text, or fail are never sil
   deliver(h, say(STAFF, 's3', 'উত্তর', 'copy1'));
   assert.match(h.outgoing.at(-1).text, /❌[\s\S]*window closed/);
   assert.equal(h.messages.rows.length, 1, 'an answer that did not go is not stored as sent');
-  h.props.WA_STAFF_LAST_IN = String(Date.now() - 25 * 3600000);
-  assert.equal(h.ctx.waStaffWindowOpen_(), false);
+  h.props['WA_STAFF_LAST_IN_' + STAFF] = String(Date.now() - 25 * 3600000);
+  assert.equal(h.ctx.waStaffWindowOpen_(STAFF), false);
 });
 
 test('a signed Telegram Reply is sent once to the right customer; forged, old and unknown ones are refused', () => {

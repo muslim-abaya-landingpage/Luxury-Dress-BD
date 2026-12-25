@@ -108,7 +108,7 @@ test('server key headers: new sb_secret key only as apikey; legacy JWT key also 
 test('a Reply to a WhatsApp alert goes to Apps Script signed, once, and the owner is told what happened', async () => {
   const { createHmac } = await import('node:crypto');
   const alert = (id, extra = {}) => ({ update_id: id, message: { message_id: 800 + id, chat: { id: 42 }, from: { id: 7 }, text: '১২০০ টাকা', reply_to_message: { message_id: 501, from: { id: 1, is_bot: true }, text: '💬 নতুন WhatsApp মেসেজ\nAyesha' }, ...extra } });
-  const gas = (calls) => calls.filter((c) => c.url.includes('script.google.com'));
+  const gas = (calls) => calls.filter((c) => new URL(c.url).hostname === 'script.google.com');
   const said = (calls) => calls.filter((c) => c.url.endsWith('/sendMessage')).map((c) => JSON.parse(c.o.body).text);
   const env = baseEnv({ DB: memDb() });
   let calls = fetchMock();

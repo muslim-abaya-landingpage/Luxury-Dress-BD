@@ -6,7 +6,7 @@
  * and this order hasn't already been decided, the order is held and a WhatsApp message goes to
  * the owner's own number describing the order; courier dispatch waits until the owner replies
  * "APPROVE <orderId>" or "REJECT <orderId>" from that same number. Those replies are recognized
- * in handleWhatsAppWebhookRelay_ (Code.gs), before the normal customer auto-reply pipeline, via
+ * in waRelayHandleStaff_ (WhatsAppRelay.gs), before the normal customer auto-reply pipeline, via
  * courierApprovalHandleInboundIfOwner_.
  *
  * Sheet: "CourierApprovals" — one row per request (append-only; the latest row for an order wins).
