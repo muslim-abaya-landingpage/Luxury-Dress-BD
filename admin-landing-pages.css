@@ -1,6 +1,5 @@
 /* Landing Page Manager (admin-landing-pages.html) */
 .lp-notice{font-size:14px;line-height:1.6}.lp-notice.is-bad{border-left:4px solid #b32d2e}.lp-notice.is-ok{border-left:4px solid #1a7f37}
-.lp-stats .is-later .adm-stat-value{color:var(--adm-muted,#646970)}.lp-stats small{display:block;font-size:12px;font-weight:400}
 .lp-toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 14px}
 .lp-toolbar input{flex:1 1 220px}
 .lp-toolbar input,.lp-toolbar select,.lp-wide,.lp-form input:not([type=checkbox]),.lp-form textarea,.lp-form select{min-height:42px;padding:8px 11px;border:1px solid var(--adm-border,#dcdcde);border-radius:8px;font:inherit;font-size:16px;background:var(--adm-card,#fff);color:inherit;min-width:0}

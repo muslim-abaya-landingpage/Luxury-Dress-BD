@@ -2,6 +2,7 @@ import { scoreFraudRisk } from './fraud-risk.js';
 import { persistFraudReview } from './fraud-review.js';
 import { handleFraudAdmin } from './fraud-admin.js';
 import { checkOrderPairs, edgeErrorText } from './order-validate.js';
+import { takeLanding, shopLanding, saveLandingOrder, markRejectedLandingOrders, firstProductId } from './landing-orders.js';
 import { handleTrackingAdmin, resolveTrackingProfile, decryptTrackingToken, claimTrackingEvent, releaseTrackingEvent, logTrackingEvent, enqueueTrackingRetry, decryptTrackingPayload } from './tracking-admin.js';
 // Muslim Abaya first-party tracking worker.
 // Routes: muslimabaya.com/gtm.js*  (GTM loader, unchanged)
@@ -916,6 +917,8 @@ async function handleOrder(request, env, ctx) {
   let pairs = [];
   for (const [k, v] of form.entries()) if (k !== '_ma_target' && k !== 'ClientIP' && typeof v === 'string') pairs.push([k, v]);
   pairs = clearTrapField(pairs);
+  const taken = takeLanding(pairs); // which landing page and ad: kept beside the order, never sent to the sheet
+  pairs = taken.pairs;
   if (pairValue(pairs, 'RecordType') !== 'Order') return textOut('Bad request', 400);
   // Server-side tracking: the shopper's IP is only known here, so pass it on for the
   // confirmed-order Purchase event (Meta client_ip_address / TikTok context.ip).
@@ -999,6 +1002,7 @@ async function handleOrder(request, env, ctx) {
     await env.DB.prepare("INSERT INTO order_inbox (event_id, created_at, updated_at, status, attempts, next_at, target, payload, name, phone, total) VALUES (?, ?, ?, 'sending', 0, 0, ?, ?, ?, ?, ?)")
       .bind(eventId, now, now, target, storedPayload, pairValue(pairs, 'Name').slice(0, 120), pairValue(pairs, 'Phone').slice(0, 40), pairValue(pairs, 'Total').slice(0, 20)).run();
   }
+  await saveLandingOrder(env.DB, eventId, taken.landing, { productId: firstProductId(pairValue(pairs, 'CartJSON')), total: pairValue(pairs, 'Total'), now });
   const priorAttempts = existing ? Number(existing.attempts) || 0 : 0;
 
   // Phase 1 of orders-in-a-database: the Worker checks product, size, variation, measurements and price itself,
@@ -1169,6 +1173,8 @@ async function handleLandingOrder(request, env, ctx) {
     console.log('landing_order_db_error', String(e).slice(0, 200));
     return fetch(request);
   }
+  await saveLandingOrder(env.DB, eventId, shopLanding(new URL(request.url).hostname, pairValue(pairs, 'EventSourceUrl')),
+    { productId: firstProductId(pairValue(pairs, 'CartJSON')), total: pairValue(pairs, 'Total'), now });
   const attempts = (existing ? Number(existing.attempts) || 0 : 0) + 1;
 
   let res = null, text = '', r;
@@ -1410,6 +1416,7 @@ async function processOrderQueue(env) {
   } catch (e) {
     console.log('fraud_review_reconcile_error', String(e).slice(0, 160));
   }
+  await markRejectedLandingOrders(env.DB);
   // Keep personal data only as long as needed.
   await env.DB.prepare("DELETE FROM order_inbox WHERE status IN ('saved', 'rejected') AND updated_at < ?").bind(now - 30 * 24 * 3600 * 1000).run();
   await cleanupIpTables(env, now);

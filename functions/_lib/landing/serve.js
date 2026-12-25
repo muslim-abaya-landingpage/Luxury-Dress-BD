@@ -1,5 +1,6 @@
 /** GET /lp/<slug>: a published landing page, rendered from the catalog as it is at this moment. */
 import { loadCatalog, findProduct } from './catalog.js';
+import { loadDeployed } from '../live-catalog.js';
 import { findBySlug } from './store.js';
 import { renderLanding, renderUnavailable } from './page.js';
 
@@ -27,7 +28,9 @@ export async function serveLanding(request, env, deps = {}) {
     const catalog = await loadCatalog(env, url.origin, deps);
     const product = findProduct(catalog, found.page.productId);
     if (!product || !product.published) return missing(request);
-    return reply(request, renderLanding({ page: found.page, product, catalog, params: url.searchParams }), 200, { 'Cache-Control': 'no-cache' });
+    // Scripts are cached for a year, so their address changes with every deploy.
+    const version = String((await loadDeployed(env, url.origin)).sha || '1').slice(0, 12);
+    return reply(request, renderLanding({ page: found.page, product, catalog, params: url.searchParams, version }), 200, { 'Cache-Control': 'no-cache' });
   } catch (e) {
     return missing(request, 503);
   }

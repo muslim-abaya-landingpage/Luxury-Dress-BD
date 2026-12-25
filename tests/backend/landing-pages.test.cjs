@@ -114,7 +114,7 @@ test('create → publish → open: catalog facts, own texts, SEO, one GTM loader
   assert.match(html, /৳1,500/); assert.match(html, /<del>৳1,800<\/del>/);
   assert.match(html, /ঢাকা ৳70, ঢাকার বাইরে ৳130/);
   assert.match(html, /ঈদ &lt;i&gt;অফার/);
-  assert.match(html, /href="\/product\/A-1\?utm_source=facebook&amp;fbclid=abc"/);
+  assert.match(html, /<a class="cta" href="#order">/); assert.match(html, /<form class="of"/);
   assert.ok(!html.includes('evil') && !html.includes('alert(1)') && html.includes('Soft &amp; light') && html.includes('<li>One</li>'));
   assert.equal(html.split('GTM-ML7RL6BR').length - 1, 1);
   assert.ok(!/fbq\(|connect\.facebook\.net|1141629002088045|access_token/i.test(html), 'no second Pixel and no token');

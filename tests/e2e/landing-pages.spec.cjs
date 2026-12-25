@@ -12,14 +12,15 @@ const SHOTS = process.env.LP_SHOTS; // optional folder for screenshots
 
 function fakeD1() {
   const db = new DatabaseSync(':memory:');
-  db.exec(fs.readFileSync(path.join(root, 'migrations/d1/0007_landing_pages.sql'), 'utf8'));
+  for (const f of ['0007_landing_pages', '0009_landing_results']) db.exec(fs.readFileSync(path.join(root, 'migrations/d1/' + f + '.sql'), 'utf8'));
+  db.exec('CREATE TABLE order_inbox (event_id TEXT PRIMARY KEY, status TEXT)');
   const stmt = (sql, args = []) => ({
     bind: (...a) => stmt(sql, a),
     first: async () => { const r = db.prepare(sql).get(...args); return r ? { ...r } : null; },
     all: async () => ({ results: db.prepare(sql).all(...args).map((r) => ({ ...r })) }),
     _run: () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }),
   });
-  return { prepare: (sql) => stmt(sql), batch: async (l) => { db.exec('BEGIN'); try { const o = l.map((s) => s._run()); db.exec('COMMIT'); return o; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
+  return { raw: db, prepare: (sql) => stmt(sql), batch: async (l) => { db.exec('BEGIN'); try { const o = l.map((s) => s._run()); db.exec('COMMIT'); return o; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 
 async function setup(page) {
@@ -42,6 +43,7 @@ async function setup(page) {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (d) => d.accept());
+  Object.defineProperty(errors, 'db', { value: env.ORDERS_DB.raw });
   return errors;
 }
 const noSideScroll = async (page) => expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
@@ -85,7 +87,7 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['deskto
     await page.goto('/lp/eid-set?utm_source=facebook&fbclid=xyz');
     await expect(page.locator('h1')).toHaveText('ঈদ কালেকশন');
     await expect(page.locator('.offer')).toHaveText('আজকের অফার');
-    await expect(page.locator('.cta:visible').first()).toHaveAttribute('href', new RegExp('^/product/' + p.id + '\\?utm_source=facebook&fbclid=xyz$'));
+    await expect(page.locator('.cta:visible').first()).toHaveAttribute('href', '#order');
     await noSideScroll(page);
 
     await page.goto('/admin-landing-pages.html');
@@ -117,6 +119,96 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['deskto
     await shot(page, 'lp-many-' + name);
     await page.goto('/lp/maroon-abaya-set');
     await shot(page, 'lp-single-' + name);
+    expect(errors).toEqual([]);
+  });
+
+  test('a customer orders on the landing page: ' + name, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors = await setup(page);
+    const orders = [];
+    let answer = 'Error|এই মুহূর্তে স্টক নেই।';
+    await page.route('https://script.google.com/**', (route) => {
+      const body = new URLSearchParams(route.request().postData() || '');
+      if (body.get('RecordType') === 'Order') orders.push([...body.entries()]);
+      return route.fulfill({ headers: { 'Access-Control-Allow-Origin': '*' }, body: body.get('RecordType') === 'Order' ? answer : JSON.stringify({ ok: true, role: 'admin', isOwner: true, token: 'tok-owner' }) });
+    });
+    await page.goto('/admin-landing-pages.html');
+    await page.click('#lpNew');
+    await page.locator('#lpPick button[data-id="' + product('ABY-MAROON-1').id + '"]').click();
+    await expect(page.frameLocator('#lpFrame').locator('.of-go')).toBeDisabled();
+    await page.click('#lpPublish');
+    await expect(page.locator('#lpPublished')).toHaveText('1');
+    const href = await page.locator('.lp-row a').first().getAttribute('href');
+    await page.goto(href + '?utm_source=facebook&utm_campaign=Eid');
+    await page.locator('.cta:visible').first().click();
+    const box = page.locator('#order');
+    await expect(box).toBeInViewport();
+    await expect(page.locator('.bar')).toBeHidden();
+    await box.locator('.of-go').click();
+    await expect(box.locator('.bad')).toHaveCount(6);
+    expect(orders).toEqual([]);
+    await shot(page, 'lp-form-errors-' + name);
+    await box.locator('[data-f=type] label', { hasText: 'Abaya Only' }).click();
+    await box.locator('[data-f=size0] label').last().click();
+    await box.locator('[data-f=size1] label', { hasText: '54' }).click();
+    await page.fill('#of-name', 'Test Buyer');
+    await page.fill('#of-phone', '+৮৮০১৭১২৩৪৫৬৭৮');
+    await page.selectOption('#of-district', 'ঢাকা');
+    await page.selectOption('#of-upazila', 'সাভার');
+    await page.fill('#of-address', 'House 1, Road 2');
+    const price = product('ABY-MAROON-1').priceByType['Abaya Only'];
+    const taka = (n) => '৳' + n.toLocaleString('en-US');
+    await expect(box.locator('[data-o=total]')).toHaveText(taka(price + 80));
+    await page.selectOption('#of-district', 'সিলেট');
+    await expect(box.locator('[data-o=total]')).toHaveText(taka(price + 150));
+    await expect(page.locator('#of-upazila')).toHaveValue('');
+    await page.selectOption('#of-upazila', { index: 1 });
+    await box.locator('[data-q="1"]').click(); await box.locator('[data-q="1"]').click();
+    await expect(box.locator('[data-o=fee]')).toHaveText('ফ্রি');
+    await noSideScroll(page);
+    if (SHOTS) await box.screenshot({ path: path.join(SHOTS, 'lp-form-' + name + '.png') });
+    await box.locator('.of-go').click();
+    await expect(box.locator('.of-alert')).toHaveText('এই মুহূর্তে স্টক নেই।');
+    answer = 'Success|MA-20261225-0042';
+    await box.locator('.of-go').click();
+    await expect(box.locator('.of-done')).toContainText('MA-20261225-0042');
+    await shot(page, 'lp-done-' + name);
+    expect(orders).toHaveLength(2);
+    const [first, second] = orders.map((o) => Object.fromEntries(o));
+    expect(second.EventID).toBe(first.EventID); // the same details keep their number, so a retry is never a second order
+    expect([second.Phone, second.District, second.Quantity, second.Total]).toEqual(['01712345678', 'সিলেট', '3', String(price * 3)]);
+    expect(second.Source).toBe('Facebook · Eid');
+    expect(second.LandingPage).toBeUndefined();
+    const { checkOrderPairs } = await import(path.join(root, 'cloudflare-worker/order-validate.js'));
+    const res = checkOrderPairs(orders[1].map(([k, v]) => [k, k === 'SiteTs' ? String(Date.now() - 20000) : v]), JSON.parse(fs.readFileSync(path.join(root, 'catalog-validation.json'), 'utf8')), null);
+    expect(res.code || 'ok').toBe('ok');
+    expect(errors).toEqual([]);
+  });
+
+  test('visitors and orders show in the admin panel: ' + name, async ({ page }) => {
+    await page.setViewportSize(viewport);
+    const errors = await setup(page);
+    await page.goto('/admin-landing-pages.html');
+    await expect(page.locator('#lpVisitors')).toHaveText('0');
+    await page.click('#lpNew');
+    await page.locator('#lpPick button[data-id="' + product('ABY-MAROON-1').id + '"]').click();
+    await page.click('#lpPublish');
+    await expect(page.locator('#lpPublished')).toHaveText('1');
+    const id = errors.db.prepare('SELECT id FROM landing_pages').get().id, day = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
+    for (const v of ['a', 'b', 'c', 'd']) errors.db.prepare('INSERT INTO landing_visits (page_id, day, visitor, utm_source, utm_campaign) VALUES (?, ?, ?, ?, ?)').run(id, day, 'v.' + v.repeat(10), 'facebook', 'Eid <b>');
+    errors.db.prepare('INSERT INTO landing_orders (event_id, page_id, created_at, total, utm_source, utm_campaign) VALUES (?, ?, ?, 1330, ?, ?)').run('o1', id, Date.now(), 'facebook', 'Eid <b>');
+    await page.reload();
+    await expect(page.locator('#lpRate')).toHaveText('25.0%');
+    await expect(page.locator('.lp-row')).toContainText('ভিজিটর 4 · অর্ডার 1');
+    await page.goto('/admin-landing-analytics.html');
+    await expect(page.locator('.adm-sidebar-nav a[aria-current=page]')).toHaveText('Landing Page Analytics');
+    await expect(page.locator('#laVisitors')).toHaveText('4');
+    await expect(page.locator('#laPages tr')).toContainText('25.0%');
+    await expect(page.locator('#laAds tr')).toContainText('Eid <b>');
+    await page.selectOption('#laDays', '1');
+    await expect(page.locator('#laValue')).toHaveText('৳1,330');
+    await noSideScroll(page);
+    await shot(page, 'analytics-' + name);
     expect(errors).toEqual([]);
   });
 }

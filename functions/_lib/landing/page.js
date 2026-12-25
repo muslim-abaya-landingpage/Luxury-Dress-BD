@@ -2,21 +2,16 @@
  * One landing page as a complete HTML document (template "Premium Fashion"). Everything from the catalog or the
  * owner is escaped here; product facts (name, price, stock, sizes, colours) always come from the catalog view.
  */
-const SITE = 'https://muslimabaya.com';
+import { SITE, esc, srcOf, absolute, taka } from './text.js';
+import { hasOrderForm, orderFormHtml, ORDER_CSS } from './order-form.js';
+export { esc };
 
 // The shop's one GTM loader, exactly as in checkout.html (own devices are not counted). It carries the one
 // central Meta Pixel; a landing page never adds a Pixel of its own. A test keeps the two copies the same.
 export const GTM_SNIPPET = `(function(w,d,s,l,i){if(!/^(www\\.)?muslimabaya\\.com$|^shop\\.muslimabaya\\.com$/i.test(location.hostname))return;try{var a=JSON.parse(localStorage.getItem('ma_admin_session')||'null'),own=/[?&]notrack=1(&|$)/.test(location.search)||localStorage.getItem('ma_internal_device')==='1'||/(?:^|;\\s*)ma_own_device=1(?:;|$)/.test(d.cookie)||!!(a&&a.token&&(a.role==='admin'||a.role==='staff')&&(!a.expires||Date.now()<a.expires)),testOrder=/[?&]testorder=1(&|$)/.test(location.search),q=/[?&]track=1(&|$)/.test(location.search);if(own&&testOrder)return;if(own&&!q&&!(parseInt(localStorage.getItem('ma_track_test_until')||'0',10)>Date.now()))return}catch(e){}w[l]=w[l]||[];w[l].push({'gtm.start':new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src='https://muslimabaya.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-ML7RL6BR');`;
 
-// Ad details in the address travel on to the product page, where the shop already saves them with the order.
+// A product without an order form here: ad details in the address travel on to the product page, where the shop already saves them with the order.
 const PASS = /^(?:utm_[a-z_]{1,20}|fbclid|gclid|gbraid|wbraid|ttclid|campaign_id|adset_id|ad_id|notrack|track|testorder)$/;
-
-export function esc(s) {
-  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-const srcOf = (u) => String(u || '').replace(/[\s"<>`]/g, encodeURIComponent);
-const absolute = (u) => { u = srcOf(u); return /^https?:/i.test(u) ? u : SITE + (u.startsWith('/') ? u : '/' + u); };
-const taka = (n) => '৳' + Number(n || 0).toLocaleString('en-US');
 
 export function orderHref(productId, params) {
   const q = new URLSearchParams();
@@ -126,21 +121,22 @@ const FONT = 'https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;60
 function shell({ head, body, preview, tracking }) {
   return '<!DOCTYPE html>\n<html lang="bn">\n<head>\n<meta charset="UTF-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     (preview ? '<base href="/" target="_blank">\n' : '') + head +
-    '\n<link rel="icon" href="/assets/logo-muslim-abaya.svg" type="image/svg+xml">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="' + esc(FONT) + '" media="print" onload="this.media=\'all\'">\n<style>' + CSS + '\n</style>\n' +
+    '\n<link rel="icon" href="/assets/logo-muslim-abaya.svg" type="image/svg+xml">\n<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n<link rel="stylesheet" href="' + esc(FONT) + '" media="print" onload="this.media=\'all\'">\n<style>' + CSS + ORDER_CSS + '\n</style>\n' +
     (tracking ? '<script>' + GTM_SNIPPET + '</script>\n' : '') + '</head>\n<body>\n' + body + '\n</body>\n</html>\n';
 }
 
 const TOP = '<header class="top"><a href="/">MUSLIM ABAYA</a></header>';
 
 /** preview: shown inside the admin panel only, so no tracking and never indexed. */
-export function renderLanding({ page, product, catalog, params, preview = false }) {
+export function renderLanding({ page, product, catalog, params, preview = false, version = '1' }) {
   const c = contentOf(page, product);
   const url = SITE + '/lp/' + page.slug;
-  const href = esc(orderHref(product.id, params));
+  const form = hasOrderForm(product);
+  const href = form ? '#order' : esc(orderHref(product.id, params));
   const range = product.minPrice !== product.maxPrice;
   const priceText = range ? taka(product.minPrice) + ' – ' + taka(product.maxPrice) : taka(product.price);
   const label = product.inStock ? 'অর্ডার করুন' : 'বিস্তারিত দেখুন';
-  const cta = '<a class="cta" href="' + href + '">' + label + '</a>';
+  const cta = '<a class="cta"' + (form && preview ? '' : ' href="' + href + '"') + '>' + label + '</a>'; // the preview frame has a <base>, so #order would leave it
   const d = catalog.delivery;
   const image = c.images[0] ? absolute(c.images[0]) : '';
 
@@ -174,6 +170,7 @@ export function renderLanding({ page, product, catalog, params, preview = false 
     (c.subtitle ? '<p class="sub">' + esc(c.subtitle) + '</p>' : '') + cta + whatsapp +
     (rows.length ? '<dl>' + rows.map((r) => '<div><dt>' + r[0] + '</dt><dd>' + r[1] + '</dd></div>').join('') + '</dl>' : '') +
     '<ul class="facts"><li>ক্যাশ অন ডেলিভারি</li><li>ডেলিভারি চার্জ: ঢাকা ' + taka(d.dhaka) + ', ঢাকার বাইরে ' + taka(d.outside) + '</li>' + (d.freeQty > 0 ? '<li>' + d.freeQty + 'টি বা বেশি পণ্যে ফ্রি ডেলিভারি</li>' : '') + '</ul></div></div>' +
+    (form ? orderFormHtml({ page, product, catalog, preview, version }) : '') +
     (c.description ? '<section class="about"><h2>পণ্যের বিবরণ</h2>' + descriptionHtml(c.description) + '</section>' : '') + '</main>' +
     '<footer><a href="/">মূল ওয়েবসাইট</a><a href="/refund">রিটার্ন পলিসি</a><a href="/privacy">প্রাইভেসি পলিসি</a></footer>' +
     '<div class="bar"><b>' + (range ? taka(product.minPrice) + ' থেকে' : priceText) + '</b>' + cta + '</div><script>' + GALLERY_JS + '</script>';

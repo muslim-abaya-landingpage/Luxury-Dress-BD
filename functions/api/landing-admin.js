@@ -1,6 +1,7 @@
 /**
  * POST /api/landing-admin: Landing Page Manager (owner only). Body: JSON {Token, action, ...}.
  *   list                                     → {pages, products, templates}
+ *   results {days: 0 (all) | 1 | 7 | 30 | 90} → {results, names} (visitors and orders; results null = tables missing)
  *   get {id}                                 → {page, product}
  *   create {productId, name?, slug?, template?, overrides?}  → {page}
  *   update {id, version, name?, slug?, template?, productId?, overrides?} → {page}
@@ -13,6 +14,7 @@
 import { ownerApi } from '../_lib/landing/owner-api.js';
 import { findProduct } from '../_lib/landing/catalog.js';
 import { renderLanding } from '../_lib/landing/page.js';
+import { results } from '../_lib/landing/results.js';
 import * as store from '../_lib/landing/store.js';
 
 const USER_ERRORS = { CONFLICT: 409, SLUG_TAKEN: 409, PAGE_NOT_FOUND: 404, PRODUCT_NOT_FOUND: 400, PRODUCT_NOT_PUBLISHED: 400, BAD_ACTION: 400, BAD_SLUG: 400, BAD_NAME: 400, BAD_IMAGE: 400, BAD_TEMPLATE: 400, BAD_STATUS: 400, TOO_MANY_IMAGES: 400 };
@@ -30,8 +32,10 @@ async function run(p, ctx) {
   switch (p.action) {
     case 'list': {
       const c = await catalog();
-      return { pages: await store.listPages(db), products: [...c.byId.values()].map(brief), templates: store.TEMPLATES, former: Object.fromEntries(c.former) };
+      return { pages: await store.listPages(db), products: [...c.byId.values()].map(brief), templates: store.TEMPLATES, former: Object.fromEntries(c.former), results: await results(db, 0, ctx.now) };
     }
+    case 'results':
+      return { results: await results(db, p.days, ctx.now), names: await store.pageNames(db) };
     case 'get': {
       const page = await store.getPage(db, p.id);
       return { page, product: brief(findProduct(await catalog(), page.productId)) };
@@ -65,7 +69,7 @@ async function run(p, ctx) {
     case 'preview': {
       const c = await catalog();
       const product = productFor(c, p.productId);
-      const page = { slug: store.slugify(p.slug || product.name) || 'preview', overrides: store.cleanOverrides(p.overrides) };
+      const page = { id: 'preview', slug: store.slugify(p.slug || product.name) || 'preview', overrides: store.cleanOverrides(p.overrides) };
       return { html: renderLanding({ page, product, catalog: c, preview: true }) };
     }
     default:
