@@ -101,3 +101,26 @@ test('busy lock: skips the write entirely rather than racing a concurrent admin 
   assert.equal(f.rows[1][9], 'Shipped', 'row must be untouched when the lock could not be acquired');
   assert.deepEqual(f.lifecycleCalls, []);
 });
+
+test('an order marked Fake or Cancelled stays so while the courier still lists the parcel', () => {
+  ['Fake', 'Cancelled'].forEach(function (status) {
+    ['pending', 'unknown', 'in_review', 'cancelled_approval_pending'].forEach(function (courier) {
+      var f = fixture(status);
+      assert.equal(f.ctx.applySteadfastStatusToRow_(f.sheet, 2, { delivery_status: courier }), true);
+      assert.equal(f.rows[1][9], status, status + ' must survive courier status ' + courier);
+      assert.equal(f.rows[1][12], courier, 'the courier status itself is still refreshed');
+      assert.deepEqual(f.lifecycleCalls, []);
+    });
+  });
+});
+
+test('Fake stays Fake when the courier cancels or returns the parcel; a real delivery still counts', () => {
+  ['cancelled', 'returned', 'hold'].forEach(function (courier) {
+    var f = fixture('Fake');
+    f.ctx.applySteadfastStatusToRow_(f.sheet, 2, { delivery_status: courier });
+    assert.equal(f.rows[1][9], 'Fake');
+  });
+  var d = fixture('Fake');
+  d.ctx.applySteadfastStatusToRow_(d.sheet, 2, { delivery_status: 'delivered' });
+  assert.equal(d.rows[1][9], 'Delivered');
+});

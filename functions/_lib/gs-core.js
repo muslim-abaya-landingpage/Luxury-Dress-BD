@@ -2859,13 +2859,18 @@ function normalizeSteadfastDeliveryStatus_(status) {
   return s;
 }
 
+/**
+ * The shop's own Delivered / Cancelled / Fake decision stays: a parcel still moving at the courier
+ * (pending, unknown, in_review...) never turns it back into Shipped. A real delivery always counts.
+ */
 function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var s = normalizeSteadfastDeliveryStatus_(courierStatus);
   var cur = String(currentStatus || '').trim();
   if (!s) return cur || 'Pending';
   if (s === 'delivered' || s === 'partial_delivered') return 'Delivered';
+  if (/^(fake|fraud)$/i.test(cur)) return cur;
   if (s === 'cancelled' || s === 'hold' || s === 'holded' || s === 'returned') return 'Cancelled';
-  return cur && (cur === 'Delivered' || cur === 'Cancelled') ? cur : 'Shipped';
+  return /^(delivered|cancell?ed|returned)$/i.test(cur) ? cur : 'Shipped';
 }
 
 function extractSteadfastDeliveryStatus_(res) {
