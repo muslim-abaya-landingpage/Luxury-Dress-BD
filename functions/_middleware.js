@@ -19,6 +19,9 @@ const MANUS_ROUTES = JSON.stringify({ routes: [
   { path: '/about', title: 'About' }
 ] });
 
+// feedNote: the visitor's own headers are not passed to the asset store for the two product feeds. Meta re-fetches with
+// "If-None-Match"; the store then answers 304 (unchanged), which is not .ok and used to become a 503, so Meta's
+// hourly catalog update failed whenever the feed had not changed since its last visit.
 export async function onRequest(context) {
   const { request, env, next } = context;
   const url = new URL(request.url);
@@ -56,7 +59,7 @@ export async function onRequest(context) {
       }
     } catch (e) {}
     const assetUrl = new URL('/meta-product-feed.csv', url.origin);
-    const assetRequest = new Request(assetUrl.toString(), { method: 'GET', headers: request.headers });
+    const assetRequest = new Request(assetUrl.toString(), { method: 'GET' }); // see feedNote below
     const asset = await env.ASSETS.fetch(assetRequest);
     if (!asset.ok) return new Response('Meta product feed is not present in this deployment.', {
       status: 503,
@@ -74,7 +77,7 @@ export async function onRequest(context) {
   // is not needed the way it is for Meta's real-time pixel/CAPI events.
   if (url.pathname === '/google-product-feed.xml') {
     const assetUrl = new URL('/google-product-feed.xml', url.origin);
-    const assetRequest = new Request(assetUrl.toString(), { method: 'GET', headers: request.headers });
+    const assetRequest = new Request(assetUrl.toString(), { method: 'GET' }); // see feedNote below
     const asset = await env.ASSETS.fetch(assetRequest);
     if (!asset.ok) return new Response('Google product feed is not present in this deployment.', {
       status: 503,
