@@ -168,7 +168,8 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Borka","Abaya","বোরখা","বুরকা","বুরখা","টু-পিস ড্রেস","কাপড়"],
       brand: "Muslim Abaya",
       dateAdded: "2026-09-29",
-      productUrl: "/"
+      productUrl: "/",
+      extraCategories: ["premium-two-piece"]
     },
     {
       id: "ABY-VERSACE-9",
