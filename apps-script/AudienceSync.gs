@@ -110,8 +110,13 @@ function adminAudienceSyncSave_(e) {
   if (!info.ok) return { ok: false, error: 'NOT_READY', message: info.message };
   if (!info.accounts.some(function (a) { return a.id === account; })) return { ok: false, error: 'BAD_ACCOUNT', message: 'তালিকা থেকে একটি Ad account বেছে নিন।' };
   var props = PropertiesService.getScriptProperties();
-  if (props.getProperty('AUDIENCE_SYNC_ACCOUNT') !== account) props.deleteProperty('AUDIENCE_SYNC_IDS'); // new account → new audiences
-  props.setProperty('AUDIENCE_SYNC_ACCOUNT', account);
+  // Not while a sync is running: it would write the old account's audience ids back under the new account.
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) return { ok: false, error: 'BUSY', message: 'একটি সিঙ্ক চলছে। এক মিনিট পরে আবার সেভ করুন।' };
+  try {
+    if (props.getProperty('AUDIENCE_SYNC_ACCOUNT') !== account) props.deleteProperty('AUDIENCE_SYNC_IDS'); // new account → new audiences
+    props.setProperty('AUDIENCE_SYNC_ACCOUNT', account);
+  } finally { lock.releaseLock(); }
   props.setProperty('AUDIENCE_SYNC_EXCLUDE', String(param_(e, 'ExcludeFake') || '') === '1' ? '1' : '0');
   ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'audienceSyncWeekly') ScriptApp.deleteTrigger(t); });
   if (weekly) ScriptApp.newTrigger('audienceSyncWeekly').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(5).create();

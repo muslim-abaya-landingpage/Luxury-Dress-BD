@@ -29,7 +29,7 @@ function setup({ scopes = ['ads_management', 'pages_messaging'], accounts = [{ a
       computeDigest: (_a, text) => Array.from(crypto.createHash('sha256').update(text, 'utf8').digest()).map((b) => (b > 127 ? b - 256 : b)),
     },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in store ? store[k] : null), setProperty: (k, v) => { store[k] = String(v); }, deleteProperty: (k) => { delete store[k]; } }) },
-    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ tryLock: () => !store.LOCKED, releaseLock() {} }) },
     ScriptApp: {
       getProjectTriggers: () => triggers.slice(), deleteTrigger: (t) => triggers.splice(triggers.indexOf(t), 1),
       WeekDay: { SATURDAY: 'SAT' },
@@ -164,4 +164,11 @@ test('the exclude list is added to running ad sets once, only when the owner tic
   assert.equal(edits.length, 1, 'edited once');
   assert.ok(!s.calls.some((c) => c.path === '80' || c.path === '81'), 'ads of other businesses are never touched');
   assert.deepEqual(edits[0].body, { targeting: { age_min: 20, geo_locations: { countries: ['BD'] }, excluded_custom_audiences: [{ id: '5' }, { id: JSON.parse(s.store.AUDIENCE_SYNC_IDS).exclude }] } });
+});
+
+test('the account cannot be changed while a sync is running', () => {
+  const s = setup({ props: { LOCKED: '1', AUDIENCE_SYNC_ACCOUNT: '5', AUDIENCE_SYNC_IDS: '{"buyers":"555"}' } });
+  assert.equal(s.call('adminAudienceSyncSave_', { Account: '111', Weekly: '1' }).error, 'BUSY');
+  assert.equal(s.store.AUDIENCE_SYNC_ACCOUNT, '5');
+  assert.equal(s.store.AUDIENCE_SYNC_IDS, '{"buyers":"555"}');
 });
