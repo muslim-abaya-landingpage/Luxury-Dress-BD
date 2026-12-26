@@ -2402,7 +2402,15 @@ function ensureStickyOrderBarStyles() {
     "@media (max-width:768px){html body.ma-sob-on{padding-bottom:190px !important;}" +
     // The raised Home circle of the bottom menu would be cut by this bar: keep it inside the menu meanwhile.
     "body.ma-sob-on .mbn-bar-dark .mbn-home-circle{top:4px;width:54px;height:54px;box-shadow:none;}" +
-    "body.ma-sob-on #maTrackSwitch{bottom:196px !important;}}";
+    "body.ma-sob-on #maTrackSwitch{bottom:196px !important;}}" +
+    // Before the page's own buttons are reached: one slim line with price and order button, so the photo stays visible.
+    "#stickyOrderBar.is-compact.is-visible{display:flex;align-items:center;gap:10px;padding:7px 12px;}" +
+    "#stickyOrderBar.is-compact .sob-info{flex:1 1 auto;width:auto;min-width:0;margin:0;}" +
+    "#stickyOrderBar.is-compact .sob-img,#stickyOrderBar.is-compact .sob-pick,#stickyOrderBar.is-compact .sob-cart,#stickyOrderBar.is-compact:not(.is-oos) .sob-msg{display:none;}" +
+    "#stickyOrderBar.is-compact .sob-info{flex-direction:column;align-items:flex-start;justify-content:center;gap:0;}" +
+    "#stickyOrderBar.is-compact .sob-text{flex:none;max-width:100%;}#stickyOrderBar.is-compact .sob-name{font-size:12px;font-weight:400;color:#5f5a54;}" +
+    "#stickyOrderBar.is-compact .sob-price{font-size:18px;line-height:1.3;}#stickyOrderBar.is-compact .sob-was{font-size:13px;}" +
+    "#stickyOrderBar.is-compact .sob-btns{flex:0 0 auto;}#stickyOrderBar.is-compact .sob-btn{flex:none;min-width:150px;padding:0 16px;font-size:16px;}";
   document.head.appendChild(style);
 }
 
@@ -2469,14 +2477,31 @@ function initStickyOrderBar(root) {
   var realBuy = function () { return actionsRow.querySelector(".pqv-act-buy"); };
 
   cart.addEventListener("click", function (ev) { if (ev.isTrusted) runPqvActionFromStickyBar(realCart()); });
-  buy.addEventListener("click", function (ev) { if (ev.isTrusted) runPqvActionFromStickyBar(realBuy()); });
+  buy.addEventListener("click", function (ev) {
+    if (!ev.isTrusted) return;
+    // From the first screen: with several sizes/colours, show them first, so nobody orders the preselected one unseen.
+    if (bar.classList.contains("is-compact") && !choicesSeen && hasChoices()) { showChoices(); return; }
+    runPqvActionFromStickyBar(realBuy());
+  });
   buy.addEventListener("pointerdown", function () {
     if (typeof window.maLoadCheckoutPopup === "function") window.maLoadCheckoutPopup().catch(function () {});
   }, { passive: true });
-  el(".sob-info").addEventListener("click", function () {
-    (root.querySelector(".pqv-config") || root.querySelector(".pqv-config-left") || actionsRow)
-      .scrollIntoView({ behavior: categoryScrollBehavior(), block: "center" });
-  });
+  var choicesSeen = false;
+  function choicesBox() { return root.querySelector(".pqv-config") || root.querySelector(".pqv-config-left") || actionsRow; }
+  function hasChoices() {
+    return Array.prototype.some.call(choicesBox().querySelectorAll("button[aria-pressed]"), function (b) {
+      return b.parentElement.querySelectorAll(":scope > button[aria-pressed]").length > 1;
+    });
+  }
+  // Every choice in view, with the page's own buttons just above the bottom menu when the screen is tall enough.
+  function showChoices() {
+    choicesSeen = true;
+    var header = document.getElementById("site-header-mount");
+    var top = choicesBox().getBoundingClientRect().top - (header ? Math.max(0, header.offsetHeight) : 110) - 8; // under the sticky header
+    var bottom = actionsRow.getBoundingClientRect().bottom - (window.innerHeight - 64) + 12;
+    window.scrollTo({ top: Math.max(0, window.scrollY + Math.min(top, bottom)), behavior: categoryScrollBehavior() });
+  }
+  el(".sob-info").addEventListener("click", showChoices);
 
   // The bar always mirrors the page: photo, choices, price and stock.
   function setText(node, text) { if (node.textContent !== text) node.textContent = text; }
@@ -2517,8 +2542,14 @@ function initStickyOrderBar(root) {
   }
   // Scroll position is checked directly: an IntersectionObserver alone misses a fast flick that jumps past the buttons.
   function place() {
-    var on = actionsRow.isConnected && actionsRow.getBoundingClientRect().bottom < 110; // under the sticky header
-    if (on === bar.classList.contains("is-visible")) return;
+    var row = actionsRow.getBoundingClientRect();
+    var fold = window.innerHeight - 64; // top edge of the bottom menu
+    if (choicesBox().getBoundingClientRect().bottom < fold) choicesSeen = true;
+    var past = actionsRow.isConnected && row.bottom < 110; // under the sticky header: full bar
+    var before = actionsRow.isConnected && !past && row.bottom > fold; // not reached yet: slim bar
+    var on = past || before;
+    if (on === bar.classList.contains("is-visible") && before === bar.classList.contains("is-compact")) return;
+    bar.classList.toggle("is-compact", before);
     if (on) sync();
     bar.classList.toggle("is-visible", on);
     document.body.classList.toggle("ma-sob-on", on);
