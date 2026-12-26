@@ -2387,6 +2387,7 @@ function ensureStickyOrderBarStyles() {
     "#stickyOrderBar .sob-pick{font-size:12px;line-height:1.5;color:#5f5a54;}" +
     "#stickyOrderBar .sob-pick.is-missing{color:#b42318;font-weight:600;}" +
     "#stickyOrderBar .sob-price{flex:none;font-size:15px;font-weight:700;}" +
+    "#stickyOrderBar .sob-was{margin-right:6px;font-size:12px;font-weight:400;color:#77716a;}#stickyOrderBar .sob-was:empty{display:none;}" +
     "#stickyOrderBar .sob-btns{display:flex;gap:8px;}" +
     "#stickyOrderBar .sob-btn{flex:1 1 0;min-width:0;min-height:46px;border-radius:0;border:1.5px solid #111;" +
     "background:#fff;color:#111;font-size:13px;font-weight:700;padding:0 4px;cursor:pointer;" +
@@ -2455,7 +2456,7 @@ function initStickyOrderBar(root) {
     '<button type="button" class="sob-info" aria-label="রঙ ও সাইজ বদলান">' +
     '<img class="sob-img" alt="" width="33" height="44" hidden>' +
     '<span class="sob-text"><span class="sob-name"></span><span class="sob-pick"></span></span>' +
-    '<span class="sob-price"></span></button>' +
+    '<span class="sob-price"><del class="sob-was"></del><span class="sob-now"></span></span></button>' +
     '<div class="sob-btns">' +
     '<button type="button" class="sob-btn sob-cart">Add to Cart</button>' +
     '<button type="button" class="sob-btn sob-buy" lang="bn">অর্ডার করুন</button>' +
@@ -2494,7 +2495,11 @@ function initStickyOrderBar(root) {
     var title = root.querySelector("#pqvTitle");
     var price = root.querySelector("#pqvPrice");
     setText(el(".sob-name"), title ? title.textContent.trim() : "");
-    setText(el(".sob-price"), price ? price.textContent.trim() : "");
+    // Sale products: the old price is crossed out, and only the current price is bold (no "-10%" tag in this small bar).
+    var was = price && price.querySelector(".ma-price-was");
+    var now = price && (price.querySelector(".ma-price-now") || price);
+    setText(el(".sob-was"), was ? was.textContent.trim() : "");
+    setText(el(".sob-now"), now ? now.textContent.trim() : "");
     var pick = isNaN(idx) ? { text: "", missing: false } : getStickyPickText(root, idx, products[idx]);
     setText(el(".sob-pick"), pick.text);
     el(".sob-pick").classList.toggle("is-missing", pick.missing);

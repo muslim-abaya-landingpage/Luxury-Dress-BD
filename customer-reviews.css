@@ -515,3 +515,11 @@
     transition: none;
   }
 }
+
+/* Phones: the three facts stay side by side in equal columns. */
+@media (max-width: 600px) {
+  .ma-reviews-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; align-items: start; }
+  .ma-reviews-stat { padding: 0 6px; min-width: 0; text-align: center; }
+  .ma-reviews-stat strong { font-size: 14px; line-height: 1.3; }
+  .ma-reviews-stat span { font-size: 10px; line-height: 1.4; letter-spacing: 0.02em; }
+}

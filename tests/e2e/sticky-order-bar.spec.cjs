@@ -100,3 +100,22 @@ test('a required size not chosen yet: the bar says so, and ordering moves to tha
   await expect(page.locator('.ma-sz-field.is-invalid').first()).toBeInViewport();
   await expect(page.locator('html')).not.toHaveClass(/ma-cop-lock/);
 });
+
+test('a sale product: old price crossed out, current price alone in bold', async ({ page }) => {
+  await page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook|script\.google\.com|\/api\/stock/, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript',
+    body: real + '\n(function(){var p=window.CATEGORY_PRODUCTS.kaftan.find(function(x){return x.id==="premium-linen-kaftan";});p.price=1080;p.regularPrice=1200;delete p.stock;delete p.stockVariants;})();\n' }));
+  await page.goto('/product/premium-linen-kaftan');
+  await expect(page.locator('#pqvPrice .ma-price-was')).toBeVisible();
+  await scrollPast(page);
+  await expect(bar(page).locator('.sob-now')).toHaveText('৳1080');
+  await expect(bar(page).locator('.sob-was')).toHaveText('৳1200');
+  await expect(bar(page).locator('.sob-price')).not.toContainText('%');
+});
+
+test('the review section makes no uncalculated rating or customer-count claim', async ({ page }) => {
+  await open(page);
+  await page.locator('#site-footer-mount').scrollIntoViewIfNeeded();
+  await expect(page.locator('.ma-reviews-stat').first()).toBeAttached();
+  await expect(page.locator('.ma-reviews-summary')).not.toContainText(/4\.9|2,400/);
+});
