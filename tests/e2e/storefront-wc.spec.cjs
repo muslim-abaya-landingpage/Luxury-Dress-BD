@@ -166,10 +166,13 @@ test('Hafeza full-set and Hijab+Niqab options retain the requested BDT prices', 
   // Static /product/<id> pages of renamed products exist only after the site build.
   await page.goto('/product.html?id=' + product('ABY-HAFEZA-1').id);
   const price = page.locator('#pdPrice');
-  await page.getByRole('button', { name: /^Full Set/ }).first().click();
-  await expect(price).toContainText('2385');
-  await page.getByRole('button', { name: /^Hijab ?\+ ?Niqab/ }).first().click();
-  await expect(price).toContainText('1200');
+  // The full set is chosen when the page opens, and every type shows exactly its own price.
+  await expect(price).toHaveText(/2385$/);
+  for (const [type, taka] of [['Abaya Only', 1350], ['Hijab+Niqab', 1200], ['Full Set Borka+Hijab+Niqab', 2385]]) {
+    await page.getByRole('button', { name: type, exact: true }).click();
+    await expect(price).toHaveText(new RegExp(taka + '$'));
+    await expect(price).not.toContainText('starting from');
+  }
 });
 
 test('quick-view carousel uses instant scrolling when reduced motion is requested', async ({ page }) => {
