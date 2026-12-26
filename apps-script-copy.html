@@ -11482,7 +11482,7 @@ function adminPresence_(e) {
  *   AUDIENCE_SYNC_ACCOUNT  ad account id (digits) chosen by the owner on the page
  *   AUDIENCE_SYNC_IDS      JSON { list: audienceId } — audiences this sync created
  *   AUDIENCE_SYNC_LAST     JSON { at, ok, message, counts, lookalike, exclusion }
- *   AUDIENCE_SYNC_EXCLUDE  '1' = also add the exclude list to every running ad set (owner's choice on the page)
+ *   AUDIENCE_SYNC_EXCLUDE  '1' = also add the exclude list to this shop's running ad sets (owner's choice on the page)
  *
  * Lookalike: once the buyers list has AUDIENCE_LOOKALIKE_MIN_ people, a 1% Bangladesh lookalike is made from it, once.
  * Meta keeps it fresh from the source list. No ad is changed to use it; the owner picks it in Ads Manager.
@@ -11496,6 +11496,7 @@ var AUDIENCE_SYNC_LISTS_ = {
 };
 var AUDIENCE_SYNC_MONTHS_ = 6; // the same default period as the page
 var AUDIENCE_SYNC_BATCH_ = 5000;
+var AUDIENCE_SHOP_PIXEL_ = '1141629002088045'; // Muslim Abaya Website Pixel
 var AUDIENCE_LOOKALIKE_MIN_ = 100; // Meta needs at least 100 matched people from one country in the source
 var AUDIENCE_LOOKALIKE_NAME_ = 'MA auto · আসল ক্রেতার মতো নতুন মানুষ (1%)';
 
@@ -11630,22 +11631,25 @@ function audienceSyncGone_(r) {
 }
 
 /**
- * Adds the exclude list to every running ad set that does not have it yet. Everything else in the ad set's
- * targeting is sent back exactly as Meta returned it, and nothing is ever removed. An ad set is edited once:
+ * Adds the exclude list to this shop's running ad sets that do not have it yet. The ad account also runs ads for
+ * other businesses, so only ad sets that optimise for this shop's pixel are touched. The rest of the targeting is
+ * sent back as Meta returned it (without its read-only effective_* and page_types copies); nothing is ever removed. An ad set is edited once:
  * later runs only refresh the list's members, so its learning is not restarted every week.
  */
 function audienceSyncExcludeFromAds_(account, excludeId, token) {
   var done = 0, already = 0, errors = [];
   try {
-    var path = 'act_' + account + '/adsets?fields=id,name,targeting&amp;limit=100&amp;effective_status=' + encodeURIComponent('["ACTIVE"]');
+    var path = 'act_' + account + '/adsets?fields=id,name,targeting,promoted_object&amp;limit=100&amp;effective_status=' + encodeURIComponent('["ACTIVE"]');
     for (var page = 0; path &amp;&amp; page &lt; 10; page++) {
       var res = audienceSyncGraph_('get', path, token);
       if (res.status !== 200) throw new Error(audienceSyncGraphError_(res));
       ((res.body &amp;&amp; res.body.data) || []).forEach(function (s) {
+        if (String((s.promoted_object &amp;&amp; s.promoted_object.pixel_id) || '') !== AUDIENCE_SHOP_PIXEL_) return; // another business's ads
         var t = s.targeting;
         if (!t || typeof t !== 'object') { errors.push(String(s.name || s.id)); return; }
         var ex = Array.isArray(t.excluded_custom_audiences) ? t.excluded_custom_audiences : [];
         if (ex.some(function (a) { return String(a.id) === String(excludeId); })) { already++; return; }
+        Object.keys(t).forEach(function (k) { if (/^effective_|^page_types$/.test(k)) delete t[k]; });
         t.excluded_custom_audiences = ex.map(function (a) { return { id: String(a.id) }; }).concat([{ id: String(excludeId) }]);
         var up = audienceSyncGraph_('post', String(s.id), token, { targeting: t });
         if (up.status === 200 &amp;&amp; up.body &amp;&amp; !up.body.error) done++;
@@ -11656,7 +11660,7 @@ function audienceSyncExcludeFromAds_(account, excludeId, token) {
     }
   } catch (err) { errors.push(String(err &amp;&amp; err.message || err).slice(0, 200)); }
   return { ok: !errors.length, added: done, already: already,
-    message: 'Fake তালিকা বাদ দেওয়া আছে ' + (done + already) + 'টি চালু Ad set-এ (নতুন ' + done + 'টি)।' + (errors.length ? ' হয়নি — ' + errors.join(' · ').slice(0, 300) : '') };
+    message: 'Fake তালিকা বাদ দেওয়া আছে ' + (done + already) + 'টি চালু Muslim Abaya Ad set-এ (নতুন ' + done + 'টি)।' + (errors.length ? ' হয়নি — ' + errors.join(' · ').slice(0, 300) : '') };
 }
 
 /** Time trigger (weekly). */

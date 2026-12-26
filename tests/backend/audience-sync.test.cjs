@@ -149,7 +149,9 @@ test('the lookalike waits for 100 real buyers, then is made once from the buyers
 });
 
 test('the exclude list is added to running ad sets once, only when the owner ticked it, keeping other targeting', () => {
-  const sets = () => [{ id: '70', name: 'Women', targeting: { age_min: 20, geo_locations: { countries: ['BD'] }, excluded_custom_audiences: [{ id: '5', name: 'Old' }] } }];
+  const sets = () => [{ id: '80', name: 'Another client', promoted_object: { page_id: '9' }, targeting: { age_min: 22 } },
+    { id: '81', name: 'Another shop', promoted_object: { pixel_id: '222' }, targeting: { age_min: 22 } },
+    { id: '70', name: 'Women', promoted_object: { pixel_id: '1141629002088045' }, targeting: { page_types: ['mobilefeed'], effective_device_platforms: ['mobile'], age_min: 20, geo_locations: { countries: ['BD'] }, excluded_custom_audiences: [{ id: '5', name: 'Old' }] } }];
   const off = setup({ adsets: sets(), props: { AUDIENCE_SYNC_ACCOUNT: '111' } });
   off.call('adminAudienceSyncRun_');
   assert.ok(!off.calls.some((c) => c.path === '70'), 'not ticked: ad set untouched');
@@ -160,5 +162,6 @@ test('the exclude list is added to running ad sets once, only when the owner tic
   s.call('adminAudienceSyncRun_');
   const edits = s.calls.filter((c) => c.path === '70');
   assert.equal(edits.length, 1, 'edited once');
+  assert.ok(!s.calls.some((c) => c.path === '80' || c.path === '81'), 'ads of other businesses are never touched');
   assert.deepEqual(edits[0].body, { targeting: { age_min: 20, geo_locations: { countries: ['BD'] }, excluded_custom_audiences: [{ id: '5' }, { id: JSON.parse(s.store.AUDIENCE_SYNC_IDS).exclude }] } });
 });
