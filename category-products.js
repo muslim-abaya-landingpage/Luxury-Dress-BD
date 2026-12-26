@@ -1000,7 +1000,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "প্রিমিয়াম টু-পিস",
       tags: ["Two Piece","টু-পিস","Co-ord Set","Floral","Embroidered","Cream Beige","ক্রিম বেইজ","Premium Cotton","Muslim Abaya"],
       dateAdded: "2026-09-10",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-26"
     },
     {
       id: "leopard-print-linen-kameez-pajama-set",
