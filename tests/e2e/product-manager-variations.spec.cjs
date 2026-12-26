@@ -384,3 +384,44 @@ test('Global Attributes marked for variations generate purchasable term-specific
   expect(block).toContain('"price":1200');
   expect(block).toContain('"price":1400');
 });
+
+test('variation rows keep Edit and Remove on screen at normal zoom, with five attributes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 860 });
+  await openMaroon(page, {});
+  await page.route('**/api/global-attributes', (route) => route.fulfill({
+    contentType: 'application/json',
+    body: JSON.stringify({ ok: true, revision: 2, attributes: [
+      { id: 'fabric-type', name: 'Fabric Type', terms: [{ id: 'cotton', name: 'Cotton' }], variation: true, visible: true },
+      { id: 'sleeve', name: 'Sleeve', terms: [{ id: 'full', name: 'Full' }], variation: true, visible: true },
+      { id: 'palazzo', name: 'Palazzo', terms: [{ id: '38', name: '38' }], variation: true, visible: true }
+    ] })
+  }));
+  await page.selectOption('#pmProductType', 'variable');
+  const mount = page.locator('#pmAttrMount');
+  await mount.locator('[data-pa="values"][data-id="body"]').fill('48 | 50');
+  await mount.locator('[data-pa="used"][data-id="body"]').check();
+  await mount.locator('[data-pa="used"][data-id="length"]').check();
+  await mount.locator('[data-pa="used"][data-id="type"]').uncheck();
+  for (const [id, term] of [['fabric-type', 'cotton'], ['sleeve', 'full'], ['palazzo', '38']]) {
+    await mount.locator(`[data-pga-enable="${id}"]`).check();
+    await mount.locator(`[data-pga-term="${id}"][data-term-id="${term}"]`).check();
+  }
+  await mount.locator('[data-pa="save"]').click();
+  await page.click('[data-etab="variations"]');
+  await page.click('[data-pv="add"]');
+  const row = page.locator('[data-epanel="variations"] .pmw-var').first();
+  await expect(row.locator('[data-pv="attr"]')).toHaveCount(5);
+  for (const width of [1920, 1536, 1366, 1280, 1100, 1024, 853, 768, 390]) {
+    await page.setViewportSize({ width, height: 860 });
+    const out = await row.evaluate((el) => {
+      const panel = el.closest('[data-epanel]').getBoundingClientRect();
+      const right = Math.min(panel.right, document.documentElement.clientWidth) + 1;
+      return Array.from(el.querySelectorAll('.pmw-var-head select, [data-pv="edit"], [data-pv="del"]'))
+        .map((n) => ({ what: n.getAttribute('aria-label') || n.textContent, r: n.getBoundingClientRect() }))
+        .filter((x) => x.r.right > right || x.r.left < panel.left || x.r.width < 30)
+        .map((x) => x.what + ' ' + Math.round(x.r.left) + '-' + Math.round(x.r.right) + ' panel ends ' + Math.round(right));
+    });
+    if (process.env.SHOT) { await row.scrollIntoViewIfNeeded(); await page.screenshot({ path: `${process.env.SHOT}-${width}.png` }); console.log(width, out); }
+    else expect(out, 'cut off at ' + width + 'px').toEqual([]);
+  }
+});
