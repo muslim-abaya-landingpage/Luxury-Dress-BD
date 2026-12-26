@@ -169,7 +169,6 @@ window.CATEGORY_PRODUCTS = {
       bodySizes: ["46"],
       shortDescription: "<p>🌷 <strong>Premium Black Hafeza Set</strong></p><p>🖤 বোরকা + হুডি হিজাব + ২ পার্ট নোজ নিকাব।</p><p>✨ Original Dubai Cherry Fabric<br>✨ বোরকার ঘের: ১৮০\"+<br>✨ সাইজ: ৫০, ৫২, ৫৪, ৫৬ ও ৫৮ ইঞ্চি<br>✨ সফট জর্জেট হিজাব ও প্রিমিয়াম নিকাব।</p><p>💰 সম্পূর্ণ সেট: ৳২৩৮৫<br>🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।<br>✅ কোনো অগ্রিম পেমেন্ট নেই।</p><p>আপনার পছন্দের সেট নির্বাচন করে অর্ডার করুন।</p>",
       descriptionHtml: "<p>🌷 <strong>প্রিমিয়াম ব্ল্যাক হাফেজা সেট – Premium Black Hafeza Set</strong> 🌷</p><p>এক সেটেই পেয়ে যাচ্ছেন সম্পূর্ণ পর্দার কালেকশন। যারা মার্জিত, আরামদায়ক ও সুন্দর ডিজাইনের বোরকা পছন্দ করেন, তাদের জন্য আমাদের Premium Hafeza Set।</p><p>🖤 <strong>সম্পূর্ণ সেটে যা যা থাকছে:</strong></p><ul><li><p>প্রিমিয়াম ব্ল্যাক বোরকা</p></li><li><p>স্টাইলিশ হুডি হিজাব</p></li><li><p>প্রিমিয়াম ২ পার্ট নোজ নিকাব</p></li></ul><p>🌸 <strong>বোরকার বিশেষত্ব:</strong></p><ul><li><p>Original Dubai Cherry Fabric</p></li><li><p>লেন্থ: ৫০\", ৫২\", ৫৪\", ৫৬\" ও ৫৮\"</p></li><li><p>বিশাল ঘের: ১৮০\"+</p></li></ul><p>🧕 <strong>হিজাবের বিশেষত্ব:</strong></p><ul><li><p>Original China Soft Georgette Fabric</p></li><li><p>পিছনে ৩ পার্ট ও সামনে ২ পার্টের হুডি হিজাব</p></li><li><p>পিছনের মাপ: ৫৬\"</p></li><li><p>সামনের মাপ: ৪৫\"</p></li></ul><p>🌷 <strong>নিকাবের বিশেষত্ব:</strong></p><ul><li><p>প্রিমিয়াম ২ পার্ট নোজ নিকাব</p></li><li><p>সামনের অংশের মাপ: ২৫\"</p></li></ul><p>💰 <strong>দাম ও অর্ডার:</strong></p><ul><li><p>সম্পূর্ণ সেট (বোরকা + হিজাব + নিকাব): ৳২৩৮৫</p></li><li><p>শুধু বোরকা: ৳১৩৫০</p></li><li><p>হিজাব + নিকাব: ৳১২০০</p></li></ul><p>🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।<br>✅ কোনো অগ্রিম পেমেন্ট প্রয়োজন নেই।</p><p>আপনার পছন্দের সাইজ ও সেট নির্বাচন করে এখনই অর্ডার করুন।</p>",
-      productType: "variable",
       extraCategories: ["premium-two-piece"],
       formerIds: ["ABY-HAFEZA-1"],
       tags: ["Premium Borka","Hafeza Set","Black Abaya","Borka Set","Dubai Cherry Fabric","Hoodie Hijab","Niqab","হাফেজা সেট","বোরকা","বোরখা","হিজাব","নিকাব"],
@@ -178,11 +177,10 @@ window.CATEGORY_PRODUCTS = {
       seoTitle: "Premium Black Hafeza Set | Muslim Abaya Bangladesh",
       seoDescription: "Buy Premium Black Hafeza Set with Dubai Cherry Fabric. Borka, Hoodie Hijab & 2 Part Niqab. Price ৳2385. Cash on Delivery across Bangladesh.",
       productUrl: "/",
-      variationAttributes: ["type","body","length"],
       seoKeyword: "Premium Black Hafeza Set",
       seoKeywords: ["Hafeza Set","Black Hafeza Borka","Premium Borka Set","Dubai Cherry Fabric Borka","Hafeza Borka Bangladesh","হাফেজা সেট","হাফেজা বোরকা","প্রিমিয়াম বোরকা"],
       backorders: "notify",
-      variations: [{"type":"Full Set Borka+Hijab+Niqab","size":"Body 46 · Length 50","sku":"PREMIUM-BLACK-HAFEZA-SET-FULL-SET-BORKA-HIJAB-NIQAB-46-50","image":"/images/aby-versace-8-1790394099554-g2.webp","price":2385,"regularPrice":3000},{"type":"Full Set Borka+Hijab+Niqab","size":"Body 46 · Length 52","sku":"PREMIUM-BLACK-HAFEZA-SET-FULL-SET-BORKA-HIJAB-NIQAB-46-52","image":"/images/gallery/aby-versace-8-1790420622429-g1.webp"},{"type":"Full Set Borka+Hijab+Niqab","size":"Body 46 · Length 54","sku":"PREMIUM-BLACK-HAFEZA-SET-FULL-SET-BORKA-HIJAB-NIQAB-46-54","image":"/images/gallery/aby-versace-8-1790420642193-g3.webp"},{"type":"Full Set Borka+Hijab+Niqab","size":"Body 46 · Length 56","sku":"PREMIUM-BLACK-HAFEZA-SET-FULL-SET-BORKA-HIJAB-NIQAB-46-56","image":"/images/aby-versace-8-1790394099554-g2.webp"},{"type":"Full Set Borka+Hijab+Niqab","size":"Body 46 · Length 58","sku":"PREMIUM-BLACK-HAFEZA-SET-FULL-SET-BORKA-HIJAB-NIQAB-46-58","image":"/images/gallery/aby-versace-8-1790420651446-g4.webp"},{"type":"Hijab+Niqab","sku":"PREMIUM-BLACK-HAFEZA-SET-HIJAB-NIQAB-46-58","image":"/images/gallery/aby-versace-8-1790420642193-g3.webp"}]
+      variationAttributes: ["type","body","length"]
     },
     {
       id: "ABY-VERSACE-9",
