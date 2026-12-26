@@ -11,7 +11,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/premium-black-silver-stone-work-abaya-1080x1350.webp",
     "/images/Black.jpeg",
     "/images/aby-versace-7-1789238735544.webp",
-    "images/aby-versace-8-1790394099554-g2.webp",
+    "/images/aby-versace-8-1790394099554-g2.webp",
     "/images/Versace Border Premium Abaya Set...jpg",
     "/images/Premium-Floral-Motif-Abaya-Set...jpeg",
     "/images/Premium-Floral-Motif-Abaya-Set..jpeg",
