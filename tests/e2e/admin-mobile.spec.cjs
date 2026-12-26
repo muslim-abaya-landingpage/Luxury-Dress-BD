@@ -114,3 +114,27 @@ test('WhatsApp page: free is on, and the paid way needs approval, a question and
   await page.locator('#waFreeBtn').click(); await expect(page.locator('#waFree .wa-badge')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });
+
+for (const width of [320, 360, 412]) {
+  for (const file of ['admin-orders.html', 'admin-order-new.html', 'admin-operations.html', 'admin-sizes.html']) {
+    test(`${file} at ${width}px: the page title is not covered by the buttons`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 700 });
+      await stub(page);
+      await page.goto('/' + file);
+      await expect(page.locator('.pn-head .maqs-btn')).toBeVisible();
+      await page.waitForLoadState('load');
+      if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/head-${file}-${width}.png` });
+      // Measured on the words themselves: the text used to run out of its narrow box, under the search button.
+      const hits = await page.locator('.pn-head').evaluate((head) => {
+        const range = document.createRange(); range.selectNodeContents(head.querySelector('h1'));
+        const boxes = [['title', range.getBoundingClientRect()], ...[...head.querySelectorAll('a,button')].filter((b) => b.getClientRects().length).map((b) => [b.id || b.className, b.getBoundingClientRect()])];
+        const out = [];
+        boxes.forEach(([an, a], i) => boxes.slice(i + 1).forEach(([bn, b]) => {
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1) out.push(an + ' / ' + bn);
+        }));
+        return out;
+      });
+      expect(hits).toEqual([]);
+    });
+  }
+}
