@@ -61,9 +61,9 @@ test('admin UI automatically recognizes owner test-phone orders when a cached/ol
 });
 
 test('admin orders page separates genuine orders from archived test, cancelled and fake orders', () => {
-  assert.match(list, /archiveView \? "archive" : "all"/);
+  assert.match(list, /archiveView \? "archive" : "active"/);
   assert.match(list, /\["archive", "সব আর্কাইভ"\].*\["test", "TEST ORDER"\]/);
-  assert.match(list, /\["all", "প্রকৃত অর্ডার"\]/);
+  assert.match(list, /\["active", "চলমান"\][\s\S]*\["all", "সব অর্ডার"\], \["old", "পুরনো রেকর্ড"\]/);
   assert.match(list, /var isArchived = isTest \|\| isCancelled \|\| isFake/);
   assert.match(list, /filter === "cancelled" && \(isTest \|\| !isCancelled\)/);
   assert.match(list, /filter === "fake" && \(isTest \|\| !isFake\)/);

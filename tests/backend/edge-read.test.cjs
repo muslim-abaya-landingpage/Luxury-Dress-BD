@@ -379,3 +379,22 @@ test('reading a chat with a duplicate contact row resets every row of that custo
   rows[rows.length - 1][10] = 0;
   assert.equal(withNow(() => core.inboxThread_({ parameter: { PageId: '964928770039259', PSID: '222' } })).ok, true);
 });
+
+test('AdminOrderList marks unclosed MA-LEGACY orders older than 45 days as old records, and nothing else', async () => {
+  const { createCore } = await lib('_lib/gs-core.js');
+  const { buildEnv } = await lib('_lib/sheets-shim.js');
+  const data = fixture();
+  const orders = data['Online Order'];
+  const add = (id, date, status, phone) => { const r = orders[2].slice(); r[0] = date; r[2] = phone; r[9] = id; r[10] = status; r[13] = ''; orders.push(r); };
+  add('MA-LEGACY-1', '21-05-2026 09:27:28', '', '01811111111');
+  add('MA-LEGACY-2', '06-06-2026 01:00:00', 'Shipped', '01811111112');
+  add('MA-LEGACY-3', '21-05-2026 09:27:28', 'Delivered', '01811111113');
+  add('MA-LEGACY-4', '20-10-2026 09:27:28', '', '01811111114');      // typed into the sheet yesterday: still work to do
+  add('MA-20260521-1', '21-05-2026 09:27:28', 'Pending', '01811111115');
+  const snap = { spreadsheetId: 'SHEET', url: 'u', timeZone: 'Asia/Dhaka', scriptId: 'S', sheets: {} };
+  Object.keys(data).forEach((name, i) => { snap.sheets[name] = { id: i + 1, values: data[name], rowCount: 1000, columnCount: 50 }; });
+  const res = withNow(() => createCore(buildEnv(snap)).adminOrderList_({ parameter: { Token: 'tok-admin' } }));
+  assert.deepEqual(res.orders.filter((o) => o.oldRecord).map((o) => o.orderId).sort(), ['MA-LEGACY-1', 'MA-LEGACY-2']);
+  assert.deepEqual({ ...res.oldCounts }, { all: 2, Pending: 1, Shipped: 1 });
+  assert.equal(res.orders.find((o) => o.orderId === 'MA-LEGACY-1').status, 'Pending', 'the status itself is untouched');
+});

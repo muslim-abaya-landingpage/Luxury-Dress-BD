@@ -9944,6 +9944,16 @@ function adminCourierPerformance_(e) {
 
 // ── List / Get ──
 
+// Orders copied from before order IDs existed (MA-LEGACY-…) that were never closed. The list keeps them in
+// their own tab instead of among today's work; their status is not guessed or changed.
+var ADM_OLD_RECORD_DAYS = 45;
+function admIsOldRecord_(r) {
+  if (!/^MA-LEGACY-/i.test(String(r[8] || '').trim())) return false;
+  if (!/^(|pending|confirmed|processing|shipped)$/.test(String(r[9] || '').trim().toLowerCase())) return false;
+  var day = dayKeyFromCell_(r[0]);
+  return !!day &amp;&amp; day &lt; Utilities.formatDate(new Date(Date.now() - ADM_OLD_RECORD_DAYS * 86400000), 'GMT+6', 'yyyy-MM-dd');
+}
+
 function adminOrderList_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
@@ -9978,6 +9988,7 @@ function adminOrderList_(e) {
   var todayKey = Utilities.formatDate(new Date(), 'GMT+6', 'yyyy-MM-dd');
   var counts = { all: 0, today: 0, review: 0, test: 0, real: 0 };
   ADM_STATUSES.forEach(function (s) { counts[s] = 0; });
+  var oldCounts = { all: 0 };
   var orders = [];
   // Oldest to newest, so each order only sees the same phone's EARLIER orders.
   var priorByPhone = {};
@@ -9992,6 +10003,7 @@ function adminOrderList_(e) {
     else {
       counts.real++;
       if (counts.hasOwnProperty(status)) counts[status]++;
+      if (admIsOldRecord_(r)) { oldCounts.all++; oldCounts[status] = (oldCounts[status] || 0) + 1; }
       if (dayKeyFromCell_(r[0]) === todayKey) counts.today++;
     }
     var rowPhone = normalizePhone_(r[2]);
@@ -10020,12 +10032,14 @@ function adminOrderList_(e) {
     order.customerProfile = prof.customer;
     order.risk = prof.risk;
     order.reviewNeeded = prof.reviewNeeded;
+    order.oldRecord = !order.isTestOrder &amp;&amp; admIsOldRecord_(pageRow);
     orders.push(admOrderListSummary_(order));
   }
   return {
     ok: true,
     orders: orders,
     counts: counts,
+    oldCounts: oldCounts,
     statuses: ADM_STATUSES,
     sheetUrl: v.sheetUrl,
     nextCursor: startRow > 2 ? startRow - 1 : 0,
@@ -10065,7 +10079,8 @@ function admOrderListSummary_(order) {
     customerProfile: order.customerProfile || null,
     risk: order.risk || '',
     reviewNeeded: !!order.reviewNeeded,
-    isTestOrder: !!order.isTestOrder
+    isTestOrder: !!order.isTestOrder,
+    oldRecord: !!order.oldRecord
   };
 }
 

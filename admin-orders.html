@@ -288,6 +288,7 @@
       }
       var all = [];
       var counts = {};
+      var oldCounts = {};
       var statuses = [];
       var nextCursor = 0;
       var cursorSupported = false;
@@ -295,7 +296,7 @@
       var loadingMore = false;
       var loadingAll = false;
       var archiveView = (function () { try { return new URLSearchParams(location.search).get("view") === "archive"; } catch (e) { return false; } })();
-      var filter = archiveView ? "archive" : "all";
+      var filter = archiveView ? "archive" : "active";
       var q = "";
       var issueFilter = "all";
       var dateFilter = "all";
@@ -357,7 +358,10 @@
           if (isArchived) return false;
           if (filter === "today") { if (!isToday(o)) return false; }
           else if (filter === "review") { if (!needsReview(o)) return false; }
-          else if (filter !== "all" && o.status !== filter) return false;
+          else if (filter === "old") { if (!o.oldRecord) return false; }
+          // A search from the first tab looks through every order, so a delivered customer is still found.
+          else if (filter === "active") { if (!q && !isActiveOrder(o)) return false; }
+          else if (filter !== "all" && (o.status !== filter || o.oldRecord)) return false;
         }
         if (!matchesDate(o)) return false;
         if (!matchesCourier(o)) return false;
@@ -370,6 +374,17 @@
         if (!q) return true;
         var hay = (searchField === "id" ? String(o.orderId || "") : searchField === "name" ? String(o.name || "") : searchField === "phone" ? String(o.phone || "") : (o.name + " " + o.phone + " " + o.orderId)).toLowerCase();
         return hay.indexOf(q) !== -1;
+      }
+
+      // Work still to do: not delivered yet, and not one of the old copied records.
+      var ACTIVE_STATUSES = ["Pending", "Confirmed", "Processing", "Shipped"];
+      function isActiveOrder(o) {
+        var key = String(o.status || "Pending").trim().toLowerCase();
+        return !o.isTestOrder && !o.oldRecord && ACTIVE_STATUSES.some(function (s) { return s.toLowerCase() === key; });
+      }
+      function liveCount(name) {
+        var pick = function (map) { var k = Object.keys(map).find(function (x) { return x.toLowerCase() === name.toLowerCase(); }); return k ? Number(map[k]) || 0 : 0; };
+        return Math.max(0, pick(counts) - pick(oldCounts));
       }
 
       function isToday(o) {
@@ -437,7 +452,7 @@
       function renderOrderMetrics() {
         var statusCount = function (name) {
           var key = Object.keys(counts).find(function (k) { return k.toLowerCase() === name; });
-          if (key) return Number(counts[key]) || 0;
+          if (key) return liveCount(name);
           return all.filter(function (o) { return String(o.status || "").trim().toLowerCase() === name; }).length;
         };
         document.getElementById("maMetricTotal").textContent = counts.real != null ? Number(counts.real) : all.filter(function (o) { return !o.isTestOrder; }).length;
@@ -456,9 +471,10 @@
       // They are warnings for a person to check; they never change an order's status.
       function customerBadge(o) {
         var c = o.customerProfile;
-        if (!c) return "";
+        // The label is for deciding on an open order; once it is delivered it only confuses.
+        if (!c || String(o.status || "").trim().toLowerCase() === "delivered") return "";
         if (c.type === "new") return '<span class="ma-cust-badge is-new" title="এই নম্বর থেকে আগে কোনো অর্ডার নেই">নতুন কাস্টমার</span>';
-        if (c.type === "returning") return '<span class="ma-cust-badge is-returning" title="আগের অর্ডার ' + esc(c.previous) + 'টি · ডেলিভারি ' + esc(c.delivered) + ' · ব্যর্থ ' + esc(c.failed) + '">পুরাতন · ' + esc(c.delivered) + 'টি ডেলিভারি</span>';
+        if (c.type === "returning") return '<span class="ma-cust-badge is-returning" title="আগের অর্ডার ' + esc(c.previous) + 'টি · ডেলিভারি ' + esc(c.delivered) + ' · ব্যর্থ ' + esc(c.failed) + '">পুরনো কাস্টমার · ' + esc(c.delivered) + 'টি সফল ডেলিভারি</span>';
         return '<span class="ma-cust-badge is-repeat" title="আগের অর্ডার ' + esc(c.previous) + 'টি, এখনো কোনোটি ডেলিভারি হয়নি">আগে ' + esc(c.previous) + 'টি অর্ডার · ডেলিভারি হয়নি</span>';
       }
       function riskBadge(o) {
@@ -507,17 +523,18 @@
       function renderTabs() {
         var tabs = archiveView
           ? [["archive", "সব আর্কাইভ"], ["test", "TEST ORDER"], ["cancelled", "বাতিল"], ["fake", "Fake"]]
-          : [["all", "প্রকৃত অর্ডার"], ["today", "আজকের"], ["review", "রিভিউ দরকার"]].concat(statuses.filter(function (s) {
+          : [["active", "চলমান"], ["today", "আজকের"], ["review", "রিভিউ দরকার"]].concat(statuses.filter(function (s) {
               return !/^(cancelled|canceled|fake|fraud)$/i.test(String(s || ""));
-            }).map(function (s) { return [s, statusBn(s)]; }));
+            }).map(function (s) { return [s, statusBn(s)]; }), [["all", "সব অর্ডার"], ["old", "পুরনো রেকর্ড"]]);
         var tabCount = function (key) {
           if (key === "all") return Number(counts.real) || 0;
+          if (key === "active") return ACTIVE_STATUSES.reduce(function (n, s) { return n + liveCount(s); }, 0);
+          if (key === "old") return Number(oldCounts.all) || 0;
           if (key === "archive") return Number(counts.archive) || 0;
           if (key === "review") return reviewCount();
-          var match = Object.keys(counts).find(function (name) { return name.toLowerCase() === key.toLowerCase(); });
-          return match ? (Number(counts[match]) || 0) : 0;
+          return liveCount(key);
         };
-        tabs = tabs.filter(function (t) { return t[0] === filter || tabCount(t[0]) > 0 || t[0] === "all" || t[0] === "archive"; });
+        tabs = tabs.filter(function (t) { return t[0] === filter || tabCount(t[0]) > 0 || t[0] === "all" || t[0] === "active" || t[0] === "archive"; });
         document.getElementById("ordTabs").innerHTML = tabs.map(function (t) {
           return '<button type="button" class="pn-tab' + (filter === t[0] ? " active" : "") + '" data-f="' + esc(t[0]) + '"' + (filter === t[0] ? ' aria-current="true"' : '') + '>' + esc(t[1]) + " <em>(" + tabCount(t[0]) + ")</em></button>";
         }).join("");
@@ -564,7 +581,7 @@
         try { window.MaOrdersState = { all: all, filtered: list, total: Number(counts.all) || all.length }; } catch (stateErr) {}
         var body = document.getElementById("ordBody");
         if (!list.length) {
-          body.innerHTML = '<tr><td colspan="10" class="pn-empty">কোনো অর্ডার পাওয়া যায়নি</td></tr>';
+          body.innerHTML = '<tr><td colspan="10" class="pn-empty">' + (filter === "active" && !q ? 'কোনো চলমান অর্ডার নেই' : 'কোনো অর্ডার পাওয়া যায়নি') + '</td></tr>';
           return;
         }
         var eyeSvg = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 5C6.5 5 2.7 9.4 1.6 11.4a1.3 1.3 0 0 0 0 1.2C2.7 14.6 6.5 19 12 19s9.3-4.4 10.4-6.4a1.3 1.3 0 0 0 0-1.2C21.3 9.4 17.5 5 12 5Zm0 11.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2.3a2.2 2.2 0 1 0 0-4.4 2.2 2.2 0 0 0 0 4.4Z"/></svg>';
@@ -665,6 +682,7 @@
         cursorSupported = typeof res.nextCursor === "number";
         nextCursor = Math.max(0, parseInt(res.nextCursor, 10) || 0);
         counts = res.counts || {};
+        oldCounts = res.oldCounts || {};
         // Reconcile a stale/missing server test count with owner-phone markers visible in this list.
         counts.test = Math.max(Number(counts.test) || 0, all.filter(function (o) { return o.isTestOrder; }).length);
         var totalOrders = Number(counts.all);
@@ -723,12 +741,21 @@
         });
       }
 
+      // The old records are the first rows of the sheet, so they come with the last pages.
+      function loadOldRecords() {
+        var have = all.filter(function (o) { return o.oldRecord; }).length;
+        if (filter !== "old" || loadingMore || !nextCursor || have >= (Number(oldCounts.all) || 0)) return;
+        var before = nextCursor;
+        load({ maxAgeMs: 0 }, true).then(function () { if (nextCursor !== before) loadOldRecords(); });
+      }
+
       document.getElementById("ordTabs").addEventListener("click", function (e) {
         var b = e.target.closest("[data-f]");
         if (!b) return;
         filter = b.getAttribute("data-f");
         renderTabs();
         renderRows();
+        if (filter === "old") loadOldRecords();
       });
       document.getElementById("ordSearch").addEventListener("input", function (e) {
         q = e.target.value.trim().toLowerCase();
@@ -978,7 +1005,7 @@
         var heading = document.querySelector(".adm-heading h1");
         if (heading) heading.textContent = "আর্কাইভ অর্ডার";
         var archiveLink = document.getElementById("ordArchiveLink");
-        if (archiveLink) { archiveLink.href = "admin-orders.html"; archiveLink.textContent = "প্রকৃত অর্ডার"; }
+        if (archiveLink) { archiveLink.href = "admin-orders.html"; archiveLink.textContent = "চলমান অর্ডার"; }
         var archiveNav = document.getElementById("ordArchiveNav");
         if (archiveNav && archiveNav.classList) archiveNav.classList.add("is-current");
         var orderNav = document.querySelector('.adm-nav-child[href="admin-orders.html"]');
@@ -1027,7 +1054,7 @@
       });
       categoryFilter="all";productFilter="all";["ordCategoryFilter","ordProductFilter"].forEach(function(id){var el=document.getElementById(id);if(el){el.value="all";el.dispatchEvent(new Event("change",{bubbles:true}));}});
       var sort=document.getElementById("ordSort"); if(sort){sort.value="original";sort.dispatchEvent(new Event("change",{bubbles:true}));}
-      var resetFilter=archiveView?"archive":"all";
+      var resetFilter=archiveView?"archive":"active";
       var tab=document.querySelector('#ordTabs [data-f="'+resetFilter+'"]');if(tab)tab.click();
     });
   })();
