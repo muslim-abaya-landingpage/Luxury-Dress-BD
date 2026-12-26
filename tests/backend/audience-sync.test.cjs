@@ -15,7 +15,7 @@ function orderRow(day, name, phone, status) {
   return r;
 }
 
-function setup({ scopes = ['ads_management', 'pages_messaging'], accounts = [{ account_id: '111', name: 'Muslim Abaya' }], token = 'SYS', props = {}, orders = null, adsets = [], checkError = null } = {}) {
+function setup({ scopes = ['ads_management', 'pages_messaging'], accounts = [{ account_id: '111', name: 'Muslim Abaya' }], token = 'SYS', props = {}, orders = null, adsets = [], checkError = null, debugRefused = false, permissions = null } = {}) {
   const store = Object.assign({}, token ? { MSGR_SYSTEM_TOKEN: token } : {}, props);
   const calls = [];
   const audiences = {};
@@ -41,7 +41,8 @@ function setup({ scopes = ['ads_management', 'pages_messaging'], accounts = [{ a
         const body = opt.payload ? JSON.parse(opt.payload) : null;
         calls.push({ method: opt.method, path: p, body, auth: opt.headers.Authorization });
         const reply = (code, obj) => ({ getResponseCode: () => code, getContentText: () => JSON.stringify(obj) });
-        if (p.startsWith('debug_token')) return reply(200, { data: { scopes } });
+        if (p.startsWith('debug_token')) return debugRefused ? reply(400, { error: { message: 'needs app token', code: 100 } }) : reply(200, { data: { scopes } });
+        if (p === 'me/permissions') return permissions ? reply(200, { data: permissions }) : reply(400, { error: { message: 'no' } });
         if (p.startsWith('me/adaccounts')) return reply(200, { data: accounts });
         if (/^act_\d+\/customaudiences$/.test(p)) { const id = String(next++); audiences[id] = body.name; return reply(200, { id }); }
         if (/^\d+\?fields=id$/.test(p)) { const id = p.split('?')[0]; return audiences[id] ? reply(200, { id }) : reply(400, { error: checkError || { message: 'gone', code: 100, error_subcode: 33 } }); }
@@ -171,4 +172,14 @@ test('the account cannot be changed while a sync is running', () => {
   assert.equal(s.call('adminAudienceSyncSave_', { Account: '111', Weekly: '1' }).error, 'BUSY');
   assert.equal(s.store.AUDIENCE_SYNC_ACCOUNT, '5');
   assert.equal(s.store.AUDIENCE_SYNC_IDS, '{"buyers":"555"}');
+});
+
+test('a System User token that debug_token refuses is checked with me/permissions instead', () => {
+  const granted = setup({ debugRefused: true, permissions: [{ permission: 'ads_management', status: 'granted' }] }).call('adminAudienceSyncStatus_');
+  assert.equal(granted.ready, true);
+  const declined = setup({ debugRefused: true, permissions: [{ permission: 'ads_management', status: 'declined' }] }).call('adminAudienceSyncStatus_');
+  assert.equal(declined.ready, false);
+  assert.equal(declined.hasAdsPermission, false);
+  const unknown = setup({ debugRefused: true }).call('adminAudienceSyncStatus_');
+  assert.equal(unknown.ready, true, 'when Meta will not list permissions, the run reports the real error instead');
 });

@@ -11531,13 +11531,28 @@ function audienceSyncRows_(people) {
   return out;
 }
 
+/**
+ * The token's granted permissions, or null when Meta will not tell us. debug_token formally needs an app
+ * token or an app developer's token, so a System User token may be refused there; me/permissions answers
+ * for the token's own user, so it is asked when debug_token gives no scopes.
+ */
+function audienceSyncScopes_(token) {
+  var dbg = audienceSyncGraph_('get', 'debug_token?input_token=' + encodeURIComponent(token), token);
+  var s = dbg.body &amp;&amp; dbg.body.data &amp;&amp; dbg.body.data.scopes;
+  if (Array.isArray(s)) return s;
+  var perms = audienceSyncGraph_('get', 'me/permissions', token);
+  var list = perms.body &amp;&amp; perms.body.data;
+  if (!Array.isArray(list)) return null;
+  return list.filter(function (x) { return x &amp;&amp; x.status === 'granted'; }).map(function (x) { return String(x.permission || ''); });
+}
+
 /** What the token can do: { ok, accounts:[{id,name}], hasAdsPermission, message }. Never returns the token. */
 function audienceSyncTokenInfo_() {
   var token = PropertiesService.getScriptProperties().getProperty('MSGR_SYSTEM_TOKEN');
   if (!token) return { ok: false, code: 'NO_TOKEN', message: 'Meta System User Token বসানো নেই। Setup → Messenger অংশে "সব Page একসাথে" বেছে System User Token দিন।' };
-  var dbg = audienceSyncGraph_('get', 'debug_token?input_token=' + encodeURIComponent(token), token);
-  var scopes = (dbg.body &amp;&amp; dbg.body.data &amp;&amp; dbg.body.data.scopes) || [];
-  var hasAds = scopes.indexOf('ads_management') !== -1;
+  var scopes = audienceSyncScopes_(token);
+  // null = Meta would not say; then the sync itself reports any missing permission instead of blocking here.
+  var hasAds = scopes === null || scopes.indexOf('ads_management') !== -1;
   var acc = audienceSyncGraph_('get', 'me/adaccounts?fields=account_id,name&amp;limit=100', token);
   var accounts = ((acc.body &amp;&amp; acc.body.data) || []).map(function (a) { return { id: String(a.account_id || ''), name: String(a.name || a.account_id || '') }; });
   return { ok: hasAds &amp;&amp; accounts.length > 0, token: token, hasAdsPermission: hasAds, accounts: accounts,
