@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-24
+ * আপডেট: 2026-12-26
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -701,7 +701,7 @@ window.CATEGORY_PRODUCTS = {
       bodySizes: ["48","50","52"],
       sleeveSizes: ["20"],
       dressLengths: ["46"],
-      palazzoLengths: ["46"],
+      palazzoLengths: ["40"],
       variations: [{"color":"pink","size":"Body 48","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-PINK-48","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp","price":990,"regularPrice":1050},{"color":"pink","size":"Body 50","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-PINK-50","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp","price":990,"regularPrice":1050},{"color":"pink","size":"Body 52","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-PINK-52","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp","price":990,"regularPrice":1050},{"color":"peach-check","size":"Body 48","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-SILVER-48","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp","price":990,"regularPrice":1050},{"color":"peach-check","size":"Body 50","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-SILVER-50","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp","price":990,"regularPrice":1050},{"color":"peach-check","size":"Body 52","sku":"PREMIUM-CUFF-SLEEVE-LONG-SHIRT-SILVER-52","image":"https://images.muslimabaya.com/images/uploads/dr-11-1796671774670-1-9c41dbbfd1b269b1ea16.webp","price":990,"regularPrice":1050}],
       regularPrice: 1050,
       shortDescription: "<p>🌸 <strong>প্রিমিয়াম কাফ হাতা লং শার্ট</strong></p><p>মার্জিত চেক প্রিন্টের মাইক্রোস্ট্রিস (Micro Stripes) কাপড়ে তৈরি স্টাইলিশ লং শার্ট। অফিস ও মডেস্ট ফ্যাশনের জন্য দারুণ।</p><p>✨ <strong>কাপড়:</strong> Micro Stripes<br>📏 <strong>বডি:</strong> ৪৮–৫২ ইঞ্চি<br>📐 <strong>লম্বা:</strong> ৪৬–৪৮ ইঞ্চি<br><strong>হাতা:</strong> ২০ ইঞ্চি<br><strong>নিচের ঘের:</strong> ৬২+ ইঞ্চি<br><strong>পকেট:</strong> ২টি আছে</p><p>💰 <strong>মূল্য: ৯৯০ টাকা</strong></p><p><strong>Muslim Abaya</strong> ❤️</p>",
@@ -713,7 +713,7 @@ window.CATEGORY_PRODUCTS = {
       seoTitle: "Micro Stripes Cuff Sleeve Long Shirt | Muslim Abaya",
       seoDescription: "মাইক্রোস্ট্রিস কাপড়ের প্রিমিয়াম কাফ হাতা লং শার্ট। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, লম্বা ৪৬ ইঞ্চি। মূল্য ৯৯০ টাকা।",
       productUrl: "/",
-      variationAttributes: ["color","body"],
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
       seoKeyword: "Micro Stripes Long Shirt",
       seoKeywords: ["Micro Stripes Shirt","Cuff Sleeve Long Shirt","Women's Long Shirt","Micro Stripes Dress","কাফ হাতা লং শার্ট","মাইক্রোস্ট্রিস কাপড়ের শার্ট"],
       defaultAttributes: {"body":"Body 52","color":"pink"}
