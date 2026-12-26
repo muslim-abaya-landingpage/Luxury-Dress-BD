@@ -99,6 +99,15 @@
     return p ? "https://wa.me/" + p + "?text=" + encodeURIComponent(confirmMessage(o)) : "";
   }
 
+  /**
+   * True when a save would cancel an order that this page shows as not sent yet: the server then refuses
+   * if a parcel was booked meanwhile. Cancelling an order already sent (a returned parcel) stays possible.
+   */
+  function cancelsUnsent(o, nextStatus) {
+    o = o || {};
+    return /^cancell?ed$/i.test(text(nextStatus)) && !/^(cancell?ed|shipped|delivered)$/i.test(text(o.status)) &&
+      !text(o.tracking) && !text(o.consignmentId) && /^(|not[\s_-]*sent)$/i.test(text(o.courierStatus));
+  }
   function needsReason(status) { return REASON_STATUSES.test(text(status)); }
   function reasonOf(note) { var m = REASON_TAG.exec(String(note || "")); return m ? m[1].trim() : ""; }
   function withReason(note, reason) {
@@ -224,7 +233,7 @@
     reasonOf: reasonOf, withReason: withReason, outcome: outcome, parseItem: parseItem, parseItems: parseItems, report: report,
     courierPlan: courierPlan, failRate: failRate, guessDistrict: guessDistrict,
     advanceMessage: advanceMessage, reviewMessage: reviewMessage, advanceReason: advanceReason, canAskAdvance: canAskAdvance,
-    advanceUrl: advanceUrl, reviewUrl: reviewUrl };
+    advanceUrl: advanceUrl, reviewUrl: reviewUrl, cancelsUnsent: cancelsUnsent };
   root.MaOrderTools = api;
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -544,6 +553,7 @@
       return p.then(function () {
         btn.textContent = "আপডেট হচ্ছে " + (i + 1) + "/" + list.length + "…";
         var fields = { OrderId: o.orderId }; fields[field] = value;
+        if (field === "Status" && cancelsUnsent(o, value)) fields.OnlyIfNotSent = "1";
         return root.MaAdmin.call("AdminOrderUpdate", fields).then(function () { ok++; }, function (err) {
           failed.push((o.orderId || "?") + ": " + (err && err.message || "ব্যর্থ"));
         });

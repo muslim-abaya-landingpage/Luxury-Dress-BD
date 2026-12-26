@@ -48,7 +48,7 @@ function setup(order) {
   };
   const constants = adm.match(/^var ADM_(?:COL_\w+|LAST_COL|STATUSES) = .*$/gm).join('\n');
   vm.runInNewContext([constants, pick(sc, 'isPurchaseStatus_'), ...NEEDED.map((n) => pick(code, n)),
-    ...['admHasParam_', 'admNum_', 'admCellText_', 'admMoneyParam_', 'admRowToOrder_', 'adminOrderUpdate_', 'admRunConfirmedHooks_', 'adminSendCourier_', 'adminSendCourierCore_'].map((n) => pick(adm, n))].join('\n'), ctx);
+    ...['admHasParam_', 'admNum_', 'admCellText_', 'admMoneyParam_', 'admRowToOrder_', 'admOrderWithCourier_', 'adminOrderUpdate_', 'admRunConfirmedHooks_', 'adminSendCourier_', 'adminSendCourierCore_'].map((n) => pick(adm, n))].join('\n'), ctx);
   ctx.row = rows[1];
   return ctx;
 }
@@ -147,4 +147,19 @@ test('Meta switched off: the sale still reaches TikTok, Google and the courier, 
   c.metaTracking = 'on';
   c.maybeSendConfirmedPurchaseCapiForRow_(c.sheet, 2);
   assert.equal(c.calls.filter((x) => x === 'meta').length, 1);
+});
+
+test('OnlyIfNotSent: an order already with a courier is not cancelled and nothing is written', () => {
+  for (const sent of [{ 10: 'T1' }, { 11: '9' }, { 12: 'in_review' }, { 9: 'Shipped' }, { 9: 'Delivered' }]) {
+    const c = setup(sent);
+    const before = JSON.stringify(c.row);
+    assert.equal(upd(c, { Status: 'Cancelled', AdminNote: 'x', OnlyIfNotSent: '1' }).error, 'ORDER_WITH_COURIER');
+    assert.equal(JSON.stringify(c.row), before);
+  }
+  const unsent = setup();
+  assert.equal(upd(unsent, { Status: 'Cancelled', OnlyIfNotSent: '1' }).ok, true);
+  assert.equal(unsent.row[9], 'Cancelled');
+  const returned = setup({ 9: 'Shipped', 10: 'T1' }); // recording a returned parcel still works
+  assert.equal(upd(returned, { Status: 'Cancelled' }).ok, true);
+  assert.equal(returned.row[9], 'Cancelled');
 });

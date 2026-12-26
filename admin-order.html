@@ -535,6 +535,7 @@
           AdminNote: $("fAdminNote").value,
           CourierNote: $("fCourierNote").value
         };
+        if (window.MaOrderTools && MaOrderTools.cancelsUnsent && MaOrderTools.cancelsUnsent(cur, fields.Status)) fields.OnlyIfNotSent = "1";
         var savedSnapshot = formSnapshot;
         if (MaAdmin.markPendingSave) MaAdmin.markPendingSave(orderId, { Status: fields.Status, Charge: charge, Advance: advance, Discount: discount, AdminNote: fields.AdminNote });
         return MaAdmin.call("AdminOrderUpdate", fields).then(function (res) {

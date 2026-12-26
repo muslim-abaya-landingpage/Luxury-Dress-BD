@@ -62,7 +62,7 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['pho
     await expect(box).toBeHidden();
     await expect(row(page, 'MA-1').locator('.dz-chip')).toHaveText('বাতিল');
     await expect(page.locator('#admOrderActionNote')).toContainText('#MA-1 বাতিল হয়েছে');
-    expect(await page.evaluate(() => window.updates)).toEqual([{ OrderId: 'MA-1', Status: 'Cancelled', AdminNote: '[কারণ: টেস্ট অর্ডার]' }]);
+    expect(await page.evaluate(() => window.updates)).toEqual([{ OrderId: 'MA-1', Status: 'Cancelled', OnlyIfNotSent: '1', AdminNote: '[কারণ: টেস্ট অর্ডার]' }]);
     expect(await page.evaluate(() => window.loads)).toBeGreaterThan(1);
 
     await row(page, 'MA-1').getByRole('button', { name: 'ফিরিয়ে আনুন' }).click();
