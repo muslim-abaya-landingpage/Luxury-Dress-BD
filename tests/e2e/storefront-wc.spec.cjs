@@ -163,11 +163,13 @@ test('category range filters coalesce rapid input to one frame update', async ({
 
 test('Hafeza full-set and Hijab+Niqab options retain the requested BDT prices', async ({ page }) => {
   await useCatalog(page);
-  await page.goto('/product/ABY-HAFEZA-1');
-  const price = page.locator('#pqvPrice');
-  await expect(price).toHaveAttribute('data-price', '2385');
-  await page.locator('.pqv-type-opt[data-type-value="Hijab+Niqab"]').click();
-  await expect(price).toHaveAttribute('data-price', '1200');
+  // Static /product/<id> pages of renamed products exist only after the site build.
+  await page.goto('/product.html?id=' + product('ABY-HAFEZA-1').id);
+  const price = page.locator('#pdPrice');
+  await page.getByRole('button', { name: /^Full Set/ }).first().click();
+  await expect(price).toContainText('2385');
+  await page.getByRole('button', { name: /^Hijab ?\+ ?Niqab/ }).first().click();
+  await expect(price).toContainText('1200');
 });
 
 test('quick-view carousel uses instant scrolling when reduced motion is requested', async ({ page }) => {

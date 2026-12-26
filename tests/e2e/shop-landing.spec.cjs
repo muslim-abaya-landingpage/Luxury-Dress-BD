@@ -71,7 +71,7 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['deskto
     await page.goto('/admin-shop-landing.html');
     const first = page.locator('.sl-product').first();
     await expect(first.locator('.sl-price b')).toHaveText('৳' + FULL_SET);
-    await expect(first.locator('.sl-price a')).toHaveAttribute('href', 'product-manager.html?edit=ABY-HAFEZA-1');
+    await expect(first.locator('.sl-price a')).toHaveAttribute('href', 'product-manager.html?edit=' + product('ABY-HAFEZA-1').id);
     await expect(page.locator('.adm-sidebar-nav a[aria-current=page]')).toHaveText('shop.muslimabaya.com');
     await expect(page.locator('#slImages figure')).toHaveCount(8);
     await noSideScroll(page);
