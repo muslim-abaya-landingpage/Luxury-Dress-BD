@@ -275,4 +275,13 @@ test.describe('removing on a phone (no mouse pointer)', () => {
     await big(page.locator('#pmEditTrash'));
     await big(page.locator('#pmImgRemove'));
   });
+
+  test('a photo that a product uses: "Remove from product & delete" is finger-sized', async ({ page }) => {
+    await open(page);
+    const modal = await addNewPhotoToGallery(page);
+    const detach = modal.locator('.mam-detach');
+    await detach.scrollIntoViewIfNeeded();
+    await big(detach);
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/detach.png' });
+  });
 });
