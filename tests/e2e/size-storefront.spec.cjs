@@ -3,6 +3,7 @@
 // measurement choices to checkout. The published config is attached to product-config.js the way the live
 // middleware does it (functions/_lib/size-carrier.js).
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
 const fs = require('fs');
 const path = require('path');
 
@@ -224,15 +225,18 @@ test('"colour · size" stock rows: the product page follows the chosen colour, t
 test('PDP color buttons switch to the matching image for every saved colorway', async ({ page }) => {
   await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: realCatalog }));
   await serve(page, await sizeConfig());
+  // The photo server is not part of this test: a photo that loads slowly made the page show its spare picture.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  await page.route(/images\.muslimabaya\.com/, (r) => r.fulfill({ contentType: 'image/png', body: png }));
   await page.goto('/product.html?id=premium-linen-floral-two-piece');
   const main = page.locator('#pdMainImg');
-  const expected = {
-    'Dark Teal': 'dr-10-1794682838198-0-cc836176d9bb68e6c9e3.webp',
-    Multicolor: 'dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp',
-    'Navy Blue & White': 'dr-10-1794682079414-0-bceac8de83b8e8599d82.webp',
-  };
+  // Every colour as published now: the owner renames and replaces colours, so nothing is typed in here.
+  const variants = product('premium-linen-floral-two-piece').colorVariants;
+  expect(variants.length).toBeGreaterThan(1);
+  const expected = Object.fromEntries(variants.map((v) => [v.colorLabel, v.image.split('/').pop()]));
+  expect(Object.keys(expected)).toHaveLength(variants.length);
   for (const [color, filename] of Object.entries(expected)) {
-    await page.locator('#pdColorPickGroup .pd-option-btn', { hasText: color }).click();
+    await page.locator('#pdColorPickGroup').getByRole('button', { name: color, exact: true }).click();
     await expect(main).toHaveAttribute('src', new RegExp(filename.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     await expect(page.locator('#pdColorPickGroup .pd-option-btn.is-active')).toHaveText(color);
   }
