@@ -672,4 +672,3 @@ html[data-admin-theme="dark"] .adm-body{
 .adm-cancel-foot button{flex:1}
 .adm-cancel-dialog button.is-danger{border-color:#c0362c;background:#c0362c;color:#fff}
 .adm-cancel-dialog button.is-restore{border-color:#16794a;background:#16794a;color:#fff}
-@media(min-width:721px){.adm-body .adm-recent-order-row td:last-child{min-width:215px}}

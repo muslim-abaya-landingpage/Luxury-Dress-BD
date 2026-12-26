@@ -42,6 +42,9 @@ for (const [name, viewport] of [['desktop', { width: 1280, height: 900 }], ['pho
     await expect(row(page, 'MA-3').locator('.dz-chip')).toHaveClass(/shipped/);
     if (process.env.SHOT) await page.locator('#secOrders').screenshot({ path: `${process.env.SHOT}/${name}-list.png` });
 
+    // Every button is reachable without scrolling the table sideways.
+    expect(await page.locator('.adm-recent-table-wrap').evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+
     // Going back changes nothing.
     await cancel.click();
     const box = page.locator('.adm-cancel-dialog');
