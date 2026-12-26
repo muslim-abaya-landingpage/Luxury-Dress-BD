@@ -208,3 +208,31 @@ test('delete refused by the server because the removal is not published yet: say
   await modal.locator('.mam-del').click();
   await expect(modal.locator('.mam-note')).toContainText('Publish');
 });
+
+test('on a phone the photo grid scrolls to the last photo and Select stays within reach', async ({ page }) => {
+  await open(page);
+  await page.setViewportSize({ width: 360, height: 640 });
+  await page.click('#pmImgEdit');
+  const modal = page.locator('#maMediaModal');
+  await expect(modal.locator('.mam-item')).toHaveCount(3);
+  await page.evaluate(() => { const s = window.MaMediaLibrary._state; for (let i = 0; i < 60; i++) s.items.push(Object.assign({}, s.items[2], { id: 'x' + i, name: 'x' + i + '.webp' })); });
+  await modal.locator('#mamSearch').fill('.webp');
+  const grid = modal.locator('#mamGrid'), last = modal.locator('.mam-item').last();
+  expect(await grid.evaluate((g) => g.scrollHeight > g.clientHeight + 200)).toBe(true);
+  const footTop = (await modal.locator('.mam-foot').boundingBox()).y;
+  const g = await grid.boundingBox();
+  expect(g.y + g.height).toBeLessThanOrEqual(footTop + 1);
+  await expect(modal.locator('.mam-go')).toBeInViewport({ ratio: 1 });
+  await last.scrollIntoViewIfNeeded();
+  const before = await grid.evaluate((el) => el.scrollTop);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/media1.png' });
+  await last.click();
+  await expect(modal.locator('.mam-item').last()).toHaveClass(/is-sel/);
+  expect(await grid.evaluate((el) => el.scrollTop)).toBeGreaterThanOrEqual(before - 5); // no jump back to the top
+  await expect(modal.locator('.mam-item').last()).toBeInViewport({ ratio: 0.9 });
+  await expect(modal.locator('.mam-go')).toBeEnabled();
+  await expect(modal.locator('.mam-go')).toBeInViewport({ ratio: 1 });
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/media2.png' });
+  await modal.locator('[data-tab=upload]').click();
+  await expect(modal.locator('.mam-pick')).toBeInViewport({ ratio: 1 });
+});

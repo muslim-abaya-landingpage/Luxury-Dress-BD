@@ -4286,3 +4286,14 @@ html body :is(.adm-sidebar-item,.pn-nav a,.dz-kpi,.adm-quick-card,.dzc-todo-item
 }
 /* The number beside the selected product tab was dark on dark. */
 html:not([data-admin-theme="dark"]) .pm-wp-admin .pm-wp-subsubsub button.is-active .count{color:inherit!important}
+
+/* Page title row on phones: menu, title and search share the first line; the page's own buttons get the lines below. */
+@media (max-width:760px){
+  html.ma-mobile body .pn-head{display:flex!important;flex-wrap:wrap!important;align-items:center!important;gap:10px!important}
+  html.ma-mobile body .pn-head > .pn-menu-btn{order:-3!important;flex:0 0 44px!important;margin:0!important}
+  html.ma-mobile body .pn-head > .adm-heading{order:-2!important;flex:1 1 calc(100% - 118px)!important;width:auto!important;min-width:0!important;max-width:calc(100% - 118px)!important;margin:0!important}
+  html.ma-mobile body .pn-head > .adm-heading h1{white-space:normal!important;overflow-wrap:break-word}
+  html.ma-mobile body .pn-head > .maqs-btn{order:-1!important;flex:0 0 44px!important;width:44px!important;margin:0!important}
+  html.ma-mobile body .pn-head > .pn-spacer{display:none!important}
+  html.ma-mobile body .pn-head > :is(a,button).pn-btn:not(.pn-menu-btn){flex:1 1 calc(33.33% - 10px)!important;width:auto!important;min-width:0!important;margin:0!important;padding-left:8px!important;padding-right:8px!important;text-align:center!important;justify-content:center!important}
+}

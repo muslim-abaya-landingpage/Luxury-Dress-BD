@@ -230,13 +230,15 @@
     ".mam-tab{border:0;background:none;padding:12px 10px;margin-right:8px;font-size:14px;color:#2271b1;cursor:pointer;border-bottom:4px solid transparent}" +
     ".mam-tab[aria-selected=true]{color:#1d2327;font-weight:600;border-bottom-color:#2271b1}" +
     ".mam-main{flex:1;display:flex;min-height:0}" +
-    ".mam-content{flex:1;display:flex;flex-direction:column;min-width:0}" +
+    // min-height:0 lets the photo grid scroll inside the window; without it a phone shows every row at full height
+    // and the last photos and the Select button cannot be reached.
+    ".mam-content{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}" +
     ".mam-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;padding:12px 16px}" +
     ".mam-bar select,.mam-bar input{height:32px;border:1px solid #8c8f94;border-radius:4px;padding:0 8px;font-size:13px;background:#fff}" +
     ".mam-bar input{min-width:200px}" +
     ".mam-note{margin:0 16px 8px;padding:8px 12px;border-left:4px solid #72aee6;background:#f0f6fc}" +
     ".mam-note.is-err{border-left-color:#d63638;background:#fcf0f1}" +
-    ".mam-grid{flex:1;overflow:auto;padding:0 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;align-content:start}" +
+    ".mam-grid{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:0 16px 16px;display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:12px;align-content:start}" +
     // Square tiles via padding-bottom (aspect-ratio on grid buttons collapses the rows in Chrome with many photos).
     ".mam-item{position:relative;display:block;width:100%;height:0!important;min-height:0!important;padding:0 0 100%!important;margin:0;border:0;background:#f0f0f1;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);overflow:hidden}" +
     ".mam-item img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}" +
@@ -265,7 +267,7 @@
     ".mam-pick{background:#f6f7f7;border:1px solid #2271b1;color:#2271b1;border-radius:3px;padding:0 14px;min-height:40px;font-size:14px;cursor:pointer}" +
     ".mam-prog{list-style:none;margin:0;padding:0;font-size:12px;text-align:left;max-width:520px;width:100%}" +
     ".mam-prog li{padding:3px 0;border-bottom:1px solid #f0f0f1}.mam-prog .bad{color:#b32d2e}" +
-    "@media (max-width:780px){#maMediaModal{padding:0}.mam-box{max-height:none}.mam-main{flex-direction:column}.mam-side{width:auto;flex:0 0 auto;max-height:38%;border-left:0;border-top:1px solid #dcdcde}.mam-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.mam-bar input{min-width:0;flex:1}}";
+    "@media (max-width:780px){#maMediaModal{padding:0}.mam-box{max-height:none}.mam-main{flex-direction:column}.mam-side.is-empty{display:none}.mam-drop{overflow:auto;justify-content:safe center}.mam-foot{padding-bottom:calc(12px + env(safe-area-inset-bottom));flex:0 0 auto}.mam-go{min-height:44px;padding:0 20px;font-size:15px}.mam-side{width:auto;flex:0 0 auto;max-height:38%;border-left:0;border-top:1px solid #dcdcde}.mam-grid{grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.mam-bar input{min-width:0;flex:1}}";
 
   var noteText = "", noteErr = false;
   function note(msg, isErr) { noteText = msg || ""; noteErr = !!isErr; render(); }
@@ -324,7 +326,16 @@
       '<button type="button" class="mam-go" data-mam="go"' + (state.selected.length ? "" : " disabled") + ">" + esc(o.button || "Select") + "</button></div>" +
       "</div>";
     var keepSearchFocus = document.activeElement && document.activeElement.id === "mamSearch";
+    // Choosing a photo redraws the window: stay where the person had scrolled to.
+    var oldGrid = modal.querySelector("#mamGrid"), top = oldGrid ? oldGrid.scrollTop : 0;
     modal.innerHTML = html;
+    var newGrid = modal.querySelector("#mamGrid");
+    if (newGrid && top) newGrid.scrollTop = top;
+    var focused = newGrid && state.focus && newGrid.querySelector('.mam-item[data-id="' + String(state.focus).replace(/["\\]/g, "\\$&") + '"]');
+    if (focused) { // the details panel takes room on a phone: keep the chosen photo in sight
+      var gr = newGrid.getBoundingClientRect(), fr = focused.getBoundingClientRect();
+      if (fr.bottom > gr.bottom) newGrid.scrollTop += fr.bottom - gr.bottom + 6;
+    }
     if (keepSearchFocus) { var s = modal.querySelector("#mamSearch"); if (s) { s.focus(); s.setSelectionRange(s.value.length, s.value.length); } }
   }
   function footText() {
@@ -374,7 +385,7 @@
   function renderGrid() { var g = modal && modal.querySelector("#mamGrid"); if (g) g.innerHTML = gridHtml(); }
   function sideHtml() {
     var it = byId(state.focus);
-    if (!it) return '<div class="mam-side"><h2>Attachment details</h2><p style="color:#646970">Select a photo to see its details.</p></div>';
+    if (!it) return '<div class="mam-side is-empty"><h2>Attachment details</h2><p style="color:#646970">Select a photo to see its details.</p></div>';
     var users = usedBy(it);
     var deletable = !users.length;
     return '<div class="mam-side"><h2>Attachment details</h2>' +
