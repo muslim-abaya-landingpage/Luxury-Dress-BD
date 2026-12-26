@@ -72,6 +72,21 @@
 
   var recentQuery = "";
   var recentOrders = [];
+  // Status tabs over the recent orders; they filter the orders already loaded.
+  var recentGroup = "all";
+  var GROUPS = [["all", "সব"], ["pending", "অপেক্ষমাণ"], ["confirmed", "নিশ্চিত"], ["shipped", "কুরিয়ারে"], ["delivered", "ডেলিভারি"], ["cancelled", "বাতিল / ফেরত"]];
+  function groupOf(o) { var k = statusKey(o.status); return k === "returned" || k === "fake" ? "cancelled" : k; }
+  function renderGroups() {
+    var counts = { all: recentOrders.length };
+    recentOrders.forEach(function (o) { var k = groupOf(o); counts[k] = (counts[k] || 0) + 1; });
+    document.getElementById("admRecentGroups").innerHTML = GROUPS.map(function (g) {
+      return '<button type="button" data-group="' + g[0] + '" aria-pressed="' + (g[0] === recentGroup) + '">' + g[1] + " <b>" + (counts[g[0]] || 0) + "</b></button>";
+    }).join("");
+  }
+  function mayEditOrders() {
+    var s = MaAdmin.getSession && MaAdmin.getSession();
+    return !(s && s.role === "staff" && s.staffRole && Array.isArray(s.permissions) && s.permissions.indexOf("orders.manage") === -1);
+  }
   function dashboardStatusLabel(value) {
     var raw = String(value || "").trim();
     var key = raw.toLowerCase().replace(/[\s-]+/g, "_");
@@ -89,11 +104,13 @@
 
   function renderOrders(orders) {
     recentOrders = Array.isArray(orders) ? orders : [];
-    var filtered = recentOrders.filter(function(o){ return !recentQuery || [o.orderId,o.name,o.phone].join(" ").toLowerCase().indexOf(recentQuery)!==-1; });
+    renderGroups();
+    var canEdit = mayEditOrders();
+    var filtered = recentOrders.filter(function(o){ return recentGroup === "all" || groupOf(o) === recentGroup; }).filter(function(o){ return !recentQuery || [o.orderId,o.name,o.phone].join(" ").toLowerCase().indexOf(recentQuery)!==-1; });
     var count = document.getElementById("admRecentCount");
     if(count)count.textContent = recentOrders.length + "টির মধ্যে " + Math.min(8,filtered.length) + "টি দেখানো হচ্ছে";
     var body = document.getElementById("admOrdersBody");
-    if (!filtered.length) { body.innerHTML = '<tr><td colspan="7" class="dz-empty">' + (recentQuery ? 'লোড করা অর্ডারের মধ্যে মিল পাওয়া যায়নি।' : 'সাম্প্রতিক কোনো অর্ডার পাওয়া যায়নি।') + '</td></tr>'; return; }
+    if (!filtered.length) { body.innerHTML = '<tr><td colspan="7" class="dz-empty">' + (recentQuery || recentGroup !== "all" ? 'লোড করা অর্ডারের মধ্যে মিল পাওয়া যায়নি।' : 'সাম্প্রতিক কোনো অর্ডার পাওয়া যায়নি।') + '</td></tr>'; return; }
     var stats = phoneStats(recentOrders);
     window.__admOrdersById = {};
     body.innerHTML = filtered.slice(0, 8).map(function (o, idx) {
@@ -105,21 +122,22 @@
       if (st.badOutcome >= 2) tags += '<em class="bad">⚠️ রিস্কি</em>';
       var key = statusKey(o.status);
       var displayStatus = MaOrderStatus.describe(o);
-      key = displayStatus.badgeKey;
       var hasTotal = !o.totalMissing && o.total !== null && typeof o.total !== "undefined" && String(o.total).trim() !== "" && !(Number(o.total) === 0 && !o.orderId);
       var totalLabel = hasTotal ? "৳" + num(o.total).toLocaleString("en-US") : "মূল্য সংরক্ষিত নেই";
       var confirmMsg = "আসসালামু আলাইকুম " + (o.name || "") + ", আপনার অর্ডার #" + (o.orderId || "") + (hasTotal ? " (" + totalLabel + ")" : "") + " কনফার্ম হয়েছে। শীঘ্রই ডেলিভারি করা হবে, ধন্যবাদ।";
       var orderLink = o.orderId ? '<a class="adm-order-open" href="admin-order.html?id=' + encodeURIComponent(o.orderId) + '">#' + escapeHtml(o.orderId) + '</a>' : '<span class="adm-order-id-missing">ক্রম ' + (idx + 1) + '</span>';
       var productText = (o.design || (Array.isArray(o.items) ? o.items.join(", ") : "") || "পণ্যের বিবরণ নেই").replace(/\s*\n\s*/g, " ").slice(0, 120);
       var wa = waLink(o.phone, confirmMsg);
-      return '<tr class="adm-recent-order-row" data-order-id="' + escapeHtml(o.orderId || "") + '">' +
+      var action = canEdit ? MaOrderCancel.actionFor(o) : "";
+      var actionButton = action ? '<button type="button" class="' + (action === "cancel" ? "is-danger" : "is-restore") + '" data-order-action="' + action + '" data-row="' + rowId + '">' + (action === "cancel" ? "বাতিল করুন" : "ফিরিয়ে আনুন") + '</button>' : "";
+      return '<tr class="adm-recent-order-row" data-order-id="' + escapeHtml(o.orderId || "") + '"' + (groupOf(o) === "cancelled" ? ' data-off="1"' : "") + '>' +
         '<td class="adm-recent-order-id">' + orderLink + '</td>' +
         '<td class="adm-recent-date">' + escapeHtml(o.time || "—") + '</td>' +
         '<td class="adm-recent-customer"><strong>' + escapeHtml(o.name || "—") + '</strong><small>' + escapeHtml(o.phone || "—") + '</small>' + (tags ? '<span class="adm-recent-tags">' + tags + '</span>' : '') + '</td>' +
         '<td class="adm-recent-products">' + escapeHtml(productText) + '</td>' +
         '<td class="adm-recent-total"><strong>' + escapeHtml(totalLabel) + '</strong><small>' + escapeHtml(o.payment || "") + (o.district ? " · " + escapeHtml(o.district) : "") + '</small></td>' +
         '<td class="adm-recent-status" title="' + escapeHtml(displayStatus.note) + '"><span class="dz-chip ' + key + '">' + escapeHtml(dashboardStatusLabel(displayStatus.orderRaw)) + '</span><small class="adm-courier-state">কুরিয়ার: ' + escapeHtml(displayStatus.hasCourier ? dashboardStatusLabel(displayStatus.courierLabel) : 'পাঠানো হয়নি') + '</small></td>' +
-        '<td><div class="dz-row-actions">' + (wa ? '<a target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a>' : '') + '<button type="button" onclick="printInvoice(window.__admOrdersById[\'' + rowId + '\'])">প্রিন্ট</button><button type="button" onclick="downloadInvoice(window.__admOrdersById[\'' + rowId + '\'])">PDF</button></div></td>' +
+        '<td><div class="dz-row-actions">' + (wa ? '<a target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a>' : '') + '<button type="button" onclick="printInvoice(window.__admOrdersById[\'' + rowId + '\'])">প্রিন্ট</button><button type="button" onclick="downloadInvoice(window.__admOrdersById[\'' + rowId + '\'])">PDF</button>' + actionButton + '</div></td>' +
         '</tr>';
     }).join("");
   }
@@ -243,6 +261,9 @@
   }
 
   var ordersShown = false;
+  // Only the newest request may paint: a slower, older answer must not bring back an old status.
+  var loadNo = 0;
+  var lastLoadAt = 0;
   function applyOrders(res) {
     var orders = Array.isArray(res.orders) ? res.orders : [];
     ordersShown = true;
@@ -254,6 +275,8 @@
     if (res.scriptUrl) setAdminLink("admOpenScript", res.scriptUrl, "script.google.com");
   }
   function loadOrders(options) {
+    var mine = ++loadNo;
+    lastLoadAt = Date.now();
     var cached = MaAdmin.cached("AdminOrders", { Limit: 100 });
     if (cached) {
       applyOrders(cached);
@@ -267,11 +290,13 @@
     btn.textContent = "আপডেট হচ্ছে…";
     document.getElementById("admOrdersBody").setAttribute("aria-busy", "true");
     return MaAdmin.fetchOrders(100, options).then(function (res) {
+      if (mine !== loadNo) return;
       applyOrders(res);
       document.getElementById("admLoadNotice").hidden = true;
       var time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", second: "2-digit", timeZone: "Asia/Dhaka" }).format(new Date());
       setSyncState("ok", "সর্বশেষ সফল আপডেট " + time + " (বাংলাদেশ সময়)");
     }).catch(function (err) {
+      if (mine !== loadNo) return;
       var message = friendlyError(err);
       setSyncState("error", ordersShown ? "আপডেট ব্যর্থ · আগের ডেটা দেখানো হচ্ছে" : "অর্ডার ডেটা লোড করা যায়নি");
       if (ordersShown) {
@@ -285,6 +310,7 @@
         if (retry) retry.addEventListener("click", function () { loadOrders({ maxAgeMs: 0 }); });
       }
     }).then(function () {
+      if (mine !== loadNo) return;
       btn.disabled = false;
       btn.setAttribute("aria-busy", "false");
       btn.textContent = "আপডেট";
@@ -306,6 +332,34 @@
 
   document.getElementById("admRefresh").addEventListener("click", function () { loadOrders({ maxAgeMs: 0 }); });
   document.getElementById("admRecentSearch").addEventListener("input", function(e){ recentQuery=e.target.value.trim().toLowerCase(); renderOrders(recentOrders); });
+  document.getElementById("admRecentGroups").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-group]");
+    if (!b) return;
+    recentGroup = b.getAttribute("data-group");
+    renderOrders(recentOrders);
+    document.querySelector('#admRecentGroups [data-group="' + recentGroup + '"]').focus();
+  });
+  document.getElementById("admOrdersBody").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-order-action]");
+    var order = b && window.__admOrdersById[b.getAttribute("data-row")];
+    if (!order) return;
+    var kind = b.getAttribute("data-order-action");
+    MaOrderCancel.open(order, kind, dashboardStatusLabel, function (saved, result) {
+      // Show the saved status at once, then read the list again from the sheet.
+      recentOrders.forEach(function (o) { if (o.orderId === order.orderId) o.status = saved.status || o.status; });
+      renderOrders(recentOrders);
+      renderStats(recentOrders);
+      var note = document.getElementById("admOrderActionNote");
+      note.hidden = result === "changed";
+      note.textContent = "✓ #" + order.orderId + (kind === "cancel" ? (result === "already" ? " আগেই বাতিল করা ছিল।" : " বাতিল হয়েছে।") : " আবার চালু আছে। এখন: " + dashboardStatusLabel(saved.status) + "।");
+      loadOrders({ maxAgeMs: 0 });
+      document.getElementById("admTasksRefresh").click();
+    });
+  });
+  // A status changed in the Sheet (or another tab) shows up when the admin comes back to this tab.
+  document.addEventListener("visibilitychange", function () {
+    if (!document.hidden && session && Date.now() - lastLoadAt > 20000) loadOrders({ maxAgeMs: 0 });
+  });
   document.getElementById("admLogout").addEventListener("click", function () {
     MaAdmin.logout();
     location.href = "admin-login.html";
