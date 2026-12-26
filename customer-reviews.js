@@ -144,16 +144,9 @@
       '<p class="ma-reviews-subtitle">Actual chat screenshots from happy customers — fabric quality, delivery and repeat orders across Bangladesh.</p>' +
       "</div>" +
       '<div class="ma-reviews-summary">' +
-      '<div class="ma-reviews-stat">' +
-      '<div class="ma-reviews-stars-lg" aria-hidden="true">' +
-      STAR +
-      STAR +
-      STAR +
-      STAR +
-      STAR +
-      "</div>" +
-      "<strong>4.9</strong><span>Average rating</span></div>" +
-      '<div class="ma-reviews-stat"><strong>2,400+</strong><span>Happy customers</span></div>' +
+      // Only facts the shop can stand behind. No average rating or customer count here unless it is calculated from real data.
+      '<div class="ma-reviews-stat"><strong>Cash on Delivery</strong><span>All over Bangladesh</span></div>' +
+      '<div class="ma-reviews-stat"><strong>2–3 days</strong><span>Dhaka · 3–5 days outside</span></div>' +
       '<div class="ma-reviews-stat"><strong>Real chats</strong><span>Messenger &amp; WhatsApp</span></div>' +
       "</div>" +
       '<div class="ma-reviews-track-wrap">' +
