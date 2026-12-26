@@ -2864,8 +2864,10 @@ function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var cur = String(currentStatus || '').trim();
   if (!s) return cur || 'Pending';
   if (s === 'delivered' || s === 'partial_delivered') return 'Delivered';
-  if (s === 'cancelled' || s === 'hold' || s === 'holded' || s === 'returned') return 'Cancelled';
-  return cur && (cur === 'Delivered' || cur === 'Cancelled') ? cur : 'Shipped';
+  if (s === 'cancelled' || s === 'hold' || s === 'holded' || s === 'returned') return /^fake$/i.test(cur) ? cur : 'Cancelled';
+  // An order staff closed (Fake / Cancelled / Returned) stays closed: a passing courier word such as "unknown" or
+  // "pending" for a parcel booked earlier must not bring it back as a sale.
+  return /^(delivered|cancelled|canceled|returned|fake)$/i.test(cur) ? cur : 'Shipped';
 }
 
 function extractSteadfastDeliveryStatus_(res) {

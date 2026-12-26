@@ -101,3 +101,21 @@ test('busy lock: skips the write entirely rather than racing a concurrent admin 
   assert.equal(f.rows[1][9], 'Shipped', 'row must be untouched when the lock could not be acquired');
   assert.deepEqual(f.lifecycleCalls, []);
 });
+
+test('an order staff marked Fake or Cancelled is never brought back to Shipped by a passing courier status', () => {
+  for (const status of ['Fake', 'Cancelled', 'Returned']) {
+    for (const courier of ['unknown', 'pending', 'in_review']) {
+      const f = fixture(status);
+      f.ctx.applySteadfastStatusToRow_(f.sheet, 2, { delivery_status: courier });
+      assert.equal(f.rows[1][9], status, status + ' + ' + courier);
+      assert.equal(f.rows[1][12], courier, 'the courier column still updates');
+      assert.deepEqual(f.lifecycleCalls, []);
+    }
+  }
+  const back = fixture('Fake');
+  back.ctx.applySteadfastStatusToRow_(back.sheet, 2, { delivery_status: 'cancelled' });
+  assert.equal(back.rows[1][9], 'Fake');
+  const open = fixture('Confirmed');
+  open.ctx.applySteadfastStatusToRow_(open.sheet, 2, { delivery_status: 'pending' });
+  assert.equal(open.rows[1][9], 'Shipped');
+});

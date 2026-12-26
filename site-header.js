@@ -1268,6 +1268,12 @@ function buildNavMenuItems() {
     };
   })();
 
+  /** True when this page was opened from an ad link (click ID or paid utm tags in the address). */
+  function isAdVisit() {
+    return /[?&](fbclid|gclid|gbraid|wbraid|ttclid)=[^&]/i.test(location.search) ||
+      /[?&]utm_medium=(paid|cpc|ppc|paid_social|paidsocial)(&|$)/i.test(location.search);
+  }
+
   /** GTM — first user gesture or tab hide (keeps Ads pixels, stays off the LCP path) */
   function scheduleDeferredGtm() {
     if (window.__maGtmScheduled) return;
@@ -1285,7 +1291,12 @@ function buildNavMenuItems() {
         window.maRunWhenStill(run);
       }, 3000);
     }
-    if (document.readyState === 'complete') afterLoad();
+    /* A visitor who came from an ad was paid for, and many leave before "load + 3 s" on a slow phone. Meta then
+       never hears of the visit (fewer landing page views, no signal to learn from). For them GTM starts as soon as
+       the page has painted; everyone else keeps the later start. */
+    if (isAdVisit()) {
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { window.setTimeout(run, 200); }); });
+    } else if (document.readyState === 'complete') afterLoad();
     else window.addEventListener('load', afterLoad, { once: true });
     window.addEventListener('pagehide', run, { once: true });
     document.addEventListener('visibilitychange', function () {
