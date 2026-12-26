@@ -2480,3 +2480,17 @@ mark.pm-incomplete{background:#fcf0f1;color:#b32d2e;border:1px solid #f1adad;pad
   .pm-wp-admin .pm-overview .pm-row-actions{display:flex!important;flex-wrap:wrap;align-items:center;gap:2px 14px!important;font-size:0!important}
   .pm-wp-admin .pm-overview .pm-row-actions .pm-row-price{order:-1;flex:1 0 100%;min-height:44px;margin:4px 0;padding:8px 12px!important;border:1px solid #7a1f2b!important;background:#fff!important;color:#7a1f2b!important;font-size:15px!important;font-weight:700!important;text-align:center}
 }
+
+/* Removing things on a phone: nothing may wait for a mouse pointer, and every remove action looks like a button. */
+@media (hover:none),(max-width:782px){
+  .pm-wp-gallery{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .pm-wp-gallery .pm-wp-gal-del{opacity:1;top:0;right:0;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;border-radius:0 0 0 12px!important;background:#b32d2e!important;color:#fff!important;font-size:24px!important;line-height:40px!important}
+}
+@media (max-width:782px){
+  .pm-wp-admin .pm-overview .pm-row-actions{gap:0!important;margin-inline:-4px;opacity:1!important}
+  .pm-wp-admin .pm-overview .pm-row-actions .pm-row-price{flex:1 0 calc(100% - 8px);margin:4px!important}
+  .pm-wp-admin .pm-overview .pm-row-actions .pm-row-link:not(.pm-row-price):not(.pm-overview-stock):not([data-pm-copy-cat]){display:inline-flex!important;flex:1 1 calc(50% - 8px);margin:4px!important;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:6px 10px!important;border:1px solid #c9d0d8!important;border-radius:8px!important;background:#fff!important;font-size:14px!important;font-weight:600!important;text-decoration:none!important}
+  .pm-wp-admin .pm-overview .pm-row-actions .pm-row-link.pm-row-danger:not(.pm-row-price):not(.pm-overview-stock):not([data-pm-copy-cat]){border-color:#b42318!important;background:#fff5f4!important;color:#b42318!important}
+  .pm-wp-admin .pm-row-actions .pm-row-danger::before{content:"\1F5D1\FE0F";margin-right:6px}
+  .pm-wp-admin .pm-wp-edit :is(.pm-wp-trash,#pmImgRemove){display:inline-flex!important;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:6px 14px!important;border:1px solid #b42318!important;border-radius:8px!important;background:#fff5f4!important;color:#b42318!important;font-size:14px!important;font-weight:600!important;text-decoration:none!important}
+}

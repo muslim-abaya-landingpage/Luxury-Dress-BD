@@ -236,3 +236,43 @@ test('on a phone the photo grid scrolls to the last photo and Select stays withi
   await modal.locator('[data-tab=upload]').click();
   await expect(modal.locator('.mam-pick')).toBeInViewport({ ratio: 1 });
 });
+
+test.describe('removing on a phone (no mouse pointer)', () => {
+  test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
+  const big = async (loc) => { await expect(loc).toBeVisible(); const b = await loc.boundingBox(); expect(b.width).toBeGreaterThanOrEqual(40); expect(b.height).toBeGreaterThanOrEqual(40); };
+
+  test('each product in the list has a real Trash button', async ({ page }) => {
+    await open(page);
+    await page.goto('/product-manager.html');
+    const row = page.locator('#pmAllRows tr').first();
+    await row.scrollIntoViewIfNeeded();
+    const trash = row.locator('[data-status-action=trash]');
+    await big(trash);
+    await expect(trash).toHaveCSS('border-top-style', 'solid');
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/list.png' });
+    let asked = '';
+    page.once('dialog', (d) => { asked = d.message(); d.dismiss(); });
+    await trash.tap();
+    expect(asked).toContain('Move 1 product(s) to Trash');
+  });
+
+  test('gallery photos show their × without hovering, and it removes the photo', async ({ page }) => {
+    await open(page);
+    await page.locator('#pmGalEdit, #pmGalAdd, .pm-wp-gal-add').or(page.getByText('Add product gallery images')).first().tap();
+    const modal = page.locator('#maMediaModal');
+    await expect(modal.locator('.mam-item')).toHaveCount(3);
+    await modal.locator('.mam-item').nth(0).tap();
+    await modal.locator('.mam-item').nth(1).tap();
+    await modal.locator('.mam-go').tap();
+    const del = page.locator('.pm-wp-gallery .pm-wp-gal-del');
+    await expect(del).toHaveCount(2);
+    await del.first().scrollIntoViewIfNeeded();
+    await expect(del.first()).toHaveCSS('opacity', '1');
+    await big(del.first());
+    if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT + '/gal.png' });
+    await del.first().tap();
+    await expect(del).toHaveCount(1);
+    await big(page.locator('#pmEditTrash'));
+    await big(page.locator('#pmImgRemove'));
+  });
+});
