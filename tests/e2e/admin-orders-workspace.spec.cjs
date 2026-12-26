@@ -1,14 +1,15 @@
 const { test, expect } = require('@playwright/test');
 
 const sampleOrders = [
-  { orderId: 'MA-1001', row: 1, time: '27-11-2026 10:30', name: 'রহিমা আক্তার', phone: '01711111111', total: 1450, items: ['কালো আবায়া × 1'], status: 'Pending', courier: '', source: 'Website', assignedTo: '' },
-  { orderId: 'MA-1002', row: 2, time: '27-11-2026 09:10', name: 'করিমা বেগম', phone: '01822222222', total: 2250, items: ['নেভি আবায়া × 1'], status: 'Delivered', courier: 'Steadfast', courierStatus: 'delivered', tracking: 'SF123', source: 'Website', assignedTo: 'Rafi' }
+  { orderId: 'MA-1001', row: 1, time: '27-11-2026 10:30', name: 'রহিমা আক্তার', phone: '01711111111', total: 1450, items: ['কালো আবায়া × 1'], status: 'Pending', courier: '', source: 'Website', assignedTo: '', customerProfile: { type: 'returning', previous: 1, delivered: 1, failed: 0 } },
+  { orderId: 'MA-1002', row: 2, time: '27-11-2026 09:10', name: 'করিমা বেগম', phone: '01822222222', total: 2250, items: ['নেভি আবায়া × 1'], status: 'Delivered', courier: 'Steadfast', courierStatus: 'delivered', tracking: 'SF123', source: 'Website', assignedTo: 'Rafi', customerProfile: { type: 'new' } },
+  { orderId: 'MA-LEGACY-AAAA00000001', row: 3, time: '21-05-2026 09:10', name: 'পুরনো ক্রেতা', phone: '01833333333', total: 700, items: ['আবায়া × 1'], status: 'Pending', courier: '', source: '', assignedTo: '', oldRecord: true }
 ];
 
 async function stubOrderPage(page) {
   await page.route('**/admin-guard.js*', route => route.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
   await page.route('**/admin-api.js*', route => route.fulfill({ contentType: 'application/javascript', body: `
-    window.MaAdmin={cached:function(){return null;},call:async function(type){if(type==="AdminOrderList")return {orders:${JSON.stringify(sampleOrders)},counts:{all:2,Pending:1,Delivered:1,pending:1,delivered:1},statuses:["Pending","Delivered"],nextCursor:0};return {ok:true};}};
+    window.MaAdmin={cached:function(){return null;},call:async function(type){if(type==="AdminOrderList")return {orders:${JSON.stringify(sampleOrders)},counts:{all:3,Pending:2,Delivered:1},oldCounts:{all:1,Pending:1},statuses:["Pending","Delivered"],nextCursor:0};return {ok:true};}};
   ` }));
   await page.route('**/admin-panel.js*', route => route.fulfill({ contentType: 'application/javascript', body: `
     window.MaPanel={esc:function(v){return String(v==null?"":v).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});},money:function(v){return "৳"+Number(v||0).toLocaleString("en-US");},statusClass:function(v){return String(v||"pending").toLowerCase().replace(/[^a-z]/g,"")||"pending";},init:function(){return Promise.resolve(true);},toast:function(){}};
@@ -25,10 +26,22 @@ test('admin orders: Bengali status filters, customer name and phone search', asy
   await stubOrderPage(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin-orders.html');
-  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(2);
+  // The page opens on the orders still to be worked on; delivered ones have their own tab.
+  await expect(page.locator('#ordTabs .active')).toHaveText(/চলমান \(1\)/);
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
   await expect(page.locator('#ordTabs')).toContainText('অপেক্ষমাণ');
   await expect(page.locator('#ordBody')).toContainText('রহিমা আক্তার');
+  await expect(page.locator('#ordBody .ma-cust-badge')).toHaveText('পুরনো কাস্টমার · 1টি সফল ডেলিভারি');
+  await page.locator('#ordTabs [data-f="all"]').click();
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(3);
+  await page.locator('#ordTabs [data-f="old"]').click();
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
+  await expect(page.locator('#ordBody')).toContainText('পুরনো ক্রেতা');
+  await page.locator('#ordTabs [data-f="Delivered"]').click();
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
   await expect(page.locator('#ordBody')).toContainText('ডেলিভারি সম্পন্ন');
+  await expect(page.locator('#ordBody .ma-cust-badge')).toHaveCount(0);
+  await page.locator('#ordTabs [data-f="active"]').click();
   await page.locator('#ordSearch').fill('01822222222');
   await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
   await expect(page.locator('#ordBody')).toContainText('করিমা বেগম');
@@ -38,7 +51,8 @@ test('admin orders: mobile uses full-width order cards without page overflow', a
   await stubOrderPage(page);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/admin-orders.html');
-  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(2);
+  await page.locator('#ordTabs [data-f="all"]').click();
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(3);
   const layout = await page.evaluate(() => ({
     viewport: document.documentElement.clientWidth,
     pageWidth: document.documentElement.scrollWidth,
@@ -64,4 +78,23 @@ test('admin orders: the preview downloads the PDF invoice under the customer nam
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.locator('.qp-foot').evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.screenshot({ path: test.info().outputPath('preview.png') });
+});
+
+test('admin login: the eye button shows and hides the password', async ({ page }) => {
+  await page.route('**/admin-api.js*', route => route.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={verifySession:function(){return Promise.resolve(null);},login:function(){return Promise.reject(new Error("NOT_FOUND"));}};' }));
+  await page.goto('/admin-login.html');
+  const pass = page.locator('#adm-pass'), eye = page.locator('#admPassEye');
+  await page.fill('#adm-login', 'a@example.com');
+  await pass.fill('example-only');
+  await expect(pass).toHaveAttribute('type', 'password');
+  await eye.click();
+  await expect(pass).toHaveAttribute('type', 'text');
+  await expect(pass).toHaveValue('example-only');
+  await page.screenshot({ path: test.info().outputPath('login.png') });
+  await eye.click();
+  await expect(pass).toHaveAttribute('type', 'password');
+  await eye.click();
+  await page.click('#admSubmit');
+  await expect(page.locator('#admMsg')).toContainText('Invalid email or password');
+  await expect(pass).toHaveAttribute('type', 'password');
 });

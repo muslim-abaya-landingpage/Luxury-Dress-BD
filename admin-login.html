@@ -12,6 +12,16 @@
   <title>Admin Login | Muslim Abaya</title>
   <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="admin-core.css?v=20261211-core1">
+  <style>
+    .adm-pass-box{position:relative}
+    .adm-pass-box input{padding-right:50px}
+    .adm-pass-box input::-ms-reveal{display:none}
+    .adm-pass-eye{position:absolute;top:0;right:0;width:46px;height:100%;display:grid;place-items:center;padding:0;border:0;background:none;color:#5d6b66;cursor:pointer;border-radius:10px}
+    .adm-pass-eye:hover{color:#143f35}
+    .adm-pass-eye:focus-visible{outline:2px solid #143f35;outline-offset:-4px}
+    .adm-pass-slash{display:none}
+    .adm-pass-eye[aria-pressed="true"] .adm-pass-slash{display:inline}
+  </style>
   <script src="config.js?v=00107b4d68a09227"></script>
 </head>
 <body class="adm-body">
@@ -28,7 +38,12 @@
         </div>
         <div class="adm-field">
           <label for="adm-pass">Password</label>
-          <input id="adm-pass" type="password" autocomplete="current-password" required>
+          <div class="adm-pass-box">
+            <input id="adm-pass" type="password" autocomplete="current-password" required>
+            <button type="button" class="adm-pass-eye" id="admPassEye" aria-label="Show password" aria-controls="adm-pass" aria-pressed="false" title="Show password">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="adm-pass-slash" d="M4 4l16 16"/></svg>
+            </button>
+          </div>
         </div>
         <button type="submit" class="adm-btn adm-btn-primary" id="admSubmit">Log In</button>
         <p style="text-align:right;margin:10px 0 0;font-size:13px"><a href="/admin-forgot-password.html" style="color:#385779;text-decoration:none;font-weight:600">Forgot Password?</a></p>
@@ -61,8 +76,20 @@
       var form = document.getElementById("adminLoginForm");
       var msg = document.getElementById("admMsg");
 
+      // View / hide password. It is hidden again when the form is sent.
+      var pass = document.getElementById("adm-pass");
+      var eye = document.getElementById("admPassEye");
+      function showPassword(on) {
+        pass.type = on ? "text" : "password";
+        eye.setAttribute("aria-pressed", String(on));
+        eye.title = on ? "Hide password" : "Show password";
+        eye.setAttribute("aria-label", "Show password");
+      }
+      eye.addEventListener("click", function () { showPassword(pass.type === "password"); });
+
       form.addEventListener("submit", function (e) {
         e.preventDefault();
+        showPassword(false);
         msg.className = "adm-msg";
         msg.textContent = "";
         
