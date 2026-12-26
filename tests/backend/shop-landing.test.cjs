@@ -191,3 +191,19 @@ test('the shop page gets the saved content, escaped, and the page script uses it
   await other.run(new Request('https://offer01.muslimabaya.com/'));
   assert.equal(other.rewrites['#mainImage'], undefined, 'other landing sites are not changed');
 });
+
+test('a product with variations by type and size is sold: off sizes hidden, own price used, mixed prices not offered', async () => {
+  const { buildCatalog } = await lib('functions/_lib/landing/catalog.js');
+  const { orderable } = await lib('functions/_lib/shop/content.js');
+  const { readAssignment } = await lib('functions/_lib/landing/js-literal.js');
+  const base = { id: 'set-1', name: 'Test Abaya', image: 'a.webp', price: 2000, color: 'black', sizes: ['50', '52', '54'], bodySizes: ['46'], types: ['Full Set', 'Hijab'], priceByType: { 'Full Set': 2000, Hijab: 900 }, category: 'abaya' };
+  const view = (variations) => buildCatalog({ products: { abaya: [{ ...base, variations }] }, links: readAssignment(read('product-links-data.js'), 'PRODUCT_LINKS_DATA'), sections: readAssignment(read('product-catalog-sections.js'), 'CATALOG_SECTIONS'), config: readAssignment(read('product-config.js'), 'SITE_LINKS') }).byId.get('set-1');
+  const size = (l, more) => ({ type: 'Full Set', size: 'Body 46 · Length ' + l, ...more });
+  const ok = orderable(view([size(50, { price: 1900, regularPrice: 2200 }), size(52, { enabled: false }), size(54, { price: 1900 })]), 'Full Set');
+  assert.equal(ok.price, 1900);
+  assert.deepEqual(ok.orderSizes, { 50: 'Body 46 · Length 50', 54: 'Body 46 · Length 54' });
+  assert.equal(orderable(view([size(50, { price: 1900 })]), 'Hijab').price, 900, 'the other type keeps its own price');
+  assert.equal(orderable(view([size(50, { price: 1900 })]), 'Full Set').error, 'NOT_SUPPORTED', '50 costs 1900, the rest 2000');
+  assert.equal(orderable(view([50, 52, 54].map((l) => size(l, { stockStatus: 'outofstock' }))), 'Full Set').inStock, false);
+  assert.equal(orderable(view([size(50, { color: 'red' })]), 'Full Set').error, 'NOT_SUPPORTED', 'variations by colour need a colour choice');
+});

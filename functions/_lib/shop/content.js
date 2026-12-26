@@ -84,7 +84,11 @@ export function orderable(product, type) {
     if (!hit) return { error: 'TYPE_NOT_FOUND' };
     price = hit.price; productType = hit.name;
   }
-  const { orderSizes } = product;
+  const { orderSizes } = product, plan = (product.typePlans || {})[productType];
+  if (plan) {
+    if (plan.error) return { error: plan.error };
+    return { price: plan.price, regularPrice: plan.regularPrice, inStock: product.inStock && plan.inStock, productType, orderSizes: plan.sizes };
+  }
   if (!(price > 0) || !Object.keys(orderSizes).length) return { error: 'NOT_SUPPORTED' };
   return { price, regularPrice: price === product.price && product.regularPrice > price ? product.regularPrice : 0, inStock: product.inStock, productType, orderSizes };
 }
