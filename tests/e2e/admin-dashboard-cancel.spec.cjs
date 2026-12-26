@@ -93,3 +93,24 @@ test('status tabs filter the loaded orders; staff without order rights get no bu
   await page.locator('#admRecentGroups [data-group="delivered"]').click();
   await expect(page.locator('#admOrdersBody')).toContainText('মিল পাওয়া যায়নি');
 });
+
+for (const width of [1100, 1272, 1366, 1920]) {
+  test(`recent orders: nothing is cut off on the right at ${width}px with long real-world rows`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await stub(page);
+    await page.goto('/admin-dashboard.html');
+    await expect(row(page, 'MA-1')).toBeVisible();
+    await page.evaluate(() => {
+      const o = { ...SHEET[1], orderId: 'MA-20261226-9278', name: 'ছান মিয়া মেম্বার', time: '26-12-2026 14:07:07', design: "1. Premium Linen Floral Women's Two-Piece Set [Color: Multicolor]", district: 'ঢাকার বাইরে' };
+      SHEET.splice(0, SHEET.length, o, { ...o, orderId: 'MA-LEGACY-8AD8D26D549F' }, { ...o, orderId: 'MA-20261226-9070', status: 'Pending' });
+    });
+    await page.locator('#admRefresh').click();
+    await expect(row(page, 'MA-20261226-9278')).toBeVisible();
+    if (process.env.SHOT) await page.locator('#secOrders').screenshot({ path: `${process.env.SHOT}/dash-${width}.png` });
+    const cut = await page.locator('.adm-recent-table-wrap').evaluate((el) => {
+      const right = el.getBoundingClientRect().right;
+      return [el.scrollWidth - el.clientWidth, ...[...el.querySelectorAll('.dz-row-actions > *')].map((b) => Math.round(b.getBoundingClientRect().right - right))].filter((n) => n > 1);
+    });
+    expect(cut).toEqual([]);
+  });
+}

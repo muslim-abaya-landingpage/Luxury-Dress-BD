@@ -672,3 +672,17 @@ html[data-admin-theme="dark"] .adm-body{
 .adm-cancel-foot button{flex:1}
 .adm-cancel-dialog button.is-danger{border-color:#c0362c;background:#c0362c;color:#fff}
 .adm-cancel-dialog button.is-restore{border-color:#16794a;background:#16794a;color:#fff}
+
+/* Recent orders on a computer: the columns share the width there is, so the buttons on the right are never cut off */
+@media(min-width:901px){
+.adm-body .adm-main #secOrders .adm-recent-table{table-layout:fixed;min-width:700px}
+#secOrders .adm-recent-table :is(th,td){padding-left:10px;padding-right:10px;white-space:normal;overflow-wrap:anywhere}
+#secOrders .adm-recent-table :is(th,td):nth-child(1){width:16.5%}
+#secOrders .adm-recent-table :is(th,td):nth-child(2){width:11%;min-width:0}
+#secOrders .adm-recent-table :is(th,td):nth-child(3){width:14.5%}
+#secOrders .adm-recent-table :is(th,td):nth-child(4){width:18%;min-width:0;max-width:none}
+#secOrders .adm-recent-table :is(th,td):nth-child(5){width:11.5%}
+#secOrders .adm-recent-table :is(th,td):nth-child(6){width:11.5%;min-width:0}
+#secOrders .adm-recent-table :is(th,td):nth-child(7){width:17%}
+#secOrders .adm-recent-table .adm-recent-order-id a{white-space:normal}
+}

@@ -98,3 +98,18 @@ test('admin login: the eye button shows and hides the password', async ({ page }
   await expect(page.locator('#admMsg')).toContainText('Invalid email or password');
   await expect(pass).toHaveAttribute('type', 'password');
 });
+
+for (const width of [1272, 1366, 1920]) {
+  test(`admin orders: every column fits at ${width}px`, async ({ page }) => {
+    await stubOrderPage(page);
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/admin-orders.html');
+    await page.locator('#ordTabs [data-f="all"]').click();
+    await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(3);
+    if (process.env.SHOT) await page.screenshot({ path: `${process.env.SHOT}/orders-${width}.png` });
+    const wrap = page.locator('.wc-table-wrap');
+    expect(await wrap.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const spill = await wrap.evaluate((el) => [...el.querySelectorAll('tbody td, thead th')].filter((c) => c.scrollWidth > c.clientWidth + 1).map((c) => c.className));
+    expect(spill).toEqual([]);
+  });
+}
