@@ -55,7 +55,7 @@ export const DEFAULT_CONTENT = {
       "name": "ফুল হাফেজা সেট",
       "details": "(বোরকা + হিজাব + নিকাব)",
       "image": "images/black-1.webp",
-      "catalogId": "ABY-HAFEZA-1",
+      "catalogId": "premium-black-hafeza-set",
       "productType": "Full Set Borka+Hijab+Niqab",
       "color": "black",
       "askSize": true
@@ -65,7 +65,7 @@ export const DEFAULT_CONTENT = {
       "name": "শুধু হিজাব ও নিকাব",
       "details": "",
       "image": "images/black3.webp",
-      "catalogId": "ABY-HAFEZA-1",
+      "catalogId": "premium-black-hafeza-set",
       "productType": "Hijab+Niqab",
       "color": "black",
       "askSize": false

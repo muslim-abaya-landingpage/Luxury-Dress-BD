@@ -315,6 +315,9 @@
       // A variation is chosen: its own price, crossed-out regular price when it is on sale.
       var was = parseInt(v.regularPrice, 10);
       html = was > price ? "<del class='ma-price-was'>" + TK + was + "</del> <span class='ma-price-now'>" + TK + price + "</span>" : TK + price;
+    } else if (!v && map && state.selectedType && parseInt(map[state.selectedType], 10) > 0) {
+      // A type is chosen: its own price, never the lowest price of the other types.
+      html = TK + price;
     } else if (variations.length) {
       var all = variations.filter(function (x) { return x && x.enabled !== false && parseInt(x.price, 10) > 0; }).map(function (x) { return parseInt(x.price, 10); });
       if (map) Object.keys(map).forEach(function (k) { var n = parseInt(map[k], 10); if (n) all.push(n); });

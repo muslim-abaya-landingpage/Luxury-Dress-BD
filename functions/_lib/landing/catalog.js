@@ -88,16 +88,38 @@ const rootUrl = (u) => (!u || /^(?:https?:)?\//i.test(u) ? u : '/' + String(u).r
 
 /**
  * {size as shown: size text of the order}, by the same rules as catalog-validation-core.js, for the products whose
- * order line needs one size only. Empty for the others (two-piece sets, own measurements, variations).
+ * order line needs one size only. Empty for the others (two-piece sets, own measurements, variations by colour or by
+ * a global attribute).
  */
 function orderSizes(p, win) {
   const out = {};
-  if ((p.variations && p.variations.length) || (p.measures && p.measures.length) || win.isTwoPieceProduct(p, p.category)) return out;
+  if ((p.variations || []).some((v) => v && (v.color || (v.globalAttributes && v.globalAttributes.length))) || (p.globalAttributes || []).some((a) => a && a.variation === true)) return out;
+  if ((p.measures && p.measures.length) || win.isTwoPieceProduct(p, p.category)) return out;
   if (!win.isAbayaProduct(p, p.category)) { list(p.sizes).forEach((s) => { out[s] = s; }); return out; }
   const cfg = win.getAbayaSizeConfig(p) || {}, bodies = list(cfg.bodySizes), named = (String(cfg.bodySizeLabel || '').match(/\d+/) || [''])[0];
   const body = !bodies.length || bodies.includes(named) ? named : bodies[bodies.length - 1];
   if (body) list(p.lengthSizes || p.sizes || cfg.lengthSizes).filter((l) => /^\d+$/.test(l)).forEach((l) => { out[l] = 'Body ' + body + ' · Length ' + l; });
   return out;
+}
+
+/**
+ * Product Manager variations (type and size) applied to one type of the product: {price, regularPrice, inStock, sizes}.
+ * The match is the order server's own (opsVariation_ = maCatalog.variationFor), so the price shown is the price accepted.
+ * null = nothing to change; {error} = sizes with different prices, which a page with one price cannot show.
+ */
+function typePlan(p, win, type, price, sizes) {
+  if (!p.variations || !p.variations.length || !Object.keys(sizes).length) return null;
+  const rows = Object.keys(sizes).map((shown) => {
+    const v = win.maCatalog.variationFor(p, { productType: type, color: p.color || '', size: sizes[shown] }) || {};
+    const now = v.price > 0 ? v.price : price;
+    return { shown, price: now, regular: v.regularPrice > now ? v.regularPrice : 0, off: v.enabled === false, out: v.stockStatus === 'outofstock' };
+  }).filter((r) => !r.off);
+  const open = rows.filter((r) => !r.out), use = open.length ? open : rows;
+  if (!use.length || use.some((r) => r.price !== use[0].price)) return { error: 'NOT_SUPPORTED' };
+  return {
+    price: use[0].price, regularPrice: use.every((r) => r.regular === use[0].regular) ? use[0].regular : 0,
+    inStock: open.length > 0, sizes: Object.fromEntries(use.map((r) => [r.shown, sizes[r.shown]])),
+  };
 }
 
 /**
@@ -147,15 +169,18 @@ function viewOf(p, rules, win) {
     .concat((p.variations || []).filter((v) => v.enabled !== false && v.price > 0).map((v) => v.price));
   if (!prices.length) prices.push(p.price);
   const sale = rules.getSaleInfo(p);
+  const orderTypes = p.priceByType ? (types.length ? types : Object.keys(byType).map((name) => ({ name, price: parseInt(byType[name], 10) || 0 }))) : []; // with these an order must name its type
+  const oneSize = orderSizes(p, win), typePlans = {};
+  (orderTypes.length ? orderTypes : [{ name: '', price: p.price }]).forEach((t) => { const plan = typePlan(p, win, t.name, t.price, oneSize); if (plan) typePlans[t.name] = plan; });
   return {
     id: String(p.id), name: String(p.name || ''), category: p.category, categoryLabel: p.categoryLabel || '',
     price: p.price, minPrice: Math.min(...prices), maxPrice: Math.max(...prices), regularPrice: sale ? sale.regular : null, salePercent: sale ? sale.percent : 0,
-    types: types.length > 1 ? types : [], orderTypes: p.priceByType ? (types.length ? types : Object.keys(byType).map((name) => ({ name, price: parseInt(byType[name], 10) || 0 }))) : [], // with these an order must name its type
+    types: types.length > 1 ? types : [], orderTypes, typePlans,
     images, card: rootUrl(p.imageCard || p.image || ''),
     colors: p.colorVariants && p.colorVariants.length
       ? p.colorVariants.map((c) => ({ label: String(c.colorLabel || c.color || ''), value: String(c.color || c.colorLabel || ''), image: rootUrl(c.image) })).filter((c) => c.label)
       : p.colorLabel ? [{ label: String(p.colorLabel), value: String(p.color || p.colorLabel), image: '' }] : [],
-    sizes: sizeRows(p), orderSizes: orderSizes(p, win), orderChoices: orderChoices(p, win), fabric: String(p.fabric || ''), brand: String(p.brand || 'Muslim Abaya'),
+    sizes: sizeRows(p), orderSizes: oneSize, orderChoices: orderChoices(p, win), fabric: String(p.fabric || ''), brand: String(p.brand || 'Muslim Abaya'),
     summary: htmlToLines(p.shortDescription).join('\n'),
     description: htmlToLines(p.descriptionHtml || p.detailNote).join('\n'),
     seoTitle: seo.title, seoDescription: seo.description,
