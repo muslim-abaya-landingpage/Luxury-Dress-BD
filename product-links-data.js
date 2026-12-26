@@ -34,7 +34,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/white-pink-floral-print-womens-co-ord-set-premium.webp",
     "/images/uploads/dr-8-1793388836531.webp",
     "https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp",
-    "https://images.muslimabaya.com/images/uploads/dr-10-1794682426794-0-70b6d4d91a86aecfa6a5.webp",
+    "https://images.muslimabaya.com/images/uploads/premium-linen-floral-two-piece-1796588923840-1-dc0effc0556e58e5e84e.webp",
     "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
     "https://images.muslimabaya.com/images/uploads/single-abaya-micro-stripes-1797790808379-0-053ae839aeaabfaa9f5c.webp",
     "https://images.muslimabaya.com/images/uploads/dr-19-1796845599513-0-5d7379c930acaace8199.webp",
