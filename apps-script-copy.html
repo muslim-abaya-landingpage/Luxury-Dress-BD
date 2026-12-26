@@ -10116,6 +10116,12 @@ function admHasParam_(e, key) {
   try { return !!(getParams_(e) &amp;&amp; Object.prototype.hasOwnProperty.call(getParams_(e), key)); } catch (err) { return false; }
 }
 
+/** The parcel is, or was, with a courier: a courier record, or a status that means it left the shop. */
+function admOrderWithCourier_(vals) {
+  return !!(String(vals[10] || '').trim() || String(vals[11] || '').trim() ||
+    !/^(|not[\s_-]*sent)$/i.test(String(vals[12] || '').trim()) || /^(shipped|delivered)$/i.test(String(vals[9] || '').trim()));
+}
+
 function adminOrderUpdate_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
@@ -10129,6 +10135,11 @@ function adminOrderUpdate_(e) {
     var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
     var isTestOrder = admIsTestOrderRow_(sheet, row);
     prevStatus = String(vals[9] || 'Pending');
+    // The page saw an order that was not sent yet. Checked inside the lock that sending to a courier also takes,
+    // so a parcel booked in between is never marked Cancelled. Recording a returned parcel does not send this.
+    if (String(param_(e, 'OnlyIfNotSent') || '') === '1' &amp;&amp; admOrderWithCourier_(vals)) {
+      return { ok: false, error: 'ORDER_WITH_COURIER', message: 'অর্ডারটি এর মধ্যে কুরিয়ারে পাঠানো হয়েছে, তাই বাতিল করা হয়নি। কিছুই বদলানো হয়নি; পাতাটি রিফ্রেশ করে দেখুন।' };
+    }
 
     if (admHasParam_(e, 'Name')) {
       var name = String(param_(e, 'Name') || '').replace(/\s+/g, ' ').trim();

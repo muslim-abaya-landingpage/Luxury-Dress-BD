@@ -25,12 +25,13 @@
     function read() { return admin.call("AdminOrderGet", { OrderId: orderId }).then(function (r) { return r.order || {}; }); }
     return read().then(function (now) {
       if (actionFor(now) !== kind) return { result: reached(now) ? "already" : "changed", order: now };
-      var fields = { OrderId: orderId, Status: target };
+      var fields = { OrderId: orderId, Status: target, OnlyIfNotSent: "1" }; // checked again by the server
       var note = text(now.adminNote).replace(/^'/, ""), next = withReason ? withReason(note, reason || "") : note;
       if (next !== note && (reason || kind === "restore")) fields.AdminNote = next;
       return admin.call("AdminOrderUpdate", fields).then(function (res) {
         return { result: "saved", order: res.order || Object.assign({}, now, { status: target }) };
       }, function (err) {
+        if (err && err.code === "ORDER_WITH_COURIER") return read().then(function (after) { return { result: "changed", order: after }; }, function () { throw err; });
         if (err && err.code) throw err; // the server refused it: nothing was changed
         // No answer (slow or lost connection): the save may still have landed, so look before reporting.
         return read().then(function (after) {

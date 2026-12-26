@@ -11,7 +11,7 @@ function load(file) {
   return scope.module.exports;
 }
 const { actionFor, apply } = load('admin-dashboard-cancel.js');
-const { withReason } = load('admin-order-tools.js');
+const { withReason, cancelsUnsent } = load('admin-order-tools.js');
 
 /** A fake server: replies to AdminOrderGet in turn, records updates. */
 function server(gets, update) {
@@ -37,7 +37,7 @@ test('only orders that are not with a courier get a button', () => {
 test('cancel sends only the status, and the reason joins the existing admin note', async () => {
   let s = server([{ orderId: 'A', status: 'Pending', adminNote: 'call after 5pm' }]);
   assert.equal((await apply(s, 'A', 'cancel', '', withReason)).result, 'saved');
-  assert.deepEqual(s.sent, [{ type: 'AdminOrderUpdate', OrderId: 'A', Status: 'Cancelled' }]);
+  assert.deepEqual(s.sent, [{ type: 'AdminOrderUpdate', OrderId: 'A', Status: 'Cancelled', OnlyIfNotSent: '1' }]);
   s = server([{ orderId: 'A', status: 'Pending', adminNote: 'call after 5pm' }]);
   await apply(s, 'A', 'cancel', 'টেস্ট অর্ডার', withReason);
   assert.equal(s.sent[0].AdminNote, '[কারণ: টেস্ট অর্ডার] call after 5pm');
@@ -46,7 +46,7 @@ test('cancel sends only the status, and the reason joins the existing admin note
 test('bringing back goes to Pending only and drops the cancel reason', async () => {
   const s = server([{ orderId: 'A', status: 'Cancelled', adminNote: '[কারণ: টেস্ট অর্ডার] call after 5pm' }]);
   await apply(s, 'A', 'restore', '', withReason);
-  assert.deepEqual(s.sent, [{ type: 'AdminOrderUpdate', OrderId: 'A', Status: 'Pending', AdminNote: 'call after 5pm' }]);
+  assert.deepEqual(s.sent, [{ type: 'AdminOrderUpdate', OrderId: 'A', Status: 'Pending', OnlyIfNotSent: '1', AdminNote: 'call after 5pm' }]);
 });
 
 test('an order that changed since the list was loaded is left alone', async () => {
@@ -66,4 +66,21 @@ test('a lost answer is checked against the order; a refusal is reported', async 
   await assert.rejects(apply(s, 'A', 'cancel', '', withReason), /REQUEST_TIMEOUT/);
   s = server([{ orderId: 'A', status: 'Pending' }], () => Promise.reject(Object.assign(new Error('no permission'), { code: 'FORBIDDEN' })));
   await assert.rejects(apply(s, 'A', 'cancel', '', withReason), /no permission/);
+});
+
+test('a courier booking that wins the race is shown as a changed order', async () => {
+  const s = server([{ orderId: 'A', status: 'Pending' }, { orderId: 'A', status: 'Shipped', tracking: 'T1' }],
+    () => Promise.reject(Object.assign(new Error('sent'), { code: 'ORDER_WITH_COURIER' })));
+  const r = await apply(s, 'A', 'cancel', '', withReason);
+  assert.equal(r.result, 'changed');
+  assert.equal(r.order.tracking, 'T1');
+});
+
+test('order page and bulk update: only cancelling an unsent order asks for the server check', () => {
+  assert.equal(cancelsUnsent({ status: 'Pending' }, 'Cancelled'), true);
+  assert.equal(cancelsUnsent({ status: 'Confirmed', courierStatus: 'Not sent' }, 'Cancelled'), true);
+  assert.equal(cancelsUnsent({ status: 'Pending' }, 'Confirmed'), false);
+  assert.equal(cancelsUnsent({ status: 'Shipped' }, 'Cancelled'), false); // returned parcel
+  assert.equal(cancelsUnsent({ status: 'Confirmed', tracking: 'T1' }, 'Cancelled'), false);
+  assert.equal(cancelsUnsent({ status: 'Cancelled', tracking: '' }, 'Cancelled'), false);
 });
