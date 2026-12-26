@@ -663,6 +663,46 @@ async function forwardOrder(target, pairs) {
   }
 }
 
+// The Apps Script writes the row in the first seconds but answers only after alerts, photos and courier checks
+// (8–28 s, sometimes longer). Cloudflare cancels waitUntil() work 30 s after the response, so a later answer was
+// lost and the order stayed "sending" until the cron repeated it. This asks the script directly whether the order
+// is saved: {state: 'saved'|'working'|'none'|'unknown', orderId}. Read-only (orderSavedCheck_ in Code.gs).
+const SAVED_CHECK_GAPS_MS = [18000, 7000];
+const SAVED_CHECK_STALE_MS = 60 * 1000;
+async function askOrderSaved(target, pairs) {
+  if (!ORDER_TARGET_RE.test(String(target || ''))) return { state: 'unknown' };
+  try {
+    const signal = AbortSignal.timeout(6000);
+    const body = pairsToForm([['RecordType', 'OrderSavedCheck'], ['EventID', pairValue(pairs, 'EventID')], ['Phone', pairValue(pairs, 'Phone')]]);
+    let res = await fetch(target, { method: 'POST', body, redirect: 'manual', signal });
+    const loc = res.headers.get('Location');
+    if (res.status >= 300 && res.status < 400 && loc) res = await fetch(new URL(loc, target).toString(), { method: 'GET', redirect: 'follow', signal });
+    const r = JSON.parse(await res.text());
+    if (!r || r.ok !== true) return { state: 'unknown' };
+    if (r.state === 'saved') return /^MA-[\d-]{6,30}$/.test(String(r.orderId)) ? { state: 'saved', orderId: String(r.orderId) } : { state: 'unknown' };
+    return { state: r.state === 'working' || r.state === 'none' ? r.state : 'unknown' };
+  } catch (e) { return { state: 'unknown' }; }
+}
+const savedResult = (orderId) => ({ kind: 'success', text: 'Success|' + orderId, orderId });
+
+/** The order's own answer, or "saved" from askOrderSaved when that is known first. */
+export async function orderOutcome(target, pairs, forwarding, gaps = SAVED_CHECK_GAPS_MS) {
+  let answered = false;
+  const answer = forwarding.then((r) => { answered = true; return r; });
+  const check = async () => {
+    for (const ms of gaps) {
+      let timer;
+      await Promise.race([answer, new Promise((resolve) => { timer = setTimeout(resolve, ms); })]);
+      clearTimeout(timer);
+      if (answered) break;
+      const r = await askOrderSaved(target, pairs);
+      if (r.state === 'saved') return savedResult(r.orderId);
+    }
+    return answer;
+  };
+  return Promise.race([answer, check()]);
+}
+
 function backoffMs(attempts) {
   return Math.min(Math.pow(2, attempts), 60) * 60 * 1000; // 2,4,8,...,60 minutes
 }
@@ -1088,7 +1128,7 @@ async function handleOrder(request, env, ctx) {
     new Promise((resolve) => setTimeout(() => resolve(null), FAST_ORDER_WAIT_MS))
   ]);
   if (!quick) {
-    ctx.waitUntil(forwarding
+    ctx.waitUntil(orderOutcome(target, pairs, forwarding)
       .then((res) => settleBackgroundOrder(env, eventId, pairs, risk, priorAttempts + 1, res))
       .catch((e) => console.log('order_background_error', eventId, String(e).slice(0, 200))));
     return withDeviceCookie(textOut('Success|' + landingRef(eventId), 200, { 'X-MA-Queued': '1' }), device);
@@ -1447,7 +1487,17 @@ async function settleBackgroundOrder(env, eventId, pairs, risk, attempts, r) {
 async function processOrderQueue(env) {
   if (!env.DB) return;
   const now = Date.now();
-  // A request that died mid-way leaves 'sending'; treat it as needing a retry.
+  // No answer came back in time: ask whether the sheet has the order. Saved = done; never arrived = send it now.
+  const late = await env.DB.prepare("SELECT event_id, attempts, target, payload FROM order_inbox WHERE status = 'sending' AND updated_at < ? AND target NOT LIKE 'landing:%' ORDER BY created_at LIMIT 5")
+    .bind(now - SAVED_CHECK_STALE_MS).all();
+  for (const row of (late.results || [])) {
+    const { pairs, risk } = decodeOrderPayload(row.payload, row.event_id);
+    if (!Array.isArray(pairs)) continue;
+    const r = await askOrderSaved(row.target, pairs);
+    if (r.state === 'saved') await settleBackgroundOrder(env, row.event_id, pairs, risk, (Number(row.attempts) || 0) + 1, savedResult(r.orderId));
+    else if (r.state === 'none') await env.DB.prepare("UPDATE order_inbox SET status = 'retry', next_at = ? WHERE event_id = ? AND status = 'sending'").bind(now, row.event_id).run();
+  }
+  // Still running or no clear answer after 5 minutes: treat it as needing a retry.
   await env.DB.prepare("UPDATE order_inbox SET status = 'retry', next_at = ? WHERE status = 'sending' AND updated_at < ?")
     .bind(now, now - 5 * 60 * 1000).run();
   const due = await env.DB.prepare("SELECT * FROM order_inbox WHERE status = 'retry' AND next_at <= ? ORDER BY created_at LIMIT 10").bind(now).all();

@@ -125,6 +125,8 @@ function doPost(e) {
       windowRateLimit_('rl_presence_', String(param_(e, 'Token') || 'x').slice(0, 48), 200);
       return jsonOut_(adminPresence_(e));
     }
+    // The Worker asks this when an order's answer is late: read-only, answers only a state and the order ID.
+    if (type === 'OrderSavedCheck') return jsonOut_(orderSavedCheck_(e));
     if (type === 'AdminPasswordResetRequest') return jsonOut_(requestAdminPasswordReset_(e));
     if (type === 'AdminPasswordResetConfirm') return jsonOut_(confirmAdminPasswordReset_(e));
     if (type === 'AdminStockRenameProducts') {
@@ -417,6 +419,7 @@ function doPost(e) {
     }
 
     if (!isOrder) return jsonOut_({ ok: false, error: 'UNKNOWN_TYPE', message: 'অজানা API অনুরোধ।' });
+    setOrderWorking_(e, true);
     return handleOnlineOrderPost_(e);
   } catch (err) {
     var errCode = String(err.message || err);
@@ -424,6 +427,7 @@ function doPost(e) {
     var orderType = param_(e, 'RecordType');
     var isOrderReq = orderType === 'Order' || (!orderType &amp;&amp; param_(e, 'Name') &amp;&amp; param_(e, 'Phone'));
     if (isOrderReq) {
+      setOrderWorking_(e, false);
       var friendly = orderErrorMessage_(errCode);
       var isOutOfStockMsg = errCode &amp;&amp; errCode.indexOf('OUT_OF_STOCK:') === 0;
       var isKnownStockMsg = isOutOfStockMsg || errCode.indexOf('VARIANT_NOT_TRACKED:') === 0 || errCode === 'STOCK_CHECK_UNAVAILABLE';
@@ -2110,6 +2114,34 @@ function rememberSavedOrderForEvent_(eventId, phone, orderId) {
   var key = orderIdempotencyKey_(eventId, phone);
   if (!key || !orderId) return;
   try { CacheService.getScriptCache().put(key, String(orderId), 21600); } catch (cacheErr) {}
+}
+
+/** Marks a website order as being worked on, so the Worker does not send it a second time meanwhile. */
+function orderWorkingKey_(e) {
+  var key = orderIdempotencyKey_(param_(e, 'EventID'), param_(e, 'Phone'));
+  return key ? 'w' + key : '';
+}
+function setOrderWorking_(e, on) {
+  try {
+    var key = orderWorkingKey_(e);
+    if (!key) return;
+    if (on) CacheService.getScriptCache().put(key, '1', 360); // a script run lasts 6 minutes at most
+    else CacheService.getScriptCache().remove(key);
+  } catch (cacheErr) {}
+}
+
+/** saved = in the sheet; working = still running; none = never arrived, or it was refused. */
+function orderSavedCheck_(e) {
+  var key = orderWorkingKey_(e);
+  if (!key) return { ok: false, error: 'INVALID_REQUEST' };
+  try {
+    var cache = CacheService.getScriptCache();
+    var id = String(cache.get(key.slice(1)) || '');
+    if (id) return { ok: true, state: 'saved', orderId: id };
+    return { ok: true, state: cache.get(key) ? 'working' : 'none' };
+  } catch (cacheErr) {
+    return { ok: false, error: 'CACHE_UNAVAILABLE' };
+  }
 }
 
 function computeCatalogPriceMap_() {
