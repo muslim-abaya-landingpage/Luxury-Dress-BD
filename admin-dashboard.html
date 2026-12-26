@@ -8,7 +8,7 @@
   <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
   <link rel="preload" as="script" href="admin-invoice.js?v=dcfc20ad99180e46">
   <link rel="preload" as="script" href="admin-order-status.js?v=source">
-  <link rel="preload" as="script" href="admin-dashboard-main.js?v=20261127-bengali-status-total">
+  <link rel="preload" as="script" href="admin-dashboard-main.js?v=source">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -24,7 +24,7 @@
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <meta name="theme-color" content="#173b2f">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
-  <link rel="stylesheet" href="admin-dashboard.css?v=20261211-page1">
+  <link rel="stylesheet" href="admin-dashboard.css?v=20261226-cancel1">
 </head>
 <body class="adm-body">
   <div class="adm-shell">
@@ -179,8 +179,9 @@
           </div>
           <div class="adm-recent-tools"><input type="search" id="admRecentSearch" aria-label="অর্ডার খুঁজুন" placeholder="অর্ডার নম্বর, নাম বা ফোন দিয়ে খুঁজুন" autocomplete="off"><span id="admRecentCount" role="status" aria-live="polite"></span></div>
           <div class="dz-load-notice" id="admLoadNotice" role="alert" aria-live="assertive" hidden></div>
-          <p class="adm-courier-note">অর্ডারে চাপ দিলে কুরিয়ারের বিস্তারিত দেখা যাবে।</p>
-          <p id="admRecentTableHint" class="adm-recent-table-hint">সর্বশেষ অর্ডারগুলো। ফোনে টেবিল পাশে সরিয়ে দেখুন।</p>
+          <div class="adm-recent-groups" id="admRecentGroups" role="group" aria-label="অবস্থা অনুযায়ী অর্ডার দেখুন"></div>
+          <p class="adm-order-action-note" id="admOrderActionNote" role="status" hidden></p>
+          <p id="admRecentTableHint" class="adm-recent-table-hint">অর্ডার নম্বরে চাপ দিলে বিস্তারিত দেখা যাবে। কুরিয়ারে পাঠানো অর্ডারে বাতিল বাটন থাকে না, কারণ এখান থেকে বাতিল করলে পার্সেল থামে না।</p>
           <div class="adm-recent-table-wrap" role="region" tabindex="0" aria-label="সাম্প্রতিক অর্ডারের তালিকা" aria-describedby="admRecentTableHint">
             <table class="adm-recent-table">
               <thead><tr><th>অর্ডার নম্বর / ক্রম</th><th>তারিখ</th><th>গ্রাহক</th><th>পণ্য</th><th>মোট</th><th>অবস্থা</th><th>কাজ</th></tr></thead>
@@ -240,6 +241,8 @@
   <script src="admin-order-insights.js?v=ca41e34c5d460caf"></script>
   <script src="admin-dashboard-logic.js?v=8036db0c83abc67a"></script>
   <script src="admin-dashboard-features.js?v=20261127-source-delivery-rate"></script>
+  <script src="admin-order-tools.js?v=20261214-testorder1" defer></script>
+  <script src="admin-dashboard-cancel.js?v=source"></script>
   <script src="admin-order-status.js?v=source"></script>
   <script src="admin-dashboard-main.js?v=source"></script>
 <script src="admin-search.js?v=1" defer></script>
