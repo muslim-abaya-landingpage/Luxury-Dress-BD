@@ -651,28 +651,70 @@ button.img-wrap {
   white-space: nowrap;
 }
 
-/* Small round colour swatches under the name. */
+/* Small round colour swatches under the name: buttons that change the card photo. The row's padding
+   leaves room for the selected ring and the larger tap area; the negative margin takes it back. */
 .premium-card .card-color-dots {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-top: 2px;
+  gap: 7px;
+  margin: -6px -4px -8px;
+  padding: 8px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.premium-card .card-color-dots::-webkit-scrollbar {
+  display: none;
 }
 
 .premium-card .card-color-dot {
-  width: 16px;
-  height: 16px;
+  position: relative;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
   border-radius: 50%;
   flex: 0 0 auto;
   background: var(--sw, #ddd);
   border: 1px solid rgba(17, 17, 17, 0.15);
   box-sizing: border-box;
+  cursor: pointer;
+}
+
+.premium-card .card-color-dot[hidden] {
+  display: none;
+}
+
+.premium-card .card-color-dot::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4.5px;
+}
+
+.premium-card .card-color-dot.is-active {
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #111;
 }
 
 .premium-card .card-color-more {
-  font-size: 10px;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 0;
+  margin: -8px 0;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  font-size: 11px;
   font-weight: 600;
-  color: #9a9a9a;
+  line-height: 14px;
+  color: #666;
+  cursor: pointer;
+}
+
+.premium-card.has-color-choice .card-img-hover {
+  display: none;
 }
 
 /* Price + the single order button, pinned to the bottom of the card. */
