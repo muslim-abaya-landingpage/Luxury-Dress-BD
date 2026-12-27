@@ -183,15 +183,23 @@
     var fn = state.opts && state.opts.detach;
     var users = usedBy(it);
     if (typeof fn !== "function" || !users.length) return;
-    if (!global.confirm("Remove this photo from " + users.join(", ") + " and delete it permanently?\n\n" +
+    // A product cannot be on the website without a photo: it is hidden (Draft), never deleted.
+    var only = typeof state.opts.onlyPhotoOf === "function" ? state.opts.onlyPhotoOf(it.value, it.card || "") : [];
+    if (only.length) {
+      if (!global.confirm("এটা এই পণ্যের একমাত্র ছবি: " + only.join(", ") + "\n\n" +
+        "• ছবিটা একেবারে মুছে যাবে, আর ফেরানো যাবে না।\n" +
+        "• পণ্যটা মুছবে না, তবে ওয়েবসাইট থেকে লুকানো থাকবে (Draft)। নতুন ছবি দিয়ে Publish চাপলে আবার দেখাবে।\n" +
+        "• এখনই পাবলিশ হবে; অন্য পণ্যে সেভ না করা বদল থাকলে সেগুলোও পাবলিশ হবে।\n\nমুছে ফেলবেন?")) return;
+    } else if (!global.confirm("Remove this photo from " + users.join(", ") + " and delete it permanently?\n\n" +
         "• If it is a product's main photo, the next photo in its gallery becomes the main photo.\n" +
         "• The catalog is published now (your other unsaved product changes are published too).\n" +
         "• The photo file is deleted after that. This cannot be undone.")) return;
     note("Removing from " + users.join(", ") + " and publishing…");
-    Promise.resolve().then(function () { return fn(it.value, it.card || ""); }).then(function (res) {
+    Promise.resolve().then(function () { return fn(it.value, it.card || "", { hide: only.length > 0 }); }).then(function (res) {
       if (!res || !res.ok) { note((res && res.message) || "Could not remove the photo from the product. Nothing was deleted.", true); return; }
       if (usedBy(it).length) { note("The photo is still used by " + usedBy(it).join(", ") + ". Nothing was deleted.", true); return; }
-      deleteFile(it, "Removed from " + users.join(", ") + " (published) and deleted.");
+      deleteFile(it, "Removed from " + users.join(", ") + " (published) and deleted." +
+        (only.length ? " " + only.join(", ") + " is now a Draft: hidden from the website until you add a photo and click Publish." : ""));
     }, function (e) { note("Not done: " + (e && e.message || e) + " — nothing was deleted.", true); });
   }
 
@@ -396,7 +404,7 @@
       '<input class="mam-url" readonly aria-label="File URL" value="' + esc(/^https?:/.test(it.url) ? it.url : location.origin + it.url) + '">' +
       '<button type="button" class="mam-link" data-mam="copy">Copy URL to clipboard</button><br>' +
       '<button type="button" class="mam-link mam-del' + (deletable ? "" : " is-blocked") + '" data-mam="delete">Delete permanently</button>' +
-      (deletable ? "" : '<p class="mam-del-why">Can\'t delete yet: this photo is on ' + esc(users.join(", ")) + "." +
+      (deletable ? "" : '<p class="mam-del-why">' + (typeof (state.opts && state.opts.detach) === "function" ? "This photo is on " : "Can\'t delete yet: this photo is on ") + esc(users.join(", ")) + "." +
         (typeof (state.opts && state.opts.detach) === "function" ? ' <button type="button" class="mam-detach" data-mam="detach">Remove from product &amp; delete</button>'
           : " Open that product, remove the photo from its images/gallery and click Update — then you can delete it here.") + "</p>") +
       "</div>";

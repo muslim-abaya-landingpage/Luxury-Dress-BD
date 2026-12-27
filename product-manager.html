@@ -4965,7 +4965,7 @@
   // The window itself is media-library.js (loaded on first use). It lists every photo: the website folder
   // (media-manifest.json) and photos uploaded from the panel to R2 (/api/media-library), newest first.
   // openMediaLibrary(onSelect, opts): onSelect(value, item) for each chosen photo, or opts.onSelectMany(items).
-  var MEDIA_SRC = "media-library.js?v=20261227-phone4";
+  var MEDIA_SRC = "media-library.js?v=20261228-delete1";
   function mediaUsedBy(value) {
     var v = String(value || "");
     if (!v) return [];
@@ -4978,14 +4978,34 @@
     return names;
   }
   // Media Library "Remove from product & delete": take a photo out of every product that uses it (main photo,
-  // gallery, colour/variation photos, card crop), then publish. A product's only photo is never removed.
+  // gallery, colour/variation photos, card crop), then publish. A product left without a photo is hidden (Draft); only when
+  // the caller has told the owner so (opts.hide).
   function mediaPhotoKey(v) {
     return String(v || "").trim().replace(/^https?:\/\/images\.muslimabaya\.com/i, "").replace(/^https?:\/\/(www\.)?muslimabaya\.com/i, "").replace(/^\/+/, "").split("?")[0];
   }
-  function detachMediaPhoto(value, card) {
+  /** Published products whose only photo (main + gallery) this is. */
+  function onlyPhotoOf(value, card) {
+    var keys = [value, card].map(mediaPhotoKey).filter(Boolean), names = [];
+    Object.keys(products).forEach(function (cat) {
+      (products[cat] || []).forEach(function (p) {
+        var all = p ? [p.image].concat(p.images || []).filter(Boolean) : [];
+        if (all.length && productStatus(p) === "publish" && all.every(function (u) { return keys.indexOf(mediaPhotoKey(u)) !== -1; })) names.push(String(p.name || p.id));
+      });
+    });
+    return names;
+  }
+  function detachMediaPhoto(value, card, how) {
     var keys = [value, card].map(mediaPhotoKey).filter(Boolean);
     var hit = function (x) { return typeof x === "string" && keys.indexOf(mediaPhotoKey(x)) !== -1; };
+    // A photo placed inside a product description goes too.
+    var withoutImg = function (html) {
+      return html.replace(/<img\b[^>]*>/gi, function (tag) {
+        var src = /\bsrc\s*=\s*["']?([^"'\s>]+)/i.exec(tag);
+        return src && hit(src[1]) ? "" : tag;
+      });
+    };
     var scrub = function (node) {
+      if (node && typeof node === "object") Object.keys(node).forEach(function (k) { if (typeof node[k] === "string" && /<img\b/i.test(node[k])) node[k] = withoutImg(node[k]); });
       if (Array.isArray(node)) {
         for (var i = node.length - 1; i >= 0; i--) { if (hit(node[i])) node.splice(i, 1); else if (node[i] && typeof node[i] === "object") scrub(node[i]); }
       } else if (node && typeof node === "object") {
@@ -4997,17 +5017,17 @@
       (products[cat] || []).forEach(function (p) {
         if (!p || !keys.some(function (k) { return JSON.stringify(p).indexOf(k) !== -1; })) return;
         var left = [p.image].concat(p.images || []).filter(function (x) { return x && !hit(x); });
-        if (!left.length && (hit(p.image) || (p.images || []).some(hit))) { only.push(String(p.name || p.id)); return; }
+        if (!left.length && productStatus(p) === "publish" && (hit(p.image) || (p.images || []).some(hit))) only.push(p);
         users.push({ p: p, left: left });
       });
     });
-    if (only.length) return Promise.resolve({ ok: false, message: "This is the only photo of " + only.join(", ") + ". Add another photo to that product first, then delete this one." });
+    if (only.length && !(how && how.hide)) return Promise.resolve({ ok: false, message: "This is the only photo of " + only.map(function (p) { return p.name || p.id; }).join(", ") + ". Add another photo to that product first, then delete this one." });
     if (!users.length) return Promise.resolve({ ok: true, products: [] });
     var before = users.map(function (u) { return JSON.stringify(u.p); });
     users.forEach(function (u) {
       if (hit(u.p.image) || (u.p.images || []).some(hit)) {
         var oldMain = u.p.image;
-        u.p.image = u.left[0];
+        u.p.image = u.left[0] || "";
         if (oldMain !== u.p.image) delete u.p.imageCard; // a card crop belongs to the old main photo
         u.p.images = u.left.slice(1);
         if (!u.p.images.length) delete u.p.images;
@@ -5016,6 +5036,7 @@
       delete u.p.image; delete u.p.images;
       scrub(u.p);
       u.p.image = main; if (gallery) u.p.images = gallery;
+      if (only.indexOf(u.p) !== -1) setProductStatus(u.p, "draft");
     });
     var undo = function () { users.forEach(function (u, i) { var old = JSON.parse(before[i]); Object.keys(u.p).forEach(function (k) { delete u.p[k]; }); Object.assign(u.p, old); }); };
     return saveAll().then(function () {
@@ -5046,6 +5067,7 @@
         preview: resolveImgForPreview,
         usedBy: mediaUsedBy,
         detach: detachMediaPhoto,
+        onlyPhotoOf: onlyPhotoOf,
         onSelect: function (items) {
           if (typeof opts.onSelectMany === "function") { opts.onSelectMany(items); return; }
           items.forEach(function (it) { if (typeof onSelect === "function") onSelect(it.value, it); });
