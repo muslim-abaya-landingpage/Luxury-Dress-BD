@@ -176,10 +176,11 @@ test('remove from product & delete: a failed publish deletes nothing and puts th
   await expect(modal.locator('.mam-side')).toContainText('Used by: Maroon Abaya Set');
 });
 
-test('remove from product & delete: a product\'s only photo is never removed', async ({ page }) => {
+test('remove from product & delete: a product\'s only photo can be deleted; the product becomes a Draft', async ({ page }) => {
   const calls = await open(page);
-  await page.evaluate(() => { window.__published = 0; window.MaCatalogPublisher = { isReady: () => true, publish: () => { window.__published++; return Promise.resolve({}); } }; });
-  page.on('dialog', (d) => d.accept());
+  await page.evaluate(() => { window.__published = []; window.MaCatalogPublisher = { isReady: () => true, publish: (files) => { window.__published.push(files); return Promise.resolve({}); } }; });
+  let answer = false; const asked = [];
+  page.on('dialog', (d) => { asked.push(d.message()); return answer ? d.accept() : d.dismiss(); });
   const modal = page.locator('#maMediaModal');
   // Replace the main photo with the new one; the product then has no other photo.
   await page.click('#pmImgEdit');
@@ -187,10 +188,22 @@ test('remove from product & delete: a product\'s only photo is never removed', a
   await modal.locator('.mam-go').click();
   await page.click('#pmImgEdit');
   await modal.locator('.mam-item').first().click();
+  // Cancel: nothing happens.
   await modal.locator('.mam-detach').click();
-  await expect(modal.locator('.mam-note')).toContainText('only photo');
-  expect(await page.evaluate(() => window.__published)).toBe(0);
+  expect(asked[0]).toContain('একমাত্র ছবি: Maroon Abaya Set');
+  expect(asked[0]).toContain('Draft');
+  expect(await page.evaluate(() => window.__published.length)).toBe(0);
   expect(calls.some((c) => c.action === 'delete')).toBe(false);
+  // OK: published without the photo, hidden, then the file is deleted.
+  answer = true;
+  await modal.locator('.mam-detach').click();
+  await expect(modal.locator('.mam-note')).toContainText('is now a Draft');
+  expect(calls.some((c) => c.action === 'delete')).toBe(true);
+  const text = await page.evaluate(() => window.__published[0].find((f) => f.path === 'category-products.js').content);
+  const p = await page.evaluate((t) => { const w = {}; new Function('window', t)(w); return Object.values(w.CATEGORY_PRODUCTS).flat().find((x) => x.name === 'Maroon Abaya Set'); }, text);
+  expect(p.status).toBe('draft');
+  expect(p.image || '').toBe('');
+  expect(text).not.toContain('new-' + 'b'.repeat(20));
 });
 
 test('delete refused by the server because the removal is not published yet: says to publish first', async ({ page }) => {
