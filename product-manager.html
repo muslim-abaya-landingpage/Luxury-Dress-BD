@@ -1555,6 +1555,26 @@
       if (el) { el.textContent = note; el.classList.add("is-dirty"); }
     });
   }
+  /** Tells the owner which colours have no photo: the website shows the main photo for those. */
+  function colorsWithoutPhotoNote(p) {
+    var rows = initialColorRows(p).filter(function (r) { return r && r.colorLabel; });
+    var none = rows.length > 1 ? rows.filter(function (r) { return !r.image; }) : [];
+    return none.length ? " No photo for: " + none.map(function (r) { return r.colorLabel; }).join(", ") + ". Add one, or remove the colour." : "";
+  }
+  /** A photo deleted from the product (main photo + gallery) must not come back on the website through a colour
+   *  or a variation that still points to it. Returns the names of the colours that lost their photo. */
+  function dropDeletedPhotoLinks(p) {
+    var photos = [p.image].concat(Array.isArray(p.images) ? p.images : []).filter(Boolean), lost = [];
+    function gone(url) { return !!url && !photos.some(function (u) { return samePhoto(u, url); }); }
+    (Array.isArray(p.colorVariants) ? p.colorVariants : []).forEach(function (r) {
+      if (!r || !gone(r.image || r.src)) return;
+      r.image = "";
+      delete r.src;
+      lost.push(r.colorLabel || r.color);
+    });
+    (Array.isArray(p.variations) ? p.variations : []).forEach(function (v) { if (v && gone(v.image)) delete v.image; });
+    return lost;
+  }
   /**
    * Before saving: any photo change not handled yet is handled, then every colour name is compared with its
    * photo, and photos of a colour that has no colour button get one without a question (not with namesOnly).
@@ -1562,7 +1582,7 @@
    */
   function checkColorNames(p, namesOnly) {
     if (!p || !colorStates) return Promise.resolve(true);
-    return followPhotos(p).then(function (note) { if (note) { savedColorNote = " " + note.replace(" Check them, then Save.", " Check them."); toast(note); } return loadScriptOnce(COLOR_DETECT_SRC); }).then(function () {
+    return followPhotos(p).then(function (note) { if (note) { savedColorNote = " " + note.replace(" Check them, then Save.", " Check them."); toast(note); } if (dropDeletedPhotoLinks(p).length) applyColorRows(p, initialColorRows(p), []); return loadScriptOnce(COLOR_DETECT_SRC); }).then(function () {
       var C = window.MaColorDetect, rows = initialColorRows(p).filter(function (r) { return r && r.colorLabel; });
       var linked = {}, had = colorState(p).had || {};
       rows.forEach(function (r) { if (r.image) linked[r.image] = true; });
@@ -2006,7 +2026,7 @@
         return saveAll();
       }).then(function (result) {
         markPhotosSeen(p);
-        restockNote += savedColorNote; savedColorNote = "";
+        restockNote += savedColorNote; savedColorNote = ""; restockNote += colorsWithoutPhotoNote(p);
         return syncStockCount(p, editTarget).then(function (note) { restockNote += note; return result; });
       }).then(function (result) {
         if (!restock) return result;
@@ -4114,6 +4134,7 @@
           var i = e.p.images.lastIndexOf(e.url);
           if (i !== -1) { e.p.images.splice(i, 1); n++; }
           if (!e.p.images.length) delete e.p.images;
+          dropDeletedPhotoLinks(e.p);
         });
         renderCatList(); renderMain();
         bg.remove();

@@ -42,5 +42,16 @@ test('every colour with a photo in the live catalog is found by its label and it
   });
   assert.ok(checked > 20);
   assert.deepEqual(wrong, []);
-  assert.match(find('', "1. Premium Linen Floral Women's Two-Piece Set [Color: Navy Blue & White]", ''), /dr-10-1794682079414-0/);
+  // The same by the name written in the order sheet, for every product whose name is used once.
+  const all = [...new Map(Object.values(w.CATEGORY_PRODUCTS).flat().filter((p) => p && p.id).map((p) => [p.id, p])).values()];
+  let named = 0; const wrongByName = [];
+  all.filter((p) => all.filter((q) => q.name === p.name).length === 1).forEach((p) => {
+    const first = {};
+    (p.colorVariants || []).forEach((v) => {
+      if (!v.image || !v.colorLabel || first[v.colorLabel]) return; first[v.colorLabel] = 1; named++;
+      if (find('', '1. ' + p.name + ' [Color: ' + v.colorLabel + ']', '') !== v.image) wrongByName.push(p.id + ' / ' + v.colorLabel);
+    });
+  });
+  assert.ok(named > 20);
+  assert.deepEqual(wrongByName, []);
 });
