@@ -1632,6 +1632,176 @@ g.getCartLineBaseName = getCartLineBaseName;
     return assignColorVariantImages(p, out);
   }
 
+
+  /* ---------- Colour dots on product cards (category pages, homepage rows, related products) ---------- */
+  var SWATCH_HEX = {
+    black: "#141414", charcoal: "#36454f", grey: "#808080", gray: "#808080", silver: "#c0c0c0", white: "#f5f5f5",
+    "off white": "#f3efe6", offwhite: "#f3efe6", cream: "#fffad7", beige: "#dec4a0", camel: "#c19a6b", brown: "#6e4828",
+    chocolate: "#522d1e", coffee: "#78553c", maroon: "#6e0f23", "dubai cherry": "#6e0f23", cherry: "#7b1530", red: "#c81e28",
+    rust: "#b7410e", orange: "#f08228", mustard: "#e1ad01", yellow: "#fadc3c", olive: "#555f28", green: "#288c3c",
+    "bottle green": "#0f4d32", emerald: "#14785a", mint: "#aae1c8", teal: "#008080", "sky blue": "#87ceeb", blue: "#2864c8",
+    "royal blue": "#283caa", navy: "#141e50", "navy blue": "#141e50", purple: "#6e328c", lavender: "#bea9e1", mauve: "#966e82",
+    pink: "#f596b4", burgundy: "#800020", magenta: "#c2185b", wine: "#722f37", "dark maroon": "#4a0a17", "baby pink": "#f8c8d7", rose: "#be5a6e", peach: "#ffd2b4",
+    turquoise: "#40c8c8", lime: "#aad23c", sage: "#96a587", "light green": "#96d28c", khaki: "#aa9b6e", coral: "#fa7d64", "hot pink": "#f03c96",
+    "dusty pink": "#cd969b", "light blue": "#afc8e1", violet: "#8c50c8", indigo: "#3c2878", gold: "#c8a03c", plum: "#5a234b", "dark grey": "#4a4a4a", "light grey": "#c8c8c8"
+  };
+  function swatchHex(label) {
+    var k = String(label || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+    if (SWATCH_HEX[k]) return SWATCH_HEX[k];
+    var words = k.split(" ");
+    for (var n = words.length - 1; n >= 0; n--) {
+      var two = n > 0 ? words[n - 1] + " " + words[n] : "";
+      if (two && SWATCH_HEX[two]) return SWATCH_HEX[two];
+      if (SWATCH_HEX[words[n]]) return SWATCH_HEX[words[n]];
+    }
+    return "";
+  }
+  /* Round colour swatch background: the colour itself; a multi-colour wheel for "Multicolor" /
+     "12 Colors"; otherwise the colour's own photo. "" = no swatch (plain text button). */
+  function swatchPhoto(image) {
+    var img = String(image || "").trim();
+    if (img && !/^(https?:)?\//.test(img)) img = "/" + img.replace(/^\.?\//, ""); // product pages live under /product/
+    // Zoom into the middle of the garment so the swatch shows the fabric, not the room or the model's face.
+    if (img && !/["'()\s]/.test(img)) return "url(" + img + ") center 55%/360% no-repeat";
+    return "";
+  }
+  function swatchBg(label, image) {
+    var text = String(label || "");
+    var patterned = /print|floral|flower|patchwork|multi|\d+\s*colou?rs?|colou?rful|check|stripe|polka|dots?\b|tie.?dye|batik|block/i.test(text);
+    // A print looks like its fabric, so its own photo is the swatch (a plain colour would mislead).
+    if (patterned && swatchPhoto(image)) return swatchPhoto(image);
+    var hex = swatchHex(label);
+    if (hex && !patterned) return hex;
+    if (patterned) return "conic-gradient(#c81e28,#f08228,#fadc3c,#288c3c,#2864c8,#6e328c,#c81e28)";
+    return swatchPhoto(image);
+  }
+  function cardPhoto(url) {
+    return g.maCatalog && typeof g.maCatalog.resolveImageUrl === "function" ? g.maCatalog.resolveImageUrl(url || "") : url || "";
+  }
+  function photoKey(url) {
+    return String(url || "").replace(/^https?:\/\/(www\.)?muslimabaya\.com/i, "").replace(/[?#].*$/, "").replace(/^\.?\/+/, "");
+  }
+  function catalogProduct(id) {
+    var all = g.CATEGORY_PRODUCTS || {}, hit = null;
+    Object.keys(all).some(function (key) {
+      return (all[key] || []).some(function (p) { if (p && String(p.id) === String(id)) { hit = p; return true; } return false; });
+    });
+    return hit;
+  }
+  /** "Tribal Maxi Dress - Black" with the colour "Black" gives "tribal maxi dress"; "" when the name has no colour ending. */
+  function designName(p) {
+    var name = String(p && p.name || "").trim().toLowerCase(), color = String(p && p.colorLabel || "").trim().toLowerCase();
+    var m = /^(.{8,}?)\s*[-\u2013\u2014|]\s*([^-\u2013\u2014|]+)$/.exec(name);
+    return m && color && m[2].trim() === color ? m[1] : "";
+  }
+  /** One design saved as a product per colour (same category, price and name apart from the colour). */
+  function siblingColors(p) {
+    var design = designName(p), all = g.CATEGORY_PRODUCTS || {}, rows = [];
+    if (!design) return rows;
+    Object.keys(all).some(function (key) {
+      var list = all[key] || [];
+      if (!list.some(function (x) { return x && x.id === p.id; })) return false;
+      list.forEach(function (x) {
+        if (!x || !x.image || x.status || x.isImageView || designName(x) !== design) return;
+        if (x.id !== p.id && (Number(x.price) !== Number(p.price) || !isInStock(x))) return;
+        rows.push({ color: colorKey(x.colorLabel), colorLabel: x.colorLabel, image: cardPhoto(x.image), card: cardPhoto(x.imageCard), id: x.id, name: x.name });
+      });
+      return true;
+    });
+    return rows;
+  }
+  var cardRows = {};
+  /** The colours a card offers, each with its own photo. own = colours already worked out by the page. */
+  function cardColorRows(p, own) {
+    if (!p) return [];
+    var rows = own || (reconcileColorVariants(p) || []).filter(function (r) { return r && r.image; }).map(function (r) {
+      return { color: r.color, colorLabel: r.colorLabel, image: cardPhoto(r.image) };
+    });
+    if (rows.length < 2) rows = siblingColors(p);
+    if (rows.length < 2) rows = [];
+    cardRows[p.id] = rows;
+    return rows;
+  }
+  function cardEsc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+  }
+  function cardColorDotsHtml(p, own) {
+    var rows = cardColorRows(p, own);
+    if (!rows.length) return "";
+    // Up to 6 colours fit in one row; with more, 5 are shown and "+N" opens the rest (the row then slides sideways).
+    var max = rows.length > 6 ? 5 : 6, main = photoKey(cardPhoto(p.image)), shown = -1;
+    rows.forEach(function (r, i) { if (shown < 0 && (r.id ? r.id === p.id : photoKey(r.image) === main)) shown = i; });
+    return '<div class="card-color-dots" role="group" aria-label="Colors" data-card-pid="' + cardEsc(p.id) + '">' + rows.map(function (r, i) {
+      var label = r.colorLabel || r.color || "", bg = swatchBg(label, r.image);
+      return '<button type="button" class="card-color-dot' + (i === shown ? " is-active" : "") + '"' + (i >= max ? ' hidden=""' : "") +
+        ' data-card-color="' + cardEsc(r.color) + '" aria-pressed="' + (i === shown) + '" aria-label="' + cardEsc(label) + '"' +
+        (bg ? ' style="--sw:' + cardEsc(bg) + '"' : "") + ' title="' + cardEsc(label) + '"></button>';
+    }).join("") + (rows.length > max ? '<button type="button" class="card-color-more" aria-label="Show all colors">+' + (rows.length - max) + "</button>" : "") + "</div>";
+  }
+  /** Tapping a dot shows that colour's photo, and the card's links open the product with the same colour chosen
+   *  (?color=, read by the product page) or, for one design saved as separate products, that colour's product.
+   *  Every address and name comes from the catalog, not from the page. */
+  function chooseCardColor(dot) {
+    var card = dot.closest(".premium-card, .ah-card"), group = dot.closest(".card-color-dots");
+    var img = card && card.querySelector(".card-img-primary, .ah-card-picture img");
+    var p = group && catalogProduct(group.getAttribute("data-card-pid"));
+    if (!img || !p) return;
+    var dots = Array.prototype.slice.call(group.querySelectorAll(".card-color-dot"));
+    var row = (cardRows[p.id] || cardColorRows(p))[dots.indexOf(dot)];
+    if (!row) return;
+    dots.forEach(function (d) {
+      d.classList.toggle("is-active", d === dot);
+      d.setAttribute("aria-pressed", d === dot ? "true" : "false");
+    });
+    var href = "/product/" + encodeURIComponent(row.id || p.id) + (row.id ? "" : "?color=" + encodeURIComponent(row.color));
+    card.querySelectorAll('a[href*="/product/"]').forEach(function (a) { a.setAttribute("href", href); });
+    if (row.name) {
+      var title = card.querySelector(".card-title-text, .ah-card-name");
+      if (title) title.textContent = row.name;
+      img.alt = row.name;
+    }
+    // The second (hover) photo may be another colour, so it stays hidden once a colour is chosen.
+    card.classList.add("has-color-choice");
+    // A homepage / related row stops sliding by itself: the customer is looking at this card.
+    var slider = card.closest(".home-section-body");
+    if (slider) {
+      slider.__ahColorChosen = true;
+      if (slider.__ahRowTimer) { clearInterval(slider.__ahRowTimer); slider.__ahRowTimer = 0; }
+    }
+    var main = cardPhoto(p.imageCard) || cardPhoto(p.image);
+    var src = photoKey(row.image) === photoKey(cardPhoto(p.image)) ? main : row.card || row.image;
+    var turn = img.__maColorTurn = (img.__maColorTurn || 0) + 1;
+    function show(url) {
+      if (img.__maColorTurn !== turn) return; // another colour was tapped meanwhile
+      var pic = img.parentNode;
+      if (pic && pic.tagName === "PICTURE") pic.querySelectorAll("source").forEach(function (s) { s.remove(); });
+      img.removeAttribute("data-defer-src");
+      if (img.getAttribute("src") !== url) img.src = url;
+    }
+    // The old photo stays until the new one has loaded. One that cannot be loaded: the main photo, never the
+    // colour that was chosen before.
+    var next = new Image();
+    next.onload = function () { show(src); };
+    next.onerror = function () { if (main) show(main); };
+    next.src = src;
+  }
+  g.maCardColors = { rows: cardColorRows, dotsHtml: cardColorDotsHtml, swatch: swatchBg };
+  if (g.document && typeof g.document.addEventListener === "function" && !g.__maCardColorsBound) {
+    g.__maCardColorsBound = true;
+    g.document.addEventListener("click", function (ev) {
+      if (!ev.target || !ev.target.closest) return;
+      var dot = ev.target.closest(".card-color-dot");
+      if (dot) { chooseCardColor(dot); return; }
+      var more = ev.target.closest(".card-color-more");
+      if (!more) return;
+      var row = more.closest(".card-color-dots"), first = row.querySelector(".card-color-dot[hidden]");
+      row.querySelectorAll(".card-color-dot[hidden]").forEach(function (d) { d.hidden = false; });
+      more.remove();
+      if (first) first.focus({ preventScroll: true });
+      row.scrollLeft = row.scrollWidth;
+    });
+  }
+
   g.maReconcileColorVariants = reconcileColorVariants;
   g.maAssignColorVariantImages = assignColorVariantImages;
   g.maCatalog = {

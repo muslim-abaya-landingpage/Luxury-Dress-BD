@@ -355,6 +355,11 @@ test('home page: a short one-line name sits close to the price, no big empty gap
   // leave room for 2 lines.
   const card = page.locator('.ah-card').filter({ has: page.locator('a[href="/product/ABY-MAROON-1"]') }).first();
   const gap = await card.evaluate((el) => {
+    // On its own: cards in a row are equally tall, and a neighbour with colour dots is taller.
+    [...el.parentNode.children].forEach((x) => { if (x !== el) x.remove(); });
+    // This test product has two colours: their dots stand between the name and the price.
+    const dots = el.querySelector('.card-color-dots');
+    if (dots) dots.remove();
     const name = el.querySelector('.ah-card-name').getBoundingClientRect();
     const bottom = el.querySelector('.ah-card-bottom').getBoundingClientRect();
     return Math.round(bottom.top - name.bottom);

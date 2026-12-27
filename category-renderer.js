@@ -1608,6 +1608,7 @@ function pqvHomeCardHtml(p) {
     "'>" +
     escapeHtml(p.name) +
     "</a>" +
+    (window.maCardColors ? window.maCardColors.dotsHtml(p) : "") +
     (outOfStock ? "<span class='ah-card-stock is-oos'>Out of Stock</span>" : "") +
     "<div class='ah-card-row ah-card-bottom'>" +
     "<span class='ah-card-price'>" +
@@ -1722,7 +1723,7 @@ function pqvHomeStartRowAuto(body, rowEl) {
     clearInterval(body.__ahRowTimer);
     body.__ahRowTimer = 0;
   }
-  if (!pqvHomeRowAutoplayAllowed() || document.hidden || !body.isConnected ||
+  if (body.__ahColorChosen || !pqvHomeRowAutoplayAllowed() || document.hidden || !body.isConnected ||
       body.__ahRowVisible === false || !pqvHomeRowCanSlide(rowEl)) return;
   body.__ahRowTimer = setInterval(function () {
     if (!body.isConnected) {
@@ -2945,46 +2946,9 @@ function pqvCounterText(i, total) {
   var pad = function (n) { return n < 10 ? "0" + n : String(n); };
   return pad(Math.min(total, i + 1) || 1) + " / " + pad(Math.max(1, total || 1));
 }
-var PQV_SWATCH_HEX = {
-  black: "#141414", charcoal: "#36454f", grey: "#808080", gray: "#808080", silver: "#c0c0c0", white: "#f5f5f5",
-  "off white": "#f3efe6", offwhite: "#f3efe6", cream: "#fffad7", beige: "#dec4a0", camel: "#c19a6b", brown: "#6e4828",
-  chocolate: "#522d1e", coffee: "#78553c", maroon: "#6e0f23", "dubai cherry": "#6e0f23", cherry: "#7b1530", red: "#c81e28",
-  rust: "#b7410e", orange: "#f08228", mustard: "#e1ad01", yellow: "#fadc3c", olive: "#555f28", green: "#288c3c",
-  "bottle green": "#0f4d32", emerald: "#14785a", mint: "#aae1c8", teal: "#008080", "sky blue": "#87ceeb", blue: "#2864c8",
-  "royal blue": "#283caa", navy: "#141e50", "navy blue": "#141e50", purple: "#6e328c", lavender: "#bea9e1", mauve: "#966e82",
-  pink: "#f596b4", burgundy: "#800020", magenta: "#c2185b", wine: "#722f37", "dark maroon": "#4a0a17", "baby pink": "#f8c8d7", rose: "#be5a6e", peach: "#ffd2b4",
-  turquoise: "#40c8c8", lime: "#aad23c", sage: "#96a587", "light green": "#96d28c", khaki: "#aa9b6e", coral: "#fa7d64", "hot pink": "#f03c96",
-  "dusty pink": "#cd969b", "light blue": "#afc8e1", violet: "#8c50c8", indigo: "#3c2878", gold: "#c8a03c", plum: "#5a234b", "dark grey": "#4a4a4a", "light grey": "#c8c8c8"
-};
-function pqvSwatchHex(label) {
-  var k = String(label || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
-  if (PQV_SWATCH_HEX[k]) return PQV_SWATCH_HEX[k];
-  var words = k.split(" ");
-  for (var n = words.length - 1; n >= 0; n--) {
-    var two = n > 0 ? words[n - 1] + " " + words[n] : "";
-    if (two && PQV_SWATCH_HEX[two]) return PQV_SWATCH_HEX[two];
-    if (PQV_SWATCH_HEX[words[n]]) return PQV_SWATCH_HEX[words[n]];
-  }
-  return "";
-}
-/* Round colour swatch background: the colour itself; a multi-colour wheel for "Multicolor" /
-   "12 Colors"; otherwise the colour's own photo. "" = no swatch (plain text button). */
-function pqvSwatchPhoto(image) {
-  var img = String(image || "").trim();
-  if (img && !/^(https?:)?\//.test(img)) img = "/" + img.replace(/^\.?\//, ""); // product pages live under /product/
-  // Zoom into the middle of the garment so the swatch shows the fabric, not the room or the model's face.
-  if (img && !/["'()\s]/.test(img)) return "url(" + img + ") center 55%/360% no-repeat";
-  return "";
-}
+/* Round colour swatch background; the colour table lives in product-utils.js (maCardColors), shared with the homepage. */
 function pqvSwatchBg(label, image) {
-  var text = String(label || "");
-  var patterned = /print|floral|flower|patchwork|multi|\d+\s*colou?rs?|colou?rful|check|stripe|polka|dots?\b|tie.?dye|batik|block/i.test(text);
-  // A print looks like its fabric, so its own photo is the swatch (a plain colour would mislead).
-  if (patterned && pqvSwatchPhoto(image)) return pqvSwatchPhoto(image);
-  var hex = pqvSwatchHex(label);
-  if (hex && !patterned) return hex;
-  if (patterned) return "conic-gradient(#c81e28,#f08228,#fadc3c,#288c3c,#2864c8,#6e328c,#c81e28)";
-  return pqvSwatchPhoto(image);
+  return window.maCardColors ? window.maCardColors.swatch(label, image) : "";
 }
 function pqvFitStage(img) {
   var stage = img && img.closest && img.closest(".pqv-main");
@@ -4204,58 +4168,6 @@ function wrapProductImageLink(innerHtml, p) {
     "</a>"
   );
 }
-/* Colour dots on a product card: tapping one shows that colour's photo on the card, and the card's links
-   open the product page with the same colour chosen (?color=, see applyPqvColorFromUrl). */
-function chooseCardColor(dot) {
-  var card = dot.closest(".premium-card");
-  var img = card && card.querySelector(".card-img-primary");
-  if (!img) return;
-  card.querySelectorAll(".card-color-dot").forEach(function (d) {
-    d.classList.toggle("is-active", d === dot);
-    d.setAttribute("aria-pressed", d === dot ? "true" : "false");
-  });
-  var color = dot.getAttribute("data-card-color") || "";
-  card.querySelectorAll('a[href^="/product/"]').forEach(function (a) {
-    a.setAttribute("href", a.getAttribute("href").split("?")[0] + (color ? "?color=" + encodeURIComponent(color) : ""));
-  });
-  // The second (hover) photo may be another colour, so it stays hidden once a colour is chosen.
-  card.classList.add("has-color-choice");
-  var photo = dot.getAttribute("data-card-photo") || "";
-  var src = photo || img.getAttribute("data-card-src") || "";
-  img.setAttribute("data-color-wanted", src);
-  if (!src || img.getAttribute("src") === src) return;
-  // The old photo stays until the new one has loaded; only the last tapped colour is shown.
-  var next = new Image();
-  next.onload = function () {
-    if (img.getAttribute("data-color-wanted") !== src) return;
-    var pic = img.parentNode;
-    if (pic && pic.tagName === "PICTURE") pic.querySelectorAll("source").forEach(function (s) { s.remove(); });
-    img.src = src;
-  };
-  // The photo cannot be loaded: the product's main photo, never the colour that was chosen before.
-  next.onerror = function () {
-    if (img.getAttribute("data-color-wanted") !== src) return;
-    // The address comes from the catalog, not from the page.
-    var products = shopCartCtx && shopCartCtx.products;
-    var product = Array.isArray(products) ? products[parseInt(card.getAttribute("data-product-idx"), 10)] : null;
-    var main = resolveCardImageCardSrc(product) || resolveCardImageSrc(product);
-    if (main) img.src = main;
-  };
-  next.src = src;
-}
-document.addEventListener("click", function (ev) {
-  if (!ev.target.closest) return;
-  var dot = ev.target.closest(".card-color-dot");
-  if (dot) { chooseCardColor(dot); return; }
-  var more = ev.target.closest(".card-color-more");
-  if (!more) return;
-  var row = more.closest(".card-color-dots");
-  var first = row.querySelector(".card-color-dot[hidden]");
-  row.querySelectorAll(".card-color-dot[hidden]").forEach(function (d) { d.hidden = false; });
-  more.remove();
-  if (first) first.focus({ preventScroll: true });
-  row.scrollLeft = row.scrollWidth;
-});
 /** Product page opened from a card with a colour chosen: start on that colour. Unknown colours are ignored. */
 function applyPqvColorFromUrl(root) {
   var want = "";
@@ -4643,43 +4555,11 @@ function buildProductCard(p, idx, waLink, detailMode, categoryKey, allProducts) 
   // Grid-card category label + colour dots: "ABAYA · 3 COLORS" above the name,
   // small round swatches below it. Only shown when there is more than one saved colour.
   var gridCatLabel = escapeHtml(pqvCategoryName(categoryKey));
-  // Once colours have their own photos, a colour without one gets no dot here: tapping it could only show another
-  // colour's dress. It can still be chosen on the product page, which says that its photo is missing.
-  var gridColorVariants = getProductColorVariants(p);
-  var gridWithPhoto = gridColorVariants.filter(function (row) { return !!row.image; });
-  if (gridWithPhoto.length) gridColorVariants = gridWithPhoto;
-  // Up to 6 colours fit in one row; with more, 5 are shown and "+N" opens the rest (the row then slides sideways).
-  var GRID_COLOR_DOTS_MAX = gridColorVariants.length > 6 ? 5 : 6;
-  var gridColorDotsHtml = "";
-  if (gridColorVariants.length > 1) {
-    var gridShownColor = -1;
-    gridColorVariants.forEach(function (row, i) {
-      if (gridShownColor < 0 && row.image && pqvSamePhoto(row.image, resolveCardImageSrc(p))) gridShownColor = i;
-    });
-    gridColorDotsHtml =
-      '<div class="card-color-dots" role="group" aria-label="Colors">' +
-      gridColorVariants
-        .map(function (row, i) {
-          var label = row.colorLabel || row.color || "";
-          var bg = pqvSwatchBg(label, row.image);
-          return (
-            '<button type="button" class="card-color-dot' + (i === gridShownColor ? " is-active" : "") + '"' +
-            (i >= GRID_COLOR_DOTS_MAX ? " hidden" : "") +
-            ' data-card-color="' + escapeHtml(row.color || "") + '"' +
-            // No photo of its own: the card goes back to the product's main photo.
-            ' data-card-photo="' + escapeHtml(i === gridShownColor ? "" : row.image || "") + '"' +
-            ' aria-pressed="' + (i === gridShownColor ? "true" : "false") + '" aria-label="' + escapeHtml(label) + '"' +
-            (bg ? ' style="--sw:' + escapeHtml(bg) + '"' : "") +
-            (label ? ' title="' + escapeHtml(label) + '"' : "") +
-            "></button>"
-          );
-        })
-        .join("") +
-      (gridColorVariants.length > GRID_COLOR_DOTS_MAX
-        ? '<button type="button" class="card-color-more" aria-label="Show all colors">+' + (gridColorVariants.length - GRID_COLOR_DOTS_MAX) + "</button>"
-        : "") +
-      "</div>";
-  }
+  // Colour dots (product-utils.js maCardColors, the same on every card of the site).
+  var gridOwnColors = getProductColorVariants(p).filter(function (row) { return !!row.image; });
+  var gridColors = window.maCardColors;
+  var gridColorCount = gridColors ? gridColors.rows(p, gridOwnColors).length : 0;
+  var gridColorDotsHtml = gridColors ? gridColors.dotsHtml(p, gridOwnColors) : "";
 
   if (detailMode) {
     return (
@@ -4759,8 +4639,8 @@ waOrderText +
       ? '<div class="card-cat-row"><span class="card-cat" lang="en">' +
         gridCatLabel +
         "</span>" +
-        (gridColorVariants.length > 1
-          ? '<span class="card-color-count">' + gridColorVariants.length + " COLORS</span>"
+        (gridColorCount > 1
+          ? '<span class="card-color-count">' + gridColorCount + " COLORS</span>"
           : "") +
         "</div>"
       : "") +
