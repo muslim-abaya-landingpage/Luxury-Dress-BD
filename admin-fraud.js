@@ -65,7 +65,7 @@
         setProtectionState("Connected","ok");
         target.innerHTML=
           tile("WhatsApp OTP", otp?"Credentials configured":"Not configured")+
-          tile("OTP policy", settings.mobileVerification?"Enabled for eligible risk orders":"Disabled")+
+          tile("Phone check", (settings.mobileVerification?(otp?"Paid WhatsApp OTP":"Paid OTP on, not connected (free check in use)"):"Free: call / WhatsApp yourself")+' <a href="admin-order-settings.html#verification">Change</a>')+
           tile("Courier protection", courier?"Enabled":"Disabled")+
           tile("Minimum delivery success ratio", esc(settings.courierSuccessRatio==null?"—":settings.courierSuccessRatio+"%"))+
           tile("Duplicate protection", (settings.duplicateBlock?"Enabled":"Disabled")+" · "+esc(settings.duplicateWindowMinutes||"—")+" minutes");

@@ -472,11 +472,12 @@
     var body = new FormData();
     fd.forEach(function (value, key) { body.append(key, value); });
     body.append("_ma_target", apiUrl());
+    body.append("OtpUi", "1");
     return fetch("/_ma/order", { method: "POST", body: body, credentials: "same-origin", cache: "no-store" })
       .then(function (res) {
         return res.text().then(function (text) {
           var t = String(text || "").trim();
-          if (t.indexOf("Success") === 0 || t.indexOf("Error|") === 0) return t;
+          if (t.indexOf("Success") === 0 || t.indexOf("Error|") === 0 || t.indexOf("NeedsOtp|") === 0) return t;
           throw new Error("EDGE_UNAVAILABLE");
         });
       });
@@ -492,6 +493,28 @@
     return new Promise(function (resolve, reject) {
       var timer = setTimeout(function () { reject(new Error("TIMEOUT")); }, ms);
       promise.then(function (v) { clearTimeout(timer); resolve(v); }, function (e) { clearTimeout(timer); reject(e); });
+    });
+  }
+
+  /* "NeedsOtp|": paid WhatsApp OTP is on and this order looks risky. Ask for the code and send the same order again;
+     if order-otp.js cannot load, the order goes without a code (marked "not verified"). */
+  function askOtp(phone, id) {
+    return new Promise(function (resolve) {
+      var skip = function () { resolve({ OtpSkip: "1" }); };
+      var ask = function () { window.maOrderOtp(phone, id).then(resolve, skip); };
+      if (window.maOrderOtp) { ask(); return; }
+      var s = document.createElement("script");
+      s.src = "/order-otp.js?v=20261228a";
+      s.onload = function () { if (window.maOrderOtp) ask(); else skip(); };
+      s.onerror = skip;
+      document.head.appendChild(s);
+    });
+  }
+  function withOtp(text, fd, phone, id, resend) {
+    if (text.indexOf("NeedsOtp|") !== 0) return text;
+    return askOtp(phone, id).then(function (answer) {
+      Object.keys(answer).forEach(function (key) { fd.set(key, answer[key]); });
+      return resend().then(function (again) { return withOtp(again, fd, phone, id, resend); });
     });
   }
 
@@ -527,7 +550,9 @@
     }
     var fd = buildPayload(v);
     setBusy(true);
-    withTimeout(postEdge(fd).catch(function () { return postDirect(fd); }), 45000)
+    var send = function () { return withTimeout(postEdge(fd).catch(function () { return postDirect(fd); }), 45000); };
+    send()
+      .then(function (text) { return withOtp(text, fd, v.phone, state.eventId, send); })
       .then(function (text) {
         if (text.indexOf("Success") === 0) {
           var oid = text.indexOf("|") !== -1 ? text.split("|")[1].trim() : "";

@@ -18,13 +18,15 @@ const INBOX_SQL = `CREATE TABLE order_inbox (event_id TEXT PRIMARY KEY, created_
   status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0, next_at INTEGER NOT NULL DEFAULT 0, target TEXT NOT NULL,
   payload TEXT NOT NULL, name TEXT, phone TEXT, total TEXT, order_id TEXT, last_response TEXT)`;
 
-function makeDB() {
+function makeDB({ paid = true } = {}) {
   const db = new DatabaseSync(':memory:');
   db.exec(INBOX_SQL);
   db.exec(fs.readFileSync(path.join(root, 'cloudflare-worker/schema-ip.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(root, 'cloudflare-worker/schema-device.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(root, 'cloudflare-worker/schema-device-fp.sql'), 'utf8'));
   db.exec(fs.readFileSync(path.join(root, 'cloudflare-worker/schema-otp.sql'), 'utf8'));
+  db.exec('CREATE TABLE site_settings (key TEXT PRIMARY KEY, value TEXT, updated_at INTEGER, updated_by TEXT)');
+  if (paid) db.prepare("INSERT INTO site_settings (key, value) VALUES ('order_settings', ?)").run(JSON.stringify({ mobileVerification: true }));
   return {
     raw: db,
     prepare(sql) {
@@ -44,9 +46,9 @@ const TARGET = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtH
 const PHONE = '01712345678';
 const FP_A = 'b'.repeat(64);
 
-function makeOrderRequest(eventId, { phone = PHONE, deviceFp = '', otpToken = '' } = {}) {
+function makeOrderRequest(eventId, { phone = PHONE, deviceFp = '', otpToken = '', extra = {} } = {}) {
   const fd = new FormData();
-  [['RecordType', 'Order'], ['EventID', eventId], ['Name', 'Test Buyer'], ['Phone', phone], ['Total', '1650'], ['_ma_target', TARGET]]
+  [['RecordType', 'Order'], ['EventID', eventId], ['Name', 'Test Buyer'], ['Phone', phone], ['Total', '1650'], ['_ma_target', TARGET], ['OtpUi', '1'], ...Object.entries(extra)]
     .forEach(([k, v]) => fd.append(k, v));
   if (deviceFp) fd.append('DeviceFP', deviceFp);
   if (otpToken) fd.append('OtpToken', otpToken);
@@ -58,8 +60,14 @@ function makeOrderRequest(eventId, { phone = PHONE, deviceFp = '', otpToken = ''
   return req;
 }
 
+// /_ma/otp/send only serves an order that waits for a code.
+function hold(DB, phone) {
+  DB.raw.prepare("INSERT OR IGNORE INTO order_inbox (event_id, created_at, updated_at, status, target, payload, phone) VALUES (?, 1, ?, 'awaiting_otp', ?, '[]', ?)")
+    .run('held_' + phone, Date.now(), TARGET, phone);
+}
+
 function makeApiRequest(path, fields) {
-  const body = new URLSearchParams(fields);
+  const body = new URLSearchParams({ EventID: 'held_' + fields.Phone, ...fields });
   return new Request('https://muslimabaya.com' + path, {
     method: 'POST', body,
     headers: { Origin: 'https://muslimabaya.com' },
@@ -148,6 +156,7 @@ test('without WhatsApp/OTP secrets configured, a risk-flagged order proceeds as 
 test('/_ma/otp/send stores a hashed (not plaintext) code and sends it over WhatsApp', async () => {
   installFetchMock();
   const DB = makeDB();
+  hold(DB, PHONE);
   const res = await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB, ...OTP_ENV });
   const body = await res.json();
   assert.equal(body.ok, true);
@@ -163,6 +172,7 @@ test('/_ma/otp/send stores a hashed (not plaintext) code and sends it over Whats
 test('/_ma/otp/send is a no-op (clear error) when WhatsApp secrets are not configured', async () => {
   installFetchMock();
   const DB = makeDB();
+  hold(DB, PHONE);
   const res = await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB });
   const body = await res.json();
   assert.equal(body.ok, false);
@@ -174,7 +184,9 @@ test('/_ma/otp/send is a no-op (clear error) when WhatsApp secrets are not confi
 test('a resend within the cooldown window is rejected', async () => {
   installFetchMock();
   const DB = makeDB();
+  hold(DB, PHONE);
   await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB, ...OTP_ENV });
+  hold(DB, PHONE);
   const res2 = await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB, ...OTP_ENV });
   const body2 = await res2.json();
   assert.equal(body2.ok, false);
@@ -192,6 +204,7 @@ test('more than 5 codes to the same phone within an hour are rate-limited', asyn
     DB.raw.prepare('INSERT INTO order_otp_log (phone, otp_hash, created_at, expires_at, attempts) VALUES (?, ?, ?, ?, 0)')
       .run('01712345678', 'deadbeef', now - 58000 - i * 1000, now + 5 * 60 * 1000);
   }
+  hold(DB, PHONE);
   const res = await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB, ...OTP_ENV });
   const body = await res.json();
   assert.equal(body.ok, false);
@@ -203,6 +216,7 @@ test('more than 5 codes to the same phone within an hour are rate-limited', asyn
 test('/_ma/otp/verify rejects a wrong code and counts the attempt, accepts the right one', async () => {
   installFetchMock();
   const DB = makeDB();
+  hold(DB, PHONE);
   await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB, ...OTP_ENV });
   const code = sentCode();
 
@@ -223,6 +237,7 @@ test('/_ma/otp/verify rejects a wrong code and counts the attempt, accepts the r
 test('5 wrong attempts lock the code out, even with the right one', async () => {
   installFetchMock();
   const DB = makeDB();
+  hold(DB, PHONE);
   await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE }), { DB, ...OTP_ENV });
   const code = sentCode();
   for (let i = 0; i < 5; i += 1) {
@@ -244,6 +259,7 @@ test('a verified OTP token releases the same held order to Apps Script, end to e
   const held = await worker.fetch(makeOrderRequest('otp_e2e_hold', { phone: heldPhone, deviceFp: FP_A }), { DB, ...OTP_ENV }, c);
   assert.equal(await held.text(), 'NeedsOtp|otp_e2e_hold');
 
+  hold(DB, heldPhone);
   await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: heldPhone }), { DB, ...OTP_ENV });
   const code = sentCode();
   const verify = await worker.fetch(makeApiRequest('/_ma/otp/verify', { Phone: heldPhone, Code: code }), { DB, ...OTP_ENV });
@@ -265,6 +281,7 @@ test('a token issued for one phone cannot release an order for a different phone
   const heldPhone = '01710001088';
   await worker.fetch(makeOrderRequest('otp_mismatch_hold', { phone: heldPhone, deviceFp: FP_A }), { DB, ...OTP_ENV }, c);
 
+  hold(DB, '01799998888');
   await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: '01799998888' }), { DB, ...OTP_ENV });
   const code = sentCode();
   const verify = await worker.fetch(makeApiRequest('/_ma/otp/verify', { Phone: '01799998888', Code: code }), { DB, ...OTP_ENV });
@@ -273,5 +290,99 @@ test('a token issued for one phone cannot release an order for a different phone
   const resubmit = await worker.fetch(makeOrderRequest('otp_mismatch_hold', { phone: heldPhone, deviceFp: FP_A, otpToken: token }), { DB, ...OTP_ENV }, c);
   await c.done();
   assert.equal(await resubmit.text(), 'NeedsOtp|otp_mismatch_hold');
+  restoreFetch();
+});
+
+const lastSheetPost = () => sheetPosts[sheetPosts.length - 1];
+let sheetPosts = [];
+function recordSheet() {
+  sheetPosts = [];
+  const inner = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).startsWith('https://script.google.com/') && opts && opts.body) sheetPosts.push(Object.fromEntries(await new Response(opts.body).formData()));
+    return inner(url, opts);
+  };
+}
+
+test('free mode (switch off, the default): no hold and no paid message, even with everything connected', async () => {
+  installFetchMock();
+  const DB = makeDB({ paid: false });
+  const c = ctx();
+  await driveToReviewLevel(DB, c, 'otp_free');
+  const res = await worker.fetch(makeOrderRequest('otp_free_4', { phone: '01710001003', deviceFp: FP_A }), { DB, ...OTP_ENV }, c);
+  await c.done();
+  assert.equal(await res.text(), 'Success|MA-OTP-TEST');
+  hold(DB, PHONE);
+  const send = await worker.fetch(makeApiRequest('/_ma/otp/send', { Phone: PHONE, X: '1' }), { DB, ...OTP_ENV });
+  assert.equal((await send.json()).error, 'SWITCHED_OFF');
+  assert.equal(whatsappCalls.length, 0);
+  restoreFetch();
+});
+
+test('a form that cannot ask for a code is never held', async () => {
+  installFetchMock();
+  const DB = makeDB();
+  const c = ctx();
+  await driveToReviewLevel(DB, c, 'otp_old');
+  const req = makeOrderRequest('otp_old_4', { phone: '01710001003', deviceFp: FP_A, extra: { OtpUi: '' } });
+  const fd = await req.formData(); fd.delete('OtpUi');
+  const plain = new Request(req.url, { method: 'POST', body: fd, headers: { Origin: 'https://muslimabaya.com', 'CF-Connecting-IP': '103.4.5.6' } });
+  const res = await worker.fetch(plain, { DB, ...OTP_ENV }, c);
+  await c.done();
+  assert.equal(await res.text(), 'Success|MA-OTP-TEST');
+  restoreFetch();
+});
+
+test('"send without a code" saves the held order, marked not verified; a first try cannot skip', async () => {
+  installFetchMock();
+  recordSheet();
+  const DB = makeDB();
+  const c = ctx();
+  await driveToReviewLevel(DB, c, 'otp_skip');
+  const order = () => makeOrderRequest('otp_skip_4', { phone: '01710001003', deviceFp: FP_A, extra: { OtpSkip: '1', PhoneCheck: 'verified' } });
+  assert.equal(await (await worker.fetch(order(), { DB, ...OTP_ENV }, c)).text(), 'NeedsOtp|otp_skip_4');
+  assert.equal(await (await worker.fetch(order(), { DB, ...OTP_ENV }, c)).text(), 'Success|MA-OTP-TEST');
+  await c.done();
+  assert.equal(lastSheetPost().PhoneCheck, 'unverified');
+  assert.match(lastSheetPost().SpecialNotes, /ফোন যাচাই হয়নি/);
+  restoreFetch();
+});
+
+test('an abandoned held order reaches the sheet after 15 minutes, not before, with the owner policy fields', async () => {
+  installFetchMock();
+  recordSheet();
+  const DB = makeDB();
+  const c = ctx();
+  await driveToReviewLevel(DB, c, 'otp_left');
+  await worker.fetch(makeOrderRequest('otp_left_4', { phone: '01710001003', deviceFp: FP_A }), { DB, ...OTP_ENV }, c);
+  const status = () => DB.raw.prepare("SELECT status FROM order_inbox WHERE event_id='otp_left_4'").get().status;
+  const cron = async () => { const k = ctx(); await worker.scheduled({ cron: '*/2 * * * *' }, { DB, ...OTP_ENV }, k); await k.done(); };
+  await cron();
+  assert.equal(status(), 'awaiting_otp');
+  DB.raw.prepare("UPDATE order_inbox SET updated_at = ? WHERE event_id='otp_left_4'").run(Date.now() - 16 * 60 * 1000);
+  await cron();
+  assert.equal(status(), 'saved');
+  assert.equal(lastSheetPost().EventID, 'otp_left_4');
+  assert.equal(lastSheetPost().PhoneCheck, 'unverified');
+  assert.equal(lastSheetPost().DuplicateBlock, 'true');
+  restoreFetch();
+});
+
+test('paid codes: only to a waiting order\'s own phone, and at most 50 a day; the button carries the code', async () => {
+  installFetchMock();
+  const DB = makeDB();
+  const none = await worker.fetch(makeApiRequest('/_ma/otp/send', { EventID: 'nope', Phone: PHONE }), { DB, ...OTP_ENV });
+  assert.equal((await none.json()).error, 'NO_ORDER');
+  hold(DB, PHONE);
+  const other = await worker.fetch(makeApiRequest('/_ma/otp/send', { EventID: 'held_' + PHONE, Phone: '01799990000' }), { DB, ...OTP_ENV });
+  assert.equal((await other.json()).error, 'NO_ORDER');
+  const ok = await worker.fetch(makeApiRequest('/_ma/otp/send', { EventID: 'held_' + PHONE, Phone: PHONE }), { DB, ...OTP_ENV });
+  assert.equal((await ok.json()).ok, true);
+  assert.deepEqual(whatsappCalls[0].template.components[1], { type: 'button', sub_type: 'url', index: '0', parameters: [{ type: 'text', text: sentCode() }] });
+  for (let i = 0; i < 50; i += 1) DB.raw.prepare('INSERT INTO order_otp_log (phone, otp_hash, created_at, expires_at, attempts) VALUES (?, ?, ?, ?, 0)').run('0180000' + (1000 + i), 'x', Date.now(), 0);
+  hold(DB, '01755556666');
+  const over = await worker.fetch(makeApiRequest('/_ma/otp/send', { EventID: 'held_01755556666', Phone: '01755556666' }), { DB, ...OTP_ENV });
+  assert.equal((await over.json()).error, 'DAILY_LIMIT');
+  assert.equal(whatsappCalls.length, 1);
   restoreFetch();
 });
