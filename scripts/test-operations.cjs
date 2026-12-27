@@ -28,12 +28,14 @@ for(const p of catalog.products){let size;
  const withPl={...solo,id:'PL-T',palazzoLengths:['40']};
  assert.throws(()=>c.opsLinePrice_({qty:1,size:'Body '+b+' · Length '+solo.dressLengths[0],productType:t},withPl),/INVALID_SIZE/);}
 const dr4=catalog.products.find(p=>p.id==='DR-4');
-assert(dr4,'DR-4 must be present in the generated catalog validation model');
+// The owner may delete this product; that must not stop the website build.
+if(dr4){
 let dr4Size='Body '+dr4.bodySizes[0]+' · Length '+dr4.dressLengths[0];
 if(dr4.sleeveSizes&&dr4.sleeveSizes.length)dr4Size+=' · Sleeve '+dr4.sleeveSizes[0];
 if(dr4.palazzoLengths&&dr4.palazzoLengths.length)dr4Size+=' · Palazzo '+dr4.palazzoLengths[0];
 const dr4Line={id:dr4.id,qty:1,price:1,size:dr4Size};
 assert.equal(c.opsLinePrice_(dr4Line,dr4),dr4.price,'DR-4 free-size combination must follow the catalog bodySizes/dressLengths model');
+}
 const ab={id:'TEST-ABAYA',name:'Test Abaya',category:'abaya',kind:'abaya',price:1750,prices:{'Full Set':1750,'Abaya Only':1550},bodySizes:['42'],lengths:['52'],custom:[{length:59,lengthExtra:250,width:49,widthExtra:250},{length:60,lengthExtra:250,width:50,widthExtra:250}]};
 assert.equal(c.opsLinePrice_({qty:1,size:'Body 42 · Length 52',productType:'FullSet'},ab),ab.prices['Full Set']);
 assert.throws(()=>c.opsLinePrice_({qty:1,size:'52',productType:'Full Set'},ab),/INVALID_SIZE/);
@@ -121,8 +123,9 @@ vm.runInContext(pageSource,browser);
 const pd=browser.window.__opsTest;
 // The owner's panel may give TP-6 a new ID when it is edited, so find it by ID or SKU, or by its variation SKUs.
 const twoPieceList=browser.window.CATEGORY_PRODUCTS['premium-two-piece'];
-const titleAbayaTwoPiece=twoPieceList.find(p=>p.id==='TP-6'||p.sku==='TP-6'||(p.formerIds||[]).includes('TP-6'))||twoPieceList.find(p=>Array.isArray(p.variations)&&p.variations.some(v=>/^TP-6-/.test(String(v&&v.sku||''))));
-assert(titleAbayaTwoPiece,'the TP-6 popcorn two-piece set is in the catalog');
+const liveTwoPiece=twoPieceList.find(p=>p.id==='TP-6'||p.sku==='TP-6'||(p.formerIds||[]).includes('TP-6'))||twoPieceList.find(p=>Array.isArray(p.variations)&&p.variations.some(v=>/^TP-6-/.test(String(v&&v.sku||''))));
+// Deleted by the owner: the same rules are checked on a fixed copy, so the website can still be published.
+const titleAbayaTwoPiece=liveTwoPiece||{id:'TP-6',name:'Popcorn Two-Piece Abaya Style Set',category:'premium-two-piece',price:1000,image:'https://images.muslimabaya.com/images/uploads/fixture-a.webp',images:['https://images.muslimabaya.com/images/uploads/fixture-b.webp'],color:'black-pink',colorLabel:'Black, Pink',colorVariants:[{color:'black',colorLabel:'Black',image:'https://images.muslimabaya.com/images/uploads/fixture-a.webp'},{color:'pink',colorLabel:'Pink',image:'https://images.muslimabaya.com/images/uploads/fixture-b.webp'}],bodySizes:['48'],dressLengths:['46'],palazzoLengths:['40']};
 assert.equal(browser.window.isAbayaProduct(titleAbayaTwoPiece,'premium-two-piece'),false);
 assert.equal(browser.window.isTwoPieceProduct(titleAbayaTwoPiece,'premium-two-piece'),true);
 const normalizedTp6=browser.window.maCatalog.normalizeProductEntry(titleAbayaTwoPiece,'premium-two-piece',0);
@@ -137,7 +140,9 @@ assert.equal(tp6Gallery[0],normalizedTp6.image,'TP-6 gallery starts with its pri
 assert.equal(new Set(tp6Gallery).size,tp6Gallery.length,'TP-6 gallery has no duplicate photos');
 const tp6ColorsWithImages=tp6Colors.filter(color=>color.image);
 assert(tp6Colors.length>=2,'TP-6 still offers several colors');
-assert.equal(tp6ColorsWithImages.length,tp6Colors.length,'every TP-6 color choice has a mapped photo');
+// The owner may delete a color's photo. This runs in the website build, so that must never stop a deployment:
+// a color keeps exactly the photo saved for it, and no photo is used that is not saved on the product.
+for(const row of (normalizedTp6.colorVariants||[]).filter(v=>v&&v.image&&tp6Expected.includes(v.image)))assert(tp6Colors.some(color=>color.color===row.color&&color.image===row.image),row.colorLabel+' keeps its own photo');
 for(const color of tp6ColorsWithImages){assert(!color.image.startsWith('blob:'),color.colorLabel+' has a durable image');assert(tp6Gallery.includes(color.image),color.colorLabel+' image is present in the gallery');if(!/^https?:\/\//.test(color.image))assert(fs.existsSync(path.join(root,color.image)),color.colorLabel+' image asset exists');else assert(/^https:\/\/images\.muslimabaya\.com\//.test(color.image),color.colorLabel+' image is on the site image host');pd.state.galleryImages=tp6Gallery.slice();pd.state.activeImage=0;assert.equal(pd.applyColorVariant(color),true);assert.equal(pd.state.selectedColor,color.color);assert.equal(pd.state.galleryImages[pd.state.activeImage],color.image);}
 const customColorProduct=browser.window.maCatalog.normalizeProductEntry({id:'CUSTOM-COLOR',name:'Custom color test',image:'/images/uploads/custom-black.webp',images:['/images/uploads/custom-plum.webp'],colorLabel:'Black, Deep Plum',colorVariants:[{color:'black',colorLabel:'Black',image:'/images/uploads/custom-black.webp'},{color:'deep-plum',colorLabel:'Deep Plum',image:'/images/uploads/custom-plum.webp'}]},'test',0);
 const customColorRows=pd.getProductColorVariants(customColorProduct);
@@ -166,7 +171,9 @@ pd.state.category='abaya';pd.state.product={id:'TEST-ABAYA',category:'abaya',bod
 assert.equal(pd.selectedVariant(),'Body 44 · Length 52');
 pd.state.category='premium-two-piece';pd.state.product={id:'TEST-TWO',category:'premium-two-piece',bodySizes:['38'],dressLengths:['40'],sleeveSizes:['21'],palazzoLengths:['38']};pd.state.selectedSize='38';pd.state.selectedDressLength='40';pd.state.selectedSleeveLength='21';pd.state.selectedPalazzoLength='38';
 assert.equal(pd.selectedVariant(),'Body 38 · Length 40 · Sleeve 21 · Palazzo 38');
-const drSource=browser.window.CATEGORY_PRODUCTS['premium-two-piece'].find(p=>p.id==='DR-01'||(p.formerIds||[]).includes('DR-01'));
+// Fixed copy, used when the owner has deleted this product.
+const drFixture={id:'DR-01',name:'Two-Piece Set',category:'premium-two-piece',price:1450,image:'https://images.muslimabaya.com/images/uploads/fixture-a.webp',bodySizes:['52'],dressLengths:['44'],sleeveSizes:['19'],palazzoLengths:['40']};
+const drSource=browser.window.CATEGORY_PRODUCTS['premium-two-piece'].find(p=>p.id==='DR-01'||(p.formerIds||[]).includes('DR-01'))||drFixture;
 const drNormalized=browser.window.maCatalog.normalizeProductEntry(drSource,'premium-two-piece',0);
 assert.deepEqual(Array.from(drNormalized.sleeveSizes),['19']);
 pd.state.product=drNormalized;pd.state.category='premium-two-piece';pd.state.selectedSize='52';pd.state.selectedDressLength='44';pd.state.selectedSleeveLength='19';pd.state.selectedPalazzoLength='40';
@@ -175,7 +182,7 @@ pd.renderSizeOptions();
 for(const [id,label,value] of [['pdSizeGroup','Body Size','52'],['pdDressOptions','Dress Length (inches)','44'],['pdSleeveOptions','Sleeve Length (inches)','19'],['pdPalazzoOptions','Palazzo Length (inches)','40']]){assert(browserElements[id].innerHTML.includes(label),id+' label');assert(browserElements[id].innerHTML.includes(value),id+' value');}
 const drVariant=pd.selectedVariant();
 assert.equal(drVariant,'Body 52 · Length 44 · Sleeve 19 · Palazzo 40');
-const dr01=catalog.products.find(p=>p.id==='DR-01'||(p.formerIds||[]).includes('DR-01'));
+const dr01=catalog.products.find(p=>p.id==='DR-01'||(p.formerIds||[]).includes('DR-01'))||drFixture;
 assert.equal(c.opsLinePrice_({qty:1,size:drVariant},dr01),dr01.price);
 pd.state.category='tops-kurti';pd.state.product={id:'TEST-KURTI'};pd.state.selectedSize='38';assert.equal(pd.selectedVariant(),'38');
 for(const file of ['apps-script/Code.gs','apps-script/AdminOrders.gs','apps-script/Operations.gs','admin-operations.js','product-page.js','custom-size-modal.js','category-renderer.js','reviews-widget.js'])new vm.Script(fs.readFileSync(path.join(root,file),'utf8'),{filename:file});

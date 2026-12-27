@@ -276,3 +276,23 @@ test('an automatically added colour the owner removes is not added again on Upda
   expect((await saved(page)).label).toBe('Blue');
   await expect(page.locator('#pmColorCheck')).toHaveCount(0);
 });
+
+test('a photo deleted from the gallery is not kept by its colour or by a variation', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue'], ['Pink', 'pink']],
+    extra: 'productType: "variable", variations: [{size: "Body 48", price: 900, image: "/images/uploads/t-pink.png"}],' });
+  await page.locator('.pm-wp-gal-del').first().click();
+  await page.click('#pmEditUpdate');
+  const p = await saved(page);
+  expect(p.rows.map((r) => [r.colorLabel, r.image])).toEqual([['Blue', '/images/uploads/t-blue.png'], ['Pink', '']]);
+  expect(p.block).not.toContain('t-pink.png');
+  expect(p.block).toContain('Body 48'); // the variation itself stays
+  await expect(page.locator('body')).toContainText('No photo for: Pink');
+});
+
+test('colours that still point to photos deleted earlier: the new gallery photo takes the place, the old ones go', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['olive'], rows: [['Blue', 'blue'], ['Olive', 'denim'], ['Pink', 'pink']] });
+  await page.click('#pmEditUpdate');
+  const p = await saved(page);
+  expect(p.rows.map((r) => r.image)).toEqual(['/images/uploads/t-blue.png', '/images/uploads/t-olive.png', '']);
+  expect(p.block).not.toMatch(/t-(denim|pink)\.png/);
+});

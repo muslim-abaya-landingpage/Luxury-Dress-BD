@@ -4252,7 +4252,7 @@ function applyPqvColorFromUrl(root) {
 function getCategoryFallbackImage(categoryKey) {
   var fallbacks = {
     abaya: "images/Maroon Abaya Set.jpeg",
-    "premium-two-piece": "images/premium-pink-floral-co-ord-set.webp",
+    "premium-two-piece": "images/Baby-Pink-Floral-Print.jpeg",
     "cover-up": "images/Royal-Blue-Golden-Floral-Print.jpeg",
     "tops-kurti": "images/Black-White-Polka-Dots.jpeg",
     embroidery: "images/Black-Base-Rose-Floral.jpeg",
