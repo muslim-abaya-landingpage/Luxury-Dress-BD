@@ -207,3 +207,66 @@ body.global-layout #homeCatnav {
 @media(max-width:767px){.ma-image-category-section{margin:20px auto 28px;padding:0 12px}.ma-image-category-heading{margin-bottom:14px}.ma-image-category-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.ma-image-category-card{aspect-ratio:3/3.8}.ma-image-category-name{left:10px;right:30px;bottom:12px;font-size:11px;letter-spacing:.055em}.ma-image-category-arrow{right:8px;bottom:9px;width:22px;height:22px}.ma-image-category-card img{transform:none}}
 /* Match the existing fixed mobile navigation to the MUSLIM ABAYA black-and-gold identity. */
 @media(max-width:768px){.mbn-bar{background:#111!important;border-top:1px solid rgba(198,164,103,.65)!important;box-shadow:0 -5px 18px rgba(0,0,0,.18)!important}.mbn-item,.mbn-label{color:#f7f2e8!important}.mbn-item.is-active,.mbn-item.is-active .mbn-label{color:#d3b477!important}.mbn-item.is-active::after{background:#d3b477!important}.mbn-badge{background:#c5a46b!important;color:#111!important}.mbn-item:focus-visible{outline-color:#d3b477!important}}
+
+/* Small round colour swatches under the name: buttons that change the card photo. The row's padding
+   leaves room for the selected ring and the larger tap area; the negative margin takes it back. */
+.ah-card .card-color-dots {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 0 0 auto;
+  margin: -6px -4px -8px;
+  padding: 8px 4px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+}
+
+.ah-card .card-color-dots::-webkit-scrollbar {
+  display: none;
+}
+
+.ah-card .card-color-dot {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--sw, #ddd);
+  border: 1px solid rgba(17, 17, 17, 0.15);
+  box-sizing: border-box;
+  cursor: pointer;
+}
+
+.ah-card .card-color-dot[hidden] {
+  display: none;
+}
+
+.ah-card .card-color-dot::after {
+  content: "";
+  position: absolute;
+  inset: -9px -4.5px;
+}
+
+.ah-card .card-color-dot.is-active {
+  box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px #111;
+}
+
+.ah-card .card-color-more {
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 0;
+  margin: -8px 0;
+  padding: 10px 4px;
+  border: 0;
+  background: none;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 14px;
+  color: #666;
+  cursor: pointer;
+}

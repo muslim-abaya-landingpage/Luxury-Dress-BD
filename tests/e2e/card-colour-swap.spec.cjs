@@ -76,6 +76,51 @@ for (const vp of [{ name: 'phone', width: 360, height: 760 }, { name: 'desktop',
   });
 }
 
+for (const vp of [{ name: 'phone', width: 360, height: 760 }, { name: 'desktop', width: 1280, height: 900 }]) {
+  test(`${vp.name}: homepage and related-product cards have the same colour dots`, async ({ page }) => {
+    await page.setViewportSize({ width: vp.width, height: vp.height });
+    await open(page, '/index.html');
+    const check = async (c) => {
+      await c.scrollIntoViewIfNeeded();
+      const img = c.locator('.ah-card-picture img'), before = (await c.boundingBox()).height;
+      await expect(c.locator('.card-color-dot:visible')).toHaveCount(5);
+      await c.locator('.card-color-dot[data-card-color="green"]').click();
+      await expect(img).toHaveAttribute('src', /t-green\.webp$/);
+      await expect(c.locator('.card-color-dot.is-active')).toHaveAttribute('data-card-color', 'green');
+      for (const a of await c.locator('a[href*="/product/"]').all()) await expect(a).toHaveAttribute('href', '/product/T-COLOURS?color=green');
+      await c.locator('.card-color-dot[data-card-color="blue"]').click();
+      await expect(img).toHaveAttribute('src', /t-blue-card\.webp$/);
+      expect(Math.abs((await c.boundingBox()).height - before)).toBeLessThanOrEqual(1);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+      if (process.env.SHOT) await c.screenshot({ path: `${process.env.SHOT}/ah-${vp.name}.png` });
+    };
+    await check(page.locator('.home-row .ah-card[data-pid="T-COLOURS"]').first());
+    await page.goto('/product/ABY-MAROON-1');
+    await page.evaluate(() => { // make sure the test product is one of the related ones
+      const p = Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => x.id === 'T-COLOURS');
+      document.querySelector('.pqv-home-related .home-row').insertAdjacentHTML('afterbegin', window.pqvHomeCardHtml(p));
+    });
+    await check(page.locator('.pqv-home-related .ah-card[data-pid="T-COLOURS"]').first());
+  });
+}
+
+test('one design saved as a product per colour: the card offers the other colours and opens the right product', async ({ page }) => {
+  const add = '(function(){var h=' + JSON.stringify(host) + ';[["K-1","Black",450],["K-2","Red",450],["K-3","Green",999]].forEach(function(x){' +
+    'window.CATEGORY_PRODUCTS["tops-kurti"].push({id:x[0],name:"Sibling Maxi Dress - "+x[1],category:"tops-kurti",price:x[2],stock:"in",image:h+"t-"+x[1].toLowerCase()+".webp",sizes:"38",color:x[1].toLowerCase(),colorLabel:x[1]});});})();';
+  await open(page, '/abaya');
+  await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: catalog + add }));
+  await page.goto('/tops-kurti');
+  const c = page.locator('.premium-card', { hasText: 'Sibling Maxi Dress - Black' }).first();
+  const idx = await c.getAttribute('data-product-idx');
+  const same = page.locator(`.premium-card[data-product-idx="${idx}"]`);
+  // Green has another price, so it is not offered as "the same dress in green".
+  await expect(same.locator('.card-color-dot')).toHaveCount(2);
+  await same.locator('.card-color-dot[data-card-color="red"]').click();
+  await expect(same.locator('.card-img-primary')).toHaveAttribute('src', /t-red\.webp$/);
+  await expect(same.locator('.card-title-text')).toHaveText('Sibling Maxi Dress - Red');
+  await expect(same.locator('a.card-cta')).toHaveAttribute('href', '/product/K-2');
+});
+
 test('the product page starts on the colour in the address; an unknown colour changes nothing', async ({ page }) => {
   // ABY-MAROON-1 has a page of its own in the repository; it gets two test colours here.
   const twoColours = catalog + '(function(){var p=window.CATEGORY_PRODUCTS.abaya.find(function(x){return x.id==="ABY-MAROON-1";});' +

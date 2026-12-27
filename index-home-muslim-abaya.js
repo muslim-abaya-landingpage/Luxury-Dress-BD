@@ -318,6 +318,7 @@
       "'>" +
       escapeHtml(p.name) +
       "</a>" +
+      (window.maCardColors ? window.maCardColors.dotsHtml(p) : "") +
       // No "In Stock" line on cards; only an out-of-stock product gets a stock line.
       (outOfStock ? "<span class='ah-card-stock is-oos'>" + escapeHtml(st.label) + "</span>" : "") +
       "<div class='ah-card-row ah-card-bottom'>" +
@@ -579,7 +580,7 @@
     }
     var touch = rowTouchMode();
     // The width is not measured here on touch screens (that would force a layout mid-scroll); touchRowTick checks it.
-    if (!rowAutoplayAllowed() || document.hidden || body.isConnected === false ||
+    if (body.__ahColorChosen || !rowAutoplayAllowed() || document.hidden || body.isConnected === false ||
         body.__ahRowVisible === false || (touch && body.__ahRowInView === false) ||
         (!touch && !rowCanSlide(rowEl))) return;
     body.__ahRowTimer = setInterval(function () {
