@@ -20,6 +20,7 @@ async function open(page, url) {
   await page.route(/images\.muslimabaya\.com/, async (r) => {
     const m = r.request().url().match(/t-([a-z]+)/);
     if (m && m[1] === 'red') await new Promise((ok) => setTimeout(ok, 700)); // a slow photo
+    if (m && m[1] === 'camel') return r.fulfill({ status: 404, body: '' }); // a deleted photo
     return r.fulfill({ contentType: 'image/svg+xml', body: svg(m ? m[1] : 'silver') });
   });
   await page.goto(url);
@@ -57,6 +58,11 @@ for (const vp of [{ name: 'phone', width: 360, height: 760 }, { name: 'desktop',
       await expect(c.locator('.card-color-dot:visible')).toHaveCount(5);
       await c.locator('.card-color-more').click();
       await expect(c.locator('.card-color-dot:visible')).toHaveCount(8);
+      await dot(page, 'navy').click();
+      await expect(img).toHaveAttribute('src', /t-navy\.webp$/);
+      // This photo cannot be loaded: the main photo, not the navy one from before.
+      await dot(page, 'camel').click();
+      await expect(img).toHaveAttribute('src', /t-blue-card\.webp$/);
       await dot(page, 'navy').click();
       await expect(img).toHaveAttribute('src', /t-navy\.webp$/);
       const after = await c.boundingBox();

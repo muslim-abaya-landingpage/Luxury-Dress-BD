@@ -4217,6 +4217,11 @@ function chooseCardColor(dot) {
     if (pic && pic.tagName === "PICTURE") pic.querySelectorAll("source").forEach(function (s) { s.remove(); });
     img.src = src;
   };
+  // The photo cannot be loaded: the product's main photo, never the colour that was chosen before.
+  next.onerror = function () {
+    var main = img.getAttribute("data-card-src") || "";
+    if (img.getAttribute("data-color-wanted") === src && main && img.getAttribute("src") !== main) img.src = main;
+  };
   next.src = src;
 }
 document.addEventListener("click", function (ev) {
