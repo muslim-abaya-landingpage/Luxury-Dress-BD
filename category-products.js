@@ -48,7 +48,8 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "আবায়া · বোরকা",
       tags: ["Abaya","বোরখা","বুরকা","আবায়া","Classic Black","কালো","Premium Chiffon Georgette + Dubai Cherry","Muslim Abaya"],
       dateAdded: "2026-07-06",
-      productUrl: "/"
+      productUrl: "/",
+      brand: "Muslim Abaya"
     },
     {
       id: "ABY-BLACK-3",
