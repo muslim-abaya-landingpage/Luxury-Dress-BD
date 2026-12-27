@@ -2730,6 +2730,7 @@ function openProductQuickView(idx) {
   fireShopViewContent(p, categoryKey);
   updatePqvGalleryNav(root);
   if (productId) {
+    applyPqvColorFromUrl(root);
     startLiveViewHeartbeat(p.id);
   } else {
     stopLiveViewHeartbeat();
@@ -4188,6 +4189,57 @@ function wrapProductImageLink(innerHtml, p) {
     "</a>"
   );
 }
+/* Colour dots on a product card: tapping one shows that colour's photo on the card, and the card's links
+   open the product page with the same colour chosen (?color=, see applyPqvColorFromUrl). */
+function chooseCardColor(dot) {
+  var card = dot.closest(".premium-card");
+  var img = card && card.querySelector(".card-img-primary");
+  if (!img) return;
+  card.querySelectorAll(".card-color-dot").forEach(function (d) {
+    d.classList.toggle("is-active", d === dot);
+    d.setAttribute("aria-pressed", d === dot ? "true" : "false");
+  });
+  var color = dot.getAttribute("data-card-color") || "";
+  card.querySelectorAll('a[href^="/product/"]').forEach(function (a) {
+    a.setAttribute("href", a.getAttribute("href").split("?")[0] + (color ? "?color=" + encodeURIComponent(color) : ""));
+  });
+  // The second (hover) photo may be another colour, so it stays hidden once a colour is chosen.
+  card.classList.add("has-color-choice");
+  var photo = dot.getAttribute("data-card-photo") || "";
+  var src = photo || img.getAttribute("data-card-src") || "";
+  img.setAttribute("data-color-wanted", src);
+  if (!src || img.getAttribute("src") === src) return;
+  // The old photo stays until the new one has loaded; only the last tapped colour is shown.
+  var next = new Image();
+  next.onload = function () {
+    if (img.getAttribute("data-color-wanted") !== src) return;
+    var pic = img.parentNode;
+    if (pic && pic.tagName === "PICTURE") pic.querySelectorAll("source").forEach(function (s) { s.remove(); });
+    img.src = src;
+  };
+  next.src = src;
+}
+document.addEventListener("click", function (ev) {
+  if (!ev.target.closest) return;
+  var dot = ev.target.closest(".card-color-dot");
+  if (dot) { chooseCardColor(dot); return; }
+  var more = ev.target.closest(".card-color-more");
+  if (!more) return;
+  var row = more.closest(".card-color-dots");
+  var first = row.querySelector(".card-color-dot[hidden]");
+  row.querySelectorAll(".card-color-dot[hidden]").forEach(function (d) { d.hidden = false; });
+  more.remove();
+  if (first) first.focus({ preventScroll: true });
+  row.scrollLeft = row.scrollWidth;
+});
+/** Product page opened from a card with a colour chosen: start on that colour. Unknown colours are ignored. */
+function applyPqvColorFromUrl(root) {
+  var want = "";
+  try { want = (new URLSearchParams(window.location.search).get("color") || "").trim(); } catch (e) {}
+  if (!want) return;
+  var pill = Array.prototype.find.call(root.querySelectorAll(".pqv-color-opt"), function (b) { return b.getAttribute("data-color-value") === want; });
+  if (pill && !pill.classList.contains("is-active")) pill.click();
+}
 function getCategoryFallbackImage(categoryKey) {
   var fallbacks = {
     abaya: "images/Maroon Abaya Set.jpeg",
@@ -4568,26 +4620,35 @@ function buildProductCard(p, idx, waLink, detailMode, categoryKey, allProducts) 
   // small round swatches below it. Only shown when there is more than one saved colour.
   var gridCatLabel = escapeHtml(pqvCategoryName(categoryKey));
   var gridColorVariants = getProductColorVariants(p);
-  var GRID_COLOR_DOTS_MAX = 6;
+  // Up to 6 colours fit in one row; with more, 5 are shown and "+N" opens the rest (the row then slides sideways).
+  var GRID_COLOR_DOTS_MAX = gridColorVariants.length > 6 ? 5 : 6;
   var gridColorDotsHtml = "";
   if (gridColorVariants.length > 1) {
+    var gridShownColor = -1;
+    gridColorVariants.forEach(function (row, i) {
+      if (gridShownColor < 0 && row.image && pqvSamePhoto(row.image, resolveCardImageSrc(p))) gridShownColor = i;
+    });
     gridColorDotsHtml =
-      '<div class="card-color-dots">' +
+      '<div class="card-color-dots" role="group" aria-label="Colors">' +
       gridColorVariants
-        .slice(0, GRID_COLOR_DOTS_MAX)
-        .map(function (row) {
+        .map(function (row, i) {
           var label = row.colorLabel || row.color || "";
           var bg = pqvSwatchBg(label, row.image);
           return (
-            '<span class="card-color-dot"' +
+            '<button type="button" class="card-color-dot' + (i === gridShownColor ? " is-active" : "") + '"' +
+            (i >= GRID_COLOR_DOTS_MAX ? " hidden" : "") +
+            ' data-card-color="' + escapeHtml(row.color || "") + '"' +
+            // No photo of its own: the card goes back to the product's main photo.
+            ' data-card-photo="' + escapeHtml(i === gridShownColor ? "" : row.image || "") + '"' +
+            ' aria-pressed="' + (i === gridShownColor ? "true" : "false") + '" aria-label="' + escapeHtml(label) + '"' +
             (bg ? ' style="--sw:' + escapeHtml(bg) + '"' : "") +
             (label ? ' title="' + escapeHtml(label) + '"' : "") +
-            "></span>"
+            "></button>"
           );
         })
         .join("") +
       (gridColorVariants.length > GRID_COLOR_DOTS_MAX
-        ? '<span class="card-color-more">+' + (gridColorVariants.length - GRID_COLOR_DOTS_MAX) + "</span>"
+        ? '<button type="button" class="card-color-more" aria-label="Show all colors">+' + (gridColorVariants.length - GRID_COLOR_DOTS_MAX) + "</button>"
         : "") +
       "</div>";
   }
