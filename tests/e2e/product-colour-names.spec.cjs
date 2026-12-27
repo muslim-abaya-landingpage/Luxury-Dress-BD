@@ -296,3 +296,17 @@ test('colours that still point to photos deleted earlier: the new gallery photo 
   expect(p.rows.map((r) => r.image)).toEqual(['/images/uploads/t-blue.png', '/images/uploads/t-olive.png', '']);
   expect(p.block).not.toMatch(/t-(denim|pink)\.png/);
 });
+
+test('choosing a photo that another colour already has asks first', async ({ page }) => {
+  await openProduct(page, { main: 'blue', gallery: ['pink'], rows: [['Blue', 'blue'], ['Pink', 'pink']] });
+  const photo = () => page.locator('.pm-color-variation-row').nth(0).locator('[data-color-field="image"]').inputValue();
+  const pick = () => page.locator('.pm-color-variation-row').nth(0).locator('.pm-color-photo-opt').nth(1).evaluate((b) => b.click());
+  let asked = '';
+  page.once('dialog', (d) => { asked = d.message(); return d.dismiss(); });
+  await pick();
+  expect(asked).toContain('Pink');
+  expect(await photo()).toBe('/images/uploads/t-blue.png');
+  page.once('dialog', (d) => d.accept());
+  await pick();
+  expect(await photo()).toBe('/images/uploads/t-pink.png');
+});
