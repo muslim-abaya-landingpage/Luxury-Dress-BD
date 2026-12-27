@@ -4,7 +4,7 @@ import { sanitizeOrderSettings, resolvePaymentPlan, publicPaymentSettings } from
 
 test('order settings apply safe defaults and preserve explicit switches', () => {
   assert.deepEqual(sanitizeOrderSettings({}), {
-    mobileVerification: true, confirmationSms: false, locationFields: true,
+    mobileVerification: false, confirmationSms: false, locationFields: true,
     vpnProtection: true, duplicateBlock: true, duplicateWindowMinutes: 10,
     courierProtection: true, courierSuccessRatio: 50,
     codAllowed: true, advanceDelivery: true, advancePercentEnabled: true, advancePercent: 30, advanceFull: true
@@ -15,6 +15,7 @@ test('order settings apply safe defaults and preserve explicit switches', () => 
     courierProtection: false, courierSuccessRatio: 72
   });
   assert.equal(settings.mobileVerification, false);
+  assert.equal(sanitizeOrderSettings({ mobileVerification: true }).mobileVerification, true);
   assert.equal(settings.confirmationSms, true);
   assert.equal(settings.locationFields, false);
   assert.equal(settings.vpnProtection, false);

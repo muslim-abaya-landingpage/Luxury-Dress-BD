@@ -155,10 +155,11 @@
     var body = new FormData();
     fd.forEach(function (value, key) { body.append(key, value); });
     body.append("_ma_target", apiUrl());
+    body.append("OtpUi", "1");
     body.append("LandingPage", JSON.stringify({ page: D.page, ad: adDetails() }));
     return fetch("/_ma/order", { method: "POST", body: body, credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.text(); }).then(function (t) {
       t = t.trim();
-      if (/^(Success|Error\|)/.test(t)) return t;
+      if (/^(Success|Error\||NeedsOtp\|)/.test(t)) return t;
       throw new Error("WORKER_UNAVAILABLE");
     });
   }
@@ -168,6 +169,27 @@
   }
   function limited(promise) {
     return Promise.race([promise, new Promise(function (_, no) { setTimeout(function () { no(new Error("TIMEOUT")); }, 45000); })]);
+  }
+  /* "NeedsOtp|": paid WhatsApp OTP is on and this order looks risky. Ask for the code and send the same order again;
+     if order-otp.js cannot load, the order goes without a code (marked "not verified"). */
+  function askOtp(phone, id) {
+    return new Promise(function (resolve) {
+      var skip = function () { resolve({ OtpSkip: "1" }); };
+      var ask = function () { window.maOrderOtp(phone, id).then(resolve, skip); };
+      if (window.maOrderOtp) { ask(); return; }
+      var s = document.createElement("script");
+      s.src = "/order-otp.js?v=20261228a";
+      s.onload = function () { if (window.maOrderOtp) ask(); else skip(); };
+      s.onerror = skip;
+      document.head.appendChild(s);
+    });
+  }
+  function withOtp(text, fd, phone, id, resend) {
+    if (text.indexOf("NeedsOtp|") !== 0) return text;
+    return askOtp(phone, id).then(function (answer) {
+      Object.keys(answer).forEach(function (key) { fd.set(key, answer[key]); });
+      return resend().then(function (again) { return withOtp(again, fd, phone, id, resend); });
+    });
   }
   function setBusy(on) {
     busy = on;
@@ -188,7 +210,8 @@
     if (sig !== attempt) { attempt = sig; eventId = "order_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8); }
     var fd = payload(c, v);
     setBusy(true);
-    limited(postWorker(fd).catch(function () { return postDirect(fd); })).then(function (text) {
+    var send = function () { return limited(postWorker(fd).catch(function () { return postDirect(fd); })); };
+    send().then(function (text) { return withOtp(text, fd, v.phone, eventId, send); }).then(function (text) {
       if (text.indexOf("Success") === 0) return done(c, v, (text.split("|")[1] || "").trim());
       setBusy(false);
       var msg = text.indexOf("Error|") === 0 ? text.slice(6).trim() : "অর্ডার সেভ করা যায়নি। আবার চেষ্টা করুন।";

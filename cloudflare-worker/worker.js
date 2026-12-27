@@ -189,7 +189,8 @@ function isLikelyPixelId(v) {
 }
 const PAYMENT_PLAN_CHANGED_MESSAGE = 'পেমেন্টের এই অপশনটি এখন বন্ধ আছে। পেজটি রিফ্রেশ করে অন্য অপশন বেছে অর্ডার করুন।';
 const ORDER_SETTINGS_DEFAULTS = Object.freeze({
-  mobileVerification: true, confirmationSms: false, locationFields: true,
+  // mobileVerification = paid WhatsApp OTP for risky orders. Off (default) = free: the owner checks them by WhatsApp or phone.
+  mobileVerification: false, confirmationSms: false, locationFields: true,
   vpnProtection: true, duplicateBlock: true, duplicateWindowMinutes: 10,
   courierProtection: true, courierSuccessRatio: 50,
   // Checkout "এখন কত দেবেন": which choices the customer sees. cod = everything on delivery.
@@ -198,7 +199,7 @@ const ORDER_SETTINGS_DEFAULTS = Object.freeze({
 export function sanitizeOrderSettings(input) {
   const v = input && typeof input === 'object' ? input : {};
   const out = {
-    mobileVerification: v.mobileVerification !== false,
+    mobileVerification: v.mobileVerification === true,
     confirmationSms: v.confirmationSms === true,
     locationFields: v.locationFields !== false,
     vpnProtection: v.vpnProtection !== false,
@@ -922,12 +923,29 @@ function decodeOrderPayload(raw, fallbackEventId) {
   return { pairs: null, risk: null, riskEventId: fallbackEventId || '' };
 }
 
+// Result of the paid WhatsApp OTP, kept with the order: PhoneCheck for the owner's alert, and a note when not verified.
+export const UNVERIFIED_NOTE = '⚠ ফোন যাচাই হয়নি (WhatsApp কোড দেওয়া হয়নি)।';
+export function markPhoneCheck(pairs, verified) {
+  const out = pairs.filter(([k]) => k !== 'PhoneCheck').map(([k, v]) => [k, v]);
+  out.push(['PhoneCheck', verified ? 'verified' : 'unverified']);
+  if (verified) return out;
+  const note = out.find(([k]) => k === 'SpecialNotes');
+  if (!note) out.push(['SpecialNotes', UNVERIFIED_NOTE]);
+  else if (String(note[1]).indexOf(UNVERIFIED_NOTE) === -1) note[1] = note[1] ? note[1] + '\n' + UNVERIFIED_NOTE : UNVERIFIED_NOTE;
+  return out;
+}
+function phoneCheckLine(pairs) {
+  if (pairValue(pairs, 'PhoneCheck') === 'verified') return '✅ ফোন WhatsApp OTP দিয়ে যাচাই হয়েছে।\n';
+  const phone = localPhone(pairValue(pairs, 'Phone'));
+  return '📵 ফোন যাচাই হয়নি — কনফার্মের আগে কল বা WhatsApp করুন।\n' + (phone ? 'https://wa.me/' + toWhatsAppPhone(phone) + '\n' : '');
+}
+
 function workerRiskAlert(env, eventId, pairs, risk, orderId) {
   if (!risk || risk.level === 'low') return;
   const label = risk.level === 'high' ? 'উচ্চ' : 'রিভিউ';
   const reason = (risk.reasons || []).join(' · ') || 'অল্প সময়ে একাধিক অর্ডার-চেষ্টা';
   return sendAlert(env, '⚠️ অর্ডারটি ম্যানুয়াল রিভিউ করুন (Worker ঝুঁকি ' + label + ', ' + risk.score + '/100)।\n' +
-    'Order ID: ' + (orderId || 'পাওয়া যায়নি') + '\n' + reason + '\n' + orderSummaryFromPairs(eventId, pairs));
+    'Order ID: ' + (orderId || 'পাওয়া যায়নি') + '\n' + reason + '\n' + phoneCheckLine(pairs) + orderSummaryFromPairs(eventId, pairs));
 }
 
 /**
@@ -1011,6 +1029,9 @@ async function handleOrder(request, env, ctx) {
   let pairs = [];
   for (const [k, v] of form.entries()) if (k !== '_ma_target' && k !== 'ClientIP' && typeof v === 'string') pairs.push([k, v]);
   pairs = clearTrapField(pairs);
+  // The OTP fields and PhoneCheck are read or set here only, never passed on from the browser.
+  const otpUi = pairValue(pairs, 'OtpUi'), otpToken = pairValue(pairs, 'OtpToken'), otpSkip = pairValue(pairs, 'OtpSkip');
+  pairs = pairs.filter(([k]) => !['OtpUi', 'OtpToken', 'OtpSkip', 'PhoneCheck'].includes(k));
   const taken = takeLanding(pairs); // which landing page and ad: kept beside the order, never sent to the sheet
   pairs = taken.pairs;
   if (pairValue(pairs, 'RecordType') !== 'Order') return textOut('Bad request', 400);
@@ -1066,20 +1087,6 @@ async function handleOrder(request, env, ctx) {
   // signal field would leave score/action stale (e.g. allow with 3 prior device orders).
   Object.assign(risk, scoreWorkerOrderRisk(risk));
 
-  // WhatsApp OTP gate: only for orders whose own score is already review/high, and only once
-  // configured (see handleOtpSend above) -- otherwise this never runs, same as before it existed.
-  if (orderSettings.mobileVerification && otpConfigured(env) && risk.level !== 'low' && !(await verifyOtpToken(env, pairValue(pairs, 'OtpToken'), pairValue(pairs, 'Phone'), now))) {
-    const pendingPayload = encodeOrderPayload(pairs, risk, eventId);
-    if (existing) {
-      await env.DB.prepare("UPDATE order_inbox SET payload = ?, target = ?, status = 'awaiting_otp', updated_at = ? WHERE event_id = ?")
-        .bind(pendingPayload, target, now, eventId).run();
-    } else {
-      await env.DB.prepare("INSERT INTO order_inbox (event_id, created_at, updated_at, status, attempts, next_at, target, payload, name, phone, total) VALUES (?, ?, ?, 'awaiting_otp', 0, 0, ?, ?, ?, ?, ?)")
-        .bind(eventId, now, now, target, pendingPayload, pairValue(pairs, 'Name').slice(0, 120), pairValue(pairs, 'Phone').slice(0, 40), pairValue(pairs, 'Total').slice(0, 20)).run();
-    }
-    return withDeviceCookie(textOut('NeedsOtp|' + eventId), device);
-  }
-
   // Pass owner-controlled duplicate policy to the canonical Apps Script order handler.
   pairs.push(['DuplicateBlock', orderSettings.duplicateBlock ? 'true' : 'false']);
   // Payment plan: the owner's setting, not the browser, decides the advance percent.
@@ -1088,6 +1095,28 @@ async function handleOrder(request, env, ctx) {
   pairs.push(['DuplicateWindowMinutes', String(orderSettings.duplicateWindowMinutes)]);
   pairs.push(['CourierProtection', orderSettings.courierProtection ? 'true' : 'false']);
   pairs.push(['CourierSuccessRatio', String(orderSettings.courierSuccessRatio)]);
+  // Paid WhatsApp OTP: only when the owner switched it on (Order Settings; off = free manual check), only for a
+  // review/high order, and only for a form that can ask for the code (OtpUi). The held order is stored complete,
+  // so processOrderQueue can send it to the sheet as "not verified" if the customer never comes back.
+  const wantsOtp = !!otpUi && orderSettings.mobileVerification && otpConfigured(env) && risk.level !== 'low';
+  if (wantsOtp) {
+    const verified = await verifyOtpToken(env, otpToken, pairValue(pairs, 'Phone'), now);
+    const skipped = !verified && !!otpSkip && existing && existing.status === 'awaiting_otp';
+    if (!verified && !skipped) {
+      const heldPayload = encodeOrderPayload(pairs, risk, eventId);
+      if (existing) {
+        await env.DB.prepare("UPDATE order_inbox SET payload = ?, target = ?, status = 'awaiting_otp', updated_at = ? WHERE event_id = ?")
+          .bind(heldPayload, target, now, eventId).run();
+      } else {
+        await env.DB.prepare("INSERT INTO order_inbox (event_id, created_at, updated_at, status, attempts, next_at, target, payload, name, phone, total) VALUES (?, ?, ?, 'awaiting_otp', 0, 0, ?, ?, ?, ?, ?)")
+          .bind(eventId, now, now, target, heldPayload, pairValue(pairs, 'Name').slice(0, 120), pairValue(pairs, 'Phone').slice(0, 40), pairValue(pairs, 'Total').slice(0, 20)).run();
+      }
+      await saveLandingOrder(env.DB, eventId, taken.landing, { productId: firstProductId(pairValue(pairs, 'CartJSON')), total: pairValue(pairs, 'Total'), now });
+      return withDeviceCookie(textOut('NeedsOtp|' + eventId), device);
+    }
+    pairs = markPhoneCheck(pairs, verified);
+  }
+
   const storedPayload = encodeOrderPayload(pairs, risk, eventId);
   if (existing) {
     await env.DB.prepare("UPDATE order_inbox SET payload = ?, target = ?, status = 'sending', updated_at = ? WHERE event_id = ?")
@@ -1484,9 +1513,26 @@ async function settleBackgroundOrder(env, eventId, pairs, risk, attempts, r) {
   await setOrderIpOutcome(env, eventId, 'queued', '');
 }
 
+// An order still waiting for its WhatsApp code after OTP_HOLD_MS (page closed, code never came) is sent to the sheet
+// anyway, marked "not verified": every order a customer places is kept, whether paid OTP is still on or not.
+async function releaseUnverifiedOrders(env, now) {
+  const held = await env.DB.prepare("SELECT event_id, payload FROM order_inbox WHERE status = 'awaiting_otp' AND updated_at < ? ORDER BY created_at LIMIT 10")
+    .bind(now - OTP_HOLD_MS).all();
+  for (const row of (held.results || [])) {
+    const { pairs, risk, riskEventId } = decodeOrderPayload(row.payload, row.event_id);
+    if (!Array.isArray(pairs)) continue;
+    const marked = markPhoneCheck(pairs, false);
+    await env.DB.prepare("UPDATE order_inbox SET payload = ?, status = 'retry', next_at = ?, updated_at = ? WHERE event_id = ? AND status = 'awaiting_otp'")
+      .bind(encodeOrderPayload(marked, risk, riskEventId), now, now, row.event_id).run();
+    const mode = await edgeValidationMode(env);
+    if (mode === 'shadow' || mode === 'on') await runEdgeCheck(env, row.event_id, marked, mode).catch(() => null);
+  }
+}
+
 async function processOrderQueue(env) {
   if (!env.DB) return;
   const now = Date.now();
+  await releaseUnverifiedOrders(env, now).catch((e) => console.log('otp_release_error', String(e).slice(0, 160)));
   // No answer came back in time: ask whether the sheet has the order. Saved = done; never arrived = send it now.
   const late = await env.DB.prepare("SELECT event_id, attempts, target, payload FROM order_inbox WHERE status = 'sending' AND updated_at < ? AND target NOT LIKE 'landing:%' ORDER BY created_at LIMIT 5")
     .bind(now - SAVED_CHECK_STALE_MS).all();
@@ -1873,7 +1919,7 @@ async function logDeviceFpAttempt(env, eventId, fpHash, phone, now) {
 // ---------------- WhatsApp order OTP (added 2026-11-21) ----------------
 // Only asked for when an order's own fraud-risk score (scoreFraudRisk, above) is already
 // review/high -- most orders never touch any of this. Needs three things set as Worker secrets/vars
-// before it does anything (see docs/WHATSAPP-OTP-SETUP-BN.md): WHATSAPP_ACCESS_TOKEN,
+// and the "Paid WhatsApp OTP" switch in Order Settings before it does anything (see docs/WHATSAPP-OTP-SETUP-BN.md): WHATSAPP_ACCESS_TOKEN,
 // WHATSAPP_PHONE_NUMBER_ID and OTP_TOKEN_SECRET (32+ random chars, same idea as
 // DEVICE_TOKEN_SECRET above). Without all three, this feature is entirely inactive: handleOrder
 // never asks for a code, exactly like before this was added. Schema: cloudflare-worker/schema-otp.sql.
@@ -1883,6 +1929,8 @@ const OTP_RESEND_COOLDOWN_MS = 55 * 1000;
 const OTP_CODE_TTL_MS = 5 * 60 * 1000;
 const OTP_MAX_WRONG_ATTEMPTS = 5;
 const OTP_TOKEN_TTL_MS = 30 * 60 * 1000;
+const OTP_HOLD_MS = 15 * 60 * 1000; // longer than a code lives, so a customer still typing is never overtaken
+const OTP_DAILY_MAX = 50; // each code costs money: upper limit for the whole shop in 24 hours
 const OTP_TEMPLATE_NAME = 'order_otp';
 const OTP_TEMPLATE_LANG = 'bn';
 
@@ -1919,11 +1967,11 @@ async function sendWhatsAppOtpMessage(env, phoneDigits, code) {
   const templateName = env.WHATSAPP_OTP_TEMPLATE || OTP_TEMPLATE_NAME;
   const lang = env.WHATSAPP_OTP_TEMPLATE_LANG || OTP_TEMPLATE_LANG;
   const components = [{ type: 'body', parameters: [{ type: 'text', text: code }] }];
-  // Only add a button parameter if the template actually has a copy-code/one-tap OTP button --
-  // most basic AUTHENTICATION templates (body + footer only) don't, and sending a button
-  // parameter a template doesn't have makes the whole send fail.
-  if (env.WHATSAPP_OTP_BUTTON_SUBTYPE) {
-    components.push({ type: 'button', sub_type: env.WHATSAPP_OTP_BUTTON_SUBTYPE, index: '0', parameters: [{ type: 'text', text: code }] });
+  // Meta stores the "Copy code" button of an authentication template as a URL button and needs the code in it too.
+  // WHATSAPP_OTP_BUTTON_SUBTYPE = "none" is for a template without a button.
+  const button = env.WHATSAPP_OTP_BUTTON_SUBTYPE || 'url';
+  if (button !== 'none') {
+    components.push({ type: 'button', sub_type: button, index: '0', parameters: [{ type: 'text', text: code }] });
   }
   const res = await fetch(url, {
     method: 'POST',
@@ -1947,8 +1995,14 @@ async function handleOtpSend(request, env) {
   if (!form) return jsonOut({ ok: false, error: 'BAD_REQUEST' }, 400);
   const phone = localPhone(form.get('Phone'));
   if (!phone) return jsonOut({ ok: false, error: 'INVALID_PHONE', message: 'সঠিক ফোন নম্বর দিন।' }, 400);
+  if (!(await readOrderSettings(env)).mobileVerification) return jsonOut({ ok: false, error: 'SWITCHED_OFF', message: 'ফোন ভেরিফিকেশন এখন চালু নেই।' }, 503);
   const now = Date.now();
   try {
+    // A paid message goes only to the phone of an order that is waiting for it, never to any number someone posts here.
+    const held = await env.DB.prepare("SELECT phone FROM order_inbox WHERE event_id = ? AND status = 'awaiting_otp'").bind(String(form.get('EventID') || '')).first();
+    if (!held || localPhone(held.phone) !== phone) return jsonOut({ ok: false, error: 'NO_ORDER', message: 'কোড পাঠানো যায়নি। কোড ছাড়াই অর্ডার পাঠাতে পারবেন।' }, 400);
+    const today = await env.DB.prepare('SELECT COUNT(*) AS n FROM order_otp_log WHERE created_at >= ?').bind(now - 24 * 60 * 60 * 1000).first();
+    if (today && Number(today.n) >= OTP_DAILY_MAX) return jsonOut({ ok: false, error: 'DAILY_LIMIT', message: 'এখন কোড পাঠানো যাচ্ছে না। কোড ছাড়াই অর্ডার পাঠাতে পারবেন।' }, 429);
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n, MAX(created_at) AS last FROM order_otp_log WHERE phone = ? AND created_at >= ?')
       .bind(phone, now - OTP_SEND_WINDOW_MS).first();
     if (recent && Number(recent.n) >= OTP_SEND_MAX_PER_WINDOW) {
