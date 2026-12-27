@@ -4217,6 +4217,15 @@ function chooseCardColor(dot) {
     if (pic && pic.tagName === "PICTURE") pic.querySelectorAll("source").forEach(function (s) { s.remove(); });
     img.src = src;
   };
+  // The photo cannot be loaded: the product's main photo, never the colour that was chosen before.
+  next.onerror = function () {
+    if (img.getAttribute("data-color-wanted") !== src) return;
+    // The address comes from the catalog, not from the page.
+    var products = shopCartCtx && shopCartCtx.products;
+    var product = Array.isArray(products) ? products[parseInt(card.getAttribute("data-product-idx"), 10)] : null;
+    var main = resolveCardImageCardSrc(product) || resolveCardImageSrc(product);
+    if (main) img.src = main;
+  };
   next.src = src;
 }
 document.addEventListener("click", function (ev) {
