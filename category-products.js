@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-26
+ * আপডেট: 2026-12-27
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -1045,7 +1045,7 @@ window.CATEGORY_PRODUCTS = {
       image: "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-card-949e7f5af56a098bb1ee.webp",
       images: ["https://images.muslimabaya.com/images/uploads/elegant-dubai-silk-long-shirt-for-women-1798311742048-0-4c53fa0abddefe0c4f01.webp", "https://images.muslimabaya.com/images/uploads/elegant-dubai-silk-long-shirt-for-women-1798311742981-1-dbff151ef754dfb84a5a.webp"],
-      price: 1200,
+      price: 1050,
       color: "black-royal-blue",
       colorLabel: "BLACK, Royal Blue",
       fabric: "Premium Dubai Silk",
@@ -1060,17 +1060,14 @@ window.CATEGORY_PRODUCTS = {
       sleeveSizes: ["18"],
       dressLengths: ["48"],
       palazzoLengths: ["40"],
-      variations: [{"color":"black","size":"Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450},{"color":"black","size":"Body 48 · Length 48 · Sleeve 18 · Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-48-48-18-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450},{"color":"black","size":"Body 50 · Length 48 · Sleeve 18 · Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-50-48-18-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450},{"color":"black","size":"Body 52 · Length 48 · Sleeve 18 · Palazzo 44","sku":"ELEGANT-DUBAI-SILK-LONG-SHIRT-FOR-WOMEN-BLACK-52-48-18-44","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp","price":1200,"regularPrice":1450}],
       shortDescription: "<p>✨ <strong>Elegant Dubai Silk Long Shirt</strong></p><p>রুচিশীল ও মার্জিত ডিজাইনের প্রিমিয়াম দুবাই সিল্ক লং শার্ট।</p><ul><li><p>Fabric: Premium Dubai Silk</p></li><li><p>Dress Length: 48 Inches</p></li><li><p>Available Sizes: 48, 50, 52</p></li><li><p>Elegant &amp; Comfortable Design</p></li></ul><p>🚚 সারা বাংলাদেশে Cash on Delivery সুবিধা।</p><p>📲 Order via WhatsApp: 01551642683</p>",
       descriptionHtml: "Elegant Dubai Silk Long Shirt<p>রুচিশীলতা ও আভিজাত্যের মেলবন্ধনে তৈরি Elegant Dubai Silk Long Shirt। প্রিমিয়াম দুবাই সিল্ক ফেব্রিকের সুন্দর ফিনিশিং ও মার্জিত ডিজাইন আপনাকে দেবে পরিপাটি ও এলিগ্যান্ট লুক।</p><h3>Product Details</h3><ul><li><p><strong>Fabric:</strong> Premium Dubai Silk</p></li><li><p><strong>Dress Length:</strong> 48 Inches</p></li><li><p><strong>Available Body Sizes:</strong> 48, 50, 52 Inches</p></li><li><p><strong>Style:</strong> Elegant Long Shirt</p></li></ul><h3>Delivery Information</h3><p>সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।</p><p>আপনার পছন্দের সাইজটি নির্বাচন করে অর্ডার করুন।</p><p><strong>Brand:</strong> Muslim Abaya – মুসলিম আবায়া</p><p><strong>WhatsApp:</strong> 01551642683</p>",
-      productType: "variable",
       tags: ["Dubai Silk","Long Shirt","Women Fashion","Premium Collection","Modest Wear","Muslim Abaya","Ladies Clothing"],
       brand: "Muslim Abaya",
       dateAdded: "2026-12-14",
       seoTitle: "Dubai Silk Long Shirt for Women | Muslim Abaya",
       seoDescription: "Elegant Dubai Silk Long Shirt for Women. Premium Dubai Silk, 48-inch length, sizes 48, 50 and 52. Order online with cash on delivery across Bangladesh.",
       productUrl: "/",
-      variationAttributes: ["color","body","length","sleeve","palazzo"],
       seoKeyword: "Dubai Silk Long Shirt",
       seoKeywords: ["Dubai Silk Shirt","Ladies Long Shirt","Premium Women's Clothing","Modest Fashion Bangladesh"],
       defaultAttributes: {"color":"black","palazzo":"Palazzo 44"}
