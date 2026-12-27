@@ -3032,6 +3032,21 @@ function bindPqvMuslimAbayaExtras(modal) {
     var name = modal.querySelector(".pqv-color-name");
     var on = modal.querySelector(".pqv-color-opt.is-active") || modal.querySelector(".pqv-color-opt");
     if (name && on) name.textContent = on.getAttribute("data-color-label") || on.textContent || "";
+    // The chosen colour has no photo while others do: say so, the picture shows another colour.
+    var group = modal.querySelector(".pqv-color-group");
+    if (!group || !on) return;
+    var missing = !on.getAttribute("data-color-image") && !!group.querySelector('.pqv-color-opt[data-color-image]:not([data-color-image=""])');
+    var warn = group.parentNode.querySelector(".pqv-color-nophoto");
+    if (missing && !warn) {
+      warn = document.createElement("p");
+      warn.className = "pqv-color-nophoto";
+      warn.setAttribute("role", "status");
+      warn.setAttribute("lang", "bn");
+      group.insertAdjacentElement("afterend", warn);
+    }
+    if (!warn) return;
+    warn.hidden = !missing;
+    if (missing) warn.textContent = "এই কালারের ছবি এখনো দেওয়া হয়নি। ছবিতে অন্য কালার দেখছেন।";
   }
   paintColorName();
   var colorGroup = modal.querySelector(".pqv-color-group");
@@ -4628,7 +4643,11 @@ function buildProductCard(p, idx, waLink, detailMode, categoryKey, allProducts) 
   // Grid-card category label + colour dots: "ABAYA · 3 COLORS" above the name,
   // small round swatches below it. Only shown when there is more than one saved colour.
   var gridCatLabel = escapeHtml(pqvCategoryName(categoryKey));
+  // Once colours have their own photos, a colour without one gets no dot here: tapping it could only show another
+  // colour's dress. It can still be chosen on the product page, which says that its photo is missing.
   var gridColorVariants = getProductColorVariants(p);
+  var gridWithPhoto = gridColorVariants.filter(function (row) { return !!row.image; });
+  if (gridWithPhoto.length) gridColorVariants = gridWithPhoto;
   // Up to 6 colours fit in one row; with more, 5 are shown and "+N" opens the rest (the row then slides sideways).
   var GRID_COLOR_DOTS_MAX = gridColorVariants.length > 6 ? 5 : 6;
   var gridColorDotsHtml = "";

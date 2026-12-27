@@ -2211,6 +2211,12 @@
         if (pick) {
           event.preventDefault();
           var holder = pick.closest("[data-color-row]");
+          // One photo on two colours shows customers the wrong dress: ask first.
+          var photo = pick.getAttribute("data-color-photo"), nameOf = function (row) { return row.querySelector('[data-color-field="label"]').value.trim(); };
+          var same = Array.prototype.filter.call(colorList.querySelectorAll("[data-color-row]"), function (row) {
+            return row !== holder && samePhoto(row.querySelector('[data-color-field="image"]').value, photo);
+          }).map(nameOf).filter(Boolean);
+          if (same.length && !window.confirm("এই ছবিটা আগে থেকেই " + same.join(", ") + " কালারে দেওয়া আছে।\n\n" + (nameOf(holder) || "এই কালার") + "-এও একই ছবি দিলে ক্রেতা ভুল কালার দেখবে। তবুও দেবেন?")) return;
           holder.querySelector('[data-color-field="image"]').value = pick.getAttribute("data-color-photo");
           Array.prototype.forEach.call(holder.querySelectorAll("[data-color-photo]"), function (b) {
             b.classList.toggle("is-selected", b === pick);

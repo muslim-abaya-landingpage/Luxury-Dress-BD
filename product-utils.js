@@ -1588,6 +1588,9 @@ g.getCartLineBaseName = getCartLineBaseName;
       var src = row && String(row.image || row.src || "").trim();
       if (src) used[src.split(/[?#]/)[0].toLowerCase()] = true;
     });
+    // Photos are handed out in order only when no colour has one yet. Otherwise a colour without a photo stays
+    // without one: another colour's photo must never be shown for it.
+    var inOrder = !Object.keys(used).length;
     var remaining = gallery.filter(function (src) { return !used[src.split(/[?#]/)[0].toLowerCase()]; });
     return (variants || []).map(function (row) {
       if (!row || row.image || row.src) return row;
@@ -1596,7 +1599,7 @@ g.getCartLineBaseName = getCartLineBaseName;
         var name = fileNameFromUrl(src).toLowerCase().replace(/[^a-z0-9]+/g, "-");
         return key && ("-" + name + "-").indexOf("-" + key + "-") !== -1;
       });
-      if (index < 0 && remaining.length) index = 0;
+      if (index < 0 && inOrder && remaining.length) index = 0;
       var image = index >= 0 ? remaining.splice(index, 1)[0] : "";
       return Object.assign({}, row, { image: image });
     });

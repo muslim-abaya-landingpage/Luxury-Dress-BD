@@ -50,14 +50,14 @@ for (const vp of [{ name: 'phone', width: 360, height: 760 }, { name: 'desktop',
       await page.waitForTimeout(900);
       await expect(img).toHaveAttribute('src', /t-black\.webp$/);
 
-      // No photo for this colour: back to the main photo, never another colour's.
-      await dot(page, 'grey').click();
-      await expect(img).toHaveAttribute('src', /t-blue-card\.webp$/);
+      // Grey has no photo: it gets no dot, so a card can never show another colour's dress for it.
+      await expect(dot(page, 'grey')).toHaveCount(0);
+      await expect(c.locator('.card-color-count')).toHaveText('7 COLORS');
 
-      // "+3" opens the rest without changing the card's size.
+      // "+2" opens the rest without changing the card's size.
       await expect(c.locator('.card-color-dot:visible')).toHaveCount(5);
       await c.locator('.card-color-more').click();
-      await expect(c.locator('.card-color-dot:visible')).toHaveCount(8);
+      await expect(c.locator('.card-color-dot:visible')).toHaveCount(7);
       await dot(page, 'navy').click();
       await expect(img).toHaveAttribute('src', /t-navy\.webp$/);
       // This photo cannot be loaded: the main photo, not the navy one from before.
@@ -80,13 +80,22 @@ test('the product page starts on the colour in the address; an unknown colour ch
   // ABY-MAROON-1 has a page of its own in the repository; it gets two test colours here.
   const twoColours = catalog + '(function(){var p=window.CATEGORY_PRODUCTS.abaya.find(function(x){return x.id==="ABY-MAROON-1";});' +
     'p.colorLabel="Maroon, Navy";p.color="maroon";p.images=["' + host + 't-navy.webp"];' +
-    'p.colorVariants=[{color:"maroon",colorLabel:"Maroon",image:p.image},{color:"navy",colorLabel:"Navy",image:"' + host + 't-navy.webp"}];})();';
+    'p.colorLabel+=", Olive";p.images.push("' + host + 't-extra.webp");' + // an extra view that belongs to no colour
+    'p.colorVariants=[{color:"maroon",colorLabel:"Maroon",image:p.image},{color:"navy",colorLabel:"Navy",image:"' + host + 't-navy.webp"},{color:"olive",colorLabel:"Olive",image:""}];})();';
   await open(page, '/abaya');
   await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: twoColours }));
   await page.goto('/product/ABY-MAROON-1?color=navy');
   await expect(page.locator('.pqv-color-opt.is-active')).toHaveAttribute('data-color-value', 'navy');
   await expect(page.locator('.pqv-color-name')).toHaveText('Navy');
   await expect(page.locator('#pqvMainImg')).toHaveAttribute('src', /t-navy\.webp/);
+  // Olive has no photo: the extra view is not passed off as olive, and the customer is told.
+  const note = page.locator('.pqv-color-nophoto');
+  await expect(note).toHaveCount(0);
+  await page.locator('.pqv-color-opt[data-color-value="olive"]').click();
+  await expect(note).toBeVisible();
+  await expect(page.locator('.pqv-color-opt[data-color-value="olive"]')).toHaveAttribute('data-color-image', '');
+  await page.locator('.pqv-color-opt[data-color-value="navy"]').click();
+  await expect(note).toBeHidden();
   for (const url of ['/product/ABY-MAROON-1', '/product/ABY-MAROON-1?color=no-such-colour']) {
     await page.goto(url);
     await expect(page.locator('.pqv-color-opt.is-active')).toHaveAttribute('data-color-value', 'maroon');
