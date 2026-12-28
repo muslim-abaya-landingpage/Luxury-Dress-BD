@@ -77,6 +77,7 @@ test('abaya: popup shows the chosen size, totals follow qty + delivery area, ord
   await page.fill('#ma-cop-note', 'ডেলিভারির আগে কল করবেন');
   await page.click('[data-cop-go]');
   await expect(page.locator('[data-cop-success]')).toBeVisible();
+  await expect(page.locator('[data-cop-track]')).toHaveAttribute('href', '/order-track?last=1');
   await expect(page.locator('[data-cop-oid]')).toHaveText(ORDER_ID);
   expect(posts.length).toBe(1);
   const p = posts[0];

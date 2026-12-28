@@ -132,10 +132,10 @@
     box.innerHTML = state.orders.map(function (o) {
       return '<article class="ac-card ac-order">' +
         '<header><strong>' + (o.orderId ? "#" + esc(o.orderId) : "অর্ডার") + '</strong>' +
-        '<span class="ac-status ' + statusClass(o.status) + '">' + esc(o.status || "Pending") + "</span></header>" +
+        '<span class="ac-status ' + statusClass(o.status) + '">' + esc(o.statusText || o.status || "Pending") + "</span></header>" +
         '<p class="ac-order-product">' + esc(o.product) + (o.size ? ' <span>· ' + esc(o.size) + "</span>" : "") + "</p>" +
         '<div class="ac-order-meta"><span>' + esc(dateText(o.date)) + (o.qty ? " · পরিমাণ " + esc(o.qty) : "") + "</span><b>" + money(o.total) + "</b></div>" +
-        (o.courierStatus ? '<p class="ac-order-courier">কুরিয়ার: ' + esc(o.courierStatus) + (o.tracking ? " · " + esc(o.tracking) : "") + "</p>" : "") +
+        (o.courierText || o.tracking ? '<p class="ac-order-courier">কুরিয়ার: ' + esc([o.courierText, o.tracking].filter(Boolean).join(" · ")) + "</p>" : "") +
         (o.coupon ? '<p class="ac-order-courier">ভাউচার: ' + esc(o.coupon) + "</p>" : "") +
         "</article>";
     }).join("") +

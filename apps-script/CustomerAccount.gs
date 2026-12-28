@@ -79,12 +79,14 @@ function customerOrdersFor_(phone) {
     var discount = Number(r[34]) || 0;
     orders.push({
       orderId: String(r[8] || '').trim(),
-      date: r[0] ? new Date(r[0]).toISOString() : '',
+      date: orderTimeIso_(r[0]), // OrderTrack.gs
       product: String(r[6] || ''),
       size: String(r.orderSizeText_ || ''),
       qty: r[3] || '',
       total: r[7] || '',
       status: String(r[9] || 'Pending'),
+      statusText: orderTrackView_(r[9], r[12], 0).statusText,
+      courierText: orderTrackView_(r[9], r[12], 0).courierText,
       tracking: String(r[10] || ''),
       courierStatus: String(r[12] || ''),
       coupon: coupon
@@ -93,7 +95,7 @@ function customerOrdersFor_(phone) {
       if (!vouchers[coupon]) vouchers[coupon] = { code: coupon, uses: 0, saved: 0, lastUsed: '' };
       vouchers[coupon].uses++;
       vouchers[coupon].saved += discount;
-      if (!vouchers[coupon].lastUsed && r[0]) vouchers[coupon].lastUsed = new Date(r[0]).toISOString();
+      if (!vouchers[coupon].lastUsed && r[0]) vouchers[coupon].lastUsed = orderTimeIso_(r[0]);
     }
   }
   return { orders: orders, vouchers: Object.keys(vouchers).map(function (k) { return vouchers[k]; }) };
