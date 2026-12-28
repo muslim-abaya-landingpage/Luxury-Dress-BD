@@ -126,11 +126,12 @@ test('owner uploads a company logo and saves the brand setting', async ({ page }
 
 test('storefront renders an uploaded first-party CDN logo URL without rewriting it as a local path', async ({ page }) => {
   const logo = 'https://images.muslimabaya.com/images/uploads/brand-logo-test-123.webp';
-  await page.route('**/site-header-config.js*', async (route) => {
-    const config = fs.readFileSync(path.join(__dirname, '../../site-header-config.js'), 'utf8');
-    const updated = config.replace(/(brand\s*:\s*\{[\s\S]*?\blogoSrc\s*:\s*)(["'])(.*?)\2/, (_match, prefix) => prefix + JSON.stringify(logo));
-    await route.fulfill({ contentType: 'application/javascript', body: updated });
+  // Saved by Store settings in product-config.js, which decides the logo on every page.
+  await page.route('**/product-config.js*', async (route) => {
+    const config = fs.readFileSync(path.join(__dirname, '../../product-config.js'), 'utf8');
+    await route.fulfill({ contentType: 'application/javascript', body: config.replace(/("logoSrc"\s*:\s*)"[^"]*"/, (_match, prefix) => prefix + JSON.stringify(logo)) });
   });
+  await page.route(logo, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="80"/>' }));
   await page.goto('/');
   await expect(page.locator('.brand-logo-img')).toHaveAttribute('src', logo);
 });
