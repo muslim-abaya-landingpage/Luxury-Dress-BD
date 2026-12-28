@@ -52,7 +52,7 @@ test('a chosen colour shows the product in that colour and links to it; Clear br
 });
 
 test('one product: no empty filter, no sort', async ({ page }) => {
-  await withKaftans(page, [make('k1', 550, ['Maroon'])]);
+  await withKaftans(page, [make('k1', 550, ['Maroon', 'Pink', 'Black'])]);
   await page.goto('/kaftan.html');
   await expect(cards(page)).toHaveCount(1);
   await expect(page.locator('#shopCount')).toHaveText('1 product');
