@@ -1371,8 +1371,8 @@ function buildNavMenuItems() {
     var storeBrand = window.SITE_LINKS && window.SITE_LINKS.brand;
     // storeBrand.logoSrc itself is applied by applyStoreBrandLogo(), which also keeps the store name visible.
     // product-config.js (where it is saved) can run after this file, so it is applied again once that has run.
-    if (document.readyState !== 'complete') window.addEventListener('load', applyStoreBrandLogo, { once: true });
-    document.addEventListener('DOMContentLoaded', applyStoreBrandLogo, { once: true });
+    // After the page has loaded, so the logo file does not compete with the first product photo (mobile LCP).
+    window.addEventListener('load', applyStoreBrandLogo, { once: true });
     if (storeBrand && storeBrand.logoAlt) HEADER_BRAND.logoAlt = storeBrand.logoAlt;
     mountHeader();
     ensureCartDrawerAssets();

@@ -46,7 +46,14 @@
     }
     deliveryTexts();
     recentlyViewed();
-    bestSellers();
+    // Asked for on the first scroll, tap or key: the row is below the first screen, and page loading stays lighter.
+    var events = ["scroll", "pointerdown", "keydown", "touchstart"];
+    var go = function () {
+      events.forEach(function (n) { window.removeEventListener(n, go); });
+      bestSellers();
+    };
+    if (window.scrollY > 0) go();
+    else events.forEach(function (n) { window.addEventListener(n, go, { passive: true }); });
   }
   start();
 })();

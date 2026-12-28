@@ -51,9 +51,12 @@ test('best sellers appear only with enough real data; recently viewed follows op
   await page.goto('/');
   await expect(page.locator('#homeRecentlyViewed .ah-card')).toHaveCount(1);
   await expect(page.locator('#homeRecentlyViewed .ah-card')).toHaveAttribute('data-pid', 'ABY-MAROON-1');
+  await Promise.all([page.waitForResponse('**/api/best-sellers'), page.mouse.wheel(0, 300)]);
   await expect(page.locator('#homeBestSellers')).toBeHidden(); // two are not enough for a row
   ids = await page.evaluate(() => ['NOT-A-PRODUCT'].concat([...document.querySelectorAll('#homeSections .ah-card:not(.ah-card-oos)')].slice(0, 5).map((c) => c.dataset.pid).reverse()));
   await page.reload();
+  await expect(page.locator('#homeRecentlyViewed .ah-card')).toHaveCount(1);
+  await page.mouse.wheel(0, 300);
   await expect(page.locator('#homeBestSellers .ah-card')).toHaveCount(5);
   expect(await page.locator('#homeBestSellers .ah-card').evaluateAll((c) => c.map((x) => x.dataset.pid))).toEqual(ids.slice(1));
 });
