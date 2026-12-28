@@ -22,6 +22,7 @@ const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/What
 const helpSource = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
 const botSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
 const alwaysSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppAlways.gs'), 'utf8');
+const confirmSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppConfirm.gs'), 'utf8');
 const alertSource = ['OrderSync.gs', 'WhatsAppAssistant.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
@@ -97,7 +98,7 @@ function gasContext(options = {}) {
     recordAutomationLog_: () => {}
   };
   vm.createContext(ctx);
-  vm.runInContext(helpSource + '\n' + botSource + '\n' + alwaysSource + '\n' + relaySource + '\n' + gasFns(['msgrCellMs_', 'normalizeMsgrText_', 'parseWhatsappOrderText_', 'buildMessengerAutoReplyWithMatch_', 'whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
+  vm.runInContext(helpSource + '\n' + botSource + '\n' + alwaysSource + '\n' + confirmSource + '\n' + relaySource + '\n' + gasFns(['msgrCellMs_', 'normalizeMsgrText_', 'parseWhatsappOrderText_', 'buildMessengerAutoReplyWithMatch_', 'whatsappSignatureValid_', 'hmacSha256Matches_', 'whatsappMessageLabel_', 'whatsappWebhookMessageText_', 'whatsappNotifyOwner_', 'handleWhatsAppWebhookRelay_', 'msgrHasMessageMid_', 'msgrRecordMessage_']), ctx);
   ctx.waFetchCatalogProducts_ = () => options.products || [];
   ctx.waFindLatestOrderByPhone_ = (p) => (options.orderOf && options.orderOf === ctx.normalizePhone_(p) ? { orderId: 'MA-20261011-4777', status: 'Shipped' } : null);
   ctx.lookupOrderStatusForMessenger_ = (id) => (id.toUpperCase() === 'MA-20261011-4777' ? [['11-10-2026', '', '', '', '', '', '', '1280', 'MA-20261011-4777', 'Shipped']] : []);
@@ -597,4 +598,96 @@ test('a missing payment card is told on Telegram once', () => {
   const h = gasContext(), bad = [{ status: 'failed', errors: [{ code: 131042 }] }];
   h.ctx.waPaymentProblem_([{ status: 'delivered' }]); assert.equal(h.alerts.length, 0);
   h.ctx.waPaymentProblem_(bad); h.ctx.waPaymentProblem_(bad); assert.equal(h.alerts.length, 1);
+});
+
+// ---- order confirmation with photo, and the automatic thank-you (WhatsAppConfirm.gs) ----
+
+function confirmContext(options = {}) {
+  const h = gasContext(options), sheet = fakeSheet([['Time', 'OrderId', 'Phone', 'Name', 'MessageId', 'Answer']]);
+  sheet.getLastRow = () => sheet.rows.length; sheet.deleteRows = () => {};
+  h.confirmRows = sheet.rows;
+  h.ctx.waConfirmSheet_ = () => sheet;
+  h.ctx.CacheService.getScriptCache().remove || (h.ctx.CacheService = { getScriptCache: () => ({ get: (k) => h.cacheStore[k] || null, put: (k, v) => { h.cacheStore[k] = v; }, remove: (k) => { delete h.cacheStore[k]; } }) });
+  h.props.WHATSAPP_BUSINESS_ACCOUNT_ID = '1';
+  h.order = { orderId: 'MA-1', name: 'Rahima', phone: '01700000000', items: ['Set [Color: Black]'], size: 'Body 46\nLength 52', total: 2535, due: 2535, address: 'Teknaf', district: '', cartItems: [{ id: 'set', color: 'black' }], ...options.order };
+  h.ctx.adminOrderGet_ = (e) => (e.Token === 'good' ? { ok: true, order: h.order } : { ok: false, error: 'INVALID_TOKEN' });
+  h.ctx.orderAlertProductImages_ = () => ({});
+  h.ctx.orderAlertPhotoFor_ = () => options.photo || { url: 'https://muslimabaya.com/images/black.webp', exact: true };
+  h.ctx.orderAlertAbsoluteImageUrl_ = (u) => (/^https?:/.test(u) ? u : 'https://muslimabaya.com' + u);
+  h.ctx.orderAlertStoreImage_ = (u) => (/^https:\/\/((images|www)\.)?muslimabaya\.com\//.test(u) ? u : '');
+  h.send = (more) => JSON.parse(JSON.stringify(h.ctx.waConfirmSend_({ Token: 'good', OrderId: 'MA-1', ...more })));
+  h.open = () => { deliver(h, say(CUSTOMER, 'first', 'hello')); h.outgoing.length = 0; h.alerts.length = 0; };
+  return h;
+}
+
+test('confirmation: refused without a login; never paid unless switched on', () => {
+  const h = confirmContext();
+  assert.equal(h.ctx.waConfirmSend_({ Token: 'bad', OrderId: 'MA-1' }).error, 'INVALID_TOKEN');
+  assert.equal(h.send().error, 'WINDOW_CLOSED'); assert.equal(h.outgoing.length, 0); assert.equal(h.confirmRows.length, 1);
+  assert.equal(h.send().error, 'WINDOW_CLOSED', 'a refusal does not block the next try');
+});
+
+test('confirmation inside 24 hours is free: photo, details and buttons; yes gets one thank-you', () => {
+  const h = confirmContext(); h.open();
+  assert.deepEqual(h.send(), { ok: true, photo: true, paid: false });
+  const p = h.outgoing[0].payload;
+  assert.equal(p.to, CUSTOMER); assert.equal(p.interactive.header.image.id, 'up-1');
+  assert.match(p.interactive.body.text, /MA-1[\s\S]*2,535/); assert.ok(p.interactive.body.text.length <= 1024);
+  p.interactive.action.buttons.forEach((b) => assert.ok(b.reply.title.length <= 20, b.reply.title));
+  assert.equal(h.send().error, 'BUSY'); h.cacheStore['wa_confirm_busy_MA-1'] = null;
+  assert.equal(h.send().error, 'ALREADY_SENT');
+  h.outgoing.length = 0;
+  const tap = { from: CUSTOMER, id: 'tap1', type: 'interactive', interactive: { button_reply: { id: 'cfm_yes:MA-1', title: 'হ্যাঁ' } } };
+  deliver(h, tap); deliver(h, tap); deliver(h, { ...tap, id: 'tap2' });
+  assert.equal(h.outgoing.length, 1); assert.match(h.outgoing[0].text, /ধন্যবাদ Rahima[\s\S]*MA-1/);
+  assert.equal(h.alerts.filter((a) => /"হ্যাঁ" বলেছেন/.test(a)).length, 1);
+  assert.equal(h.confirmRows[1][5], 'yes');
+});
+
+test('a typed yes answers the waiting order only; other words go to the usual bot', () => {
+  for (const [text, yes] of [['Ha', true], ['হ্যাঁ', true], ['জি ঠিক আছে আপু', true], ['ok', true], ['OK.', true], ['ঠিক নাই', false], ['ha size 50 den', false], ['ঠিক আছে?', false], ['না', false], ['হ্যাঁ ২টা', false]]) {
+    const h = confirmContext(); h.open(); h.send(); h.outgoing.length = 0;
+    deliver(h, say(CUSTOMER, 'r1', text));
+    assert.equal(h.confirmRows[1][5], yes ? 'yes' : 'waiting', text);
+    assert.equal(h.outgoing.some((o) => /সম্মতি পেয়েছি/.test(o.text)), yes, text);
+  }
+  const none = confirmContext(); none.open(); deliver(none, say(CUSTOMER, 'r2', 'ha'));
+  assert.ok(!none.outgoing.some((o) => /সম্মতি/.test(o.text)), 'no confirmation was sent');
+  const old = confirmContext(); old.open(); old.send(); old.confirmRows[1][0] = new Date(Date.now() - 4 * 86400000); old.outgoing.length = 0;
+  deliver(old, say(CUSTOMER, 'r3', 'ha')); assert.equal(old.confirmRows[1][5], 'waiting');
+});
+
+test('a customer cannot answer for another phone, and "change" asks what', () => {
+  const h = confirmContext(); h.open(); h.send(); h.outgoing.length = 0;
+  deliver(h, { from: '8801800000000', id: 'x', type: 'button', button: { payload: 'cfm_yes:MA-1', text: 'হ্যাঁ' } });
+  assert.equal(h.confirmRows[1][5], 'waiting'); assert.equal(h.outgoing.length, 0);
+  deliver(h, { from: CUSTOMER, id: 'y', type: 'button', button: { payload: 'cfm_edit:MA-1', text: 'বদলাতে চাই' } });
+  assert.match(h.outgoing[0].text, /কী বদলাতে চান/); assert.equal(h.confirmRows[1][5], 'edit');
+});
+
+test('paid confirmation: approved template, photo header, one-line values, working buttons', () => {
+  const h = confirmContext({ order: { name: '' } });
+  const list = (status) => { h.ctx.waTemplateStatus_ = () => ({ status }); };
+  list('PENDING'); assert.equal(h.ctx.waConfirmAdmin_('AdminWaConfirmSet', true).error, 'TEMPLATE_NOT_READY');
+  list('APPROVED'); assert.equal(h.ctx.waConfirmAdmin_('AdminWaConfirmSet', true).confirm.paid, true);
+  assert.deepEqual(h.send(), { ok: true, photo: true, paid: true });
+  const t = h.outgoing[0].payload.template;
+  assert.equal(t.name, 'ma_order_confirm'); assert.equal(t.components[0].parameters[0].image.id, 'up-1');
+  assert.equal(t.components[1].parameters.length, 7); t.components[1].parameters.forEach((x) => assert.ok(x.text && !/\n/.test(x.text)));
+  assert.equal(t.components[2].parameters[0].payload, 'cfm_yes:MA-1');
+  assert.equal(h.ctx.waCount_().paid, 1);
+  const req = h.ctx.waConfirmTemplateRequest_('H'); assert.equal((req.components[1].text.match(/\{\{\d\}\}/g) || []).length, 7);
+  assert.equal(req.components[1].example.body_text[0].length, 7);
+  req.components[2].buttons.forEach((b) => assert.ok(b.text.length <= 25));
+  h.ctx.waConfirmFailed_([{ id: 'out-mid-1', status: 'failed', errors: [{ title: 'Undeliverable' }] }]);
+  assert.equal(h.confirmRows[1][5], 'failed'); assert.match(h.alerts.at(-1), /পৌঁছায়নি/);
+});
+
+test('confirmation photo: never another colour; the page may name only our own photos', () => {
+  const wrong = { photo: { url: 'https://muslimabaya.com/images/red.webp', exact: false } };
+  const h = confirmContext(wrong); h.open();
+  assert.equal(h.send({ Photos: 'https://evil.example/x.jpg' }).photo, false);
+  assert.ok(!h.http.some((c) => /evil|red\.webp/.test(c.url)));
+  const ok = confirmContext(wrong); ok.open();
+  assert.equal(ok.send({ Photos: '/images/black.webp' }).photo, true);
 });

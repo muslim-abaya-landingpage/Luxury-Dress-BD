@@ -115,6 +115,24 @@ test('WhatsApp page: free is on, and the paid way needs approval, a question and
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 });
 
+test('WhatsApp page: the paid order confirmation needs approval and a yes', async ({ page }) => {
+  await stub(page);
+  await page.unroute('**/admin-api.js*');
+  await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: `
+    var C={paid:false,template:{status:'NONE'}};window.calls=[];
+    window.MaAdmin={logout:function(){},call:function(t,p){calls.push(t+':'+(p.On||''));if(t==='AdminWaConfirmTemplate')C.template.status='APPROVED';if(t==='AdminWaConfirmSet')C.paid=p.On==='true';return Promise.resolve({ok:true,toggles:{},confirm:JSON.parse(JSON.stringify(C))});}};` }));
+  await page.goto('/admin-whatsapp-assistant.html');
+  await expect(page.locator('#wcFree .wa-badge')).toBeVisible();
+  await expect(page.locator('#wcPaidBtn')).toBeDisabled();
+  if (process.env.SHOT) await page.locator('#waConfirm').screenshot({ path: process.env.SHOT + '/confirm.png' });
+  await page.locator('#wcTplBtn').click(); await expect(page.locator('#wcTpl')).toContainText('অনুমোদিত');
+  page.once('dialog', (d) => d.dismiss()); await page.locator('#wcPaidBtn').click();
+  expect(await page.evaluate(() => window.calls.includes('AdminWaConfirmSet:true'))).toBe(false);
+  page.once('dialog', (d) => d.accept()); await page.locator('#wcPaidBtn').click();
+  await expect(page.locator('#wcPaid .wa-badge')).toBeVisible();
+  await page.locator('#wcFreeBtn').click(); await expect(page.locator('#wcFree .wa-badge')).toBeVisible();
+});
+
 for (const width of [320, 360, 412]) {
   for (const file of ['admin-orders.html', 'admin-order-new.html', 'admin-operations.html', 'admin-sizes.html']) {
     test(`${file} at ${width}px: the page title is not covered by the buttons`, async ({ page }) => {

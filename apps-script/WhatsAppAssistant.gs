@@ -355,7 +355,8 @@ function waAssistantAdminHandle_(type, e) {
       ownerPhone: WA_STAFF_PHONES_.map(function (p) { return p.slice(2); }).join(', '),
       complaints: complaints,
       notes: waAssistantListOpen_(),
-      whatsapp: waAlwaysState_()
+      whatsapp: waAlwaysState_(),
+      confirm: waConfirmState_()
     };
   }
 
@@ -371,6 +372,7 @@ function waAssistantAdminHandle_(type, e) {
     return { ok: true, toggles: waAssistantGetToggles_() };
   }
 
+  if (type === 'AdminWaConfirmSet' || type === 'AdminWaConfirmTemplate') return waConfirmAdmin_(type, param_(e, 'On') === 'true');
   if (type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate') return waAlwaysAdmin_(type, param_(e, 'On') === 'true');
 
   if (type === 'AdminWaAssistantDone') {

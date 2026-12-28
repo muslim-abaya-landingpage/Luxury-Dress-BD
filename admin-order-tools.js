@@ -279,6 +279,16 @@
     var mapBtn = $("btnMap"), row = mapBtn && mapBtn.parentNode;
     if (row) { row.insertBefore(wa, mapBtn.nextSibling); row.insertBefore(adv, wa.nextSibling); row.insertBefore(rev, adv.nextSibling); row.insertBefore(pr, rev.nextSibling); row.insertBefore(dl, pr.nextSibling); }
     else { head.appendChild(wa); head.appendChild(adv); head.appendChild(rev); head.appendChild(pr); head.appendChild(dl); }
+    wa.addEventListener("click", function () { var o = liveOrder(); if (o) wa.href = waUrl(o) || wa.href; });
+    // One click, photo included, from the API number (admin-order-photo.js); needs the admin API.
+    var auto = null, resetAuto = null, autoFor = "";
+    if (root.MaOrderPhoto && root.MaOrderPhoto.attachAuto && root.MaAdmin) {
+      auto = document.createElement("button");
+      auto.type = "button"; auto.className = "pn-btn pn-btn-sm"; auto.id = "otWaAuto"; auto.textContent = "⚡ ছবিসহ অটো পাঠান"; auto.style.display = "none";
+      wa.parentNode.insertBefore(auto, wa);
+      resetAuto = root.MaOrderPhoto.attachAuto(auto, liveOrder, function () { return current; });
+    }
+    var setPhotoOrder = root.MaOrderPhoto && root.MaOrderPhoto.attach ? root.MaOrderPhoto.attach(wa) : null;
     function paintExtra(o) {
       var aUrl = o ? advanceUrl(o) : "", why = aUrl ? advanceReason(o, root.MaOrderHistory) : "";
       adv.style.display = aUrl ? "" : "none";
@@ -305,6 +315,11 @@
       var url = current ? waUrl(current) : "";
       wa.style.display = url ? "" : "none";
       if (url) wa.href = url;
+      if (auto) {
+        auto.style.display = url ? "" : "none";
+        if (current && current.orderId !== autoFor) { autoFor = current.orderId; resetAuto(); }
+      }
+      if (setPhotoOrder) setPhotoOrder(url ? current : null);
       pr.style.display = dl.style.display = current && root.MaInvoice ? "" : "none";
       paintExtra(current);
     }
@@ -313,7 +328,6 @@
     if (root.MaOrderCurrent) onRendered({ detail: root.MaOrderCurrent });
     adv.addEventListener("click", function () { var o = liveOrder(); if (o) adv.href = advanceUrl(o) || adv.href; });
     rev.addEventListener("click", function () { var o = liveOrder(); if (o) rev.href = reviewUrl(o) || rev.href; });
-    wa.addEventListener("click", function () { var o = liveOrder(); if (o) wa.href = waUrl(o) || wa.href; });
     pr.addEventListener("click", function () { var o = liveOrder(); if (o && root.MaInvoice) root.MaInvoice.print(o); });
     dl.addEventListener("click", function () { var o = liveOrder(); if (o && root.MaInvoice) { dl.disabled = true; root.MaInvoice.download(o).then(function () { dl.disabled = false; }); } });
     statusSel.addEventListener("change", function () {
