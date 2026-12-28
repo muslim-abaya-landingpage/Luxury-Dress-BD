@@ -114,55 +114,70 @@
     .track-msg.error { background: #fef2f2; color: var(--bad); border: 1px solid #fecaca; }
     .track-msg.empty { background: #fffbeb; color: var(--warn); border: 1px solid #fde68a; }
 
-    .order-list { margin-top: 20px; display: flex; flex-direction: column; gap: 14px; }
-    .order-card {
-      background: var(--bg-card);
-      border: 1px solid var(--line);
-      border-radius: 0;
-      padding: 18px 20px;
-      box-shadow: 0 2px 10px rgba(17,17,17,0.03);
-    }
-    .order-card-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 10px;
-      flex-wrap: wrap;
-    }
-    .order-id { font-weight: 700; color: var(--ink); font-size: 16px; }
-    .order-date { font-size: 14px; color: var(--muted); }
-    .status-badge {
-      display: inline-block;
-      padding: 5px 12px;
-      border-radius: 0;
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .status-pending { background: #fffbeb; color: var(--warn); }
-    .status-confirmed { background: #eff6ff; color: #1d4ed8; }
-    .status-shipped { background: #eef2ff; color: #4338ca; }
-    .status-delivered { background: #ecfdf5; color: var(--ok); }
-    .status-cancelled { background: #fef2f2; color: var(--bad); }
+    .track-msg.info { background: #f4f4f4; color: var(--ink-soft); border: 1px solid var(--line); }
 
-    .order-detail-row {
-      display: flex;
-      justify-content: space-between;
-      font-size: 15px;
-      padding: 8px 0;
-      border-top: 1px dashed var(--line);
-    }
-    .order-detail-row:first-of-type { border-top: none; padding-top: 0; }
-    .order-detail-row span:first-child { color: var(--muted); }
-    .order-detail-row span:last-child { color: var(--ink-soft); font-weight: 600; text-align: right; }
+    .order-list { scroll-margin-top: 170px; margin-top: 20px; display: flex; flex-direction: column; gap: 16px; }
+    .ot-card { --state: #111; background: #fff; border: 1px solid #dcdcdc; padding: 20px; line-height: 1.55; font-size: 16px; }
+    .ot-delivered { --state: var(--ok); }
+    .ot-hold, .ot-returned, .ot-checking { --state: var(--warn); }
+    .ot-cancelled { --state: var(--bad); }
+    .ot-old { --state: var(--muted); }
+    .ot-card p { margin: 0; }
+    .ot-card header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+    .ot-card header strong { display: block; color: var(--ink); font-size: 17px; overflow-wrap: anywhere; }
+    .ot-card time { font-size: 14px; color: var(--muted); }
+    .ot-badge { border: 1px solid var(--state); color: var(--state); padding: 3px 10px; font-size: 14px; font-weight: 700; }
+
+    .ot-steps { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); }
+    .ot-steps li { position: relative; text-align: center; font-size: 13px; line-height: 1.35; color: var(--muted); padding: 0 2px; }
+    .ot-steps li + li::before { content: ""; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: #dcdcdc; }
+    .ot-steps li.is-done::before, .ot-steps li.is-now::before { background: var(--state); }
+    .ot-steps i { position: relative; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px; box-sizing: border-box; margin: 0 auto 6px; border: 2px solid #dcdcdc; background: #fff; font-style: normal; font-weight: 700; }
+    .ot-steps .is-done i { background: var(--state); border-color: var(--state); color: #fff; }
+    .ot-steps .is-now i { border-color: var(--state); color: var(--state); }
+    .ot-steps .is-now, .ot-steps .is-done { color: var(--ink); }
+    .ot-steps .is-now span { font-weight: 700; }
+
+    .ot-card .ot-eta { margin-top: 18px; color: var(--ink); }
+    .ot-card .ot-eta--late { color: var(--warn); }
+    .ot-card .ot-courier { margin-top: 4px; font-size: 15px; color: var(--ink-soft); }
+    .ot-items { list-style: none; margin: 18px 0 0; padding: 0; }
+    .ot-items li { display: flex; gap: 14px; padding: 14px 0; border-top: 1px solid var(--line); }
+    .ot-items img, .ot-nophoto { flex: none; width: 72px; height: 90px; object-fit: cover; background: #f1f1f1; }
+    .ot-items strong { display: block; color: var(--ink); font-weight: 600; }
+    .ot-items span { display: block; font-size: 15px; }
+    .ot-items a.ot-review { display: inline-block; margin-top: 6px; padding: 6px 0; color: var(--ink); font-weight: 700; }
+    .ot-card .ot-plain { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); white-space: pre-line; }
+    .ot-card dl { margin: 0; border-top: 1px solid var(--line); padding: 12px 0 0; }
+    .ot-card dl div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+    .ot-card dt { color: var(--muted); }
+    .ot-card dd { margin: 0; color: var(--ink); font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+    .ot-card .ot-24 { margin-top: 14px; background: #f4f4f4; padding: 12px 14px; font-size: 15px; }
+
+    .ot-req { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .ot-req > p { font-size: 15px; }
+    .ot-req form { margin-top: 12px; }
+    .ot-req b { display: block; margin-bottom: 6px; color: var(--ink); font-size: 15px; }
+    .ot-req textarea { width: 100%; box-sizing: border-box; padding: 11px 12px; border: 1px solid #bdbdbd; border-radius: 0; font: inherit; resize: vertical; }
+    .ot-req .ot-req-msg { margin-top: 12px; color: var(--bad); }
+    .ot-req .ot-req-msg.is-ok { color: var(--ok); }
+    .ot-row { display: flex; gap: 10px; margin-top: 10px; }
+    .ot-row[hidden], .ot-req form[hidden], .ot-req-msg[hidden] { display: none; }
+    .ot-help { margin-top: 18px; }
+    .ot-btn { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 46px; box-sizing: border-box; padding: 8px 12px; border: 1px solid #111; border-radius: 0; background: #fff; color: #111; font: inherit; font-size: 15px; font-weight: 700; text-align: center; text-decoration: none; cursor: pointer; }
+    .ot-btn:hover { background: #f4f4f4; }
+    .ot-btn[aria-expanded="true"], .ot-btn--dark, .ot-btn--dark:hover { background: #111; color: #fff; }
+    .ot-btn--dark { width: 100%; margin-top: 10px; }
+    .ot-btn:disabled { opacity: .55; }
+    .ot-btn:focus-visible, .ot-review:focus-visible { outline: 3px solid #7a9cff; outline-offset: 2px; }
 
     .track-loading { text-align: center; padding: 20px; color: var(--muted); font-size: 15px; display: none; }
     .track-loading.show { display: block; }
 
     @media (max-width: 480px) {
       .track-wrap { padding: 20px 14px 50px; }
-      .track-form { padding: 16px; }
+      .track-form, .ot-card { padding: 16px; }
+      .ot-steps li { font-size: 12.5px; }
     }
   </style>
 
@@ -187,11 +202,11 @@
       </div>
       <div class="track-field">
         <label for="trackOrderId">অর্ডার আইডি (ঐচ্ছিক)</label>
-        <input type="text" id="trackOrderId" name="orderId" placeholder="যেমন: MA-10234">
-        <div class="hint">অর্ডার আইডি না জানলে খালি রাখুন — সব অর্ডার দেখাবে।</div>
+        <input type="text" id="trackOrderId" name="orderId" placeholder="যেমন: MA-20261225-1234" autocapitalize="characters" autocomplete="off">
+        <div class="hint">আইডি দিলে পণ্য, দাম ও ট্র্যাকিং নম্বরও দেখা যাবে। না জানলে খালি রাখুন, তখন শুধু অর্ডারের অবস্থা দেখাবে।</div>
       </div>
       <button type="submit" class="track-submit" id="trackSubmitBtn">ট্র্যাক করুন</button>
-      <div class="track-msg" id="trackMsg"></div>
+      <div class="track-msg" id="trackMsg" role="status"></div>
     </form>
 
     <div class="track-loading" id="trackLoading">খোঁজা হচ্ছে…</div>
@@ -200,126 +215,6 @@
 
   <div id="site-footer-mount"></div>
 
-  <script>
-    (function () {
-      var STATUS_LABELS = {
-        pending: 'অপেক্ষমান',
-        confirmed: 'কনফার্মড',
-        shipped: 'কুরিয়ারে পাঠানো হয়েছে',
-        delivered: 'ডেলিভারি সম্পন্ন',
-        cancelled: 'বাতিল'
-      };
-
-      function statusClassAndLabel(rawStatus) {
-        var s = String(rawStatus || 'Pending').toLowerCase();
-        if (s.indexOf('cancel') !== -1) return { cls: 'status-cancelled', label: STATUS_LABELS.cancelled };
-        if (s.indexOf('deliver') !== -1) return { cls: 'status-delivered', label: STATUS_LABELS.delivered };
-        if (s.indexOf('ship') !== -1 || s.indexOf('courier') !== -1) return { cls: 'status-shipped', label: STATUS_LABELS.shipped };
-        if (s.indexOf('confirm') !== -1) return { cls: 'status-confirmed', label: STATUS_LABELS.confirmed };
-        return { cls: 'status-pending', label: STATUS_LABELS.pending };
-      }
-
-      function formatDate(iso) {
-        if (!iso) return '';
-        try {
-          var d = new Date(iso);
-          return d.toLocaleDateString('bn-BD', { year: 'numeric', month: 'short', day: 'numeric' });
-        } catch (e) { return ''; }
-      }
-
-      function esc(s) {
-        return String(s || '').replace(/[&<>"']/g, function (c) {
-          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-        });
-      }
-
-      function renderOrders(orders) {
-        var listEl = document.getElementById('orderList');
-        listEl.innerHTML = '';
-        orders.forEach(function (o) {
-          var st = statusClassAndLabel(o.status);
-          var card = document.createElement('div');
-          card.className = 'order-card';
-          var rows = '';
-          if (o.product) rows += '<div class="order-detail-row"><span>প্রোডাক্ট</span><span>' + esc(o.product) + '</span></div>';
-          if (o.qty) rows += '<div class="order-detail-row"><span>পরিমাণ</span><span>' + esc(o.qty) + '</span></div>';
-          if (o.total) rows += '<div class="order-detail-row"><span>মোট মূল্য</span><span>৳' + esc(o.total) + '</span></div>';
-          if (o.tracking) rows += '<div class="order-detail-row"><span>ট্র্যাকিং নম্বর</span><span>' + esc(o.tracking) + '</span></div>';
-          if (o.courierStatus) rows += '<div class="order-detail-row"><span>কুরিয়ার স্ট্যাটাস</span><span>' + esc(o.courierStatus) + '</span></div>';
-          if (o.district) rows += '<div class="order-detail-row"><span>জেলা</span><span>' + esc(o.district) + '</span></div>';
-          card.innerHTML =
-            '<div class="order-card-top">' +
-              '<span class="order-id">অর্ডার #' + esc(o.orderId || '—') + '</span>' +
-              '<span class="status-badge ' + st.cls + '">' + st.label + '</span>' +
-            '</div>' +
-            '<div class="order-date">' + formatDate(o.date) + '</div>' +
-            '<div style="margin-top:10px;">' + rows + '</div>';
-          listEl.appendChild(card);
-        });
-      }
-
-      function showMsg(kind, text) {
-        var msgEl = document.getElementById('trackMsg');
-        msgEl.className = 'track-msg show ' + kind;
-        msgEl.textContent = text;
-      }
-
-      function clearMsg() {
-        var msgEl = document.getElementById('trackMsg');
-        msgEl.className = 'track-msg';
-        msgEl.textContent = '';
-      }
-
-      document.getElementById('trackForm').addEventListener('submit', function (e) {
-        e.preventDefault();
-        clearMsg();
-        document.getElementById('orderList').innerHTML = '';
-
-        var phone = document.getElementById('trackPhone').value.trim();
-        var orderId = document.getElementById('trackOrderId').value.trim();
-        var digits = phone.replace(/[^\d]/g, '');
-        if (digits.length < 10) {
-          showMsg('error', 'সঠিক মোবাইল নম্বর দিন (যেমন: 01712345678)।');
-          return;
-        }
-
-        var apiUrl = (window.MA_SITE_API && window.MA_SITE_API.url) || '';
-        if (!apiUrl) {
-          showMsg('error', 'সার্ভিস সাময়িকভাবে অনুপলব্ধ। কিছুক্ষণ পর আবার চেষ্টা করুন।');
-          return;
-        }
-
-        var btn = document.getElementById('trackSubmitBtn');
-        var loadingEl = document.getElementById('trackLoading');
-        btn.disabled = true;
-        loadingEl.classList.add('show');
-
-        var qs = 'RecordType=OrderTrack&Phone=' + encodeURIComponent(phone);
-        if (orderId) qs += '&OrderId=' + encodeURIComponent(orderId);
-
-        fetch(apiUrl + '?' + qs)
-          .then(function (r) { return r.json(); })
-          .then(function (data) {
-            btn.disabled = false;
-            loadingEl.classList.remove('show');
-            if (!data || data.ok !== true) {
-              showMsg('error', (data && data.message) || 'কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।');
-              return;
-            }
-            if (!data.orders || !data.orders.length) {
-              showMsg('empty', 'এই নম্বরে কোনো অর্ডার পাওয়া যায়নি। নম্বর ও অর্ডার আইডি ঠিক আছে কিনা যাচাই করুন।');
-              return;
-            }
-            renderOrders(data.orders);
-          })
-          .catch(function () {
-            btn.disabled = false;
-            loadingEl.classList.remove('show');
-            showMsg('error', 'নেটওয়ার্ক সমস্যা হয়েছে। আবার চেষ্টা করুন।');
-          });
-      });
-    })();
-  </script>
 
 <script>
   window.addEventListener('DOMContentLoaded', () => {
@@ -342,5 +237,6 @@
 <script defer src="site-footer-config.js?v=4997c01bf75eafe3"></script>
 <script defer src="site-footer.js?v=f71efd1257c38eed"></script>
 <script defer src="mobile-bottom-nav.js?v=a3bb651189199322"></script>
+<script defer src="order-track.js?v=1"></script>
 </body>
 </html>

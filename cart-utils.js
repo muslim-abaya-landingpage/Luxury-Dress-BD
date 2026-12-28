@@ -1257,6 +1257,17 @@
       }).join("") + "</div>";
   }
 
+  /** The last order placed on this device, so /order-track?last=1 opens it without typing (order-track.js). */
+  function rememberTrackOrder(orderId, phone, eventId) {
+    var id = String(orderId || "").trim(), digits = String(phone || "").replace(/\D/g, "").replace(/^88(?=01)/, "");
+    if (!/^01\d{9}$/.test(digits)) return false;
+    // The Worker usually answers before the order number exists. Then the event number is kept, and the real order
+    // number is asked for later (order-status-watch.js here, or the tracking page itself).
+    if (!/^MA-/i.test(id)) id = "";
+    if (!id && !eventId) return false;
+    try { localStorage.setItem("ma_track_order", JSON.stringify({ id: id, phone: digits, event: String(eventId || ""), at: Date.now() })); return true; } catch (e) { return false; }
+  }
+
   function readOrderTracking() {
     try {
       var raw = sessionStorage.getItem(ORDER_TRACKING_KEY);
@@ -1526,6 +1537,7 @@
   global.clearStoreCartSession = clearStoreCartSession;
   global.afterCartMutation = afterCartMutation;
   global.saveOrderTracking = saveOrderTracking;
+  global.rememberTrackOrder = rememberTrackOrder;
   global.readOrderTracking = readOrderTracking;
   global.saveOrderNotes = saveOrderNotes;
   global.allLinesVirtual = allLinesVirtual;
