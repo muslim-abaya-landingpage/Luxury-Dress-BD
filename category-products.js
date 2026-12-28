@@ -1601,7 +1601,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Print","Tribal","Maxi Dress","Cotton","Navy Blue","নীল","Premium Cotton Fabric"],
       dateAdded: "2026-07-06",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-29"
     },
     {
       id: "KURTI-29",
