@@ -134,3 +134,14 @@ test('phone: reply, reaction and ⋮ menus work on top of the full-screen chat',
   expect(box.y + box.height).toBeLessThanOrEqual(845);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });
+
+test('⋮ menu is a narrow upright box beside the message, inside the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 850 });
+  await open(page);
+  await page.locator('[data-msg-more="0"]').click();
+  const box = await page.locator('#ibxMsgMenu').boundingBox();
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  expect(box.width).toBeLessThanOrEqual(260);
+  expect(box.x + box.width).toBeLessThanOrEqual(1280);
+  expect(box.y + box.height).toBeLessThanOrEqual(850);
+});
