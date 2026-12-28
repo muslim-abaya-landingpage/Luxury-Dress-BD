@@ -1,6 +1,7 @@
-// Copies every file under images/ that is not yet in the R2 bucket, under the same key
+// Copies every file under images/ that is missing from the R2 bucket, or was changed since, under the same key
 // (images/<path>), so https://images.muslimabaya.com/images/<path> serves the same photo.
-// Backup only: it never overwrites or deletes an object, and the site keeps serving /images/ from Pages.
+// It never deletes an object, and never touches one that has no file here (admin uploads). The site keeps
+// serving /images/ from Pages. The earlier version of a changed photo stays in the Git history.
 // Needs CF_TOKEN with "Workers R2 Storage Write" on the account. DRY_RUN=1 lists what it would upload.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,6 +25,13 @@ export function imageFiles(root = 'images') {
   return walk(root).filter((p) => TYPES[p.split('.').pop().toLowerCase()]).sort();
 }
 
+/** True when the R2 copy is not this file: other size, or other MD5 (R2's etag for a single upload). */
+export function differs(body, remote) {
+  if (remote.size !== body.length) return true;
+  const etag = String(remote.etag || '').replace(/"/g, '').toLowerCase();
+  return /^[0-9a-f]{32}$/.test(etag) && etag !== crypto.createHash('md5').update(body).digest('hex');
+}
+
 // `what` names the request in errors; nothing from the environment is ever logged.
 async function cf(method, url, what, body, headers = {}) {
   const res = await fetch(url, { method, body, headers: { Authorization: `Bearer ${TOKEN}`, ...headers } });
@@ -42,7 +50,7 @@ async function remoteObjects() {
     const q = new URLSearchParams({ per_page: '1000', prefix: 'images/' });
     if (cursor) q.set('cursor', cursor);
     const r = await cf('GET', `${API}?${q}`, 'object list');
-    for (const o of r.result || []) out.set(o.key, Number(o.size));
+    for (const o of r.result || []) out.set(o.key, { size: Number(o.size), etag: o.etag });
     cursor = r.result_info && r.result_info.is_truncated ? r.result_info.cursor : '';
   } while (cursor);
   return out;
@@ -56,9 +64,12 @@ async function main() {
   const files = all.filter((f) => !f.includes('..'));
   all.filter((f) => f.includes('..')).forEach((f) => console.log('::warning::not backed up (".." in name):', f));
   const before = await remoteObjects();
-  const todo = files.filter((f) => !before.has(f));
-  console.log(`images/: ${files.length} files, already in R2: ${files.length - todo.length}, to upload: ${todo.length}`);
-  if (DRY) { todo.forEach((f) => console.log('would upload', f)); return; }
+  const added = files.filter((f) => !before.has(f));
+  const changed = files.filter((f) => before.has(f) && differs(fs.readFileSync(f), before.get(f)));
+  const todo = added.concat(changed);
+  console.log(`images/: ${files.length} files, up to date in R2: ${files.length - todo.length}, new: ${added.length}, changed: ${changed.length}`);
+  changed.forEach((f) => console.log(DRY ? 'would update' : 'updating', f));
+  if (DRY) { added.forEach((f) => console.log('would upload', f)); return; }
 
   let done = 0;
   const failed = [];
@@ -82,16 +93,16 @@ async function main() {
   }
   await Promise.all(Array.from({ length: 6 }, worker));
 
-  // Verify: every local file is in R2 with the same size.
+  // Verify: every local file is in R2 with the same content.
   const after = await remoteObjects();
   const missing = files.filter((f) => !after.has(f));
-  const wrongSize = files.filter((f) => after.has(f) && after.get(f) !== fs.statSync(f).size);
+  const stale = files.filter((f) => after.has(f) && differs(fs.readFileSync(f), after.get(f)));
   const sha = crypto.createHash('sha256').update(files.join('\n')).digest('hex').slice(0, 12);
-  console.log(`verify: ${files.length - missing.length}/${files.length} in R2, size mismatches: ${wrongSize.length}, list hash ${sha}`);
+  console.log(`verify: ${files.length - missing.length}/${files.length} in R2, different content: ${stale.length}, list hash ${sha}`);
   failed.forEach((x) => console.error('upload failed', x));
-  if (missing.length || wrongSize.length || failed.length) {
+  if (missing.length || stale.length || failed.length) {
     missing.forEach((f) => console.error('missing', f));
-    wrongSize.forEach((f) => console.error('size differs', f, fs.statSync(f).size, after.get(f)));
+    stale.forEach((f) => console.error('content differs', f));
     process.exit(1);
   }
 }
