@@ -66,7 +66,7 @@ function waContext(options = {}) {
     COURIER_APPROVAL_OWNER_PHONE_: '01971642683',
     COURIER_APPROVAL_OWNER_TO_: '8801971642683',
     WA_STAFF_PHONES_: ['8801971642683', '8801551642683'],
-    waAlwaysState_: () => ({ always: false }), waAlwaysAdmin_: (type, on) => ({ ok: true, type, on }), waSendOrderTemplate_: () => 0,
+    waConfirmState_: () => ({ paid: false }), waAlwaysState_: () => ({ always: false }), waAlwaysAdmin_: (type, on) => ({ ok: true, type, on }), waSendOrderTemplate_: () => 0,
     waSendToStaff_: (text) => { const r = ctx.sendWhatsAppText_('8801971642683', text); return r && r.ok ? ['8801971642683'] : []; },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : ''), setProperty: (k, v) => { props[k] = v; } }) },
     Session: { getScriptTimeZone: () => 'Asia/Dhaka' },
