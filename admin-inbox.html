@@ -80,10 +80,10 @@
     .ibx-msg-more { position:absolute; top:4px; right:4px; border:0; background:rgba(255,255,255,.18); color:inherit; width:24px; height:24px; border-radius:50%; cursor:pointer; line-height:1; font-size:15px; opacity:0; transition:opacity .15s; }
     .ibx-msg.out:hover .ibx-msg-more, .ibx-msg-more:focus { opacity:1; }
     @media (hover:none) { .ibx-msg-more { opacity:.85; } }
-    .ibx-msg-menu { position:absolute; z-index:50; background:var(--adm-card); color:var(--adm-text); border:1px solid var(--adm-border); border-radius:12px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:6px; min-width:240px; }
+    .ibx-msg-menu { position:absolute; z-index:50; background:var(--adm-card); color:var(--adm-text); border:1px solid var(--adm-border); border-radius:12px; box-shadow:0 12px 30px rgba(15,23,42,.18); padding:6px; box-sizing:border-box; width:250px; max-width:calc(100vw - 16px); }
     .ibx-msg-menu button, .ibx-msg-menu a { display:block; width:100%; text-align:left; border:0; background:transparent; padding:8px 10px; border-radius:8px; font:inherit; font-size:.88rem; color:inherit; cursor:pointer; text-decoration:none; }
     .ibx-msg-menu button:hover, .ibx-msg-menu a:hover { background:var(--adm-bg-alt); }
-    .ibx-msg-menu small { display:block; padding:4px 10px 6px; color:#6b7280; font-size:.75rem; line-height:1.35; }
+    .ibx-msg-menu small { display:block; padding:4px 10px 6px; color:#6b7280; font-size:.75rem; line-height:1.45; white-space:normal; border-top:1px solid var(--adm-border); margin-top:4px; padding-top:8px; }
     .ibx-window { display:inline-flex; align-items:center; gap:4px; font-size:.72rem; padding:2px 8px; border-radius:99px; background:var(--adm-ok-wash); color:var(--adm-ok); font-weight:600; }
     .ibx-window.warn { background:#fff4e5; color:#9a5b00; }
     .ibx-window.over { background:#fdecec; color:#b42318; }
@@ -1415,7 +1415,7 @@
           (isWa
             ? '<small>WhatsApp API দিয়ে পাঠানো মেসেজ মুছে ফেলা বা এডিট করা যায় না। ভুল হলে সংশোধন পাঠান।</small>'
             : '<a data-mm="unsend" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener">🗑️ Business Suite-এ গিয়ে Unsend করুন</a>' +
-              '<small>Meta এই ইনবক্সের মতো বাইরের টুল থেকে মেসেজ মুছতে বা এডিট করতে দেয় না। মুছতে হলে Business Suite বা Messenger-এ সেই মেসেজে ⋮ → Unsend দিন (পাঠানোর অল্প সময়ের মধ্যে)।</small>');
+              '<small>Meta এখান থেকে মেসেজ মুছতে দেয় না। পাঠানোর অল্প সময়ের মধ্যে Business Suite-এ মেসেজের ⋮ → Unsend দিন।</small>');
         document.body.appendChild(menu);
         var r = btn.getBoundingClientRect();
         menu.style.top = Math.min(window.innerHeight - menu.offsetHeight - 8, r.bottom + 4) + window.scrollY + 'px';
