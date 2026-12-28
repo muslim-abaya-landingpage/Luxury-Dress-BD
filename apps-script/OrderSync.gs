@@ -429,7 +429,35 @@ function sendWhatsAppUtilityTemplate_(order) {
   return JSON.parse(body);
 }
 
-function sendWhatsAppText_(to, text) {
+/** Marks a WhatsApp payload as the answer to one earlier message (shown quoted to the customer). */
+function waQuoted_(payload, replyTo) {
+  if (replyTo) payload.context = { message_id: String(replyTo) };
+  return payload;
+}
+
+/** Reaction on a customer's WhatsApp message; emoji '' takes it back. */
+function sendWhatsAppReaction_(to, messageId, emoji) {
+  var props = PropertiesService.getScriptProperties();
+  var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
+  var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
+  if (!token || !phoneNumberId) return { ok: false, code: 'MISSING_CONFIG', message: 'WhatsApp access token বা Phone Number ID সেট করা নেই।' };
+  try {
+    var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
+      method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + token },
+      payload: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to), type: 'reaction', reaction: { message_id: String(messageId), emoji: String(emoji || '') } }),
+      muteHttpExceptions: true
+    });
+    var code = response.getResponseCode(), body = {};
+    try { body = JSON.parse(response.getContentText() || '{}'); } catch (parseErr) {}
+    if (code >= 200 && code < 300) return { ok: true };
+    return { ok: false, code: 'GRAPH_API_ERROR', message: String((body.error || {}).message || ('HTTP ' + code)).slice(0, 220) };
+  } catch (err) {
+    return { ok: false, code: 'NETWORK_ERROR', message: String(err && err.message || err).slice(0, 180) };
+  }
+}
+
+function sendWhatsAppText_(to, text, replyTo) {
   var props = PropertiesService.getScriptProperties();
   var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
   var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
@@ -441,7 +469,7 @@ function sendWhatsAppText_(to, text) {
     var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
       method: 'post', contentType: 'application/json',
       headers: { Authorization: 'Bearer ' + token },
-      payload: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'text', text: { preview_url: false, body: message } }),
+      payload: JSON.stringify(waQuoted_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'text', text: { preview_url: false, body: message } }, replyTo)),
       muteHttpExceptions: true
     });
     var code = response.getResponseCode(), body = {};
@@ -461,7 +489,7 @@ function sendWhatsAppText_(to, text) {
 }
 
 /** WhatsApp image by link (Cloud API). Same 24-hour rule as text. */
-function sendWhatsAppImage_(to, imageUrl) {
+function sendWhatsAppImage_(to, imageUrl, replyTo) {
   var props = PropertiesService.getScriptProperties();
   var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
   var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
@@ -472,7 +500,7 @@ function sendWhatsAppImage_(to, imageUrl) {
     var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
       method: 'post', contentType: 'application/json',
       headers: { Authorization: 'Bearer ' + token },
-      payload: JSON.stringify({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'image', image: { link: String(imageUrl) } }),
+      payload: JSON.stringify(waQuoted_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'image', image: { link: String(imageUrl) } }, replyTo)),
       muteHttpExceptions: true
     });
     var code = response.getResponseCode(), body = {};

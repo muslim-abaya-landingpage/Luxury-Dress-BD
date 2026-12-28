@@ -1000,7 +1000,7 @@ var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
-  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
   { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
@@ -6350,6 +6350,10 @@ function messengerWebhook_(e) {
           try { msgrMarkReceipt_(pageId, String(psid), ev.read ? 'read' : 'delivery', Number((ev.read || ev.delivery).watermark) || Number(ev.timestamp) || Date.now()); } catch (rcErr) {}
           return;
         }
+        if (ev.reaction) { // webhook field message_reactions: shown on the message, never a message of its own
+          try { msgrSetReaction_(pageId, String(psid), ev.reaction.mid, 'them', ev.reaction.action === 'unreact' ? '' : (ev.reaction.emoji || '❤️')); } catch (reactErr) {}
+          return;
+        }
         if (!msgrEventText_(ev)) return;
 
         var fromAd = ev.referral && ev.referral.source === 'ADS' ? 'yes' : '';
@@ -6362,7 +6366,7 @@ function messengerWebhook_(e) {
 
         var recorded = false;
         try {
-          recorded = msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message && ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message && ev.message.attachments);
+          recorded = msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message && ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message && ev.message.attachments, '', ev.message && ev.message.reply_to && ev.message.reply_to.mid);
         } catch (recErr) {}
         if (recorded === false) return;
 
@@ -6379,21 +6383,27 @@ function messengerWebhook_(e) {
         } catch (complaintErr) {}
 
         try {
-          var replySent = '';
+          // The id Meta gives is saved too: staff can reply to the bot's message, and its echo is not saved again.
+          var replySent = '', autoMid = '';
+          var autoSend = function (page, to, text, quick) {
+            var out = sendMessengerText_(page, to, text, quick);
+            if (out && out.ok) autoMid = out.messageId || '';
+            return out;
+          };
           if (ev.postback && ev.postback.payload === 'GET_STARTED') {
             var greeting = messengerGreetingText_();
-            if (sendMessengerText_(pageId, psid, greeting, custQuickReplies_()).ok) replySent = greeting;
+            if (autoSend(pageId, psid, greeting, custQuickReplies_()).ok) replySent = greeting;
           } else if (ev.message && ev.message.quick_reply && /^menu_/.test(String(ev.message.quick_reply.payload || ''))) {
             var pickedText = msgrMenuAnswer_(pageId, String(psid), String(ev.message.quick_reply.payload).slice(5));
-            if (pickedText && sendMessengerText_(pageId, psid, pickedText, custQuickReplies_()).ok) replySent = pickedText;
+            if (pickedText && autoSend(pageId, psid, pickedText, custQuickReplies_()).ok) replySent = pickedText;
           } else if (ev.postback && /^prod_/.test(String(ev.postback.payload || ''))) {
             // "দাম ও সাইজ" on a product card (ProductHelp.gs): answered even while a person is in the chat.
             var productText = phPickedText_(pageId, String(psid), String(ev.postback.payload));
-            if (sendMessengerText_(pageId, psid, productText).ok) replySent = productText;
+            if (autoSend(pageId, psid, productText).ok) replySent = productText;
           } else if (custHumanActive_(pageId, String(psid))) {
             // A person of the shop is answering: only a complete order or an order ID gets an automatic answer.
             var quietText = ev.message && ev.message.text ? waTryAutoCreateOrder_('msgr:' + pageId + ':' + psid, ev.message.text) || custOrderReply_(ev.message.text) : '';
-            if (quietText && sendMessengerText_(pageId, psid, quietText).ok) replySent = quietText;
+            if (quietText && autoSend(pageId, psid, quietText).ok) replySent = quietText;
           } else if (ev.message && !ev.message.text && ev.message.attachments && ev.message.attachments.length) {
             var att = ev.message.attachments[0] || {};
             // A "like" or sticker arrives as an image too, with a sticker id or a second "sticker" item.
@@ -6402,7 +6412,7 @@ function messengerWebhook_(e) {
             var mediaText = isPhoto ? 'photo' : (isSticker ? '' : custMediaReply_(att.type));
             if (mediaText && custOnce_('media', pageId, psid, CUST_MEDIA_SECONDS_)) {
               if (isPhoto) mediaText = phPhotoText_(pageId, String(psid));
-              if (sendMessengerText_(pageId, psid, mediaText).ok) replySent = mediaText;
+              if (autoSend(pageId, psid, mediaText).ok) replySent = mediaText;
             }
           } else if ((ev.message && ev.message.text) || (ev.postback && ev.postback.title)) {
             // A tapped ready question ("দাম কত?") arrives as a postback: its title is the question.
@@ -6444,11 +6454,11 @@ function messengerWebhook_(e) {
             if (built.productInterest) { if (custOnce_('salam', pageId, psid, 21600)) replyText = 'আসসালামু আলাইকুম! 🌸\n\n' + replyText; }
             else if (isNew && !saidHello) replyText = messengerGreetingText_() + '\n\n' + replyText;
             var genericAgain = !isNew && built.specific === false && !custOnce_('generic', pageId, psid, CUST_GENERIC_SECONDS_);
-            if (!genericAgain && sendMessengerText_(pageId, psid, replyText, isNew || saidHello || built.specific === false ? custQuickReplies_() : null).ok) replySent = replyText;
+            if (!genericAgain && autoSend(pageId, psid, replyText, isNew || saidHello || built.specific === false ? custQuickReplies_() : null).ok) replySent = replyText;
             if (custTopic_(askedText) === 'human') msgrTellOwnerHuman_(pageId, String(psid));
           }
           if (replySent) {
-            try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, '', 'Bot', ''); } catch (recErr2) {}
+            try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, autoMid, 'Bot', ''); } catch (recErr2) {}
           }
         } catch (replyErr) {}
       });
@@ -6573,13 +6583,17 @@ function handleWhatsAppWebhookRelay_(e) {
           if (message.referral && message.referral.ctwa_clid) {
             try { waStoreCtwaClid_(recipient, message.referral.ctwa_clid, message.referral.source_id); } catch (refErr) {}
           }
+          if (message.type === 'reaction') {
+            try { msgrSetReaction_(WA_CHANNEL_ID_, recipient, (message.reaction || {}).message_id, 'them', (message.reaction || {}).emoji || ''); } catch (reactErr) {}
+            return;
+          }
           var text = whatsappWebhookMessageText_(message);
           if (!text) return;
           var contactsSh = msgrContactsSheet_();
           var contactRows = contactsSh.getDataRange().getValues();
           var isNew = msgrFindContactRow_(contactRows, WA_CHANNEL_ID_, recipient) === -1;
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
-          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '');
+          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '', (message.context || {}).id);
           if (recorded) {
             try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
@@ -6699,7 +6713,45 @@ function msgrContactsSheet_() {
 function msgrMessagesSheet_() {
   var sh = ensureSheet_(MSGR_MSG_SHEET, ['Time', 'PageId', 'PSID', 'Direction', 'Text', 'MID', 'By', 'Attachments']);
   if (sh.getRange(1, 8).getValue() !== 'Attachments') sh.getRange(1, 8).setValue('Attachments');
+  // Added later; a missing title never blocks reading (the Cloudflare read copy cannot write).
+  try {
+    if (sh.getRange(1, 9).getValue() !== 'ReplyTo') sh.getRange(1, 9).setValue('ReplyTo');
+    if (sh.getRange(1, 10).getValue() !== 'Reactions') sh.getRange(1, 10).setValue('Reactions');
+  } catch (hdrErr) {}
   return sh;
+}
+
+/** A Meta message id (Messenger "m_…" / WhatsApp "wamid.…"), else ''. */
+function msgrMid_(value) {
+  var v = String(value || '').trim();
+  return /^[A-Za-z0-9._:=+\/$-]{5,400}$/.test(v) ? v : '';
+}
+
+/** Row number of one message of this chat (newest 5000 rows), or -1. */
+function msgrFindMessageRow_(values, pageId, psid, mid) {
+  for (var i = values.length - 1, floor = Math.max(1, values.length - 5000); i >= floor; i--) {
+    if (String(values[i][5] || '') === mid && String(values[i][1] || '') === String(pageId) && String(values[i][2]) === String(psid)) return i + 1;
+  }
+  return -1;
+}
+
+/** Reactions of one message: { us: '❤️', them: '👍' }; unreadable or empty → {}. */
+function msgrReactions_(value) {
+  try { var o = JSON.parse(String(value || '{}')); return o && typeof o === 'object' ? { us: String(o.us || ''), them: String(o.them || '') } : {}; } catch (e) { return {}; }
+}
+
+/** Saves (or clears, emoji '') the shop's ("us") or the customer's ("them") reaction on a message. */
+function msgrSetReaction_(pageId, psid, mid, who, emoji) {
+  var id = msgrMid_(mid);
+  if (!id) return false;
+  var sh = msgrMessagesSheet_();
+  var values = sh.getDataRange().getValues();
+  var rowNum = msgrFindMessageRow_(values, pageId, psid, id);
+  if (rowNum === -1) return false;
+  var cur = msgrReactions_(values[rowNum - 1][9]);
+  cur[who] = String(emoji || '').slice(0, 16);
+  sh.getRange(rowNum, 10).setValue(cur.us || cur.them ? JSON.stringify(cur) : '');
+  return true;
 }
 
 // Rows written before multi-Page support have no PageId: they belong to MSGR_PAGE_ID.
@@ -6782,10 +6834,10 @@ function msgrRecordEcho_(pageId, ev) {
   var text = msgrEventText_(ev);
   if (!text) return false;
   var by = meta === 'ma_bot' ? 'Bot' : 'Facebook inbox';
-  return msgrRecordMessage_(pageId, String(psid), 'out', m.text ? text : '', m.mid ? String(m.mid) : '', by, '', m.attachments);
+  return msgrRecordMessage_(pageId, String(psid), 'out', m.text ? text : '', m.mid ? String(m.mid) : '', by, '', m.attachments, '', m.reply_to && m.reply_to.mid);
 }
 
-function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments, contactName) {
+function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, attachments, contactName, replyTo) {
   var lock = null;
   // Events without a message id (an ad click, for example) wait too: they arrive together with the first message.
   if (typeof LockService !== 'undefined') {
@@ -6799,7 +6851,7 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
   try {
     if (mid && msgrHasMessageMid_(pageId, mid)) return false;
     var now = new Date();
-    msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments))]);
+    msgrMessagesSheet_().appendRow([now, pageId, psid, direction, String(text || '').slice(0, 2000), mid || '', by || '', JSON.stringify(msgrAttachments_(attachments)), String(replyTo || '').slice(0, 400), '']);
     var sh = msgrContactsSheet_();
     var values = sh.getDataRange().getValues();
     var rowNum = msgrFindContactRow_(values, pageId, psid);
@@ -6958,6 +7010,7 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxUpdate') return inboxUpdate_(e, v);
   if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
   if (type === 'InboxPhoto') return inboxPhoto_(e, v);
+  if (type === 'InboxReact') return inboxReact_(e);
   if (type === 'InboxQuickGet') return inboxQuickGet_();
   if (type === 'InboxQuickSave') return inboxQuickSave_(e);
   return { ok: false, error: 'UNKNOWN_TYPE' };
@@ -7117,7 +7170,7 @@ function inboxThread_(e) {
   for (var i = values.length - 1; i >= 1 && msgs.length < 150; i--) {
     var r = values[i];
     if (String(r[2]) !== psid || String(r[1]) !== pageId) continue;
-    msgs.push({ time: formatCell_(r[0]), timeMs: msgrCellMs_(r[0]), direction: String(r[3] || ''), text: String(r[4] || ''), by: String(r[6] || ''), attachments: msgrAttachments_(r[7]) });
+    msgs.push({ time: formatCell_(r[0]), timeMs: msgrCellMs_(r[0]), direction: String(r[3] || ''), text: String(r[4] || ''), by: String(r[6] || ''), attachments: msgrAttachments_(r[7]), mid: String(r[5] || ''), replyTo: String(r[8] || ''), reactions: msgrReactions_(r[9]) });
   }
   msgs.reverse();
   var sh = msgrContactsSheet_();
@@ -7171,7 +7224,7 @@ function msgrSubscribeReceipts_() {
       var subs = JSON.parse(UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/subscribed_apps', { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true }).getContentText() || '{}');
       var mine = ((subs && subs.data) || []).filter(function (a) { return String(a.id) === String(app.id); })[0] || {};
       var fields = (mine.subscribed_fields || ['messages', 'messaging_postbacks', 'messaging_referrals']).slice();
-      ['message_reads', 'message_deliveries', 'message_echoes'].forEach(function (f) { if (fields.indexOf(f) === -1) fields.push(f); });
+      ['message_reads', 'message_deliveries', 'message_echoes', 'message_reactions'].forEach(function (f) { if (fields.indexOf(f) === -1) fields.push(f); });
       var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/subscribed_apps', {
         method: 'post', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true,
         payload: { subscribed_fields: fields.join(',') }
@@ -7214,18 +7267,71 @@ function msgrProfileCheck_() {
   return (p.name ? 'Facebook নাম দিচ্ছে ✓ (' + p.name + ')। ইনবক্সে কথোপকথন খুললে নাম/ছবি বসে যাবে।' : 'Facebook নাম/ছবি দিচ্ছে না (' + msgrPageName_(pageId) + '): ' + (p.error || 'কারণ জানা যায়নি')) + owners;
 }
 
+/**
+ * One Send API call for the inbox. With replyTo (a message id) the customer sees which message is answered.
+ * When Meta refuses only that reference (e.g. the message was deleted), the answer still goes, unquoted.
+ */
+function inboxGraphSend_(token, payload, replyTo) {
+  var post = function (data) {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
+      method: 'post', contentType: 'application/json', payload: JSON.stringify(data), muteHttpExceptions: true
+    });
+    var body = {};
+    try { body = JSON.parse(res.getContentText()) || {}; } catch (err) {}
+    return { res: res, body: body, replyTo: '' };
+  };
+  if (!replyTo) return post(payload);
+  var quoted = JSON.parse(JSON.stringify(payload));
+  quoted.reply_to = { mid: replyTo };
+  var out = post(quoted);
+  out.replyTo = replyTo;
+  if (out.res.getResponseCode() !== 200 && out.body.error && Number(out.body.error.code) === 100 && !out.body.message_id) return post(payload);
+  return out;
+}
+
+/** Inbox → 🙂 on a customer's message: the shop's reaction (Emoji '' takes it back). */
+function inboxReact_(e) {
+  var pageId = param_(e, 'PageId');
+  var psid = param_(e, 'PSID');
+  var mid = msgrMid_(param_(e, 'MID'));
+  var emoji = String(param_(e, 'Emoji') || '');
+  if (!pageId || !psid || !mid) return { ok: false, error: 'MISSING_FIELDS' };
+  if (emoji && ['❤️', '👍', '😍', '😊', '🙏', '😢'].indexOf(emoji) === -1) return { ok: false, error: 'BAD_EMOJI', message: 'এই রিঅ্যাকশনটি পাঠানো যায় না।' };
+  if (msgrFindMessageRow_(msgrMessagesSheet_().getDataRange().getValues(), pageId, psid, mid) === -1) return { ok: false, error: 'NOT_FOUND', message: 'মেসেজটি পাওয়া যায়নি।' };
+  if (pageId === WA_CHANNEL_ID_) {
+    var wa = sendWhatsAppReaction_(psid, mid, emoji);
+    if (!wa || !wa.ok) return { ok: false, error: 'SEND_FAILED', message: String((wa && wa.message) || 'রিঅ্যাকশন পাঠানো যায়নি।').slice(0, 240) };
+  } else {
+    var token = msgrPageToken_(pageId);
+    if (!token) return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই।' };
+    var payload = { message_id: mid };
+    if (emoji) payload.reaction = emoji;
+    var sent = inboxGraphSend_(token, { recipient: { id: psid }, sender_action: emoji ? 'react' : 'unreact', payload: payload }, '');
+    if (sent.res.getResponseCode() !== 200) {
+      var fbErr = sent.body.error || {};
+      return { ok: false, error: 'SEND_FAILED', message: fbErr.error_subcode === 2018278 || fbErr.code === 10
+        ? 'শেষ মেসেজের ২৪ ঘণ্টা পার হয়ে গেছে — এখন রিঅ্যাকশন দেওয়া যাবে না।'
+        : 'রিঅ্যাকশন যায়নি: ' + String(fbErr.message || ('HTTP ' + sent.res.getResponseCode())).slice(0, 200) };
+    }
+  }
+  // Already with the customer: a storing problem must not look like a failed reaction.
+  try { msgrSetReaction_(pageId, psid, mid, 'us', emoji); } catch (saveErr) {}
+  return { ok: true, emoji: emoji };
+}
+
 function inboxReply_(e, session) {
   var pageId = param_(e, 'PageId');
   var psid = param_(e, 'PSID');
+  var replyTo = msgrMid_(param_(e, 'ReplyTo'));
   var text = String(param_(e, 'Text') || '').trim();
   if (!pageId || !psid || !text) return { ok: false, error: 'MISSING_FIELDS', message: 'মেসেজ লিখুন।' };
   if (text.length > 2000) return { ok: false, error: 'TOO_LONG', message: 'মেসেজ ২০০০ অক্ষরের বেশি হতে পারবে না।' };
   if (pageId === WA_CHANNEL_ID_) {
-    var waSent = sendWhatsAppText_(psid, text);
+    var waSent = sendWhatsAppText_(psid, text, replyTo);
     if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent && waSent.message) || (waSent && waSent.error) || 'WhatsApp-এ পাঠানো যায়নি।').slice(0, 240) };
     var waLock = LockService.getScriptLock();
     waLock.waitLock(20000);
-    try { msgrRecordMessage_(pageId, psid, 'out', text, waSent.messageId || '', session.name || session.email || 'Admin', ''); }
+    try { msgrRecordMessage_(pageId, psid, 'out', text, waSent.messageId || '', session.name || session.email || 'Admin', '', null, '', replyTo); }
     finally { waLock.releaseLock(); }
     return { ok: true, messageId: waSent.messageId || '' };
   }
@@ -7233,14 +7339,8 @@ function inboxReply_(e, session) {
   if (!token) {
     return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই (Script Properties → MSGR_PAGE_TOKEN_' + pageId + ')।' };
   }
-  var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { text: text, metadata: 'ma_admin' } }),
-    muteHttpExceptions: true
-  });
-  var body = {};
-  try { body = JSON.parse(res.getContentText()) || {}; } catch (err) {}
+  var sent = inboxGraphSend_(token, { recipient: { id: psid }, messaging_type: 'RESPONSE', message: { text: text, metadata: 'ma_admin' } }, replyTo);
+  var res = sent.res, body = sent.body;
   if (res.getResponseCode() !== 200 || !body.message_id) {
     var fbErr = body.error || {};
     var msg = fbErr.message || ('HTTP ' + res.getResponseCode());
@@ -7253,11 +7353,11 @@ function inboxReply_(e, session) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    msgrRecordMessage_(pageId, psid, 'out', text, body.message_id, session.name || session.email || 'Admin', '');
+    msgrRecordMessage_(pageId, psid, 'out', text, body.message_id, session.name || session.email || 'Admin', '', null, '', sent.replyTo);
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, messageId: body.message_id };
+  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo };
 }
 
 /** https link on this shop only (product page / product photo), else ''. */
@@ -7274,6 +7374,7 @@ function msgrShopUrl_(value) {
 function inboxProductCard_(e, session) {
   var pageId = param_(e, 'PageId');
   var psid = param_(e, 'PSID');
+  var replyTo = msgrMid_(param_(e, 'ReplyTo'));
   if (pageId === WA_CHANNEL_ID_) return { ok: false, error: 'UNSUPPORTED_CHANNEL', message: 'WhatsApp-এ Messenger পণ্য-কার্ড পাঠানো যায় না। পণ্যের লিংক টেক্সট হিসেবে পাঠান।' };
   var title = String(param_(e, 'Title') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
   var subtitle = String(param_(e, 'Subtitle') || '').replace(/\s+/g, ' ').trim().slice(0, 80);
@@ -7290,14 +7391,8 @@ function inboxProductCard_(e, session) {
     buttons: [{ type: 'web_url', url: url, title: 'অর্ডার করুন' }]
   };
   if (image) element.image_url = image;
-  var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
-    muteHttpExceptions: true
-  });
-  var body = {};
-  try { body = JSON.parse(res.getContentText()) || {}; } catch (err) {}
+  var sent = inboxGraphSend_(token, { recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }, replyTo);
+  var res = sent.res, body = sent.body;
   if (res.getResponseCode() !== 200 || !body.message_id) {
     var fbErr = body.error || {};
     var msg = fbErr.message || ('HTTP ' + res.getResponseCode());
@@ -7308,11 +7403,11 @@ function inboxProductCard_(e, session) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    msgrRecordMessage_(pageId, psid, 'out', '🛍 ' + title + (subtitle ? ' — ' + subtitle : '') + '\n' + url, body.message_id, session.name || session.email || 'Admin', '');
+    msgrRecordMessage_(pageId, psid, 'out', '🛍 ' + title + (subtitle ? ' — ' + subtitle : '') + '\n' + url, body.message_id, session.name || session.email || 'Admin', '', null, '', sent.replyTo);
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, messageId: body.message_id };
+  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo };
 }
 
 function inboxUpdate_(e, session) {
@@ -9359,29 +9454,24 @@ function inboxPhotoUrl_(value) {
 function inboxPhoto_(e, session) {
   var pageId = param_(e, 'PageId');
   var psid = param_(e, 'PSID');
+  var replyTo = msgrMid_(param_(e, 'ReplyTo'));
   var url = inboxPhotoUrl_(param_(e, 'Url'));
   if (!pageId || !psid) return { ok: false, error: 'MISSING_FIELDS' };
   if (!url) return { ok: false, error: 'BAD_URL', message: 'ছবির লিংক ঠিক নয়। আবার আপলোড করুন।' };
   var by = session.name || session.email || 'Admin';
   if (pageId === WA_CHANNEL_ID_) {
-    var waSent = sendWhatsAppImage_(psid, url);
+    var waSent = sendWhatsAppImage_(psid, url, replyTo);
     if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent && waSent.message) || 'WhatsApp-এ ছবি পাঠানো যায়নি।').slice(0, 240) };
     var waLock = LockService.getScriptLock();
     waLock.waitLock(20000);
-    try { msgrRecordMessage_(pageId, psid, 'out', '', waSent.messageId || '', by, '', [{ type: 'image', url: url }]); }
+    try { msgrRecordMessage_(pageId, psid, 'out', '', waSent.messageId || '', by, '', [{ type: 'image', url: url }], '', replyTo); }
     finally { waLock.releaseLock(); }
     return { ok: true, messageId: waSent.messageId || '' };
   }
   var token = msgrPageToken_(pageId);
   if (!token) return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই।' };
-  var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
-    method: 'post',
-    contentType: 'application/json',
-    payload: JSON.stringify({ recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'image', payload: { url: url, is_reusable: true } } } }),
-    muteHttpExceptions: true
-  });
-  var body = {};
-  try { body = JSON.parse(res.getContentText()) || {}; } catch (err) {}
+  var sent = inboxGraphSend_(token, { recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'image', payload: { url: url, is_reusable: true } } } }, replyTo);
+  var res = sent.res, body = sent.body;
   if (res.getResponseCode() !== 200 || !body.message_id) {
     var fbErr = body.error || {};
     var msg = fbErr.message || ('HTTP ' + res.getResponseCode());
@@ -9391,9 +9481,9 @@ function inboxPhoto_(e, session) {
   CacheService.getScriptCache().put('msgr_mid_' + body.message_id, '1', 21600);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { msgrRecordMessage_(pageId, psid, 'out', '', body.message_id, by, '', [{ type: 'image', url: url }]); }
+  try { msgrRecordMessage_(pageId, psid, 'out', '', body.message_id, by, '', [{ type: 'image', url: url }], '', sent.replyTo); }
   finally { lock.releaseLock(); }
-  return { ok: true, messageId: body.message_id };
+  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo };
 }
 
 var INBOX_QUICK_KEY_ = 'INBOX_QUICK_REPLIES';
