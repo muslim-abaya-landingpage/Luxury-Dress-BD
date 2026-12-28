@@ -151,3 +151,14 @@ test('new order page: a product in several colours needs a colour, and its photo
   await expect(page.locator('#noItems')).toContainText('Color: ' + pick.colour);
   await expect(page.locator('#noItems img')).toHaveAttribute('src', pick.image);
 });
+
+test('opened from a chat: the address written there wins over the old order\'s, and only for that chat', async ({ page }) => {
+  await stubAdmin(page);
+  const chat = { page: '381729145014885', psid: 'b', name: 'Sumi', address: 'House 5 Road 3 Uttara Dhaka', size: '44' };
+  await page.addInitScript((c) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); sessionStorage.setItem('ma_inbox_order', JSON.stringify(c)); } }, chat);
+  await page.goto('/admin-order-new.html?inbox=381729145014885&psid=b&phone=01711111111');
+  await expect(page.locator('#noShipView')).toContainText('House 5 Road 3 Uttara Dhaka');
+  await expect(page.locator('#noNote')).toHaveValue(/সাইজ: 44/);
+  await page.goto('/admin-order-new.html?inbox=381729145014885&psid=zz&phone=01711111111');
+  await expect(page.locator('#noShipView')).toContainText('Mirpur 10');
+});

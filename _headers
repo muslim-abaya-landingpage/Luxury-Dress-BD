@@ -121,13 +121,22 @@
 # /admin-inbox.html itself 308-redirects to the clean URL /admin-inbox, and
 # the iframe follows that redirect, so the override has to cover both paths —
 # the extensionless one is what the browser actually renders.
+# Voice messages need the microphone here (and in the page that frames it); everywhere else it stays off.
 /admin-inbox.html
   ! X-Frame-Options
   X-Frame-Options: SAMEORIGIN
+  ! Permissions-Policy
+  Permissions-Policy: geolocation=(), microphone=(self), camera=()
 
 /admin-inbox
   ! X-Frame-Options
   X-Frame-Options: SAMEORIGIN
+  ! Permissions-Policy
+  Permissions-Policy: geolocation=(), microphone=(self), camera=()
+
+/admin-support-inbox
+  ! Permissions-Policy
+  Permissions-Policy: geolocation=(), microphone=(self), camera=()
 
 # Admin pages must revalidate immediately after a deployment.
 /admin-support-inbox.html
