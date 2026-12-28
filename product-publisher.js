@@ -276,5 +276,5 @@ function buildMetaFeed(w){
   result.uploadedUrls=Object.assign({},urls);
   return result;
  }
- g.MaCatalogPublisher={init:init,publish:publish,latest:latest,adopt:adopt,baseFiles:function(){return baseTexts;},enqueue:function(rows){rows.forEach(function(a){assets[a.path]=a;if(base)ensureUpload(a);});},pendingPhotos:function(){return Object.keys(assets).length;},check:check,_buildValidation:buildValidation,isReady:function(){return !!base;},gitHash:gitHash};
+ g.MaCatalogPublisher={init:init,publish:publish,latest:latest,adopt:adopt,current:function(){return base&&baseTexts?{state:{head:base.head,shas:base.shas},texts:baseTexts}:null;},baseFiles:function(){return baseTexts;},enqueue:function(rows){rows.forEach(function(a){assets[a.path]=a;if(base)ensureUpload(a);});},pendingPhotos:function(){return Object.keys(assets).length;},check:check,_buildValidation:buildValidation,isReady:function(){return !!base;},gitHash:gitHash};
 })(window);
