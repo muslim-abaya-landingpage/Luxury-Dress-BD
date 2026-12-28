@@ -195,5 +195,31 @@
     }).catch(function () { print(o); return false; });
   }
 
-  g.MaInvoice = { print: print, html: html, download: download, fileName: fileName, printFrame: printFrame };
+  /** The PDF as a file, for sharing. Kept until the invoice's content changes. */
+  var kept = { key: "", file: null };
+  function file(o) {
+    var key = html(o);
+    if (kept.key === key) return Promise.resolve(kept.file);
+    return pdf(o).then(function (blob) {
+      kept = { key: key, file: new File([blob], fileName(o) + ".pdf", { type: "application/pdf" }) };
+      return kept.file;
+    });
+  }
+
+  /**
+   * The device's own share window with the PDF in it (WhatsApp is one of the choices), nothing saved first.
+   * → "shared", "cancelled", "again" (the browser wants one more click; the PDF is ready now) or "unsupported".
+   */
+  function share(o) {
+    return file(o).then(function (f) {
+      if (!navigator.canShare || !navigator.canShare({ files: [f] })) return "unsupported";
+      return navigator.share({ files: [f] }).then(function () { return "shared"; }, function (err) {
+        if (err && err.name === "AbortError") return "cancelled";
+        if (err && err.name === "NotAllowedError") return "again";
+        throw err;
+      });
+    });
+  }
+
+  g.MaInvoice = { print: print, html: html, file: file, share: share, download: download, fileName: fileName, printFrame: printFrame };
 })(window);
