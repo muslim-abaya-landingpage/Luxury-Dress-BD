@@ -288,6 +288,18 @@
       wa.parentNode.insertBefore(auto, wa);
       resetAuto = root.MaOrderPhoto.attachAuto(auto, liveOrder, function () { return current; });
     }
+    var share = null, sendInvoice = null, resetInvoice = null;
+    if (root.MaOrderPhoto && root.MaOrderPhoto.attachInvoice && root.MaInvoice && root.MaInvoice.share) {
+      var invoiceBtn = function (id, label) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "pn-btn pn-btn-sm"; b.id = id; b.textContent = label; b.style.display = "none";
+        dl.parentNode.insertBefore(b, dl.nextSibling);
+        return b;
+      };
+      if (root.MaAdmin) sendInvoice = invoiceBtn("otInvoiceAuto", "⚡ ইনভয়েস অটো পাঠান");
+      share = invoiceBtn("otInvoiceShare", "📤 ইনভয়েস শেয়ার");
+      resetInvoice = root.MaOrderPhoto.attachInvoice(share, sendInvoice, liveOrder, function () { return current; });
+    }
     var setPhotoOrder = root.MaOrderPhoto && root.MaOrderPhoto.attach ? root.MaOrderPhoto.attach(wa) : null;
     function paintExtra(o) {
       var aUrl = o ? advanceUrl(o) : "", why = aUrl ? advanceReason(o, root.MaOrderHistory) : "";
@@ -317,7 +329,13 @@
       if (url) wa.href = url;
       if (auto) {
         auto.style.display = url ? "" : "none";
-        if (current && current.orderId !== autoFor) { autoFor = current.orderId; resetAuto(); }
+      }
+      if (share) share.style.display = current ? "" : "none";
+      if (sendInvoice) sendInvoice.style.display = url ? "" : "none";
+      if (current && current.orderId !== autoFor) {
+        autoFor = current.orderId;
+        if (resetAuto) resetAuto();
+        if (resetInvoice) resetInvoice();
       }
       if (setPhotoOrder) setPhotoOrder(url ? current : null);
       pr.style.display = dl.style.display = current && root.MaInvoice ? "" : "none";

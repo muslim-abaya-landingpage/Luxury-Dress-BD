@@ -19,6 +19,7 @@ async function open(page, context, items, admin) {
   });
   await page.goto(ORIGIN + '/t');
   if (admin) await page.evaluate(admin);
+  await page.addScriptTag({ path: path.join(root, 'admin-invoice.js') });
   await page.addScriptTag({ path: path.join(root, 'admin-order-photo.js') });
   await page.addScriptTag({ path: path.join(root, 'admin-order-tools.js') });
   await page.evaluate((list) => document.dispatchEvent(new CustomEvent('ma-order-rendered', { detail: { orderId: 'MA-1', name: 'Edited Name', address: 'Teknaf', phone: '01711111111', total: 10, items: list, status: 'Pending' } })), items);
@@ -77,4 +78,22 @@ test('auto send: one click, asks before a second send, says why when it cannot',
   await btn.click(); await expect(msg).toContainText('WhatsApp সহকারী');
   await page.fill('#fAddress', 'New'); await btn.click(); await expect(msg).toContainText('সেভ করুন');
   expect(await page.evaluate(() => window.calls.length)).toBe(4);
+});
+
+test('invoice: shared as a PDF without saving, or sent straight to the customer', async ({ page, context }) => {
+  await open(page, context, [HAFEZA], () => {
+    window.calls = []; window.shared = [];
+    navigator.canShare = (d) => d.files[0].type === 'application/pdf';
+    navigator.share = async (d) => { const f = d.files[0]; if (window.refuse) { window.refuse = false; throw new DOMException('x', 'NotAllowedError'); } window.shared.push([f.name, (await f.text()).slice(0, 5), f.size]); };
+    window.MaAdmin = { call: (t, f) => { window.calls.push([t, f]); return window.fail ? Promise.reject(Object.assign(new Error('মেসেজ দেননি।'), { code: 'WINDOW_CLOSED' })) : Promise.resolve({ ok: true }); } };
+  });
+  const share = page.locator('#otInvoiceShare'), auto = page.locator('#otInvoiceAuto'), msg = page.locator('#otInvoiceMsg');
+  await share.click(); await expect.poll(() => page.evaluate(() => window.shared.length)).toBe(1);
+  const [name, head, size] = await page.evaluate(() => window.shared[0]);
+  expect(name).toMatch(/MA-1\.pdf$/); expect(head).toBe('%PDF-'); expect(size).toBeGreaterThan(5000); expect(size).toBeLessThan(2000000);
+  await page.evaluate(() => { window.refuse = true; }); await share.click(); await expect(msg).toContainText('আরেকবার চাপুন');
+  page.once('dialog', (d) => d.dismiss()); await auto.click(); expect(await page.evaluate(() => window.calls.length)).toBe(0);
+  page.on('dialog', (d) => d.accept()); await auto.click(); await expect(msg).toContainText('পাঠানো হয়েছে');
+  expect(await page.evaluate(() => [window.calls[0][0], window.calls[0][1].OrderId, window.calls[0][1].Pdf.slice(0, 6)])).toEqual(['AdminWaInvoiceSend', 'MA-1', 'JVBERi']);
+  await page.evaluate(() => { window.fail = true; }); await auto.click(); await expect(msg).toContainText('ইনভয়েস শেয়ার');
 });

@@ -11,7 +11,7 @@ var ADMIN_ACTIVITY_SHEET_ = 'Admin Activity';
 var ADMIN_ACTIVITY_HEADERS_ = ['Time', 'Admin', 'Role', 'Action', 'Target', 'Details'];
 var ADMIN_ACTIVITY_LABELS_ = {
   AdminOrderUpdate: 'অর্ডার আপডেট', AdminOrderCreate: 'নতুন অর্ডার', AdminManualOrderCreate: 'নতুন অর্ডার (ম্যানুয়াল)',
-  AdminWaConfirmSend: 'WhatsApp কনফার্ম মেসেজ', AdminWaConfirmSet: 'WhatsApp কনফার্ম (টাকা) সুইচ',
+  AdminWaConfirmSend: 'WhatsApp কনফার্ম মেসেজ', AdminWaInvoiceSend: 'WhatsApp-এ ইনভয়েস', AdminWaConfirmSet: 'WhatsApp কনফার্ম (টাকা) সুইচ',
   AdminSendCourier: 'কুরিয়ারে পাঠানো', AdminBlockCustomer: 'কাস্টমার ব্লক/আনব্লক',
   AdminCatalogPublish: 'পণ্য পাবলিশ', AdminPublishFile: 'ফাইল পাবলিশ', AdminUploadImage: 'ছবি আপলোড', AdminDeleteImage: 'ছবি মুছে ফেলা',
   AdminLiveStockSet: 'লাইভ স্টক বদল', AdminStockSet: 'স্টক বদল', AdminStockVariantSave: 'স্টক (রং/সাইজ) বদল',

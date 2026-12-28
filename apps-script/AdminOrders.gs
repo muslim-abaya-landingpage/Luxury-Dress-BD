@@ -1139,6 +1139,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
       case 'AdminWaConfirmSend': return waConfirmSend_(e);
+      case 'AdminWaInvoiceSend': return waInvoiceSend_(e);
       case 'AdminOrderStaff': return adminStaffList_(e);
       case 'AdminManualOrderCreate': return adminManualOrderCreate_(e);
       case 'AdminOrderCreate': return adminOrderCreateFull_(e);
