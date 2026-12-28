@@ -136,6 +136,29 @@
           <p id="waWaysMsg" role="status" style="font-size:0.9rem;margin:12px 0 0"></p>
         </section>
 
+        <section class="adm-panel" id="waConfirm">
+          <h2>অর্ডার কনফার্ম মেসেজ (ছবিসহ অটো)</h2>
+          <p style="font-size:0.9rem;line-height:1.7;margin-top:-4px">অর্ডার পেজে “⚡ ছবিসহ অটো পাঠান” চাপলে কাস্টমারের কাছে পণ্যের ছবি, অর্ডারের বিবরণ ও “হ্যাঁ” বোতাম যাবে। তিনি হ্যাঁ বললে ধন্যবাদ মেসেজ নিজে থেকেই যাবে, আর আপনি Telegram-এ জানবেন।</p>
+          <div class="wa-ways">
+            <div class="wa-way" id="wcFree">
+              <h3>ফ্রি <span class="wa-badge" hidden>এখন চালু</span></h3>
+              শুধু সেই কাস্টমারকে যাবে, যিনি গত ২৪ ঘণ্টায় 01947-186391-এ মেসেজ দিয়েছেন। এগুলো মাসের ১,০০০ ফ্রি মেসেজের মধ্যে পড়ে।
+              <p style="margin:12px 0 0"><button type="button" class="adm-btn adm-btn-secondary" id="wcFreeBtn" hidden>ফ্রিতে ফিরে যান</button></p>
+            </div>
+            <div class="wa-way" id="wcPaid">
+              <h3>সব কাস্টমারকে (টাকা লাগবে) <span class="wa-badge" hidden>এখন চালু</span></h3>
+              আগে মেসেজ না দিলেও যাবে। তখন প্রতি মেসেজে Meta “utility” রেটে টাকা কাটে; বর্তমান রেট Meta Billing Hub-এ দেখুন।
+              <ol>
+                <li><strong>মেসেজের নমুনা অনুমোদন:</strong> <span id="wcTpl">—</span> <button type="button" class="adm-btn adm-btn-secondary" id="wcTplBtn" hidden>Meta-তে পাঠান (ফ্রি)</button></li>
+                <li><strong>কার্ড যোগ:</strong> <a href="https://business.facebook.com/billing_hub" target="_blank" rel="noopener">Meta Billing Hub</a> খুলে WhatsApp অ্যাকাউন্টে কার্ড যোগ করুন।</li>
+                <li><strong>চালু:</strong> নিচের বোতামে চাপুন।</li>
+              </ol>
+              <button type="button" class="adm-btn adm-btn-primary" id="wcPaidBtn" disabled>সবার জন্য চালু করুন</button>
+            </div>
+          </div>
+          <p id="wcMsg" role="status" style="font-size:0.9rem;margin:12px 0 0"></p>
+        </section>
+
         <section class="adm-panel">
           <h2>কীভাবে কাজ করে</h2>
           <p style="font-size:0.85rem;color:var(--adm-muted);margin-top:-8px">নতুন অর্ডার, অসম্পূর্ণ (পরিত্যক্ত কার্ট) অর্ডার, সম্ভাব্য অভিযোগ ও রিমাইন্ডারের খবর এখন আপনার নিজের WhatsApp নম্বরে (<strong id="waOwnerPhone">—</strong>) <strong>এবং</strong> Telegram-এ — দুই জায়গাতেই একসাথে যায়, যাতে যেখানেই থাকুন খবরটা মিস না হয়। Telegram-এ পেতে হলে Admin → সেটআপ পেজ থেকে Telegram বট টোকেন ও চ্যাট আইডি একবার সেট করে নিন। নিচের NOTE/REMIND কমান্ডগুলো আপনার নিজের WhatsApp নম্বর থেকে লিখে পাঠালে কাজ করবে — গ্রাহকের নম্বর থেকে নয়।</p>
@@ -255,6 +278,40 @@
         if (confirm("চালু করলে WhatsApp-এর কিছু মেসেজে Meta টাকা কাটবে। Meta-তে কার্ড যোগ করেছেন তো?\n\nচালু করবেন?")) waysCall("AdminWaAlwaysSet", true, "চালু হয়েছে। এখন প্রতিটা নতুন অর্ডার WhatsApp-এ আসবে।");
       });
 
+      // ---- order confirmation message (apps-script/WhatsAppConfirm.gs) ----
+      function el(id) { return document.getElementById(id); }
+      function renderConfirm(c) {
+        if (!c) return;
+        [["wcFree", !c.paid], ["wcPaid", c.paid]].forEach(function (x) {
+          el(x[0]).classList.toggle("is-on", x[1]);
+          document.querySelector("#" + x[0] + " .wa-badge").hidden = !x[1];
+        });
+        var tpl = (c.template || {}).status || "UNKNOWN";
+        el("wcTpl").textContent = TPL[tpl] || "জানা যায়নি, Refresh চাপুন";
+        el("wcTplBtn").hidden = tpl !== "NONE";
+        el("wcFreeBtn").hidden = !c.paid;
+        el("wcPaidBtn").hidden = !!c.paid;
+        el("wcPaidBtn").disabled = tpl !== "APPROVED";
+      }
+      function confirmCall(type, on, done) {
+        var buttons = document.querySelectorAll("#waConfirm button");
+        el("wcMsg").textContent = "একটু অপেক্ষা করুন…";
+        buttons.forEach(function (b) { b.disabled = true; });
+        MaAdmin.call(type, { On: on ? "true" : "false" }, { timeoutMs: 60000 }).then(function (res) {
+          buttons.forEach(function (b) { b.disabled = false; });
+          el("wcMsg").textContent = done;
+          renderConfirm(res.confirm);
+        }).catch(function (err) {
+          buttons.forEach(function (b) { b.disabled = false; });
+          el("wcMsg").textContent = "হয়নি: " + (err.message || err);
+        });
+      }
+      el("wcTplBtn").addEventListener("click", function () { confirmCall("AdminWaConfirmTemplate", false, "Meta-তে পাঠানো হয়েছে। অনুমোদন হলে এখানে ✅ দেখাবে।"); });
+      el("wcFreeBtn").addEventListener("click", function () { confirmCall("AdminWaConfirmSet", false, "এখন ফ্রি চলছে।"); });
+      el("wcPaidBtn").addEventListener("click", function () {
+        if (confirm("চালু করলে প্রতিটি অটো কনফার্ম মেসেজে Meta টাকা কাটতে পারে। Meta-তে কার্ড যোগ করেছেন তো?\n\nচালু করবেন?")) confirmCall("AdminWaConfirmSet", true, "চালু হয়েছে। এখন সব কাস্টমারকে অটো পাঠানো যাবে।");
+      });
+
       function renderToggles() {
         var grid = document.getElementById("waToggleGrid");
         grid.innerHTML = TOGGLE_DEFS.map(function (t) {
@@ -302,6 +359,7 @@
           state.toggles = res.toggles || {};
           document.getElementById("waOwnerPhone").textContent = res.ownerPhone || "—";
           renderWays(res.whatsapp);
+          renderConfirm(res.confirm);
           renderToggles();
           renderComplaints(res.complaints || []);
           renderNotes(res.notes || []);

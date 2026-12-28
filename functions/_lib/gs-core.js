@@ -144,7 +144,7 @@ function doPost(e) {
       return jsonOut_(adminLiveStockHandle_(type, e));
     }
     if (type === 'NotifyBackInStockV2') return jsonOut_(opsSaveWaitlist_(e));
-    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone' || type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate') {
+    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone' || type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate' || type === 'AdminWaConfirmSet' || type === 'AdminWaConfirmTemplate') {
       adminRateLimit_(param_(e, 'Token') || 'admin_global');
       return jsonOut_(waAssistantAdminHandle_(type, e));
     }
@@ -176,7 +176,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1008,7 +1008,7 @@ function adminHasPermission_(session, permission) {
  */
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
-  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
+  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
@@ -6494,6 +6494,7 @@ function whatsappWebhookMessageText_(message) {
     var picked = message.interactive || {};
     return String((picked.list_reply || picked.button_reply || {}).title || '[interactive]');
   }
+  if (message.type === 'button') return String((message.button || {}).text || '[button]'); // a template's button
   // A photo's caption is kept: "[image] দাম কত?".
   var caption = String((message[message.type] || {}).caption || '').trim();
   if (caption) return '[' + String(message.type).slice(0, 40) + '] ' + caption;
@@ -6540,7 +6541,7 @@ function handleWhatsAppWebhookRelay_(e) {
           var id = String(c.wa_id || c.user_id || '');
           if (id) names[id] = String((c.profile || {}).name || '');
         });
-        if (value.statuses) waPaymentProblem_(value.statuses);
+        if (value.statuses) { waPaymentProblem_(value.statuses); waConfirmFailed_(value.statuses); }
         (value.messages || []).forEach(function (message) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
@@ -6581,8 +6582,11 @@ function handleWhatsAppWebhookRelay_(e) {
               waAssistantCheckComplaint_(recipient, names[recipient] || '', rawBody);
             }
           } catch (complaintErr) {}
-          // CustomerHelp.gs: product, order, menu and FAQ answers; nothing while a person is answering.
-          var answer = custWhatsAppAnswer_(recipient, message, isNew);
+          // WhatsAppConfirm.gs: "yes" to an order confirmation. Else CustomerHelp.gs: product, order, menu and FAQ
+          // answers; nothing while a person is answering.
+          var answer = null;
+          try { answer = waConfirmAnswer_(recipient, message); } catch (confirmErr) {}
+          answer = answer || custWhatsAppAnswer_(recipient, message, isNew);
           if (!answer.text) return;
           var reply = waOwnChannelText_(answer.text);
           var sent = custSendWhatsApp_(recipient, reply, answer.menu);
@@ -10686,6 +10690,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
+      case 'AdminWaConfirmSend': return waConfirmSend_(e);
       case 'AdminOrderStaff': return adminStaffList_(e);
       case 'AdminManualOrderCreate': return adminManualOrderCreate_(e);
       case 'AdminOrderCreate': return adminOrderCreateFull_(e);

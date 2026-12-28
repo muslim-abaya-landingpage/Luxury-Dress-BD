@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -138,7 +138,7 @@ function doPost(e) {
       return jsonOut_(adminLiveStockHandle_(type, e));
     }
     if (type === 'NotifyBackInStockV2') return jsonOut_(opsSaveWaitlist_(e));
-    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone' || type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate') {
+    if (type === 'AdminWaAssistantGet' || type === 'AdminWaAssistantSave' || type === 'AdminWaAssistantDone' || type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate' || type === 'AdminWaConfirmSet' || type === 'AdminWaConfirmTemplate') {
       adminRateLimit_(param_(e, 'Token') || 'admin_global');
       return jsonOut_(waAssistantAdminHandle_(type, e));
     }
@@ -170,7 +170,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1002,7 +1002,7 @@ function adminHasPermission_(session, permission) {
  */
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
-  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
+  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
@@ -6488,6 +6488,7 @@ function whatsappWebhookMessageText_(message) {
     var picked = message.interactive || {};
     return String((picked.list_reply || picked.button_reply || {}).title || '[interactive]');
   }
+  if (message.type === 'button') return String((message.button || {}).text || '[button]'); // a template's button
   // A photo's caption is kept: "[image] দাম কত?".
   var caption = String((message[message.type] || {}).caption || '').trim();
   if (caption) return '[' + String(message.type).slice(0, 40) + '] ' + caption;
@@ -6534,7 +6535,7 @@ function handleWhatsAppWebhookRelay_(e) {
           var id = String(c.wa_id || c.user_id || '');
           if (id) names[id] = String((c.profile || {}).name || '');
         });
-        if (value.statuses) waPaymentProblem_(value.statuses);
+        if (value.statuses) { waPaymentProblem_(value.statuses); waConfirmFailed_(value.statuses); }
         (value.messages || []).forEach(function (message) {
           var recipient = String(message.from || message.user_id || '');
           var mid = String(message.id || '');
@@ -6575,8 +6576,11 @@ function handleWhatsAppWebhookRelay_(e) {
               waAssistantCheckComplaint_(recipient, names[recipient] || '', rawBody);
             }
           } catch (complaintErr) {}
-          // CustomerHelp.gs: product, order, menu and FAQ answers; nothing while a person is answering.
-          var answer = custWhatsAppAnswer_(recipient, message, isNew);
+          // WhatsAppConfirm.gs: "yes" to an order confirmation. Else CustomerHelp.gs: product, order, menu and FAQ
+          // answers; nothing while a person is answering.
+          var answer = null;
+          try { answer = waConfirmAnswer_(recipient, message); } catch (confirmErr) {}
+          answer = answer || custWhatsAppAnswer_(recipient, message, isNew);
           if (!answer.text) return;
           var reply = waOwnChannelText_(answer.text);
           var sent = custSendWhatsApp_(recipient, reply, answer.menu);
@@ -10681,6 +10685,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
+      case 'AdminWaConfirmSend': return waConfirmSend_(e);
       case 'AdminOrderStaff': return adminStaffList_(e);
       case 'AdminManualOrderCreate': return adminManualOrderCreate_(e);
       case 'AdminOrderCreate': return adminOrderCreateFull_(e);
@@ -11061,6 +11066,7 @@ var ADMIN_ACTIVITY_SHEET_ = 'Admin Activity';
 var ADMIN_ACTIVITY_HEADERS_ = ['Time', 'Admin', 'Role', 'Action', 'Target', 'Details'];
 var ADMIN_ACTIVITY_LABELS_ = {
   AdminOrderUpdate: 'অর্ডার আপডেট', AdminOrderCreate: 'নতুন অর্ডার', AdminManualOrderCreate: 'নতুন অর্ডার (ম্যানুয়াল)',
+  AdminWaConfirmSend: 'WhatsApp কনফার্ম মেসেজ', AdminWaConfirmSet: 'WhatsApp কনফার্ম (টাকা) সুইচ',
   AdminSendCourier: 'কুরিয়ারে পাঠানো', AdminBlockCustomer: 'কাস্টমার ব্লক/আনব্লক',
   AdminCatalogPublish: 'পণ্য পাবলিশ', AdminPublishFile: 'ফাইল পাবলিশ', AdminUploadImage: 'ছবি আপলোড', AdminDeleteImage: 'ছবি মুছে ফেলা',
   AdminLiveStockSet: 'লাইভ স্টক বদল', AdminStockSet: 'স্টক বদল', AdminStockVariantSave: 'স্টক (রং/সাইজ) বদল',
@@ -18604,13 +18610,14 @@ function waTemplateAccess_() {
 }
 
 /** APPROVED, PENDING, REJECTED, …; NONE when it was never made; UNKNOWN when Meta did not answer. */
-function waTemplateStatus_() {
+function waTemplateStatus_(name) {
+  name = name || WA_TEMPLATE_;
   var a = waTemplateAccess_();
   if (!a.token || !a.waba) return { status: 'UNKNOWN' };
   try {
-    var res = whatsappSetupGraphGet_(encodeURIComponent(a.waba) + '/message_templates?name=' + WA_TEMPLATE_ + '&amp;fields=name,status,language,category,rejected_reason', a.token);
+    var res = whatsappSetupGraphGet_(encodeURIComponent(a.waba) + '/message_templates?name=' + name + '&amp;fields=name,status,language,category,rejected_reason', a.token);
     if (res.code !== 200) return { status: 'UNKNOWN', message: whatsappSetupSafeError_(res.body, a.token, '') };
-    var t = (res.body.data || []).filter(function (x) { return x.name === WA_TEMPLATE_ &amp;&amp; x.language === WA_TEMPLATE_LANG_; })[0];
+    var t = (res.body.data || []).filter(function (x) { return x.name === name &amp;&amp; x.language === WA_TEMPLATE_LANG_; })[0];
     return t ? { status: String(t.status || 'UNKNOWN'), category: String(t.category || '') } : { status: 'NONE' };
   } catch (e) { return { status: 'UNKNOWN' }; }
 }
@@ -19046,7 +19053,8 @@ function waAssistantAdminHandle_(type, e) {
       ownerPhone: WA_STAFF_PHONES_.map(function (p) { return p.slice(2); }).join(', '),
       complaints: complaints,
       notes: waAssistantListOpen_(),
-      whatsapp: waAlwaysState_()
+      whatsapp: waAlwaysState_(),
+      confirm: waConfirmState_()
     };
   }
 
@@ -19062,6 +19070,7 @@ function waAssistantAdminHandle_(type, e) {
     return { ok: true, toggles: waAssistantGetToggles_() };
   }
 
+  if (type === 'AdminWaConfirmSet' || type === 'AdminWaConfirmTemplate') return waConfirmAdmin_(type, param_(e, 'On') === 'true');
   if (type === 'AdminWaAlwaysSet' || type === 'AdminWaTemplateCreate') return waAlwaysAdmin_(type, param_(e, 'On') === 'true');
 
   if (type === 'AdminWaAssistantDone') {
@@ -19562,8 +19571,277 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
 }
 </textarea><br>
 <button type="button" id="copyFile42">WhatsAppCatalogBot.gs কপি</button>
-<h2>43. WhatsAppRelay.gs</h2>
+<h2>43. WhatsAppConfirm.gs</h2>
 <textarea id="fileBox43" readonly>/**
+ * Order confirmation on WhatsApp, sent by the API number with one click on the order page (admin-order.html):
+ * the ordered product's photo, the order's details and two buttons. When the customer answers "হ্যাঁ" (a tap or a
+ * typed yes) a thank-you goes back by itself and the owner is told on Telegram.
+ *
+ * WhatsApp's rule: free text may go only within 24 hours of the customer's own last message to this number. Then the
+ * message counts in the 1,000 free ones a month. Otherwise it must be Meta's approved template, which Meta charges
+ * for: only when the owner turned WA_CONFIRM_PAID_ON on. Never on by itself.
+ *
+ * The order's status is not changed by the customer's answer: a person confirms it (that also sends the Meta Purchase).
+ */
+var WA_CONFIRM_SHEET_ = 'WaOrderConfirm';
+var WA_CONFIRM_KEEP_ = 1500;
+var WA_CONFIRM_PAID_KEY_ = 'WA_CONFIRM_PAID_ON';
+var WA_CONFIRM_TEMPLATE_ = 'ma_order_confirm';
+var WA_CONFIRM_DAYS_MS_ = 3 * 24 * 3600000; // a typed "yes" later than this is about something else
+var WA_CONFIRM_YES_TITLE_ = '✅ হ্যাঁ, ঠিক আছে';
+var WA_CONFIRM_EDIT_TITLE_ = '✏️ বদলাতে চাই';
+var WA_CONFIRM_SAMPLE_PHOTO_ = 'https://muslimabaya.com/images/admin/admin-icon-192.png';
+
+function waConfirmPaidOn_() {
+  try { return PropertiesService.getScriptProperties().getProperty(WA_CONFIRM_PAID_KEY_) === 'true'; } catch (e) { return false; }
+}
+
+// ---- what was sent, and what the customer said ----
+
+function waConfirmSheet_() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(WA_CONFIRM_SHEET_);
+  if (!sh) {
+    sh = ss.insertSheet(WA_CONFIRM_SHEET_);
+    sh.appendRow(['Time', 'OrderId', 'Phone', 'Name', 'MessageId', 'Answer']);
+    try { sh.hideSheet(); } catch (e) {}
+  }
+  return sh;
+}
+
+function waConfirmRemember_(orderId, waId, name, messageId) {
+  var sh = waConfirmSheet_();
+  sh.appendRow([new Date(), orderId, "'" + waId, "'" + String(name || '').slice(0, 80), messageId || '', 'waiting']);
+  var last = sh.getLastRow();
+  if (last > WA_CONFIRM_KEEP_ + 300) sh.deleteRows(2, last - 1 - WA_CONFIRM_KEEP_);
+}
+
+/** The newest row that passes, or null. */
+function waConfirmFind_(test) {
+  var clean = function (v) { return String(v == null ? '' : v).replace(/^'/, ''); };
+  var values = waConfirmSheet_().getDataRange().getValues();
+  for (var i = values.length - 1; i >= 1; i--) {
+    var r = values[i], row = { row: i + 1, at: msgrCellMs_(r[0]), orderId: clean(r[1]), phone: clean(r[2]), name: clean(r[3]), messageId: clean(r[4]), answer: clean(r[5]) };
+    if (test(row)) return row;
+  }
+  return null;
+}
+
+// ---- sending ----
+
+function waConfirmPhone_(phone) {
+  var d = normalizePhone_(phone);
+  return /^01\d{9}$/.test(d) ? '88' + d : '';
+}
+
+/** Did this customer write to our number in the last 24 hours? */
+function waCustomerOpen_(waId) {
+  var rows = msgrContactsSheet_().getDataRange().getValues(), at = msgrFindContactRow_(rows, WA_CHANNEL_ID_, waId);
+  return at !== -1 &amp;&amp; msgrCellMs_(rows[at - 1][MC.LAST_IN - 1]) + WA_STAFF_WINDOW_MS_ > Date.now();
+}
+
+function waConfirmMoney_(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+/** The template's seven values, in order. Meta allows no line breaks in them. */
+function waConfirmValues_(o) {
+  return [waTemplateValue_(o.name || 'গ্রাহক', 60), waTemplateValue_(o.orderId, 60),
+    waTemplateValue_((o.items || []).join('; '), 300), waTemplateValue_(o.size, 120),
+    waConfirmMoney_(o.total), waConfirmMoney_(o.due),
+    waTemplateValue_([o.address, o.district &amp;&amp; String(o.address).indexOf(o.district) === -1 ? o.district : ''].filter(String).join(', '), 200)];
+}
+
+var WA_CONFIRM_BODY_ = 'আসসালামু আলাইকুম {{1}},\nMuslim Abaya থেকে বলছি। আপনার অর্ডারটি পাঠানোর আগে একবার মিলিয়ে নিন:\n\n' +
+  'অর্ডার নম্বর: {{2}}\nপণ্য: {{3}}\nসাইজ: {{4}}\nমোট: {{5}} টাকা (ডেলিভারি চার্জসহ)\nডেলিভারির সময় দেবেন: {{6}} টাকা\nঠিকানা: {{7}}\n\n' +
+  'সব ঠিক থাকলে নিচের বোতামে চাপুন বা "হ্যাঁ" লিখে জানান।';
+
+function waConfirmText_(values) {
+  return WA_CONFIRM_BODY_.replace(/\{\{(\d)\}\}/g, function (m, n) { return values[n - 1]; });
+}
+
+/**
+ * Photo addresses of the order, ordered colour only. fallback is the page's own find, for orders without product IDs;
+ * only photos of our own site are accepted.
+ */
+function waConfirmPhotos_(order, fallback) {
+  var out = [], images = orderAlertProductImages_();
+  (order.cartItems || []).slice(0, 5).forEach(function (it) {
+    var picked = it ? orderAlertPhotoFor_(it, images) : null;
+    if (picked &amp;&amp; picked.url &amp;&amp; picked.exact &amp;&amp; out.indexOf(picked.url) === -1) out.push(picked.url);
+  });
+  if (!out.length) {
+    String(fallback || '').split('\n').slice(0, 5).forEach(function (u) {
+      var url = orderAlertStoreImage_(orderAlertAbsoluteImageUrl_(u));
+      if (url &amp;&amp; out.indexOf(url) === -1) out.push(url);
+    });
+  }
+  return out;
+}
+
+function waConfirmRefuse_(error, message) { return { ok: false, error: error, message: message }; }
+
+/** AdminWaConfirmSend: OrderId, Photos (one address a line), Again ('true' = send a second time). */
+function waConfirmSend_(e) {
+  var got = adminOrderGet_(e); // checks the login and the staff role too
+  if (!got.ok) return got;
+  var o = got.order, to = waConfirmPhone_(o.phone), props = PropertiesService.getScriptProperties();
+  if (!to) return waConfirmRefuse_('BAD_PHONE', 'কাস্টমারের মোবাইল নম্বর ঠিক নেই।');
+  if (!props.getProperty('WHATSAPP_ACCESS_TOKEN') || !props.getProperty('WHATSAPP_PHONE_NUMBER_ID')) return waConfirmRefuse_('NOT_SET_UP', 'WhatsApp API সেটআপ করা নেই।');
+  var lock = LockService.getScriptLock(), cache = CacheService.getScriptCache(), busyKey = 'wa_confirm_busy_' + o.orderId;
+  lock.waitLock(10000);
+  try {
+    if (cache.get(busyKey)) return waConfirmRefuse_('BUSY', 'এই অর্ডারের মেসেজ এইমাত্র পাঠানো হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।');
+    var before = waConfirmFind_(function (r) { return r.orderId === o.orderId &amp;&amp; r.phone === to &amp;&amp; r.answer !== 'failed'; });
+    if (before &amp;&amp; param_(e, 'Again') !== 'true') return waConfirmRefuse_('ALREADY_SENT', 'এই অর্ডারের কনফার্ম মেসেজ আগেই পাঠানো হয়েছে।');
+    cache.put(busyKey, '1', 60);
+  } finally { lock.releaseLock(); }
+  var res;
+  try { res = waConfirmDeliver_(o, to, param_(e, 'Photos')); }
+  catch (err) { res = waConfirmRefuse_('SEND_FAILED', 'পাঠানো যায়নি: ' + String(err &amp;&amp; err.message || err).slice(0, 160)); }
+  if (!res.ok &amp;&amp; res.error !== 'UNSURE') { try { cache.remove(busyKey); } catch (removeErr) {} }
+  return res;
+}
+
+function waConfirmDeliver_(o, to, fallbackPhotos) {
+  var open = waCustomerOpen_(to), paidOn = waConfirmPaidOn_();
+  if (!open &amp;&amp; !paidOn) return waConfirmRefuse_('WINDOW_CLOSED', 'কাস্টমার গত ২৪ ঘণ্টায় 01947-186391-এ মেসেজ দেননি, তাই ফ্রিতে পাঠানো যাবে না।');
+  if (open &amp;&amp; !paidOn &amp;&amp; waCount_().free >= WA_FREE_MONTHLY_) return waConfirmRefuse_('FREE_USED_UP', 'এ মাসের ১,০০০ ফ্রি মেসেজ শেষ।');
+  var values = waConfirmValues_(o), text = waConfirmText_(values), body;
+  var photos = waConfirmPhotos_(o, fallbackPhotos).map(waProductPhotoId_).filter(String);
+  if (open) {
+    // Each further product's photo first, so the details and buttons stay last.
+    photos.slice(1).forEach(function (id) { waPostMessage_(to, { type: 'image', image: { id: id } }); });
+    var box = { type: 'button', body: { text: text.slice(0, 1024) }, action: { buttons: [
+      { type: 'reply', reply: { id: 'cfm_yes:' + o.orderId, title: WA_CONFIRM_YES_TITLE_ } },
+      { type: 'reply', reply: { id: 'cfm_edit:' + o.orderId, title: WA_CONFIRM_EDIT_TITLE_ } }] } };
+    if (photos.length) box.header = { type: 'image', image: { id: photos[0] } };
+    body = { type: 'interactive', interactive: box };
+  } else {
+    if (!photos.length) return waConfirmRefuse_('NO_PHOTO', 'এই পণ্যের ছবি পাওয়া যায়নি, তাই অটো মেসেজ পাঠানো হয়নি।');
+    body = { type: 'template', template: { name: WA_CONFIRM_TEMPLATE_, language: { code: WA_TEMPLATE_LANG_ }, components: [
+      { type: 'header', parameters: [{ type: 'image', image: { id: photos[0] } }] },
+      { type: 'body', parameters: values.map(function (v) { return { type: 'text', text: v }; }) },
+      { type: 'button', sub_type: 'quick_reply', index: '0', parameters: [{ type: 'payload', payload: 'cfm_yes:' + o.orderId }] },
+      { type: 'button', sub_type: 'quick_reply', index: '1', parameters: [{ type: 'payload', payload: 'cfm_edit:' + o.orderId }] }] } };
+  }
+  var sent = waPostMessage_(to, body);
+  if (!sent.ok &amp;&amp; !sent.unsure) return waConfirmRefuse_('SEND_FAILED', 'WhatsApp নেয়নি: ' + (sent.message || sent.code || ''));
+  // The message is out: a problem in our own notes must not make anyone send it again.
+  try { waConfirmRemember_(o.orderId, to, o.name, sent.messageId); } catch (sheetErr) {}
+  try { msgrRecordMessage_(WA_CHANNEL_ID_, to, 'out', (photos.length ? '📷 ' : '') + text, sent.messageId || '', 'Bot', '', [], o.name); } catch (inboxErr) {}
+  if (sent.unsure) return waConfirmRefuse_('UNSURE', 'Meta উত্তর দেয়নি। মেসেজ গিয়ে থাকতে পারে, আবার পাঠানোর আগে ইনবক্স দেখুন।');
+  return { ok: true, photo: photos.length > 0, paid: !open };
+}
+
+// ---- the customer's answer ----
+
+var WA_YES_WORDS_ = ['হ্যাঁ', 'হ্যা', 'হাঁ', 'হা', 'জি', 'জী', 'জ্বি', 'জ্বী', 'ঠিক', 'ওকে', 'কনফার্ম', 'ha', 'haa', 'hae', 'hya', 'hea', 'ji', 'jee', 'yes', 'yess', 'ok', 'okay', 'okey', 'thik', 'tik', 'confirm', 'confirmed'];
+var WA_YES_FILLER_ = ['আছে', 'সব', 'আপু', 'ভাই', 'ভাইয়া', 'করুন', 'করেন', 'ধন্যবাদ', 'ache', 'ase', 'sob', 'shob', 'apu', 'vai', 'bhai', 'vaiya', 'koren', 'korun', 'thanks'];
+
+/** A message that says only yes: "Ha", "জি ঠিক আছে আপু". Any other word, or a question, is not a yes. */
+function waIsYes_(text) {
+  var raw = String(text || '').normalize('NFC').toLowerCase();
+  if (/[?؟]/.test(raw)) return false;
+  var words = raw.replace(/[^a-z\u0980-\u09ff]+/g, ' ').replace(/[।]/g, ' ').trim().split(/\s+/).filter(String);
+  if (/\d|[০-৯]/.test(raw) || !words.length || words.length > 6) return false;
+  var list = function (a) { return a.map(function (w) { return w.normalize('NFC'); }); }, yes = list(WA_YES_WORDS_), filler = list(WA_YES_FILLER_);
+  return words.some(function (w) { return yes.indexOf(w) !== -1; }) &amp;&amp;
+    words.every(function (w) { return yes.indexOf(w) !== -1 || filler.indexOf(w) !== -1; });
+}
+
+/** { text } when this message answers a confirmation (empty text = say nothing), else null: the usual bot answers. */
+function waConfirmAnswer_(from, message) {
+  var i = (message &amp;&amp; message.interactive) || {}, id = String((i.button_reply || {}).id || ((message &amp;&amp; message.button) || {}).payload || '');
+  var tap = /^cfm_(yes|edit):(.+)$/.exec(id), what = '', row = null;
+  if (tap) {
+    what = tap[1];
+    row = waConfirmFind_(function (r) { return r.phone === String(from) &amp;&amp; r.orderId === tap[2]; });
+    if (!row) return { text: '' };
+  } else {
+    if (!message || message.type !== 'text' || !waIsYes_((message.text || {}).body) || custHumanActive_(WA_CHANNEL_ID_, from)) return null;
+    row = waConfirmFind_(function (r) { return r.phone === String(from) &amp;&amp; r.answer !== 'failed'; });
+    if (!row || row.answer === 'yes' || row.at + WA_CONFIRM_DAYS_MS_ &lt; Date.now()) return null;
+    what = 'yes';
+  }
+  if (row.answer === what) return { text: '' }; // tapped twice
+  waConfirmSheet_().getRange(row.row, 6).setValue(what);
+  var link = 'https://muslimabaya.com/admin-order?id=' + encodeURIComponent(row.orderId), who = (row.name ? row.name + ' · ' : '') + '0' + row.phone.slice(3);
+  try {
+    sendTelegramText_(what === 'yes' ? '✅ কাস্টমার অর্ডার মিলিয়ে "হ্যাঁ" বলেছেন\n' + row.orderId + '\n' + who + '\n\nস্ট্যাটাস Confirmed করুন: ' + link
+      : '✏️ কাস্টমার অর্ডারে কিছু বদলাতে চান\n' + row.orderId + '\n' + who + '\n\n' + link);
+  } catch (e) {}
+  if (what === 'edit') return { text: 'জি অবশ্যই। অর্ডার ' + row.orderId + '-এ কী বদলাতে চান (সাইজ, রং, পরিমাণ বা ঠিকানা) এখানে লিখে জানান। আমাদের টিম দেখে আপনাকে জানাবে।' };
+  return { text: 'ধন্যবাদ' + (row.name ? ' ' + row.name : '') + '! 🌸\n\nআপনার সম্মতি পেয়েছি। অর্ডার ' + row.orderId + ' এখন পাঠানোর জন্য প্রস্তুত করা হবে, ইনশাআল্লাহ।\n\n' +
+    '🚚 ঢাকায় ২-৩ দিন, ঢাকার বাইরে ৩-৫ দিন সময় লাগে।\n📦 পার্সেল পেয়ে কোনো সমস্যা হলে ২৪ ঘণ্টার মধ্যে এখানেই জানাবেন।\n\nMuslim Abaya-র সাথে থাকার জন্য ধন্যবাদ।' };
+}
+
+/** Meta reports later that a confirmation did not arrive (no WhatsApp on that phone, for example). */
+function waConfirmFailed_(statuses) {
+  (statuses || []).forEach(function (s) {
+    if (!s || s.status !== 'failed' || !s.id) return;
+    try {
+      var row = waConfirmFind_(function (r) { return r.messageId === String(s.id); });
+      if (!row || row.answer !== 'waiting') return;
+      waConfirmSheet_().getRange(row.row, 6).setValue('failed');
+      sendTelegramText_('⚠️ কনফার্ম মেসেজ কাস্টমারের কাছে পৌঁছায়নি\n' + row.orderId + ' · 0' + row.phone.slice(3) + '\nকারণ: ' +
+        String(((s.errors || [])[0] || {}).title || 'জানা যায়নি').slice(0, 120) + '\n\nফোনে কথা বলে নিন: https://muslimabaya.com/admin-order?id=' + encodeURIComponent(row.orderId));
+    } catch (e) {}
+  });
+}
+
+// ---- the paid template (admin-whatsapp-assistant.html, owner only) ----
+
+function waConfirmTemplateRequest_(headerHandle) {
+  return { name: WA_CONFIRM_TEMPLATE_, language: WA_TEMPLATE_LANG_, category: 'UTILITY', components: [
+    { type: 'HEADER', format: 'IMAGE', example: { header_handle: [headerHandle] } },
+    { type: 'BODY', text: WA_CONFIRM_BODY_, example: { body_text: [['আয়েশা', 'MA-20261229-1234', 'মেরুন আবায়া সেট', 'Body 46 · Length 52', '2,535', '2,535', 'মিরপুর ১০, ঢাকা']] } },
+    { type: 'BUTTONS', buttons: [{ type: 'QUICK_REPLY', text: 'হ্যাঁ, ঠিক আছে' }, { type: 'QUICK_REPLY', text: 'বদলাতে চাই' }] }] };
+}
+
+/** Meta wants a sample picture with the template: uploaded to the token's own app. Returns its handle. */
+function waConfirmSampleHandle_(token) {
+  var info = whatsappSetupGraphGet_('debug_token?input_token=' + encodeURIComponent(token), token);
+  var appId = String(((info.body || {}).data || {}).app_id || '');
+  if (!/^\d+$/.test(appId)) throw new Error('Meta অ্যাপের পরিচয় পাওয়া যায়নি।');
+  var photo = UrlFetchApp.fetch(WA_CONFIRM_SAMPLE_PHOTO_, { muteHttpExceptions: true });
+  if (photo.getResponseCode() !== 200) throw new Error('নমুনার ছবি পাওয়া যায়নি।');
+  var bytes = photo.getBlob().getBytes(), auth = { Authorization: 'OAuth ' + token };
+  var start = JSON.parse(UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + appId + '/uploads?file_name=sample.png&amp;file_length=' + bytes.length + '&amp;file_type=image%2Fpng',
+    { method: 'post', headers: auth, muteHttpExceptions: true }).getContentText() || '{}');
+  if (!start.id) throw new Error(whatsappSetupSafeError_(start, token, ''));
+  var up = JSON.parse(UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + start.id, { method: 'post', contentType: 'application/octet-stream',
+    headers: { Authorization: 'OAuth ' + token, file_offset: '0' }, payload: bytes, muteHttpExceptions: true }).getContentText() || '{}');
+  if (!up.h) throw new Error(whatsappSetupSafeError_(up, token, ''));
+  return String(up.h);
+}
+
+function waConfirmTemplateCreate_() {
+  var a = waTemplateAccess_();
+  if (!a.token || !a.waba) return { ok: false, message: 'আগে সেটআপ পেজে WhatsApp credentials দিন।' };
+  if (waTemplateStatus_(WA_CONFIRM_TEMPLATE_).status !== 'NONE') return { ok: true };
+  try {
+    var res = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(a.waba) + '/message_templates', { method: 'post', contentType: 'application/json',
+      headers: { Authorization: 'Bearer ' + a.token }, payload: JSON.stringify(waConfirmTemplateRequest_(waConfirmSampleHandle_(a.token))), muteHttpExceptions: true });
+    var body = JSON.parse(res.getContentText() || '{}');
+    return body.id ? { ok: true } : { ok: false, message: 'Meta নেয়নি: ' + whatsappSetupSafeError_(body, a.token, '') };
+  } catch (err) { return { ok: false, message: String(err &amp;&amp; err.message || err).split(a.token).join('[গোপন]').slice(0, 220) }; }
+}
+
+function waConfirmState_() { return { paid: waConfirmPaidOn_(), template: waTemplateStatus_(WA_CONFIRM_TEMPLATE_) }; }
+
+/** Owner only (checked by waAssistantAdminHandle_). */
+function waConfirmAdmin_(type, on) {
+  if (type === 'AdminWaConfirmTemplate') {
+    var made = waConfirmTemplateCreate_();
+    if (!made.ok) return { ok: false, error: 'TEMPLATE_FAILED', message: made.message };
+  } else {
+    if (on &amp;&amp; waTemplateStatus_(WA_CONFIRM_TEMPLATE_).status !== 'APPROVED') return { ok: false, error: 'TEMPLATE_NOT_READY', message: 'Meta এখনো মেসেজের নমুনাটা অনুমোদন দেয়নি। আগে ধাপ ১ শেষ করুন।' };
+    PropertiesService.getScriptProperties().setProperty(WA_CONFIRM_PAID_KEY_, on ? 'true' : 'false');
+  }
+  return { ok: true, confirm: waConfirmState_() };
+}
+</textarea><br>
+<button type="button" id="copyFile43">WhatsAppConfirm.gs কপি</button>
+<h2>44. WhatsAppRelay.gs</h2>
+<textarea id="fileBox44" readonly>/**
  * Answer a WhatsApp customer from anywhere. The customer always sees the shop's API number.
  *
  *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
@@ -19835,7 +20113,7 @@ function handleWaTelegramReply_(e) {
   return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
 }
 </textarea><br>
-<button type="button" id="copyFile43">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile44">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -19877,4 +20155,5 @@ bind('copyFile39', 'fileBox39');
 bind('copyFile40', 'fileBox40');
 bind('copyFile41', 'fileBox41');
 bind('copyFile42', 'fileBox42');
-bind('copyFile43', 'fileBox43');</script></body></html>
+bind('copyFile43', 'fileBox43');
+bind('copyFile44', 'fileBox44');</script></body></html>

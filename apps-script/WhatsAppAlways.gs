@@ -87,13 +87,14 @@ function waTemplateAccess_() {
 }
 
 /** APPROVED, PENDING, REJECTED, …; NONE when it was never made; UNKNOWN when Meta did not answer. */
-function waTemplateStatus_() {
+function waTemplateStatus_(name) {
+  name = name || WA_TEMPLATE_;
   var a = waTemplateAccess_();
   if (!a.token || !a.waba) return { status: 'UNKNOWN' };
   try {
-    var res = whatsappSetupGraphGet_(encodeURIComponent(a.waba) + '/message_templates?name=' + WA_TEMPLATE_ + '&fields=name,status,language,category,rejected_reason', a.token);
+    var res = whatsappSetupGraphGet_(encodeURIComponent(a.waba) + '/message_templates?name=' + name + '&fields=name,status,language,category,rejected_reason', a.token);
     if (res.code !== 200) return { status: 'UNKNOWN', message: whatsappSetupSafeError_(res.body, a.token, '') };
-    var t = (res.body.data || []).filter(function (x) { return x.name === WA_TEMPLATE_ && x.language === WA_TEMPLATE_LANG_; })[0];
+    var t = (res.body.data || []).filter(function (x) { return x.name === name && x.language === WA_TEMPLATE_LANG_; })[0];
     return t ? { status: String(t.status || 'UNKNOWN'), category: String(t.category || '') } : { status: 'NONE' };
   } catch (e) { return { status: 'UNKNOWN' }; }
 }
