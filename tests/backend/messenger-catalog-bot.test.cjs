@@ -158,3 +158,13 @@ test('msgrBuildSmartReply_: an auto-created order short-circuits before correcti
   assert.equal(r.specific, true);
   assert.equal(sent.length, 0);
 });
+
+test('from an ad: "price" is answered with that ad\'s design; "other designs" and another category are not', () => {
+  const { ctx, sent } = setup({ waFetchCatalogProducts_: () => CATALOG, inboxAdProducts_: (page, psid, stock) => stock.filter((p) => p.id === 'TP-1') });
+  const out = ctx.msgrBuildSmartReply_('P1', 'U-ad', 'price');
+  assert.match(out.text, /China Popcorn Two-Piece/); assert.match(out.text, /1000/);
+  assert.equal(cards(sent[0]).length, 1);
+  assert.doesNotMatch(ctx.msgrBuildSmartReply_('P1', 'U-ad2', 'আরও ডিজাইনের দাম কত').text, /^🛍️ China/);
+  assert.doesNotMatch(ctx.msgrBuildSmartReply_('P1', 'U-ad3', 'বোরকার দাম কত').text, /China/);
+  assert.match(ctx.phPhotoText_('P1', 'U-ad4'), /বিজ্ঞাপন থেকে এসেছেন[\s\S]*China Popcorn/);
+});

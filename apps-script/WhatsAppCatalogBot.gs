@@ -416,6 +416,9 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
   if (!matches.length && custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipient), products).slice(0, 1);
+  if (!matches.length && /^(price|size)$/.test(custTopic_(rawText)) && typeof phAdProducts_ === 'function') {
+    try { matches = phAdProducts_(WA_CHANNEL_ID_, recipient, phAvailable_(products)); } catch (adErr) {} // the ad they came from
+  }
   if (matches.length) {
     var imagesSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {

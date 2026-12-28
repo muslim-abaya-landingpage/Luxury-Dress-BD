@@ -1000,7 +1000,7 @@ var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
-  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
   { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
@@ -6356,7 +6356,9 @@ function messengerWebhook_(e) {
         }
         if (!msgrEventText_(ev)) return;
 
-        var fromAd = ev.referral && ev.referral.source === 'ADS' ? 'yes' : '';
+        var ad = null;
+        try { ad = msgrAdReferral_(ev); } catch (adErr) {}
+        var fromAd = ad || (ev.referral && ev.referral.source === 'ADS') ? 'yes' : '';
         var isNew = true;
         try {
           var contactsSh = msgrContactsSheet_();
@@ -6369,6 +6371,7 @@ function messengerWebhook_(e) {
           recorded = msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message && ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message && ev.message.attachments, '', ev.message && ev.message.reply_to && ev.message.reply_to.mid);
         } catch (recErr) {}
         if (recorded === false) return;
+        if (ad) { try { inboxStoreAd_(pageId, String(psid), ad); } catch (adStoreErr) {} } // before the bot answers
 
         // Keyword-based complaint detection for Messenger text too (WhatsAppAssistant.gs) —
         // same logging/alerting as the WhatsApp side; never changes the reply sent below.
@@ -6593,7 +6596,10 @@ function handleWhatsAppWebhookRelay_(e) {
           var contactRows = contactsSh.getDataRange().getValues();
           var isNew = msgrFindContactRow_(contactRows, WA_CHANNEL_ID_, recipient) === -1;
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
-          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '', (message.context || {}).id);
+          var ad = null;
+          try { ad = waAdReferral_(message); } catch (adErr) {}
+          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', ad ? 'yes' : '', attachments, names[recipient] || '', (message.context || {}).id);
+          if (recorded && ad) { try { inboxStoreAd_(WA_CHANNEL_ID_, recipient, ad); } catch (adStoreErr) {} }
           if (recorded) {
             try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
@@ -6680,10 +6686,13 @@ var MSGR_DELIVERED_STATUS = 'ডেলিভারি হয়েছে';
 // Contacts sheet columns (1-based)
 var MC = { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8,
   LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16,
-  SEEN: 17, DELIVERED: 18, LAST_IN: 19 };
+  SEEN: 17, DELIVERED: 18, LAST_IN: 19,
+  AD: 20,        // "ad:<id>" of the ad the chat came from
+  FOLLOWED: 21,  // last follow-up sent, or set aside
+  LINK: 22 };    // who set the order: 'auto' (phone match) or 'manual'
 var MC_HEADERS = ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo',
   'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic',
-  'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'];
+  'SeenUpTo', 'DeliveredUpTo', 'LastIncoming', 'AdId', 'FollowUpAt', 'OrderLink'];
 
 function msgrPageToken_(pageId) {
   var props = PropertiesService.getScriptProperties();
@@ -6707,6 +6716,7 @@ function msgrContactsSheet_() {
   // Header only; the fast read-only copy (Cloudflare edge) cannot write and does not need it.
   if (!head[MC.SEEN - 1]) { try { sh.getRange(1, MC.SEEN, 1, 2).setValues([['SeenUpTo', 'DeliveredUpTo']]); } catch (hdrErr) {} }
   if (!head[MC.LAST_IN - 1]) { try { sh.getRange(1, MC.LAST_IN).setValue('LastIncoming'); } catch (hdrErr2) {} }
+  if (!head[MC.LINK - 1]) { try { sh.getRange(1, MC.AD, 1, 3).setValues([['AdId', 'FollowUpAt', 'OrderLink']]); } catch (hdrErr3) {} }
   return sh;
 }
 
@@ -6876,6 +6886,9 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
       return true;
     }
     var cur = values[rowNum - 1];
+    while (cur.length < MC_HEADERS.length) cur.push('');
+    // A person writing again to a silent customer (from here or from Facebook's own inbox) is the follow-up.
+    if (direction === 'out' && by !== 'Bot' && String(cur[MC.LAST_DIR - 1]) === 'out' && now.getTime() - msgrCellMs_(cur[MC.LAST - 1]) >= 7200000) cur[MC.FOLLOWED - 1] = now;
     if (direction === 'out' && typeof custNoteOutgoing_ === 'function') custNoteOutgoing_(pageId, psid, by, msgrCellMs_(cur[MC.LAST_IN - 1]));
     cur[MC.LAST - 1] = now;
     cur[MC.PAGE - 1] = pageId;
@@ -7011,6 +7024,8 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
   if (type === 'InboxPhoto') return inboxPhoto_(e, v);
   if (type === 'InboxReact') return inboxReact_(e);
+  if (type === 'InboxAds') return inboxAds_();
+  if (type === 'InboxAdProduct') return inboxAdProduct_(e, v);
   if (type === 'InboxQuickGet') return inboxQuickGet_();
   if (type === 'InboxQuickSave') return inboxQuickSave_(e);
   return { ok: false, error: 'UNKNOWN_TYPE' };
@@ -7058,6 +7073,15 @@ function msgrTeamNames_() {
   return out;
 }
 
+/**
+ * "ফলো-আপ বাকি": we wrote last, the customer has been silent for 2 hours, Meta's 24-hour window is still open, there is
+ * no order yet, and nobody has followed up since their last message.
+ */
+function msgrNeedsFollowUp_(c, nowMs) {
+  return c.lastDirection === 'out' && !c.orderId && !c.spam && (c.status === MSGR_STATUSES[0] || c.status === MSGR_STATUSES[1]) &&
+    c.lastInMs > 0 && nowMs - c.lastInMs < MSGR_REPLY_WINDOW_MS && nowMs - c.lastSeenMs >= 7200000 && c.followedAtMs < c.lastInMs;
+}
+
 function msgrContactFromRow_(r) {
   var pageId = msgrRowPageId_(r);
   return {
@@ -7083,7 +7107,10 @@ function msgrContactFromRow_(r) {
     deliveredAtMs: msgrCellMs_(r[MC.DELIVERED - 1]),
     // Last customer message; older rows (before this column) fall back to LastSeen when the last message was theirs.
     lastInMs: msgrCellMs_(r[MC.LAST_IN - 1]) || (String(r[MC.LAST_DIR - 1] || '') === 'in' ? msgrCellMs_(r[MC.LAST - 1]) : 0),
-    spam: String(r[MC.STATUS - 1] || '') === MSGR_SPAM_STATUS
+    spam: String(r[MC.STATUS - 1] || '') === MSGR_SPAM_STATUS,
+    adId: String(r[MC.AD - 1] || '').replace(/^ad:/, ''),
+    followedAtMs: msgrCellMs_(r[MC.FOLLOWED - 1]),
+    orderAuto: String(r[MC.LINK - 1] || '') === 'auto'
   };
 }
 
@@ -7103,6 +7130,8 @@ function msgrMergeContacts_(list) {
     first.unread += c.unread;
     first.lastInMs = Math.max(first.lastInMs, c.lastInMs);
     first.fromAd = first.fromAd || c.fromAd;
+    first.adId = first.adId || c.adId;
+    first.followedAtMs = Math.max(first.followedAtMs, c.followedAtMs);
   });
   return out;
 }
@@ -7114,6 +7143,8 @@ function inboxList_(e) {
   var assignedFilter = param_(e, 'AssignedTo');
   var q = String(param_(e, 'Q') || '').toLowerCase();
   var unreadOnly = param_(e, 'Unread') === '1';
+  var followOnly = param_(e, 'FollowUp') === '1';
+  var nowMs = Date.now();
   var limit = Math.min(Math.max(parseInt(param_(e, 'Limit'), 10) || 150, 1), 300);
   var all = [];
   for (var i = 1; i < values.length; i++) {
@@ -7122,15 +7153,18 @@ function inboxList_(e) {
   }
   all = msgrMergeContacts_(all);
   // Conversion stats cover every conversation, per Page and overall.
-  var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, spam: 0, byPage: {} };
+  var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, ordered: 0, followUp: 0, spam: 0, byPage: {} };
   all.forEach(function (c) {
     if (c.spam) { stats.spam++; return; }
-    var ps = stats.byPage[c.pageId] || (stats.byPage[c.pageId] = { name: c.pageName, total: 0, confirmed: 0, unread: 0 });
+    var ps = stats.byPage[c.pageId] || (stats.byPage[c.pageId] = { name: c.pageName, total: 0, confirmed: 0, ordered: 0, unread: 0 });
     var won = c.status === MSGR_CONFIRMED_STATUS || c.status === MSGR_DELIVERED_STATUS;
     stats.total++; ps.total++;
     if (c.unread) { stats.unread++; ps.unread++; }
     if (c.fromAd) stats.fromAd++;
     if (won) { stats.confirmed++; ps.confirmed++; }
+    if (won || (c.orderId && c.status !== 'বাতিল')) { stats.ordered++; ps.ordered++; } // also orders still waiting for the call
+    c.followUp = msgrNeedsFollowUp_(c, nowMs);
+    if (c.followUp) stats.followUp++;
     if (c.status === MSGR_DELIVERED_STATUS) stats.delivered++;
   });
   var list = all.filter(function (c) {
@@ -7140,10 +7174,12 @@ function inboxList_(e) {
     if (assignedFilter === '__none__' && c.assignedTo) return false;
     if (assignedFilter && assignedFilter !== '__none__' && c.assignedTo !== assignedFilter) return false;
     if (unreadOnly && !c.unread) return false;
+    if (followOnly && !c.followUp) return false;
     if (q && (c.name + ' ' + c.lastMessage + ' ' + c.orderId + ' ' + c.notes).toLowerCase().indexOf(q) === -1) return false;
     return true;
   });
-  list.sort(function (a, b) { return b.lastSeenMs - a.lastSeenMs; });
+  // Follow-ups: the one whose 24 hours end first is on top.
+  list.sort(function (a, b) { return followOnly ? a.lastInMs - b.lastInMs : b.lastSeenMs - a.lastSeenMs; });
   var pages = Object.keys(MSGR_PAGES).map(function (id) {
     return { id: id, name: MSGR_PAGES[id], connected: !!msgrPageToken_(id) };
   });
@@ -7191,6 +7227,7 @@ function inboxThread_(e) {
     for (var mi = msgs.length - 1; mi >= 0; mi--) {
       if (msgs[mi].direction === 'in') { contact.lastInMs = Math.max(contact.lastInMs || 0, msgs[mi].timeMs || 0); break; }
     }
+    contact.followUp = msgrNeedsFollowUp_(contact, Date.now());
   }
   return { ok: true, messages: msgs, contact: contact, replyWindowMs: MSGR_REPLY_WINDOW_MS };
 }
@@ -7429,14 +7466,20 @@ function inboxUpdate_(e, session) {
       row[MC.STATUS - 1] = params.Status;
     }
     if ('AssignedTo' in params) row[MC.ASSIGNED - 1] = String(params.AssignedTo).slice(0, 80);
-    if ('OrderId' in params) row[MC.ORDER_ID - 1] = String(params.OrderId).slice(0, 60);
+    if ('OrderId' in params) {
+      var newOrderId = String(params.OrderId).slice(0, 60);
+      if (newOrderId !== String(row[MC.ORDER_ID - 1] || '')) row[MC.LINK - 1] = 'manual'; // the automatic match leaves it alone
+      row[MC.ORDER_ID - 1] = newOrderId;
+    }
+    if (params.FollowUpDone === '1') row[MC.FOLLOWED - 1] = new Date();
     if ('OrderValue' in params) row[MC.ORDER_VALUE - 1] = String(params.OrderValue).slice(0, 20);
     if ('Notes' in params) row[MC.NOTES - 1] = String(params.Notes).slice(0, 500);
     var purchase = null;
     var won = row[MC.STATUS - 1] === MSGR_CONFIRMED_STATUS || row[MC.STATUS - 1] === MSGR_DELIVERED_STATUS;
     var value = parseOrderValue_(row[MC.ORDER_VALUE - 1]);
     // Send the Purchase event to Meta once per conversation, when it is won and has a value.
-    if (pageId !== WA_CHANNEL_ID_ && won && value > 0 && !row[MC.PURCHASE_SENT - 1]) {
+    // An automatically matched order reports its own Purchase when it is confirmed; not a second time from here.
+    if (pageId !== WA_CHANNEL_ID_ && won && value > 0 && !row[MC.PURCHASE_SENT - 1] && row[MC.LINK - 1] !== 'auto') {
       purchase = sendMessengerPurchase_(psid, value, row[MC.ORDER_ID - 1] || (pageId + '_' + psid), pageId);
       if (purchase.ok) row[MC.PURCHASE_SENT - 1] = new Date();
     }
