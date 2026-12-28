@@ -53,19 +53,21 @@ test('category page: Draft is hidden, featured comes first, sale price is crosse
   await expect(page.locator('#shopSort option[value="newest"]')).toHaveCount(1);
 });
 
-test('colour filters auto-list every saved colourway and match normalized labels', async ({ page }) => {
+test('colour filter: every saved colourway of a product is a match, and other colours are hidden', async ({ page }) => {
   await useCatalog(page);
   await page.goto('/abaya');
-  const navy = page.locator('.color-filter-check[value="navy blue"]');
-  await expect(navy).toHaveCount(1);
-  await navy.check();
-  await expect(page.locator('#productGrid a[href="/product/ABY-MAROON-1"]').first()).toBeVisible();
-  await expect(page.locator('#productGrid a[href="/product/ABY-BLACK-3"]').first()).toBeVisible();
-  await expect(page.locator('#productGrid a[href="/product/ABY-BLK-3P-02"]').first()).toBeHidden();
-  await navy.uncheck();
-  await page.locator('.color-filter-check[value="maroon"]').check();
-  await expect(page.locator('#productGrid a[href="/product/ABY-MAROON-1"]').first()).toBeVisible();
-  await expect(page.locator('#productGrid a[href="/product/ABY-BLACK-3"]').first()).toBeVisible();
+  const link = (id) => page.locator('#productGrid a[href^="/product/' + id + '"]').first();
+  const blue = page.locator('.cat-swatch[aria-label="Blue"]');
+  await expect(blue).toHaveCount(1);
+  await blue.click();
+  await expect(link('ABY-MAROON-1')).toBeVisible();
+  await expect(link('ABY-BLACK-3')).toBeVisible();
+  await expect(link('ABY-BLACK-4')).toBeHidden();
+  await blue.click();
+  await expect(link('ABY-BLACK-4')).toBeVisible();
+  await page.locator('.cat-swatch[aria-label="Maroon"]').click();
+  await expect(link('ABY-MAROON-1')).toBeVisible();
+  await expect(link('ABY-BLACK-3')).toBeVisible();
 });
 
 test('product page: sale on the first option, plain price on an option without a sale', async ({ page }) => {
@@ -133,32 +135,6 @@ test('search: /category?q= filters products instead of listing everything', asyn
   expect(hits.length).toBeGreaterThan(0);
   expect(hits.length).toBeLessThan(all);
   for (const text of hits) expect(text).toContain('butterfly');
-});
-
-test('category range filters coalesce rapid input to one frame update', async ({ page }) => {
-  await useCatalog(page);
-  await page.goto('/abaya');
-  await expect(page.locator('#priceMin')).toBeVisible();
-  const updates = await page.evaluate(async () => {
-    const range = document.querySelector('#priceMin');
-    const count = document.querySelector('#shopCount');
-    if (!range || !count) throw new Error('Category filter controls did not render');
-    let countWrites = 0;
-    const observer = new MutationObserver((records) => {
-      countWrites += records.filter((record) => record.target === count).length;
-    });
-    observer.observe(count, { childList: true, characterData: true, subtree: true });
-    const min = Number(range.min);
-    const max = Number(range.max);
-    [0.15, 0.3, 0.45, 0.6, 0.75].forEach((fraction) => {
-      range.value = String(Math.round(min + (max - min) * fraction));
-      range.dispatchEvent(new Event('input', { bubbles: true }));
-    });
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    observer.disconnect();
-    return countWrites;
-  });
-  expect(updates).toBe(1);
 });
 
 test('Hafeza full-set and Hijab+Niqab options retain the requested BDT prices', async ({ page }) => {

@@ -119,21 +119,6 @@ test.describe('community feed', () => {
   });
 });
 
-test.describe('category banner', () => {
-  test('category page shows a photo banner and a chip row; chips switch category', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/abaya.html');
-    await expect(page.locator('.cat-banner .cat-banner-title')).toHaveText(/ABAYA/i);
-    await expect(page.locator('.cat-chip.is-active')).toHaveText(/ABAYA/i);
-    expect(await page.locator('.cat-chip').count()).toBeGreaterThan(3);
-    await page.locator('.cat-chip', { hasText: 'TOPS/KURTI' }).click();
-    await expect(page.locator('.cat-chip.is-active')).toHaveText(/TOPS\/KURTI/i);
-    await expect(page.locator('.cat-banner .cat-banner-title')).toHaveText(/TOPS\/KURTI/i);
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
-    expect(overflow).toBeLessThanOrEqual(1);
-  });
-});
-
 test.describe('account page', () => {
   test('signed-out visitors go to sign-in', async ({ page }) => {
     await page.goto('/account.html');

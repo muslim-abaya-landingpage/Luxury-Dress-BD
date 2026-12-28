@@ -227,18 +227,6 @@ function markCategoryReady() {
   document.documentElement.classList.add("category-ready");
   bindShopScrollHeights();
 }
-function shopBreadcrumbVariants(html) {
-  return {
-    mobile: html.replace(
-      "class='shop-breadcrumb'",
-      "class='shop-breadcrumb shop-breadcrumb--mobile'"
-    ),
-    desktop: html.replace(
-      "class='shop-breadcrumb'",
-      "class='shop-breadcrumb shop-breadcrumb--desktop'"
-    ),
-  };
-}
 function shopHref(route) {
   if (typeof window.siteHref === "function") return window.siteHref(route);
   var r = String(route || "/").split("?")[0];
@@ -3792,9 +3780,12 @@ window.addEventListener("pageshow", function () {
   }
 });
 /* ----------------------------------------------------------------------
-   SECTION 10: সাইডবার ও ফিল্টার
-   বাম পাশের ক্যাটাগরি লিস্ট, প্রাইস রেঞ্জ স্লাইডার, কালার ফিল্টার —
-   সব এই সেকশনের ফাংশনগুলো দিয়ে তৈরি হয়।
+   SECTION 10: ক্যাটাগরি টাইল ও এক লাইনের ফিল্টার
+   Everything here is worked out from the catalog each time the page is drawn, so a product uploaded in
+   Product Manager (new colour, new price, new category) appears here by itself; nothing is set by hand:
+   - tiles: every category with a live product, with its newest product's photo;
+   - colour circles: saved colour names grouped into plain colours ("Classic Black", "BLACK" -> Black);
+   - price buttons: two or three round price steps that suit the products of this page.
    ---------------------------------------------------------------------- */
 function getCategoryNavList() {
   if (window.CATEGORY_NAV && window.CATEGORY_NAV.length) {
@@ -3809,65 +3800,99 @@ function escapeHtml(str) {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 }
-/** Unique color keys from products → one checkbox each (auto from saved colors/colourways). */
-function normalizeProductColorFilterKey(value) {
-  return String(value || "").replace(/\s+/g, " ").trim().toLocaleLowerCase();
-}
 function splitProductColorFilterLabels(value) {
   return String(value || "").split(/[,，;；|]/).map(function (label) {
     return label.replace(/\s+/g, " ").trim();
   }).filter(Boolean);
 }
-/** A product may have several saved colourways; each is a match, not one combined label. */
+/** The saved colour names of a product: its colourways, or its single colour. */
 function getProductColorFilterValues(p) {
   if (!p) return [];
   var variants = Array.isArray(p.colorVariants) ? p.colorVariants : [];
   var values = variants.map(function (row) {
     return row && (row.colorLabel || row.label || row.color);
   }).filter(Boolean);
-  if (!values.length) {
-    values = splitProductColorFilterLabels(p.colorLabel || "");
-    if (values.length === 1 && /^(?:\d+\s+)?colou?rs?$|^multiple colou?rs?$/i.test(values[0])) values = [];
-    if (!values.length && p.color) values = splitProductColorFilterLabels(p.color);
-  }
+  if (!values.length) values = splitProductColorFilterLabels(p.colorLabel || p.color || "");
+  return values;
+}
+var CAT_COLOR_FAMILIES = [
+  { key: "black", label: "Black", bg: "#151515", words: "black|jet|কালো" },
+  { key: "white", label: "White", bg: "#ffffff", words: "white|ivory|cream|সাদা|ক্রিম" },
+  { key: "grey", label: "Grey", bg: "#8b8f94", words: "gr[ea]y|silver|ash|charcoal|ধূসর|ছাই" },
+  { key: "pink", label: "Pink", bg: "#f0a3bd", words: "pink|rose|magenta|fuchsia|গোলাপি" },
+  { key: "red", label: "Red", bg: "#c81e28", words: "red|scarlet|লাল" },
+  { key: "maroon", label: "Maroon", bg: "#6e0f23", words: "maroon|burgundy|wine|cherry|মেরুন" },
+  { key: "orange", label: "Orange", bg: "#f2a06a", words: "orange|peach|coral|rust|কমলা|পীচ" },
+  { key: "yellow", label: "Yellow", bg: "#f0c93a", words: "yellow|mustard|gold|golden|lemon|হলুদ|সোনালি" },
+  { key: "green", label: "Green", bg: "#3d7a4b", words: "green|olive|sage|mint|emerald|lime|সবুজ|জলপাই" },
+  { key: "blue", label: "Blue", bg: "#2450a6", words: "blue|navy|indigo|denim|teal|turquoise|aqua|নীল|আকাশি" },
+  { key: "purple", label: "Purple", bg: "#7a4a9e", words: "purple|lavender|lilac|mauve|violet|plum|বেগুনি" },
+  { key: "brown", label: "Brown", bg: "#8a5f3c", words: "brown|beige|camel|khaki|coffee|chocolate|tan|mocha|nude|বাদামি|বেইজ" },
+  { key: "multi", label: "Multicolor", bg: "conic-gradient(#c81e28,#f08228,#fadc3c,#288c3c,#2864c8,#6e328c,#c81e28)", words: "multi[ -]?colou?r(?:ed)?|multiple colou?rs?|\\d+ colou?rs?|patchwork|মাল্টিকালার" }
+];
+// A name whose words would point at two colours although it is one.
+var CAT_COLOR_PHRASES = [
+  [/off[ -]?white/g, "white"], [/charcoal black/g, "black"], [/rust brown/g, "brown"], [/cherry red/g, "red"],
+  [/rose gold/g, "gold"], [/dusty rose/g, "pink"], [/wine red|dark red/g, "maroon"]
+];
+var CAT_COLOR_OTHER = { key: "other", label: "Other colors", bg: "linear-gradient(135deg,#ececec 0 48%,#9a9a9a 48% 52%,#ececec 52%)" };
+/** "White / Lilac" -> ["white", "purple"]. A name that is not in the table is filed under "other", so no product is lost. */
+function colorFamiliesOf(label) {
+  var text = String(label || "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!text) return [];
+  CAT_COLOR_PHRASES.forEach(function (row) { text = text.replace(row[0], row[1]); });
+  var out = CAT_COLOR_FAMILIES.filter(function (f) {
+    if (!f.re) f.re = new RegExp("(?:^|[^a-z\\u0980-\\u09ff])(?:" + f.words + ")(?=$|[^a-z\\u0980-\\u09ff])");
+    return f.re.test(text);
+  }).map(function (f) { return f.key; });
+  return out.length ? out : ["other"];
+}
+function productColorFamilies(p) {
   var seen = {};
-  return values.filter(function (value) {
-    var key = normalizeProductColorFilterKey(value);
-    if (!key || seen[key]) return false;
-    seen[key] = true;
-    return true;
+  getProductColorFilterValues(p).forEach(function (label) {
+    colorFamiliesOf(label).forEach(function (key) { seen[key] = true; });
   });
+  return Object.keys(seen);
 }
-function getProductColorFilterEntries(p) {
-  return getProductColorFilterValues(p).map(function (label) {
-    return { key: normalizeProductColorFilterKey(label), label: label };
-  });
+function filterPrice(p) {
+  return parseInt(listingCardPrice(p), 10) || parseInt(p && p.price, 10) || 0;
 }
-function getProductColorOptions(products) {
-  var seen = {};
-  var options = [];
-  products.forEach(function (p) {
-    getProductColorFilterEntries(p).forEach(function (entry) {
-      if (seen[entry.key]) return;
-      seen[entry.key] = true;
-      options.push(entry);
-    });
-  });
-  options.sort(function (a, b) {
-    return a.label.localeCompare(b.label);
-  });
-  return options;
-}
-function getPriceBounds(products) {
-  var min = 0;
-  var max = 5000;
-  if (products.length) {
-    var prices = products.map(function (p) { return parseInt(p.price, 10) || 550; });
-    min = Math.min.apply(null, prices);
-    max = Math.max.apply(null, prices);
-    if (min === max) max = min + 500;
+/** Two or three price groups cut at round prices, each holding a fair share of the products; [] when there is nothing to choose. */
+function priceSteps(prices) {
+  var list = prices.filter(function (n) { return n > 0; }).sort(function (a, b) { return a - b; });
+  if (list.length < 4 || list[0] === list[list.length - 1]) return [];
+  var need = Math.max(1, Math.ceil(list.length * 0.15));
+  function below(cut) { return list.filter(function (n) { return n < cut; }).length; }
+  function best(want) {
+    var steps = [500, 250, 100, 50];
+    for (var s = 0; s < steps.length; s++) {
+      var cuts = [], win = null, winMin = 0;
+      for (var c = (Math.floor(list[0] / steps[s]) + 1) * steps[s]; c <= list[list.length - 1]; c += steps[s]) cuts.push(c);
+      if (cuts.length > 60) cuts = cuts.filter(function (x, i) { return i % Math.ceil(cuts.length / 60) === 0; });
+      if (want === 2) {
+        cuts.forEach(function (a) {
+          var m = Math.min(below(a), list.length - below(a));
+          if (m > winMin) { winMin = m; win = [a]; }
+        });
+      } else {
+        cuts.forEach(function (a, i) {
+          cuts.slice(i + 1).forEach(function (b) {
+            var m = Math.min(below(a), below(b) - below(a), list.length - below(b));
+            if (m > winMin) { winMin = m; win = [a, b]; }
+          });
+        });
+      }
+      if (win && winMin >= need) return win;
+    }
+    return null;
   }
-  return { min: min, max: max };
+  var cut = best(3) || best(2);
+  if (!cut) return [];
+  var out = [{ min: 0, max: cut[0] - 1, label: "Under ৳" + cut[0] }];
+  if (cut[1]) out.push({ min: cut[0], max: cut[1] - 1, label: "৳" + cut[0] + " – " + (cut[1] - 1) });
+  var last = cut[cut.length - 1];
+  out.push({ min: last, max: Infinity, label: "৳" + last + " & above" });
+  return out;
 }
 function isGalleryVariantProduct(p) {
   var name = String((p && p.name) || "").toLowerCase();
@@ -3888,159 +3913,191 @@ function getAllCategoryProducts() {
   });
   return products;
 }
-function getFilterOptions(products, field) {
-  var seen = {};
-  var values = [];
-  products.forEach(function (p) {
-    var list = field === "sizes" ? (Array.isArray(p.sizes) ? p.sizes : []) : [p[field]];
-    list.forEach(function (value) {
-      var key = String(value || "").trim();
-      if (!key || seen[key]) return;
-      seen[key] = true;
-      values.push(key);
-    });
-  });
-  return values.sort(function (a, b) {
-    var an = parseFloat(a), bn = parseFloat(b);
-    if (!isNaN(an) && !isNaN(bn)) return an - bn;
-    return a.localeCompare(b);
-  });
+/** Store setting "Hide out-of-stock products": a sold-out card is on the page but hidden by CSS. */
+function isHiddenSoldOut(p) {
+  return document.documentElement.classList.contains("ma-hide-oos") && !productIsInStock(p);
 }
-function buildProductListHtml(products) {
-  function isPrimaryName(name) {
-    var s = String(name || "").toLowerCase();
-    return (
-      s.indexOf(" - back") === -1 &&
-      s.indexOf("- back") === -1 &&
-      s.indexOf(" - side") === -1 &&
-      s.indexOf("- side") === -1
-    );
+function catFilterState(root) {
+  if (!root.__catFilter) root.__catFilter = { colors: [], price: null };
+  return root.__catFilter;
+}
+function matchesCatFilter(p, colors, price) {
+  if (price) {
+    var amount = filterPrice(p);
+    if (amount < price.min || amount > price.max) return false;
   }
-  var seen = {};
-  var items = [];
-  products.forEach(function (p, idx) {
-    if (!p || !p.name || !isPrimaryName(p.name)) return;
-    var key = String(p.name).trim().toLowerCase();
-    if (seen[key]) return;
-    seen[key] = true;
-    items.push({ name: p.name, idx: idx });
-  });
-  if (!items.length) return "";
-  return (
-    "<nav class='shop-product-list'>" +
-    items
-      .map(function (item) {
-        return (
-          "<a href='#p-" + item.idx + "' class='sidebar-product-link' data-idx='" + item.idx + "'>" +
-          escapeHtml(item.name) +
-          "</a>"
-        );
-      })
-      .join("") +
-    "</nav>"
-  );
+  if (!colors.length) return true;
+  var own = productColorFamilies(p);
+  return colors.some(function (key) { return own.indexOf(key) !== -1; });
 }
-// Collapsible filter section: a header row with a chevron that toggles the body open/closed.
-// Starts open; the click handler (wired once per render in bindCategoryInteractions) toggles "is-collapsed".
-function sidebarFilterSection(key, label, bodyHtml) {
+/** Colour circles + price buttons for the products a customer can see now. */
+function categoryFilterHtml(products) {
+  var shown = products.filter(function (p) { return p && !isHiddenSoldOut(p); });
+  var counts = {};
+  shown.forEach(function (p) { productColorFamilies(p).forEach(function (key) { counts[key] = (counts[key] || 0) + 1; }); });
+  var order = CAT_COLOR_FAMILIES.concat([CAT_COLOR_OTHER]);
+  var colors = order.filter(function (f) { return counts[f.key]; }).sort(function (a, b) {
+    var tail = function (f) { return f.key === "other" ? 2 : f.key === "multi" ? 1 : 0; };
+    return tail(a) - tail(b) || counts[b.key] - counts[a.key] || order.indexOf(a) - order.indexOf(b);
+  });
+  var prices = priceSteps(shown.map(filterPrice));
+  var html = "";
+  var clear = "<button type='button' class='cat-clear' hidden>Clear</button>";
+  if (colors.length > 1) {
+    html += "<div class='cat-swatches' role='group' aria-label='Color'>" + colors.map(function (f) {
+      return "<button type='button' class='cat-swatch' data-cat-color='" + f.key + "' aria-pressed='false' aria-label='" + f.label +
+        "' title='" + f.label + "'><span style='background:" + f.bg + "'></span></button>";
+    }).join("") + (prices.length ? "" : clear) + "</div>";
+  }
+  if (prices.length) {
+    html += "<div class='cat-prices' role='group' aria-label='Price'>" + prices.map(function (s) {
+      return "<button type='button' class='cat-price' data-cat-min='" + s.min + "' data-cat-max='" + (s.max === Infinity ? "" : s.max) +
+        "' aria-pressed='false'>" + escapeHtml(s.label) + "</button>";
+    }).join("") + clear + "</div>";
+  }
+  return html;
+}
+function catPriceOf(btn) {
+  var max = btn.getAttribute("data-cat-max");
+  return { min: Number(btn.getAttribute("data-cat-min")) || 0, max: max ? Number(max) : Infinity, label: btn.textContent };
+}
+function catColorLabel(key) {
+  var hit = CAT_COLOR_FAMILIES.filter(function (f) { return f.key === key; })[0];
+  return hit ? hit.label : CAT_COLOR_OTHER.label;
+}
+/** While a colour is chosen, a product with several colours shows its photo in that colour (and its links open that
+ *  colour); clearing the filter brings its first photo back. Uses the card's own colour dots (product-utils.js). */
+function showCardInFilterColor(card, colors) {
+  var dots = Array.prototype.slice.call(card.querySelectorAll(".card-color-dot"));
+  if (!dots.length) return;
+  var active = dots.filter(function (d) { return d.classList.contains("is-active"); })[0];
+  if (!colors.length) {
+    if (card.__catFirstDot) {
+      var first = card.__catFirstDot;
+      card.__catFirstDot = null;
+      if (first !== active) first.click();
+    }
+    return;
+  }
+  function fits(d) {
+    var own = colorFamiliesOf(d.getAttribute("aria-label"));
+    return colors.some(function (key) { return own.indexOf(key) !== -1; });
+  }
+  if (active && fits(active)) return;
+  var hit = dots.filter(fits)[0];
+  if (!hit) return;
+  if (!card.__catFirstDot) card.__catFirstDot = active || dots[0];
+  hit.hidden = false;
+  hit.click();
+}
+function applyCategoryFilter(root) {
+  var grid = root.querySelector("#productGrid");
+  var products = shopCartCtx.products || [];
+  if (!grid) return;
+  var state = catFilterState(root);
+  var visible = 0;
+  Array.prototype.forEach.call(grid.querySelectorAll(".premium-card"), function (card) {
+    var p = products[parseInt(card.getAttribute("data-product-idx"), 10)];
+    if (!p) return;
+    var show = matchesCatFilter(p, state.colors, state.price);
+    card.classList.toggle("is-hidden", !show);
+    if (show && !isHiddenSoldOut(p)) visible++;
+    showCardInFilterColor(card, show ? state.colors : []);
+  });
+  var shown = products.filter(function (p) { return p && !isHiddenSoldOut(p); });
+  Array.prototype.forEach.call(root.querySelectorAll(".cat-swatch"), function (btn) {
+    var key = btn.getAttribute("data-cat-color");
+    var on = state.colors.indexOf(key) !== -1;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.disabled = !on && !shown.some(function (p) { return matchesCatFilter(p, [key], state.price); });
+  });
+  Array.prototype.forEach.call(root.querySelectorAll(".cat-price"), function (btn) {
+    var step = catPriceOf(btn);
+    var on = !!state.price && state.price.min === step.min && state.price.max === step.max;
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+    btn.disabled = !on && !shown.some(function (p) { return matchesCatFilter(p, state.colors, step); });
+  });
+  var clear = root.querySelector(".cat-clear");
+  if (clear) clear.hidden = !state.colors.length && !state.price;
+  var countEl = root.querySelector("#shopCount");
+  if (countEl) {
+    countEl.textContent = [visible + (visible === 1 ? " product" : " products")]
+      .concat(state.colors.map(catColorLabel), state.price ? [state.price.label] : []).join(" · ");
+  }
+  var empty = grid.querySelector(".filter-empty-dynamic");
+  if (empty) empty.remove();
+  if (visible === 0 && products.length) {
+    var el = document.createElement("p");
+    el.className = "filter-empty filter-empty-dynamic";
+    el.textContent = state.colors.length || state.price ? "No products found for this filter." : "All products here are sold out right now.";
+    grid.appendChild(el);
+  }
+}
+/** Draws the circles and buttons again when the visible products changed (first draw, category switch, live stock). */
+function refreshCategoryFilter(root) {
+  var box = root && root.querySelector(".cat-filter-options");
+  if (!box) return;
+  var html = categoryFilterHtml(shopCartCtx.products || []);
+  if (box.__catHtml !== html) {
+    box.__catHtml = html;
+    box.innerHTML = html;
+    var state = catFilterState(root);
+    state.colors = state.colors.filter(function (key) { return !!box.querySelector("[data-cat-color='" + key + "']"); });
+    if (state.price && !Array.prototype.some.call(box.querySelectorAll(".cat-price"), function (b) {
+      var s = catPriceOf(b); return s.min === state.price.min && s.max === state.price.max;
+    })) state.price = null;
+  }
+  applyCategoryFilter(root);
+}
+function categoryBarHtml(productCount) {
   return (
-    "<div class='sidebar-filter sidebar-filter-" + key + "'>" +
-    "<button type='button' class='sidebar-filter-toggle' data-filter-toggle aria-expanded='true'>" +
-    "<h4>" + escapeHtml(label) + "</h4>" +
-    "<span class='filter-chevron' aria-hidden='true'></span>" +
-    "</button>" +
-    "<div class='sidebar-filter-body'>" + bodyHtml + "</div>" +
+    "<div class='cat-bar'>" +
+    "<div class='cat-filter-options'></div>" +
+    (productCount > 1
+      ? "<label class='cat-sort'><span>Sort</span>" +
+        "<select id='shopSort' aria-label='Sort products'>" +
+        "<option value='default'>Default</option>" +
+        "<option value='newest'>Newest</option>" +
+        "<option value='price-asc'>Price: Low to High</option>" +
+        "<option value='price-desc'>Price: High to Low</option>" +
+        "<option value='name-asc'>Name: A-Z</option>" +
+        "</select></label>"
+      : "") +
     "</div>"
   );
 }
-function buildShopSidebar(categoryKey, products) {
-  var bounds = getPriceBounds(products);
-  var colorOptions = getProductColorOptions(products);
-  var sizeOptions = getFilterOptions(products, "sizes");
-  var categoryOptions = categoryKey ? [] : (window.CATEGORY_NAV || []).filter(function (c) {
-    return c && c.key && (window.CATEGORY_PRODUCTS || {})[c.key];
-  });
-  var colorChecks = colorOptions.length
-    ? colorOptions
-        .map(function (opt) {
-          return (
-            "<label class='color-filter-option'>" +
-            "<input type='checkbox' class='color-filter-check' value='" +
-            escapeHtml(opt.key) +
-            "'>" +
-            "<span class='color-filter-name'>" +
-            escapeHtml(opt.label) +
-            "</span>" +
-            "</label>"
-          );
-        })
-    .join("")
-    : "<p class='color-filter-empty'>No colors listed for this category.</p>";
-  var sizeChecks = sizeOptions.length
-    ? sizeOptions.map(function (size) {
-        return "<label class='size-filter-option'><input type='checkbox' class='size-filter-check' value='" + escapeHtml(size) + "'><span>" + escapeHtml(size) + "</span></label>";
-      }).join("")
-    : "<p class='color-filter-empty'>No sizes listed.</p>";
-  var categoryChecks = categoryOptions.length
-    ? categoryOptions.map(function (c) {
-        return "<label class='filter-check-option'><input type='checkbox' class='category-filter-check' value='" + escapeHtml(c.key) + "'><span>" + escapeHtml(c.label || c.key) + "</span></label>";
-      }).join("")
-    : "";
-  return (
-    "<aside class='shop-sidebar'>" +
-    "<div class='shop-filter-head'>" +
-    "<strong>Filter</strong>" +
-    "<button type='button' class='shop-filter-close' id='shopFilterClose' aria-label='Close filters'>&times;</button>" +
-    "</div>" +
-    "<a class='sidebar-home' href='" + escapeHtml(shopHref("/")) + "'>&lsaquo; Home</a>" +
-    "<a class='sidebar-all-category' href='" + escapeHtml(shopHref("/category")) + "'>All Categories</a>" +
-    (categoryChecks
-      ? sidebarFilterSection("categories", "Category", "<div class='filter-check-list' id='categoryFilters'>" + categoryChecks + "</div>")
-      : "") +
-    buildProductListHtml(products) +
-    sidebarFilterSection(
-      "price",
-      "Price Range",
-      "<div class='price-slider-wrap'>" +
-      "<div class='price-track'><div class='price-track-fill' id='priceTrackFill'></div></div>" +
-      "<input type='range' id='priceMin' min='" +
-      bounds.min +
-      "' max='" +
-      bounds.max +
-      "' value='" +
-      bounds.min +
-      "' aria-label='Minimum price'>" +
-      "<input type='range' id='priceMax' min='" +
-      bounds.min +
-      "' max='" +
-      bounds.max +
-      "' value='" +
-      bounds.max +
-      "' aria-label='Maximum price'>" +
-      "</div>" +
-      "<div class='price-labels'>" +
-      "<span>Min &#2547; <span id='priceMinLabel'>" +
-      bounds.min +
-      "</span></span>" +
-      "<span>Max &#2547; <span id='priceMaxLabel'>" +
-      bounds.max +
-      "</span></span>" +
-      "</div>"
-    ) +
-    sidebarFilterSection("colors", "Color", "<div class='color-filter-list' id='colorFilters'>" + colorChecks + "</div>") +
-    sidebarFilterSection("sizes", "Size", "<div class='filter-check-list' id='sizeFilters'>" + sizeChecks + "</div>") +
-    sidebarFilterSection(
-      "availability",
-      "Availability",
-      "<div class='availability-filter-list' id='availabilityFilters'>" +
-      "<label class='availability-filter-option'><input type='checkbox' class='availability-filter-check' value='in-stock'><span class='availability-dot availability-dot-in'></span><span>In stock</span></label>" +
-      "<label class='availability-filter-option'><input type='checkbox' class='availability-filter-check' value='out-of-stock'><span class='availability-dot availability-dot-out'></span><span>Out of stock</span></label></div>"
-    ) +
-    "<button type='button' class='shop-filter-reset' id='shopFilterReset'>Clear all filters</button>" +
-    "</aside>"
-  );
+/** "PREMIUM TWO-PIECE" -> "Premium Two-Piece" (the menu names are saved in capitals). */
+function catTileLabel(label) {
+  var text = String(label || "");
+  return text === text.toUpperCase() ? text.toLowerCase().replace(/(^|[^a-z])([a-z])/g, function (m, a, b) { return a + b.toUpperCase(); }) : text;
 }
-  function resolveCardHoverImage(p, allProducts) {
+/** Photo tiles of all categories, in the menu's order. Not on product pages. */
+function categoryTilesHtml(categoryKey) {
+  if (document.documentElement.hasAttribute("data-product-id")) return "";
+  var entries = collectionHubEntries().slice();
+  // /borka collects borka sets from the other categories (borkaSets in product-utils.js), so it is not a saved category.
+  if (window.maCatalog && typeof window.maCatalog.borkaSets === "function" && !entries.some(function (e) { return e.key === "borka"; })) {
+    var sets = window.maCatalog.borkaSets(window.CATEGORY_PRODUCTS || {}) || [];
+    var used = entries.map(function (e) { return e.image; });
+    var photos = sets.map(function (p) { return p.imageCard || resolveCardImageSrc(p); }).filter(Boolean);
+    var photo = photos.filter(function (src) { return used.indexOf(src) === -1; })[0] || photos[0];
+    if (sets.length) entries.push({ key: "borka", label: "BORKA", href: "/borka", image: photo || "" });
+  }
+  if (entries.length < 2) return "";
+  return "<nav class='cat-tiles' aria-label='Categories'>" + entries.map(function (e, i) {
+    var on = e.key === categoryKey;
+    return "<a class='cat-tile" + (on ? " is-active" : "") + "' href='" + escapeHtml(shopHref(e.href)) + "'" + (on ? " aria-current='page'" : "") + ">" +
+      "<span class='cat-tile-photo'>" +
+      (e.image ? "<img src='" + escapeHtml(e.image) + "' alt=''" + (i > 4 ? " loading='lazy'" : "") + " decoding='async'>" : "") + "</span>" +
+      "<span class='cat-tile-name' lang='en'>" + escapeHtml(catTileLabel(e.label)).replace(/\//g, "/<wbr>") + "</span></a>";
+  }).join("") + "</nav>";
+}
+/** Keeps the chosen category in view in the sideways-scrolling tile row. */
+function showActiveCategoryTile(root) {
+  var row = root.querySelector(".cat-tiles"), on = row && row.querySelector(".is-active");
+  if (on) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+}
+function resolveCardHoverImage(p, allProducts) {
   var gallery = collectGalleryImages(p, allProducts || []);
   var main = resolveCardImageSrc(p);
   for (var i = 0; i < gallery.length; i++) {
@@ -4268,41 +4325,6 @@ function collectionHubEntries() {
 function collectionHubPad(n) {
   return (n < 10 ? "0" : "") + n;
 }
-/* Category page top (Muslim Abaya style): a photo banner with the category name, then a row of
-   category chips that scrolls sideways, with a Filter chip at the end. Not on product pages or search. */
-function categoryBannerHtml(categoryKey, title, searchQ) {
-  if (!categoryKey || searchQ || document.documentElement.hasAttribute("data-product-id")) return "";
-  var img = collectionHubImage(categoryKey);
-  var entries = collectionHubEntries();
-  var chips = entries.map(function (e) {
-    var on = e.key === categoryKey;
-    return "<a class='cat-chip" + (on ? " is-active" : "") + "' href='" + escapeHtml(shopHref(e.href)) + "'" +
-      (on ? " aria-current='page'" : "") + ">" + escapeHtml(e.label) + "</a>";
-  }).join("");
-  return (
-    "<section class='cat-banner' aria-label='" + escapeHtml(title) + "'>" +
-    (img ? "<img class='cat-banner-img' src='" + escapeHtml(img) + "' alt='' fetchpriority='high' decoding='async'>" : "") +
-    "<span class='cat-banner-shade' aria-hidden='true'></span>" +
-    "<span class='cat-banner-tag'>" + escapeHtml(COLLECTION_HUB_TAGLINES[categoryKey] || "Muslim Abaya") + "</span>" +
-    "<p class='cat-banner-title' aria-hidden='true'>" + escapeHtml(title) + "</p>" +
-    "</section>" +
-    "<nav class='cat-chips' aria-label='ক্যাটাগরি'>" +
-    "<div class='cat-chips-row'>" + chips + "</div>" +
-    "<button type='button' class='cat-chip-filter' data-cat-filter='1'>FILTER " +
-    "<svg width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'><path d='M4 5h16l-6 7.5V19l-4 1v-7.5z'/></svg></button>" +
-    "</nav>"
-  );
-}
-document.addEventListener("click", function (e) {
-  var btn = e.target.closest && e.target.closest("[data-cat-filter]");
-  if (!btn) return;
-  var open = document.getElementById("shopFilterOpen");
-  if (open) {
-    open.click();
-    var panel = document.getElementById("shopFilterPanel") || open;
-    if (panel.scrollIntoView && window.innerWidth > 768) panel.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-});
 function renderCollectionHub(root) {
   ensureCategoryStyles();
   var entries = collectionHubEntries();
@@ -4808,273 +4830,76 @@ function collectCategoryViewData(categoryKey) {
 }
 /* ----------------------------------------------------------------------
    SECTION 14: ক্যাটাগরি পেজ কন্ট্রোল বাইন্ডিং
-   ফিল্টার প্যানেল খোলা/বন্ধ, সর্ট ড্রপডাউন, প্রাইস স্লাইডার, কালার
-   চেকবক্স — এসবের ইভেন্ট এখানে বাইন্ড হয়।
+   রঙ, দাম, Clear আর Sort-এর ইভেন্ট এখানে বাইন্ড হয়।
    ---------------------------------------------------------------------- */
 function bindShopCategoryControls(root, products) {
   if (!root || !products || !products.length) {
     syncShopCartBadge();
     return;
   }
-  var filterState = { colors: [], sizes: [], categories: [], availability: [], priceMin: null, priceMax: null };
-  var filterApplyFrame = null;
-  var filterBindingEpoch = (root.__maCategoryFilterEpoch || 0) + 1;
-  root.__maCategoryFilterEpoch = filterBindingEpoch;
-  function scheduleFilterApply() {
-    if (filterApplyFrame !== null) return;
-    var run = function () {
-      filterApplyFrame = null;
-      if (root.__maCategoryFilterEpoch !== filterBindingEpoch) return;
-      applyFilters();
-    };
-    if (typeof window.requestAnimationFrame === "function") {
-      filterApplyFrame = window.requestAnimationFrame(run);
-    } else {
-      filterApplyFrame = window.setTimeout(run, 16);
-    }
-  }
-  function applyFilters() {
-    var grid = root.querySelector("#productGrid");
-    var countEl = root.querySelector("#shopCount");
-    if (!grid) return;
-    var cardsEls = grid.querySelectorAll(".premium-card");
-    var visible = 0;
-    cardsEls.forEach(function (card) {
-      var idx = parseInt(card.getAttribute("data-product-idx"), 10);
-      var p = products[idx];
-      if (!p) return;
-      var price = parseInt(p.price, 10) || 550;
-      var show = true;
-      if (filterState.colors.length) {
-        var productColorKeys = getProductColorFilterEntries(p).map(function (entry) { return entry.key; });
-        if (!filterState.colors.some(function (key) { return productColorKeys.indexOf(key) !== -1; })) show = false;
-      }
-      if (filterState.sizes.length) {
-        var productSizes = Array.isArray(p.sizes) ? p.sizes.map(String) : [];
-        if (!filterState.sizes.some(function (size) { return productSizes.indexOf(size) !== -1; })) show = false;
-      }
-      if (filterState.categories.length && filterState.categories.indexOf(String(p.category || "")) === -1) show = false;
-      if (filterState.availability.length) {
-        var inStock = productIsInStock(p);
-        if (filterState.availability.length === 1 && ((filterState.availability[0] === "in-stock") !== inStock)) show = false;
-      }
-      if (filterState.priceMin !== null && price < filterState.priceMin) show = false;
-      if (filterState.priceMax !== null && price > filterState.priceMax) show = false;
-      card.classList.toggle("is-hidden", !show);
-      // Store setting "Hide out-of-stock products": sold-out cards are hidden by CSS, not counted here.
-      if (show && !(document.documentElement.classList.contains("ma-hide-oos") && card.classList.contains("is-oos"))) visible++;
-    });
-  if (countEl) countEl.textContent = visible + " items";
-  var empty = grid.querySelector(".filter-empty-dynamic");
-  if (empty) empty.remove();
-  if (visible === 0) {
-  var el = document.createElement("p");
-  el.className = "filter-empty filter-empty-dynamic";
-  el.textContent = "No products found for this filter.";
-  grid.appendChild(el);
-    }
-  }
-  function updatePriceTrack(event) {
-    var minInput = root.querySelector("#priceMin");
-    var maxInput = root.querySelector("#priceMax");
-    var fill = root.querySelector("#priceTrackFill");
-    if (!minInput || !maxInput || !fill) return;
-
-    var min = parseInt(minInput.min, 10);
-    var max = parseInt(minInput.max, 10);
-    var lo = parseInt(minInput.value, 10);
-    var hi = parseInt(maxInput.value, 10);
-
-    if (lo > hi) {
-      var t = lo;
-      lo = hi;
-      hi = t;
-      minInput.value = lo;
-      maxInput.value = hi;
-    }
-    filterState.priceMin = lo;
-    filterState.priceMax = hi;
-    var minLbl = root.querySelector("#priceMinLabel");
-    var maxLbl = root.querySelector("#priceMaxLabel");
-    if (minLbl) minLbl.textContent = String(lo);
-    if (maxLbl) maxLbl.textContent = String(hi);
-    var range = max - min || 1;
-    fill.style.left = ((lo - min) / range) * 100 + "%";
-    fill.style.width = ((hi - lo) / range) * 100 + "%";
-    if (event && event.type === "input") scheduleFilterApply();
-    else applyFilters();
-  }
-  var priceMin = root.querySelector("#priceMin");
-  var priceMax = root.querySelector("#priceMax");
-  if (priceMin) priceMin.addEventListener("input", updatePriceTrack);
-  if (priceMax) priceMax.addEventListener("input", updatePriceTrack);
-  updatePriceTrack();
-  var colorFilterWrap = root.querySelector("#colorFilters");
-  if (colorFilterWrap) {
-    colorFilterWrap.addEventListener("change", function (ev) {
-      if (!ev.target.classList.contains("color-filter-check")) return;
-      filterState.colors = [];
-      colorFilterWrap.querySelectorAll(".color-filter-check:checked").forEach(function (cb) {
-        filterState.colors.push(cb.value);
-      });
-      scheduleFilterApply();
-    });
-  }
-  function bindCheckboxFilter(id, className, stateKey) {
-    var wrap = root.querySelector(id);
-    if (!wrap) return;
-    wrap.addEventListener("change", function (ev) {
-      if (!ev.target.classList.contains(className)) return;
-      filterState[stateKey] = Array.prototype.slice.call(wrap.querySelectorAll("." + className + ":checked")).map(function (cb) { return cb.value; });
-      scheduleFilterApply();
-    });
-  }
-  bindCheckboxFilter("#sizeFilters", "size-filter-check", "sizes");
-  bindCheckboxFilter("#categoryFilters", "category-filter-check", "categories");
-  bindCheckboxFilter("#availabilityFilters", "availability-filter-check", "availability");
-  var resetButton = root.querySelector("#shopFilterReset");
-  if (resetButton) {
-    resetButton.addEventListener("click", function () {
-      root.querySelectorAll(".color-filter-check, .size-filter-check, .category-filter-check, .availability-filter-check").forEach(function (cb) { cb.checked = false; });
-      if (priceMin) priceMin.value = priceMin.min;
-      if (priceMax) priceMax.value = priceMax.max;
-      filterState.colors = [];
-      filterState.sizes = [];
-      filterState.categories = [];
-      filterState.availability = [];
-      updatePriceTrack({ type: "input" });
-    });
-  }
+  root.__catFilter = { colors: [], price: null };
+  refreshCategoryFilter(root);
   syncShopCartBadge();
   refreshShopCardsAfterCartChange();
-  if (!root.dataset.shopDrawerWired) {
-    root.dataset.shopDrawerWired = "1";
-    // Keeps the switch's ON/OFF text, aria-pressed and knob position correct for the current
-    // breakpoint. Called after every toggle, and again if the viewport crosses 961px without a
-    // click (e.g. rotating a tablet, or resizing a desktop window), via the matchMedia listener below.
-    function syncFilterSwitchVisual(open) {
-      var openBtn = root.querySelector("#shopFilterOpen");
-      if (!openBtn) return;
-      // On a phone, "open" is the drawer showing. On desktop the same click instead hides the
-      // always-visible sidebar column (see the CSS), so the switch reads the opposite way there.
-      var isDesktop = window.matchMedia("(min-width: 961px)").matches;
-      var visible = isDesktop ? !open : open;
-      openBtn.setAttribute("aria-pressed", visible ? "true" : "false");
-      var stateEl = openBtn.querySelector(".shop-filter-switch-state");
-      if (stateEl) stateEl.textContent = visible ? "ON" : "OFF";
-      var switchEl = openBtn.querySelector(".shop-filter-switch");
-      if (switchEl) switchEl.classList.toggle("is-off", !visible);
+  if (root.dataset.catFilterWired) return;
+  root.dataset.catFilterWired = "1";
+  // Listening on `root` (#list itself is never replaced, only its contents) keeps this working after a category switch.
+  root.addEventListener("click", function (ev) {
+    if (!ev.target.closest) return;
+    var state = catFilterState(root);
+    var swatch = ev.target.closest(".cat-swatch");
+    var price = ev.target.closest(".cat-price");
+    if (swatch) {
+      var key = swatch.getAttribute("data-cat-color");
+      var at = state.colors.indexOf(key);
+      if (at === -1) state.colors.push(key);
+      else state.colors.splice(at, 1);
+    } else if (price) {
+      state.price = price.getAttribute("aria-pressed") === "true" ? null : catPriceOf(price);
+    } else if (ev.target.closest(".cat-clear")) {
+      state.colors = [];
+      state.price = null;
+    } else {
+      // The customer picked a colour on the card: keep that choice when the filter is cleared.
+      var dot = ev.isTrusted && ev.target.closest(".card-color-dot");
+      if (dot) dot.closest(".premium-card").__catFirstDot = null;
+      return;
     }
-    function setFilterDrawer(open) {
-      var panel = root.querySelector("#shopFilterPanel");
-      var backdrop = root.querySelector("#shopFilterBackdrop");
-      var openBtn = root.querySelector("#shopFilterOpen");
-      if (!panel) return;
-      document.body.classList.toggle("shop-filter-open", open);
-      panel.classList.toggle("is-open", open);
-      if (backdrop) {
-        backdrop.hidden = !open;
-        backdrop.classList.toggle("is-visible", open);
-      }
-      if (openBtn) {
-        openBtn.setAttribute("aria-expanded", open ? "true" : "false");
-      }
-      syncFilterSwitchVisual(open);
+    applyCategoryFilter(root);
+  });
+  root.addEventListener("change", function (ev) {
+    if (ev.target.id === "shopSort") sortCategoryCards(root, ev.target.value);
+  });
+}
+function sortCategoryCards(root, mode) {
+  var grid = root.querySelector("#productGrid");
+  if (!grid) return;
+  var productList = shopCartCtx.products || [];
+  var cards = Array.prototype.slice.call(grid.querySelectorAll(".premium-card:not(.premium-card-detail)"));
+  cards.sort(function (a, b) {
+    var ia = parseInt(a.getAttribute("data-product-idx"), 10);
+    var ib = parseInt(b.getAttribute("data-product-idx"), 10);
+    var pa = productList[ia];
+    var pb = productList[ib];
+    if (!pa || !pb) return 0;
+    if (mode === "price-asc") {
+      return (parseInt(pa.price, 10) || 0) - (parseInt(pb.price, 10) || 0);
     }
-    if (window.matchMedia) {
-      var shopFilterBreakpoint = window.matchMedia("(min-width: 961px)");
-      var onShopFilterBreakpointChange = function () {
-        syncFilterSwitchVisual(document.body.classList.contains("shop-filter-open"));
-      };
-      if (typeof shopFilterBreakpoint.addEventListener === "function") {
-        shopFilterBreakpoint.addEventListener("change", onShopFilterBreakpointChange);
-      } else if (typeof shopFilterBreakpoint.addListener === "function") {
-        // Older Safari/WebView fallback.
-        shopFilterBreakpoint.addListener(onShopFilterBreakpointChange);
-      }
+    if (mode === "price-desc") {
+      return (parseInt(pb.price, 10) || 0) - (parseInt(pa.price, 10) || 0);
     }
-    // Delegated on `root` (the persistent #list container) rather than on the individual
-    // buttons/panel, because a category switch (softSwitchShopCategory) or a second boot render
-    // replaces #shopFilterOpen/#shopFilterPanel/#shopFilterBackdrop with fresh elements — a
-    // listener bound directly to those would be left on the orphaned old node. `root` itself is
-    // never replaced, only its contents, so this keeps working across re-renders.
-    root.addEventListener("click", function (ev) {
-      if (ev.target.closest("#shopFilterOpen")) {
-        setFilterDrawer(!document.body.classList.contains("shop-filter-open"));
-        return;
-      }
-      if (ev.target.closest("#shopFilterClose")) {
-        setFilterDrawer(false);
-        return;
-      }
-      if (ev.target.closest("#shopFilterBackdrop")) {
-        setFilterDrawer(false);
-        return;
-      }
-      if (!ev.target.closest("#shopFilterPanel")) return;
-      var sectionToggle = ev.target.closest("[data-filter-toggle]");
-      if (sectionToggle) {
-        var section = sectionToggle.closest(".sidebar-filter");
-        if (section) {
-          var collapsed = section.classList.toggle("is-collapsed");
-          sectionToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
-        }
-        return;
-      }
-      var productLink = ev.target.closest(".sidebar-product-link");
-      if (productLink) {
-        ev.preventDefault();
-        var idx = parseInt(productLink.getAttribute("data-idx"), 10);
-        if (!isNaN(idx) && typeof window.openProductQuickView === "function") {
-          window.openProductQuickView(idx);
-        }
-        if (window.matchMedia("(max-width: 960px)").matches) {
-          setFilterDrawer(false);
-        }
-        return;
-      }
-      if (ev.target.closest(".color-filter-option, .sidebar-cat-link")) {
-        if (window.matchMedia("(max-width: 960px)").matches) {
-          setFilterDrawer(false);
-        }
-      }
-    });
-  }
-  var sortSelect = root.querySelector("#shopSort");
-  if (sortSelect && !sortSelect.dataset.sortWired) {
-    sortSelect.dataset.sortWired = "1";
-    sortSelect.addEventListener("change", function () {
-      var grid = root.querySelector("#productGrid");
-      if (!grid) return;
-      var productList = shopCartCtx.products || [];
-      var cards = Array.prototype.slice.call(grid.querySelectorAll(".premium-card:not(.premium-card-detail)"));
-      var mode = sortSelect.value;
-      cards.sort(function (a, b) {
-        var ia = parseInt(a.getAttribute("data-product-idx"), 10);
-        var ib = parseInt(b.getAttribute("data-product-idx"), 10);
-        var pa = productList[ia];
-        var pb = productList[ib];
-        if (!pa || !pb) return 0;
-        if (mode === "price-asc") {
-          return (parseInt(pa.price, 10) || 0) - (parseInt(pb.price, 10) || 0);
-        }
-        if (mode === "price-desc") {
-          return (parseInt(pb.price, 10) || 0) - (parseInt(pa.price, 10) || 0);
-        }
-        if (mode === "name-asc") {
-          return String(pa.name || "").localeCompare(String(pb.name || ""));
-        }
-        if (mode === "newest") {
-          if (window.maCatalog && window.maCatalog.addedTime) return window.maCatalog.addedTime(pb) - window.maCatalog.addedTime(pa) || ia - ib;
-          return String(pb.dateAdded || "").localeCompare(String(pa.dateAdded || "")) || ia - ib;
-        }
-        return ia - ib;
-      });
-      cards.forEach(function (card) {
-        grid.appendChild(card);
-      });
-    });
-  }
+    if (mode === "name-asc") {
+      return String(pa.name || "").localeCompare(String(pb.name || ""));
+    }
+    if (mode === "newest") {
+      if (window.maCatalog && window.maCatalog.addedTime) return window.maCatalog.addedTime(pb) - window.maCatalog.addedTime(pa) || ia - ib;
+      return String(pb.dateAdded || "").localeCompare(String(pa.dateAdded || "")) || ia - ib;
+    }
+    return ia - ib;
+  });
+  cards.forEach(function (card) {
+    grid.appendChild(card);
+  });
 }
 /* ----------------------------------------------------------------------
    SECTION 15: SPA নেভিগেশন
@@ -5116,36 +4941,28 @@ function softSwitchShopCategory(categoryKey) {
     return;
   }
   root.classList.add("shop-cat-switching");
-  var crumbs = shopBreadcrumbVariants(view.breadcrumb);
-  var mob = root.querySelector(".shop-breadcrumb--mobile");
-  var desk = root.querySelector(".shop-breadcrumb--desktop");
-  if (mob) mob.outerHTML = crumbs.mobile;
-  if (desk) desk.outerHTML = crumbs.desktop;
-  var oldBanner = root.querySelector(".cat-banner"), oldChips = root.querySelector(".cat-chips");
-  if (oldBanner || oldChips) {
-    var chipScroll = oldChips && oldChips.querySelector(".cat-chips-row") ? oldChips.querySelector(".cat-chips-row").scrollLeft : 0;
-    var holder = document.createElement("div");
-    holder.innerHTML = categoryBannerHtml(categoryKey, view.title, view.searchQ);
-    if (oldChips) oldChips.remove();
-    if (oldBanner) oldBanner.replaceWith.apply(oldBanner, Array.prototype.slice.call(holder.childNodes));
-    var row = root.querySelector(".cat-chips-row");
-    if (row) row.scrollLeft = chipScroll;
+  var crumb = root.querySelector(".shop-breadcrumb");
+  if (crumb) crumb.outerHTML = view.breadcrumb;
+  var tiles = root.querySelector(".cat-tiles");
+  if (tiles) {
+    Array.prototype.forEach.call(tiles.querySelectorAll(".cat-tile"), function (tile) {
+      var on = resolveCategoryKeyFromHref(tile.getAttribute("href")) === categoryKey;
+      tile.classList.toggle("is-active", on);
+      if (on) tile.setAttribute("aria-current", "page");
+      else tile.removeAttribute("aria-current");
+    });
+    showActiveCategoryTile(root);
   }
-  var panel = root.querySelector("#shopFilterPanel");
-  if (panel) {
-    var sidebar = buildShopSidebar(view.searchQ ? "" : categoryKey, view.products);
-    var sidebarHtml = sidebar.replace(
-      "class='shop-sidebar'",
-      "class='shop-sidebar' id='shopFilterPanel'"
-    );
-    panel.outerHTML = sidebarHtml;
-    fixShopPageLinks(root);
-  }
+  var bar = root.querySelector(".cat-bar");
+  if (bar) bar.outerHTML = categoryBarHtml(view.products.length);
+  var layout = root.querySelector(".cat-shop");
+  if (layout) layout.classList.toggle("is-one-category", !!categoryKey && !view.searchQ);
+  fixShopPageLinks(root);
   var titleEl = root.querySelector(".shop-title");
   var countEl = root.querySelector("#shopCount");
   var grid = root.querySelector("#productGrid");
   if (titleEl) titleEl.textContent = view.title;
-  if (countEl) countEl.textContent = view.products.length + " items";
+  if (countEl) countEl.textContent = view.products.length + " products";
   if (grid) {
     var cards = view.products
       .map(function (p, idx) {
@@ -5168,8 +4985,6 @@ function softSwitchShopCategory(categoryKey) {
     "</p>";
     grid.className = "product-grid" + (view.detailMode ? " product-grid-detail" : "");
   }
-  var sortSelect = root.querySelector("#shopSort");
-  if (sortSelect) sortSelect.value = "default";
   setShopCategoryKey(categoryKey);
   updateCategoryDocumentTitle(categoryKey);
   shopCartCtx.root = root;
@@ -5211,7 +5026,7 @@ function initShopCategorySpaNav() {
     if (!getShopCategoryKey()) return;
     if (e.defaultPrevented || e.button !== 0) return;
     if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    var link = e.target.closest(".sidebar-cat-link, .desktop-menu a, #mobileMenuPanel a, .cat-chip[href]");
+    var link = e.target.closest(".desktop-menu a, #mobileMenuPanel a, .cat-tile[href]");
     if (!link) return;
     var key = resolveCategoryKeyFromHref(link.getAttribute("href"));
     if (!key || !isSpaShopCategoryKey(key)) return;
@@ -5341,42 +5156,21 @@ fixShopPageLinks(root);
 markCategoryReady();
 return;
   }
-  var sidebar = buildShopSidebar(searchQ ? "" : categoryKey, products);
   var cards = products.map(function (p, idx) {
   return buildProductCard(p, idx, waLink, detailMode, categoryKey, products);
   }).join("");
-  var sidebarHtml = sidebar.replace(
-    "class='shop-sidebar'",
-    "class='shop-sidebar' id='shopFilterPanel'"
-  );
   var shopTitleTag = document.documentElement.hasAttribute('data-product-id') ? 'h2' : 'h1';
-  var crumbs = shopBreadcrumbVariants(breadcrumb);
-  var bannerHtml = categoryBannerHtml(categoryKey, title, searchQ);
   root.innerHTML =
-  bannerHtml +
-  crumbs.mobile +
-    "<div class='shop-mobile-toolbar'>" +
-    "<button type='button' class='shop-filter-open' id='shopFilterOpen' aria-pressed='true' aria-expanded='false' aria-controls='shopFilterPanel'>" +
-    "<span class='shop-filter-switch'><span class='shop-filter-switch-state'>ON</span><span class='shop-filter-switch-knob'></span></span>" +
-    "<span class='shop-filter-open-label'>Filter</span></button>" +
-    "<label class='shop-sort-wrap'>Sort By" +
-    "<select id='shopSort' class='shop-sort-select' aria-label='Sort products'>" +
-    "<option value='default'>Default</option>" +
-    "<option value='price-asc'>Price: Low to High</option>" +
-    "<option value='price-desc'>Price: High to Low</option>" +
-    "<option value='name-asc'>Name: A-Z</option>" +
-    "<option value='newest'>Newest</option>" +
-    "</select></label></div>" +
-    "<div class='shop-filter-backdrop' id='shopFilterBackdrop' hidden></div>" +
-    "<div class='shop-layout'>" +
-    "<div class='shop-sidebar-col'>" + crumbs.desktop + sidebarHtml + "</div>" +
+    breadcrumb +
+    categoryTilesHtml(searchQ ? "" : categoryKey) +
+    "<div class='shop-layout cat-shop" + (categoryKey && !searchQ ? " is-one-category" : "") + "'>" +
     "<section class='shop-main'>" +
     // The category name is the page's main heading; on a product page the product name is.
     "<div class='shop-top'><" + shopTitleTag + " class='shop-title'>" +
     escapeHtml(title) +
-    "</" + shopTitleTag + "><span class='shop-count' id='shopCount' hidden>" +
-    products.length +
-   " items</span></div>" +
+    "</" + shopTitleTag + "><p class='shop-count' id='shopCount' aria-live='polite'>" +
+    products.length + (products.length === 1 ? " product" : " products") + "</p></div>" +
+    categoryBarHtml(products.length) +
 "<div class='product-grid" + (detailMode ? " product-grid-detail" : "") + "' id='productGrid'>" +
 (cards ||
   "<p class='filter-empty'>" +
@@ -5387,6 +5181,7 @@ return;
 "</div></section></div>" +
 "";
   fixShopPageLinks(root);
+  showActiveCategoryTile(root);
   syncCategoryContent(categoryKey, root);
   shopCartCtx.root = root;
   shopCartCtx.products = products;
@@ -5553,6 +5348,7 @@ function refreshOpenProductPanels() {
   });
 }
 window.addEventListener("ma:stock-updated", refreshVisibleShopStockCards);
+window.addEventListener("ma:stock-updated", function () { if (shopCartCtx.root) refreshCategoryFilter(shopCartCtx.root); });
 window.addEventListener("ma:stock-updated", refreshOpenProductPanels);
 
 scheduleShopCategoryBoot();

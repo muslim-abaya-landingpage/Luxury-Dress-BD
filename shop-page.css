@@ -458,21 +458,69 @@ body.shop-page .card-actions-muslim-abaya .ma-qty-stepper__btn:disabled {
 .pqv-field-measure .pqv-field-head { display: flex; align-items: baseline; gap: 6px; }
 .pqv-field-unit { font-size: 11px; color: #8a8a8a; font-weight: 500; letter-spacing: .02em; }
 
-/* ===== Category banner + chip row (Muslim Abaya style). Flat corners (site rule). ===== */
-.cat-banner { position: relative; overflow: hidden; height: 300px; margin: 0 0 0; background: linear-gradient(135deg, #e4ded5 0%, #8a8178 55%, #3a3633 100%); isolation: isolate; }
-.cat-banner-img { position: absolute; right: 0; top: 0; height: 100%; width: 62%; object-fit: cover; object-position: top center; z-index: 0;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 35%); mask-image: linear-gradient(to right, transparent 0, #000 35%); }
-.cat-banner-shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(to top, rgba(20,18,16,.78) 0%, rgba(20,18,16,.2) 45%, rgba(20,18,16,0) 70%); }
-.cat-banner-tag { position: absolute; z-index: 2; left: 20px; top: 20px; font: 700 10px/1.2 "DM Sans", system-ui, sans-serif; letter-spacing: .28em; text-transform: uppercase; color: rgba(255,255,255,.85); }
-.cat-banner-title { position: absolute; z-index: 2; left: 20px; right: 20px; bottom: 26px; margin: 0; font: 700 clamp(30px, 9vw, 52px)/1.05 "Playfair Display", Georgia, serif; letter-spacing: .04em; text-transform: uppercase; color: #fff; text-shadow: 0 2px 14px rgba(0,0,0,.35); }
-.cat-chips { display: flex; align-items: center; gap: 0; background: #fff; border-bottom: 1px solid #eee; box-shadow: 0 4px 10px rgba(0,0,0,.03); position: relative; }
-.cat-chips-row { display: flex; gap: 6px; overflow-x: auto; padding: 12px 12px; flex: 1; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-.cat-chips-row::-webkit-scrollbar { display: none; }
-.cat-chip { flex: none; padding: 9px 14px; border-radius: 999px; color: #555; text-decoration: none; font: 700 12px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .06em; white-space: nowrap; text-transform: uppercase; }
-.cat-chip:hover { background: #f2f1ee; color: #111; }
-.cat-chip.is-active { background: #111; color: #fff; }
-.cat-chip-filter { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; height: 34px; margin-right: 8px; border: 0; border-left: 1px solid #eee; background: #fff; color: #111; font: 700 12px/1 "DM Sans", system-ui, sans-serif; letter-spacing: .08em; cursor: pointer; }
-@media (min-width: 769px) { .cat-banner { height: 380px; } .cat-banner-img { width: 34%; right: 8%; -webkit-mask-image: linear-gradient(to right, transparent 0, #000 20%, #000 80%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 20%, #000 80%, transparent 100%); } .cat-banner-title { left: 48px; bottom: 44px; } .cat-banner-tag { left: 48px; top: 36px; } .cat-chips-row { justify-content: center; } }
+/* ===== Category page: photo tiles, then one line of filters (category-renderer.js SECTION 10).
+   Flat corners (site rule); only the colour circles are round. ===== */
+body.shop-page #list > .shop-breadcrumb { display: flex; margin: 0 0 14px; padding: 0; border: 0; }
+.cat-tiles { position: relative; display: flex; gap: 12px; margin: 0 0 30px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.cat-tiles::-webkit-scrollbar { display: none; }
+.cat-tile { flex: 1 0 96px; max-width: 150px; min-width: 0; color: #111; text-decoration: none; text-align: center; font-size: 14px; line-height: 1.25; font-weight: 500; }
+.cat-tile.is-active { font-weight: 700; }
+.cat-tile-photo { display: block; aspect-ratio: 1; margin: 0 0 9px; box-sizing: border-box; border: 2px solid transparent; background: #f0eeeb; overflow: hidden; }
+.cat-tile-photo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; transition: transform .3s ease; }
+.cat-tile.is-active .cat-tile-photo { border-color: #111; }
+.cat-tile-name { display: block; }
+.cat-tile:focus-visible, .cat-swatch:focus-visible, .cat-price:focus-visible, .cat-clear:focus-visible, .cat-sort select:focus-visible { outline: 2px solid #111; outline-offset: -2px; }
+@media (hover: hover) { .cat-tile:hover .cat-tile-photo img { transform: scale(1.04); } .cat-price:not(:disabled):not([aria-pressed="true"]):hover { background: #e6e6e6; } }
+
+body.shop-page .cat-shop.shop-layout { display: block; }
+body.shop-page:not(.shop-product-open) .cat-shop .shop-main { padding: 0; border: 0; border-radius: 0; box-shadow: none; background: none; isolation: auto; z-index: auto; }
+.cat-shop .shop-top { display: block; margin: 0 0 10px; padding: 0; border: 0; }
+body.shop-page .cat-shop .shop-title { font-size: clamp(25px, 3vw, 36px); line-height: 1.15; font-weight: 700; letter-spacing: 0; text-transform: none; }
+body.shop-page .cat-shop .shop-count { margin: 6px 0 0; font-size: 15px; line-height: 1.4; letter-spacing: 0; text-transform: none; color: #595959; }
+
+.cat-bar { display: flex; align-items: center; gap: 12px 20px; min-height: 60px; margin: 0 0 16px; background: #fff; }
+.cat-filter-options { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; min-width: 0; }
+.cat-swatches { display: flex; flex-wrap: wrap; margin: 0 -8px; }
+.cat-swatch { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; }
+.cat-swatch span { width: 28px; height: 28px; box-sizing: border-box; border: 1px solid #b8b8b8; border-radius: 50%; }
+.cat-swatch[aria-pressed="true"] span { box-shadow: 0 0 0 3px #fff, 0 0 0 5px #111; }
+.cat-swatch:disabled { opacity: .3; cursor: default; }
+.cat-prices { display: flex; gap: 4px; }
+.cat-price { flex: none; min-height: 44px; padding: 0 14px; border: 0; border-radius: 0; background: #f3f3f3; color: #111; font: 500 14px/1 var(--font-product-en); white-space: nowrap; cursor: pointer; }
+.cat-price[aria-pressed="true"] { background: #111; color: #fff; }
+.cat-price:disabled { color: #6b6b6b; cursor: default; }
+.cat-clear { flex: none; min-height: 44px; padding: 0 6px; border: 0; background: none; color: #111; font: 600 14px/1 var(--font-product-en); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.cat-clear[hidden] { display: none; }
+.cat-sort { flex: none; display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font: 500 14px/1 var(--font-product-en); color: #595959; }
+.cat-sort select { min-height: 44px; max-width: 170px; padding: 0 4px; border: 0; border-radius: 0; background: #fff; color: #111; font: 500 14px/1.2 var(--font-product-en); cursor: pointer; }
+
+/* Quieter cards: no frame, larger photo. The category name is already the page heading, so it is not repeated on every card. */
+body.shop-page .cat-shop .product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px 16px; }
+body.shop-page .cat-shop .product-grid > .premium-card:not(.premium-card-detail) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: none; }
+body.shop-page .cat-shop .product-grid > .premium-card > .card-foot { padding: 12px 0 0 !important; border: 0 !important; background: none; }
+body.shop-page .cat-shop.is-one-category .card-cat-row { display: none; }
+/* The even-height card rule (category-renderer.js ensureCategoryStyles, display:flex!important) used to win over the
+   plain .is-hidden rule, so filtered-out cards stayed on the page. */
+body.shop-page .cat-shop .product-grid > .premium-card.is-hidden { display: none !important; }
+@media (max-width: 1100px) { body.shop-page .cat-shop .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 768px) {
+  .cat-tiles { gap: 10px; margin: 0 -12px 22px; padding: 0 12px; }
+  .cat-tile { flex: 0 0 80px; font-size: 12.5px; }
+  body.shop-page .cat-shop .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 24px 12px !important; }
+  /* Phones: a row of colours and a row of prices, each sliding sideways, so neither is pushed off the screen
+     by a category with many colours. Sort sits beside the product count. */
+  .cat-bar { position: relative; display: block; min-height: 0; margin: 0 0 14px; }
+  .cat-filter-options { display: block; }
+  .cat-swatches, .cat-prices { flex-wrap: nowrap; margin: 0 -12px; padding: 0 12px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .cat-swatches { padding: 0 4px 4px; }
+  .cat-swatches::-webkit-scrollbar, .cat-prices::-webkit-scrollbar { display: none; }
+  .cat-price { padding: 0 12px; font-size: 13.5px; }
+  .cat-sort { position: absolute; right: 0; bottom: 100%; margin-bottom: 2px; }
+  .cat-sort > span { display: none; }
+  body.shop-page .cat-sort #shopSort { max-width: 128px; background: transparent; }
+  body.shop-page .cat-shop .shop-count { padding-right: 134px; }
+}
+@media (prefers-reduced-motion: reduce) { .cat-tile-photo img { transition: none; } }
 
 /* site-footer.css (loaded late, without blocking) sets main { margin-top: 20px; padding-top: 0 } on every page.
    Apply the same spacing here from the start, so the page does not jump 10px down when that file arrives

@@ -21,7 +21,7 @@ test('borka page lists borka sets, shows its heading without an intro block, and
 test('menu links from the borka page open the full page, and Back returns to the borka sets', async ({ page }) => {
   await page.goto('/borka.html');
   await expect(page.locator('h1.shop-title')).toHaveText('বোরকা কালেকশন (Borka)');
-  await page.locator('.cat-chip', { hasText: /^ABAYA$/ }).click();
+  await page.locator('.cat-tile', { hasText: /^Abaya$/ }).click();
   await expect(page.locator('h1.shop-title')).toHaveText('ABAYA');
   await expect(page).toHaveTitle(/আবায়া|Abaya/);
   await page.goBack();
