@@ -811,7 +811,7 @@
       // card-size photo missing: fall back to the product's full photo once
       (pic.full && pic.full !== pic.src ? " data-full='" + escapeHtml(pic.full) + "' onerror=\"if(this.dataset.full&&this.src.indexOf(this.dataset.full)<0){this.src=this.dataset.full}\"" : "") +
       // only the front photo is urgent (mobile LCP); the one peeking out beside it waits, the rest load lazily
-      (i === 0 ? " fetchpriority='high'" : i === 1 ? " fetchpriority='low'" : " loading='lazy'") + ">" +
+      (i === 0 ? " fetchpriority='high'" : i === 1 ? " fetchpriority='low'" : " fetchpriority='low' loading='lazy'") + ">" +
       "<span class='ms-card-shade' aria-hidden='true'></span>" +
       "<span class='ms-card-text'>" +
       "<span class='ms-card-cat'>" + escapeHtml(row.sec.menu || row.sec.key) + "</span>" +
@@ -833,7 +833,7 @@
         "<span class='ms-li-name'>" + (ar ? "<i lang='ar' dir='rtl'>" + ar + "</i>" : "") + escapeHtml(row.p.name) + "</span>" +
         "<span class='ms-li-price'>" + priceHtml(row.p) + "</span>" +
         "</span>" +
-        "<img class='ms-li-thumb' src='" + escapeHtml(pic.src) + "' alt='' width='44' height='56' loading='lazy' decoding='async'" +
+        "<img class='ms-li-thumb' src='" + escapeHtml(pic.src) + "' alt='' width='44' height='56' fetchpriority='low' loading='lazy' decoding='async'" +
         (pic.full && pic.full !== pic.src ? " data-full='" + escapeHtml(pic.full) + "' onerror=\"if(this.dataset.full&&this.src.indexOf(this.dataset.full)<0){this.src=this.dataset.full}\"" : "") + ">" +
         "</button></li>"
       );
