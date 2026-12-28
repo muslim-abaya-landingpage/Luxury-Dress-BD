@@ -1063,6 +1063,7 @@ window.CATEGORY_PRODUCTS = {
       sleeveSizes: ["18"],
       dressLengths: ["48"],
       palazzoLengths: ["40"],
+      regularPrice: 1200,
       shortDescription: "<p>✨ <strong>Elegant Dubai Silk Long Shirt</strong></p><p>রুচিশীল ও মার্জিত ডিজাইনের প্রিমিয়াম দুবাই সিল্ক লং শার্ট।</p><ul><li><p>Fabric: Premium Dubai Silk</p></li><li><p>Dress Length: 48 Inches</p></li><li><p>Available Sizes: 48, 50, 52</p></li><li><p>Elegant &amp; Comfortable Design</p></li></ul><p>🚚 সারা বাংলাদেশে Cash on Delivery সুবিধা।</p><p>📲 Order via WhatsApp: 01551642683</p>",
       descriptionHtml: "Elegant Dubai Silk Long Shirt<p>রুচিশীলতা ও আভিজাত্যের মেলবন্ধনে তৈরি Elegant Dubai Silk Long Shirt। প্রিমিয়াম দুবাই সিল্ক ফেব্রিকের সুন্দর ফিনিশিং ও মার্জিত ডিজাইন আপনাকে দেবে পরিপাটি ও এলিগ্যান্ট লুক।</p><h3>Product Details</h3><ul><li><p><strong>Fabric:</strong> Premium Dubai Silk</p></li><li><p><strong>Dress Length:</strong> 48 Inches</p></li><li><p><strong>Available Body Sizes:</strong> 48, 50, 52 Inches</p></li><li><p><strong>Style:</strong> Elegant Long Shirt</p></li></ul><h3>Delivery Information</h3><p>সারা বাংলাদেশে ক্যাশ অন হোম ডেলিভারি সুবিধা।</p><p>আপনার পছন্দের সাইজটি নির্বাচন করে অর্ডার করুন।</p><p><strong>Brand:</strong> Muslim Abaya – মুসলিম আবায়া</p><p><strong>WhatsApp:</strong> 01551642683</p>",
       tags: ["Dubai Silk","Long Shirt","Women Fashion","Premium Collection","Modest Wear","Muslim Abaya","Ladies Clothing"],
@@ -1073,8 +1074,7 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       seoKeyword: "Dubai Silk Long Shirt",
       seoKeywords: ["Dubai Silk Shirt","Ladies Long Shirt","Premium Women's Clothing","Modest Fashion Bangladesh"],
-      defaultAttributes: {"color":"black","palazzo":"Palazzo 44"},
-      regularPrice: 1200
+      defaultAttributes: {"color":"black","palazzo":"Palazzo 44"}
     }
   ],
   "tops-kurti": [
@@ -1291,7 +1291,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Floral","Midi Dress","Cotton","Green","সবুজ","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-07-03",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-29"
     },
     {
       id: "KURTI-12",
