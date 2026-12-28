@@ -1,8 +1,8 @@
 name: Images R2 backup
 
 # Copies every photo in images/ to the R2 bucket muslimabaya-product-images under the same key, so a copy
-# of each photo is also at https://images.muslimabaya.com/images/<path>. Backup only: nothing is overwritten
-# or deleted, and the site keeps serving /images/ from Cloudflare Pages.
+# of each photo is also at https://images.muslimabaya.com/images/<path>. A photo changed
+# here is updated there too; nothing is deleted, and the site keeps serving /images/ from Cloudflare Pages.
 # Needs the repository secret CLOUDFLARE_API_TOKEN to include "Account → Workers R2 Storage → Edit".
 
 on:
@@ -43,7 +43,7 @@ jobs:
         if: steps.creds.outputs.ready == 'true'
         with:
           node-version: 22
-      - name: Copy missing photos to R2 and verify
+      - name: Copy new and changed photos to R2 and verify
         if: steps.creds.outputs.ready == 'true'
         env:
           CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
