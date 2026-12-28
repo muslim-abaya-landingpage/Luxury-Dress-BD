@@ -157,6 +157,39 @@ function waConfirmDeliver_(o, to, fallbackPhotos) {
   return { ok: true, photo: photos.length > 0, paid: !open };
 }
 
+// ---- the invoice PDF ----
+
+/**
+ * AdminWaInvoiceSend: OrderId, Pdf (base64, made by the order page). Only within the customer's 24 hours, which their
+ * "হ্যাঁ" to the confirmation opens; there is no paid way.
+ */
+function waInvoiceSend_(e) {
+  var got = adminOrderGet_(e); // checks the login and the staff role too
+  if (!got.ok) return got;
+  var o = got.order, to = waConfirmPhone_(o.phone), props = PropertiesService.getScriptProperties(), raw = String(param_(e, 'Pdf') || '');
+  if (!to) return waConfirmRefuse_('BAD_PHONE', 'কাস্টমারের মোবাইল নম্বর ঠিক নেই।');
+  if (!props.getProperty('WHATSAPP_ACCESS_TOKEN') || !props.getProperty('WHATSAPP_PHONE_NUMBER_ID')) return waConfirmRefuse_('NOT_SET_UP', 'WhatsApp API সেটআপ করা নেই।');
+  if (!/^JVBERi[A-Za-z0-9+\/=]+$/.test(raw) || raw.length > 7000000) return waConfirmRefuse_('BAD_PDF', 'ইনভয়েসের PDF ঠিক নেই বা অনেক বড়।'); // "JVBERi" is "%PDF-"
+  if (!waCustomerOpen_(to)) return waConfirmRefuse_('WINDOW_CLOSED', 'কাস্টমার গত ২৪ ঘণ্টায় 01947-186391-এ মেসেজ দেননি।');
+  if (!waConfirmPaidOn_() && waCount_().free >= WA_FREE_MONTHLY_) return waConfirmRefuse_('FREE_USED_UP', 'এ মাসের ১,০০০ ফ্রি মেসেজ শেষ।');
+  var lock = LockService.getScriptLock(), cache = CacheService.getScriptCache(), busyKey = 'wa_invoice_busy_' + o.orderId;
+  lock.waitLock(10000);
+  try {
+    if (cache.get(busyKey)) return waConfirmRefuse_('BUSY', 'এই অর্ডারের ইনভয়েস এইমাত্র পাঠানো হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।');
+    cache.put(busyKey, '1', 60);
+  } finally { lock.releaseLock(); }
+  var name = 'Invoice ' + String(o.orderId).replace(/[^A-Za-z0-9_-]/g, '') + '.pdf', caption = 'আপনার অর্ডার ' + o.orderId + '-এর ইনভয়েস। Muslim Abaya থেকে কেনাকাটার জন্য ধন্যবাদ।';
+  var id = waUploadPhoto_(Utilities.newBlob(Utilities.base64Decode(raw), 'application/pdf', name));
+  var sent = id ? waPostMessage_(to, { type: 'document', document: { id: id, filename: name, caption: caption } }) : { ok: false, message: 'PDF আপলোড হয়নি।' };
+  if (!sent.ok && !sent.unsure) {
+    try { cache.remove(busyKey); } catch (removeErr) {}
+    return waConfirmRefuse_('SEND_FAILED', 'WhatsApp নেয়নি: ' + (sent.message || sent.code || ''));
+  }
+  try { msgrRecordMessage_(WA_CHANNEL_ID_, to, 'out', '📄 ' + caption, sent.messageId || '', 'Bot', '', [], o.name); } catch (inboxErr) {}
+  if (sent.unsure) return waConfirmRefuse_('UNSURE', 'Meta উত্তর দেয়নি। ইনভয়েস গিয়ে থাকতে পারে, আবার পাঠানোর আগে ইনবক্স দেখুন।');
+  return { ok: true };
+}
+
 // ---- the customer's answer ----
 
 var WA_YES_WORDS_ = ['হ্যাঁ', 'হ্যা', 'হাঁ', 'হা', 'জি', 'জী', 'জ্বি', 'জ্বী', 'ঠিক', 'ওকে', 'কনফার্ম', 'ha', 'haa', 'hae', 'hya', 'hea', 'ji', 'jee', 'yes', 'yess', 'ok', 'okay', 'okey', 'thik', 'tik', 'confirm', 'confirmed'];

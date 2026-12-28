@@ -170,7 +170,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1002,7 +1002,7 @@ function adminHasPermission_(session, permission) {
  */
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
-  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
+  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
@@ -10686,6 +10686,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
       case 'AdminWaConfirmSend': return waConfirmSend_(e);
+      case 'AdminWaInvoiceSend': return waInvoiceSend_(e);
       case 'AdminOrderStaff': return adminStaffList_(e);
       case 'AdminManualOrderCreate': return adminManualOrderCreate_(e);
       case 'AdminOrderCreate': return adminOrderCreateFull_(e);
@@ -11066,7 +11067,7 @@ var ADMIN_ACTIVITY_SHEET_ = 'Admin Activity';
 var ADMIN_ACTIVITY_HEADERS_ = ['Time', 'Admin', 'Role', 'Action', 'Target', 'Details'];
 var ADMIN_ACTIVITY_LABELS_ = {
   AdminOrderUpdate: 'অর্ডার আপডেট', AdminOrderCreate: 'নতুন অর্ডার', AdminManualOrderCreate: 'নতুন অর্ডার (ম্যানুয়াল)',
-  AdminWaConfirmSend: 'WhatsApp কনফার্ম মেসেজ', AdminWaConfirmSet: 'WhatsApp কনফার্ম (টাকা) সুইচ',
+  AdminWaConfirmSend: 'WhatsApp কনফার্ম মেসেজ', AdminWaInvoiceSend: 'WhatsApp-এ ইনভয়েস', AdminWaConfirmSet: 'WhatsApp কনফার্ম (টাকা) সুইচ',
   AdminSendCourier: 'কুরিয়ারে পাঠানো', AdminBlockCustomer: 'কাস্টমার ব্লক/আনব্লক',
   AdminCatalogPublish: 'পণ্য পাবলিশ', AdminPublishFile: 'ফাইল পাবলিশ', AdminUploadImage: 'ছবি আপলোড', AdminDeleteImage: 'ছবি মুছে ফেলা',
   AdminLiveStockSet: 'লাইভ স্টক বদল', AdminStockSet: 'স্টক বদল', AdminStockVariantSave: 'স্টক (রং/সাইজ) বদল',
@@ -19729,6 +19730,39 @@ function waConfirmDeliver_(o, to, fallbackPhotos) {
   try { msgrRecordMessage_(WA_CHANNEL_ID_, to, 'out', (photos.length ? '📷 ' : '') + text, sent.messageId || '', 'Bot', '', [], o.name); } catch (inboxErr) {}
   if (sent.unsure) return waConfirmRefuse_('UNSURE', 'Meta উত্তর দেয়নি। মেসেজ গিয়ে থাকতে পারে, আবার পাঠানোর আগে ইনবক্স দেখুন।');
   return { ok: true, photo: photos.length > 0, paid: !open };
+}
+
+// ---- the invoice PDF ----
+
+/**
+ * AdminWaInvoiceSend: OrderId, Pdf (base64, made by the order page). Only within the customer's 24 hours, which their
+ * "হ্যাঁ" to the confirmation opens; there is no paid way.
+ */
+function waInvoiceSend_(e) {
+  var got = adminOrderGet_(e); // checks the login and the staff role too
+  if (!got.ok) return got;
+  var o = got.order, to = waConfirmPhone_(o.phone), props = PropertiesService.getScriptProperties(), raw = String(param_(e, 'Pdf') || '');
+  if (!to) return waConfirmRefuse_('BAD_PHONE', 'কাস্টমারের মোবাইল নম্বর ঠিক নেই।');
+  if (!props.getProperty('WHATSAPP_ACCESS_TOKEN') || !props.getProperty('WHATSAPP_PHONE_NUMBER_ID')) return waConfirmRefuse_('NOT_SET_UP', 'WhatsApp API সেটআপ করা নেই।');
+  if (!/^JVBERi[A-Za-z0-9+\/=]+$/.test(raw) || raw.length > 7000000) return waConfirmRefuse_('BAD_PDF', 'ইনভয়েসের PDF ঠিক নেই বা অনেক বড়।'); // "JVBERi" is "%PDF-"
+  if (!waCustomerOpen_(to)) return waConfirmRefuse_('WINDOW_CLOSED', 'কাস্টমার গত ২৪ ঘণ্টায় 01947-186391-এ মেসেজ দেননি।');
+  if (!waConfirmPaidOn_() &amp;&amp; waCount_().free >= WA_FREE_MONTHLY_) return waConfirmRefuse_('FREE_USED_UP', 'এ মাসের ১,০০০ ফ্রি মেসেজ শেষ।');
+  var lock = LockService.getScriptLock(), cache = CacheService.getScriptCache(), busyKey = 'wa_invoice_busy_' + o.orderId;
+  lock.waitLock(10000);
+  try {
+    if (cache.get(busyKey)) return waConfirmRefuse_('BUSY', 'এই অর্ডারের ইনভয়েস এইমাত্র পাঠানো হয়েছে। এক মিনিট পরে আবার চেষ্টা করুন।');
+    cache.put(busyKey, '1', 60);
+  } finally { lock.releaseLock(); }
+  var name = 'Invoice ' + String(o.orderId).replace(/[^A-Za-z0-9_-]/g, '') + '.pdf', caption = 'আপনার অর্ডার ' + o.orderId + '-এর ইনভয়েস। Muslim Abaya থেকে কেনাকাটার জন্য ধন্যবাদ।';
+  var id = waUploadPhoto_(Utilities.newBlob(Utilities.base64Decode(raw), 'application/pdf', name));
+  var sent = id ? waPostMessage_(to, { type: 'document', document: { id: id, filename: name, caption: caption } }) : { ok: false, message: 'PDF আপলোড হয়নি।' };
+  if (!sent.ok &amp;&amp; !sent.unsure) {
+    try { cache.remove(busyKey); } catch (removeErr) {}
+    return waConfirmRefuse_('SEND_FAILED', 'WhatsApp নেয়নি: ' + (sent.message || sent.code || ''));
+  }
+  try { msgrRecordMessage_(WA_CHANNEL_ID_, to, 'out', '📄 ' + caption, sent.messageId || '', 'Bot', '', [], o.name); } catch (inboxErr) {}
+  if (sent.unsure) return waConfirmRefuse_('UNSURE', 'Meta উত্তর দেয়নি। ইনভয়েস গিয়ে থাকতে পারে, আবার পাঠানোর আগে ইনবক্স দেখুন।');
+  return { ok: true };
 }
 
 // ---- the customer's answer ----

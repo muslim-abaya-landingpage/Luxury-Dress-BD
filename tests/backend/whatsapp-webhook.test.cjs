@@ -691,3 +691,16 @@ test('confirmation photo: never another colour; the page may name only our own p
   const ok = confirmContext(wrong); ok.open();
   assert.equal(ok.send({ Photos: '/images/black.webp' }).photo, true);
 });
+
+test('invoice PDF: only a real PDF, only inside 24 hours, once a minute', () => {
+  const Pdf = Buffer.from('%PDF-1.4 test').toString('base64'), h = confirmContext(), send = (f) => h.ctx.waInvoiceSend_({ Token: 'good', OrderId: 'MA-1', Pdf, ...f });
+  h.ctx.Utilities.base64Decode = (x) => [...Buffer.from(x, 'base64')];
+  h.ctx.Utilities.newBlob = (bytes, type, name) => ({ getContentType: () => type, name });
+  assert.equal(send({ Token: 'bad' }).error, 'INVALID_TOKEN');
+  assert.equal(send().error, 'WINDOW_CLOSED');
+  h.open();
+  assert.equal(send({ Pdf: Buffer.from('<html>').toString('base64') }).error, 'BAD_PDF'); assert.equal(h.outgoing.length, 0);
+  assert.equal(send().ok, true);
+  const p = h.outgoing[0].payload; assert.equal(p.to, CUSTOMER); assert.equal(p.document.filename, 'Invoice MA-1.pdf'); assert.equal(p.document.id, 'up-1');
+  assert.equal(send().error, 'BUSY'); assert.equal(h.outgoing.length, 1);
+});

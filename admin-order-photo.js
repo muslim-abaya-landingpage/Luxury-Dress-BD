@@ -219,6 +219,57 @@
     return "পাঠানো যায়নি: " + why + other;
   }
 
+  /** The server knows only the saved order: true when something typed on the page is not saved yet. */
+  function unsaved(o, saved) {
+    return ["name", "address", "charge", "advance"].some(function (k) { return String(o[k] == null ? "" : o[k]).trim() !== String(saved[k] == null ? "" : saved[k]).trim(); });
+  }
+  var SAVE_FIRST = "আগে “✓ Update Order” চেপে পরিবর্তন সেভ করুন, তারপর পাঠান।";
+
+  /** Invoice buttons: share = the device's share window; auto = straight to the customer from the API number. */
+  function attachInvoice(share, auto, getOrder, getSaved) {
+    var line = document.createElement("div");
+    line.id = "otInvoiceMsg"; line.setAttribute("role", "status"); line.hidden = true;
+    line.style.cssText = "flex-basis:100%;font-size:.82rem;line-height:1.5;margin-top:4px";
+    share.parentNode.appendChild(line);
+    function say(t) { line.textContent = t; line.hidden = !t; }
+    var SHARE_SAID = { shared: "", cancelled: "", again: "ইনভয়েস তৈরি। “📤 ইনভয়েস শেয়ার” আরেকবার চাপুন।" };
+    share.addEventListener("click", function () {
+      var o = getOrder();
+      if (!o || share.disabled) return;
+      share.disabled = true; say("ইনভয়েস তৈরি হচ্ছে…");
+      root.MaInvoice.share(o).then(function (r) {
+        if (r !== "unsupported") { say(SHARE_SAID[r] || ""); return; }
+        return root.MaInvoice.download(o).then(function () { say("এই ব্রাউজারে শেয়ার উইন্ডো নেই, তাই PDF ডাউনলোড হলো।"); });
+      }).catch(function () { say("শেয়ার করা যায়নি। “⬇ PDF ইনভয়েস” দিয়ে ডাউনলোড করুন।"); }).then(function () { share.disabled = false; });
+    });
+    if (auto) auto.addEventListener("click", function () {
+      var o = getOrder(), saved = getSaved();
+      if (!o || auto.disabled) return;
+      if (unsaved(o, saved)) { say(SAVE_FIRST); return; }
+      if (!root.confirm("ইনভয়েস পাঠাবেন?\n\n" + (o.name || "") + " · " + o.phone + "\n" + o.orderId)) return;
+      auto.disabled = true; say("ইনভয়েস পাঠানো হচ্ছে…");
+      root.MaInvoice.file(o).then(function (f) {
+        return new Promise(function (resolve, reject) {
+          var r = new FileReader();
+          r.onload = function () { resolve(String(r.result).split(",")[1] || ""); };
+          r.onerror = function () { reject(new Error("PDF")); };
+          r.readAsDataURL(f);
+        });
+      }).then(function (pdf) {
+        return root.MaAdmin.call("AdminWaInvoiceSend", { OrderId: o.orderId, Pdf: pdf }, { timeoutMs: 90000 });
+      }).then(function () {
+        if (o.orderId === (getSaved() || {}).orderId) say("✓ ইনভয়েস কাস্টমারের WhatsApp-এ পাঠানো হয়েছে।");
+      }).catch(function (err) {
+        var code = err && err.code, why = (err && err.message) || "";
+        say(code === "UNSURE" || code === "BUSY" ? why
+          : /REQUEST_TIMEOUT|NETWORK/.test(code + why) ? "উত্তর আসেনি। ইনভয়েস গিয়ে থাকতে পারে, আবার পাঠানোর আগে ইনবক্স দেখুন।"
+          : "পাঠানো যায়নি: " + why + " “📤 ইনভয়েস শেয়ার” দিয়ে পাঠান।");
+      }).then(function () { auto.disabled = false; });
+    });
+    return function reset() { say(""); };
+  }
+  api.attachInvoice = attachInvoice;
+
   /** button: "⚡ অটো পাঠান". getOrder: the order with what is typed on the page now; getSaved: the order as saved. */
   function attachAuto(button, getOrder, getSaved) {
     var line = document.createElement("div");
@@ -235,9 +286,7 @@
       var o = getOrder(), saved = getSaved();
       if (!o || button.disabled) return;
       // The server sends the saved order, so what is typed but not saved would not be in the message.
-      if (["name", "address", "charge", "advance"].some(function (k) { return String(o[k] == null ? "" : o[k]).trim() !== String(saved[k] == null ? "" : saved[k]).trim(); })) {
-        say("আগে “✓ Update Order” চেপে পরিবর্তন সেভ করুন, তারপর পাঠান।"); return;
-      }
+      if (unsaved(o, saved)) { say(SAVE_FIRST); return; }
       button.disabled = true; say("ছবিসহ পাঠানো হচ্ছে…");
       send(o).catch(function (err) {
         if (err && err.code === "ALREADY_SENT") {
