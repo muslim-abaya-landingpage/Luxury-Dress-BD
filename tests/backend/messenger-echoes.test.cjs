@@ -101,3 +101,15 @@ test('our own sends are tagged so their echoes are recognised', () => {
   assert.equal((cards.match(/metadata: 'ma_bot'/g) || []).length, 1, 'bot product cards');
   assert.match(src, /'message_reads', 'message_deliveries', 'message_echoes'/);
 });
+
+test('a customer\'s reply keeps which message it answers, and a reaction lands on that message', () => {
+  const { ctx, messages } = setup();
+  echo(ctx, { mid: 'm.price', text: '৯৯০ টাকা' });
+  hook(ctx, { message: { mid: 'm.ans', text: 'নিব', reply_to: { mid: 'm.price' } } });
+  assert.equal(messages.rows[2][8], 'm.price');
+  hook(ctx, { reaction: { mid: 'm.price', emoji: '👍', action: 'react' } });
+  assert.equal(messages.rows.length, 3);
+  assert.equal(JSON.parse(messages.rows[1][9]).them, '👍');
+  hook(ctx, { reaction: { mid: 'm.price', action: 'unreact' } });
+  assert.equal(messages.rows[1][9], '');
+});

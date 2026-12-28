@@ -87,7 +87,7 @@ test('InboxProductCard: Messenger card with photo, price and order button; only 
     CacheService: { getScriptCache: () => ({ put() {} }) }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     msgrRecordMessage_: (...a) => recorded.push(a) };
   require('node:vm').createContext(ctx);
-  ['msgrShopUrl_', 'inboxProductCard_'].forEach((n) => require('node:vm').runInContext(fn(n), ctx));
+  ['msgrMid_', 'inboxGraphSend_', 'msgrShopUrl_', 'inboxProductCard_'].forEach((n) => require('node:vm').runInContext(fn(n), ctx));
   const ok = ctx.inboxProductCard_({ PageId: 'P1', PSID: 'U1', Title: 'Maroon Abaya Set', Subtitle: '৳1250', Url: 'https://muslimabaya.com/product/ABY-MAROON-1', ImageUrl: 'https://images.muslimabaya.com/x.webp' }, { name: 'Owner' });
   require('node:assert/strict').equal(ok.ok, true);
   const el = sent[0].message.attachment.payload.elements[0];
