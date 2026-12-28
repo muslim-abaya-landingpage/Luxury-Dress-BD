@@ -1363,7 +1363,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","One Piece","Cotton","Yellow","হলুদ","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-07-03",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-29"
     },
     {
       id: "KURTI-17",
