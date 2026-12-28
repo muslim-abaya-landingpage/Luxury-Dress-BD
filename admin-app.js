@@ -126,7 +126,8 @@
   function readAlert(text) { try { var a = JSON.parse(text || "null"); return a && a.id && a.t ? a : null; } catch (e) { return null; } }
   function fresh(a) { return Date.now() - a.t < PENDING_MS && get(SPOKEN_KEY) !== a.id; }
   function claim(a) {
-    var take = function () { if (get(SPOKEN_KEY) === a.id) return false; set(SPOKEN_KEY, a.id); return true; };
+    // The lock is kept a moment after writing: another tab can see a localStorage change slightly late.
+    var take = function () { if (get(SPOKEN_KEY) === a.id) return false; set(SPOKEN_KEY, a.id); return wait(300).then(function () { return true; }); };
     if (navigator.locks && navigator.locks.request) return navigator.locks.request("ma-order-alert", take).catch(take);
     return Promise.resolve(take());
   }
@@ -158,7 +159,8 @@
   }
   function alertNewOrder(title, body, url, info) {
     if (enabled()) notify(title, body, url);
-    var a = { id: Date.now() + "-" + Math.random().toString(36).slice(2, 8), t: Date.now(), title: title, url: url, info: info || { count: 1 } };
+    // The same order gives the same id in every tab, so it is spoken once even if two tabs noticed it.
+    var a = { id: (info && info.key) || Date.now() + "-" + Math.random().toString(36).slice(2, 8), t: Date.now(), title: title, url: url, info: info || { count: 1 } };
     if (document.body) toast(title, url);
     if (soundOn() && !audioReady()) flashTitle("🔔 " + title);
     set(ALERT_KEY, JSON.stringify(a)); // tells the other open admin tabs
@@ -180,26 +182,36 @@
     }).catch(function () { return null; });
   }
 
+  // One tab at a time checks for orders. Tabs opened together used to check in the same instant, both found the new
+  // order and both spoke. A check that hangs gives the turn back after 40 seconds.
   function poll() {
+    if (!(navigator.locks && navigator.locks.request)) { check(); return; }
+    navigator.locks.request("ma-order-poll", { ifAvailable: true }, function (lock) {
+      if (!lock) return null;
+      return Promise.race([Promise.resolve(check()).then(function () { return wait(500); }), wait(40000)]);
+    }).catch(function () {});
+  }
+  function check() {
     if ((!enabled() && !soundOn()) || !window.MaAdmin || !MaAdmin.getSession || !MaAdmin.getSession() || !MaAdmin.getAnalyticsV2) return;
     var now = Date.now(), last = Number(get(LEAD_KEY)) || 0;
     if (now - last < POLL_MS - 5000) return; // another admin tab checked moments ago
     set(LEAD_KEY, String(now));
-    MaAdmin.getAnalyticsV2({ range: "today" }).then(function (res) {
+    return MaAdmin.getAnalyticsV2({ range: "today" }).then(function (res) {
       var count = Number(res && res.summary && res.summary.totalOrders) || 0;
       var day = dhakaDay(), seen = String(get(SEEN_KEY) || "").split("|");
       // Known count: today's last check, or 0 when the last check was on an earlier day (orders after midnight).
-      var known = seen[0] === day ? Number(seen[1] || 0) : 0;
+      var known = seen[0] === day ? Number(seen[1] || 0) : 0, alerted = null;
       if (seen[0] && count > known) {
         var added = count - known;
-        newestOrder().then(function (o) {
+        alerted = newestOrder().then(function (o) {
           var name = o ? String(o.name || "").trim() : "", total = o ? Number(o.total) || 0 : 0;
           var who = name ? (added === 1 ? name + (total ? " · ৳" + total : "") : "সর্বশেষ: " + name) + "। " : "";
           alertNewOrder(added === 1 ? "🛍 নতুন অর্ডার" + (name ? ": " + name : " এসেছে") : "🛍 " + added + "টি নতুন অর্ডার",
-            who + "আজ মোট " + count + "টি অর্ডার। দেখতে চাপুন।", "/admin-orders", { count: added, name: name, total: added === 1 ? total : 0 });
+            who + "আজ মোট " + count + "টি অর্ডার। দেখতে চাপুন।", "/admin-orders", { count: added, name: name, total: added === 1 ? total : 0, key: o && o.orderId ? day + "|" + count + "|" + o.orderId : "" });
         });
       }
       set(SEEN_KEY, day + "|" + count);
+      return alerted;
     }).catch(function () {});
   }
   setTimeout(poll, 8000);

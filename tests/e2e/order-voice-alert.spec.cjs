@@ -101,6 +101,24 @@ test('two open admin tabs: only one speaks', async ({ page, context }) => {
   expect(await said()).toBe(1);
 });
 
+test('two tabs checking in the same instant: one check, one voice; the next order is spoken too', async ({ page, context }) => {
+  test.setTimeout(90_000);
+  await stub(context, { voices: ['bn-BD'] });
+  const second = await context.newPage();
+  await page.goto(PAGE); await second.goto(PAGE);
+  await second.mouse.click(5, 5); await page.mouse.click(5, 5);
+  const said = async () => (await page.evaluate(() => window.__said.length)) + (await second.evaluate(() => window.__said.length));
+  await orderArrives(page);
+  await expect.poll(said, { timeout: 15000 }).toBe(1);
+  await page.waitForTimeout(2500);
+  expect(await said()).toBe(1);
+  // One more order: both tabs notice it by themselves, whichever checks first.
+  await page.evaluate(() => { localStorage.setItem('test_count', '6'); localStorage.setItem('ma_order_poll_at', '0'); });
+  await expect.poll(said, { timeout: 40000 }).toBe(2);
+  await page.waitForTimeout(1500);
+  expect(await said()).toBe(2);
+});
+
 test('voice off: no speech; order list not available: a general sentence', async ({ page, context }) => {
   await stub(context, { voices: ['bn-BD'], order: null });
   await page.goto(PAGE);
