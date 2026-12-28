@@ -167,6 +167,6 @@ test('a sold-out product: no order button on the first screen, chat instead', as
 test('the review section makes no uncalculated rating or customer-count claim', async ({ page }) => {
   await open(page);
   await page.locator('#site-footer-mount').scrollIntoViewIfNeeded();
-  await expect(page.locator('.ma-reviews-stat').first()).toBeAttached();
-  await expect(page.locator('.ma-reviews-summary')).not.toContainText(/4\.9|2,400/);
+  await expect(page.locator('.ma-reviews-wrap')).toBeAttached();
+  await expect(page.locator('.ma-reviews-wrap')).not.toContainText(/4\.9|2,400|\d+\+? reviews/i);
 });
