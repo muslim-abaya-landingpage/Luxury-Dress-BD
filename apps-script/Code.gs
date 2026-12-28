@@ -6234,7 +6234,7 @@ function normalizeMsgrText_(s) {
 }
 
 function messengerGreetingText_() {
-  return 'আসসালামু আলাইকুম! Muslim Abaya / Luxury Dress BD-তে স্বাগতম। 🌸\n\n' +
+  return 'আসসালামু আলাইকুম! Muslim Abaya-তে স্বাগতম। 🌸\n\n' +
     'ওয়েবসাইট: https://muslimabaya.com\n' +
     'WhatsApp: 01971642683\n\n' +
     'অর্ডার স্ট্যাটাস জানতে আপনার অর্ডার আইডি পাঠান।\n' +

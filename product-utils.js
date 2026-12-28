@@ -1066,6 +1066,36 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     );
   }
 
+  /** The category name a product page shows. An abaya kept under another main category (its sizes and stock depend on
+   *  that one) but also listed in Abaya is shown to customers as Abaya. Sizes, stock and orders are not touched. */
+  function displayCategory(p, key) {
+    var extra = (p && Array.isArray(p.extraCategories) && p.extraCategories) || [];
+    return key !== "abaya" && extra.indexOf("abaya") !== -1 && /abaya|আবায়া|আবায়া/i.test(String(p.name || "")) ? "abaya" : key;
+  }
+
+  /** Categories whose every product is sold out while "Hide out-of-stock products" is on: [{key, path}].
+   *  Empty when all categories would go (more likely a stock-data problem than a sold-out shop). */
+  function soldOutCategories() {
+    if (!(g.SITE_LINKS && g.SITE_LINKS.hideOutOfStock === true)) return [];
+    var all = g.CATEGORY_PRODUCTS || {}, open = 0, out = [];
+    function check(key, path, list) {
+      var listed = (list || []).filter(function (p) { return p && p.name && listable(p, "shop", { ignoreStock: true }); });
+      if (!listed.length) return;
+      if (listed.some(function (p) { return !hiddenBecauseSoldOut(p); })) open++;
+      else out.push({ key: key, path: path });
+    }
+    (g.CATALOG_SECTIONS || []).forEach(function (sec) {
+      if (sec && sec.key) check(sec.key, sec.path || "/" + sec.key, all[sec.key]);
+    });
+    check("borka", "/borka", borkaSets(all));
+    return open ? out : [];
+  }
+  /** Takes sold-out categories off the menu, footer, category tiles and /category; they return when restocked. */
+  function syncSoldOutCategories() {
+    if (typeof g.maHideCategories !== "function" || !g.CATEGORY_PRODUCTS || !g.CATALOG_SECTIONS) return;
+    g.maHideCategories(soldOutCategories());
+  }
+
   function getAbayaSizeConfig(product) {
     var ab =
       g.SITE_LINKS &&
@@ -1827,6 +1857,8 @@ g.getCartLineBaseName = getCartLineBaseName;
     isPublishedProduct: isPublishedProduct,
     getSaleInfo: getSaleInfo,
     categoryHasProducts: categoryHasProducts,
+    soldOutCategories: soldOutCategories,
+    displayCategory: displayCategory,
     titleFromFileName: titleFromFileName,
     hasTrackedStockVariants: hasTrackedStockVariants,
     getStockQty: getStockQty,
@@ -1864,5 +1896,9 @@ g.getCartLineBaseName = getCartLineBaseName;
   if (g.addEventListener) {
     g.addEventListener("ma:catalog-ready", applyHideOutOfStock);
     if (g.document && g.document.readyState === "loading") g.document.addEventListener("DOMContentLoaded", applyHideOutOfStock);
+    g.addEventListener("ma:catalog-ready", syncSoldOutCategories);
+    g.addEventListener("ma:stock-updated", syncSoldOutCategories);
+    if (g.document && g.document.readyState === "loading") g.document.addEventListener("DOMContentLoaded", syncSoldOutCategories);
+    else syncSoldOutCategories();
   }
 })(window);

@@ -49,13 +49,17 @@ function shopStockLineKey(product, line) {
 function productIsInStock(p) {
   return productStockStatus(p).inStock !== false;
 }
+/** "Sale" is shown only when the card also shows a higher crossed-out price (getSaleInfo in product-utils.js). */
+function isOnSale(p, price) {
+  return !!(window.maCatalog && typeof window.maCatalog.getSaleInfo === "function" && window.maCatalog.getSaleInfo(p, null, price));
+}
 function stockImageBadgeHtml(p) {
   var st = productStockStatus(p);
   if (!st.inStock) {
     return '<span class="product-sale-badge product-soldout-badge">Sold Out</span>';
   }
   // No "In Stock" badge on cards (the top-right corner holds the wishlist heart).
-  return '<span class="product-sale-badge">Sale</span>';
+  return isOnSale(p, listingCardPrice(p)) ? '<span class="product-sale-badge">Sale</span>' : "";
 }
 
 function ensureCategoryStyles() {
@@ -1570,7 +1574,7 @@ function pqvHomeCardHtml(p) {
     "'>" +
     (outOfStock
       ? "<span class='ah-card-badge ah-card-badge-oos'>Sold Out</span>"
-      : "<span class='ah-card-badge'>Sale</span>") +
+      : isOnSale(p, listingCardPrice(p)) ? "<span class='ah-card-badge'>Sale</span>" : "") +
     "<picture class='ah-card-picture'>" +
     (mobileAvif
       ? "<source media='(max-width: 767px)' type='image/avif' srcset='" + escapeHtml(encodeCardSrcsetUrl(mobileAvif)) + "'>"
@@ -2923,7 +2927,12 @@ function pqvCategoryName(categoryKey) {
   var sec = pqvSection(categoryKey);
   return (sec && sec.menu) || String(categoryKey || "").replace(/[-_]+/g, " ");
 }
+/** Category shown on the product page (maCatalog.displayCategory); everything else keeps the real category. */
+function pqvShownCategory(p, categoryKey) {
+  return window.maCatalog && typeof window.maCatalog.displayCategory === "function" ? window.maCatalog.displayCategory(p, categoryKey) : categoryKey;
+}
 function pqvBreadcrumbHtml(p, categoryKey) {
+  categoryKey = pqvShownCategory(p, categoryKey);
   var sec = pqvSection(categoryKey);
   var catName = pqvCategoryName(categoryKey);
   return '<nav class="pqv-crumbs" aria-label="Breadcrumb"><a href="' + escapeHtml(shopHref("/")) + '">Home</a>' +
@@ -3259,7 +3268,7 @@ function buildQuickViewPanelHtml(p, idx, waLink, categoryKey, allProducts) {
     '<div class="pqv-panel">' +
     pqvBreadcrumbHtml(p, categoryKey) +
     '<div class="pqv-badges">' +
-    '<span class="pqv-badge-dark">' + escapeHtml(pqvCategoryName(categoryKey) || "Muslim Abaya") + "</span>" +
+    '<span class="pqv-badge-dark">' + escapeHtml(pqvCategoryName(pqvShownCategory(p, categoryKey)) || "Muslim Abaya") + "</span>" +
     // Real live count only (shown when 2+ people have this page open); never a made-up number.
     '<span class="pqv-live-viewing" id="pqvLiveViewing" hidden></span>' +
     "</div>" +
@@ -5260,9 +5269,11 @@ function refreshVisibleShopStockCards() {
 
     var saleBadge = card.querySelector(".product-sale-badge");
     var inStockBadge = card.querySelector(".product-instock-badge");
-    if (saleBadge) {
-      saleBadge.classList.toggle("product-soldout-badge", !status.inStock);
-      saleBadge.textContent = status.inStock ? "Sale" : "Sold Out";
+    var badgeHtml = stockImageBadgeHtml(product);
+    var badgeBox = card.querySelector(".img-wrap, .detail-media");
+    if (badgeBox && (saleBadge ? saleBadge.outerHTML : "") !== badgeHtml) {
+      if (saleBadge) saleBadge.remove();
+      badgeBox.insertAdjacentHTML("afterbegin", badgeHtml);
     }
     // Cards no longer show an "In Stock" badge; drop any left in older markup.
     if (inStockBadge) inStockBadge.remove();

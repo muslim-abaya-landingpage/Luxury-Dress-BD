@@ -57,7 +57,8 @@ for (const [category, rows] of Object.entries(catalog)) {
     const preload = image ? `<link rel="preload" as="image" fetchpriority="high" href="${esc(image)}"${mainSrcset ? ` imagesrcset="${esc(mainSrcset)}" imagesizes="${MAIN_SIZES}"` : ''}>\n` : '';
     const stock = w.maCatalog.getStockStatus(p);
     const schema = primary ? null : {'@context':'https://schema.org','@type':'Product',name:p.name,image:images,description:desc,sku:p.sku||p.id,...(p.gtin && /^\d{8,14}$/.test(p.gtin) ? {gtin:p.gtin} : {}),...(p.weight ? {weight:{'@type':'QuantitativeValue',value:p.weight,unitCode:'KGM'}} : {}),brand:{'@type':'Brand',name:'Muslim Abaya'},offers:{'@type':'Offer',url,priceCurrency:'BDT',price:p.price,...(p.saleTo && p.regularPrice > p.price ? {priceValidUntil:p.saleTo} : {}),availability:'https://schema.org/' + (stock.inStock ? 'InStock' : 'OutOfStock')}};
-    const crumbs = {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{ '@type':'ListItem',position:1,name:'Home',item:site+'/'},{'@type':'ListItem',position:2,name:category,item:site+'/'+category},{'@type':'ListItem',position:3,name:p.name,item:canonicalUrl}]};
+    const shownCategory = w.maCatalog.displayCategory(p, category);
+    const crumbs = {'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:[{ '@type':'ListItem',position:1,name:'Home',item:site+'/'},{'@type':'ListItem',position:2,name:shownCategory,item:site+'/'+shownCategory},{'@type':'ListItem',position:3,name:p.name,item:canonicalUrl}]};
     let html = template.replace(/data-shop-category="abaya"/g, `data-shop-category="${esc(category)}"`)
       .replace(/<html\b([^>]*)>/, (m, attrs) => `<html${attrs.replace(/\s+data-(seo-managed|product-id)="[^"]*"/g, '')} data-seo-managed="full" data-product-id="${esc(p.id)}">`)
       // The category's own intro (its heading and copy) does not belong on a single product's page.

@@ -276,6 +276,40 @@
     return file;
   }
 
+  /**
+   * Hides the links of categories that are completely sold out (worked out in product-utils.js, soldOutCategories)
+   * in the menu, footer, category tiles and /category. CSS only, so a restock shows them again at once.
+   * The list is remembered for a day for pages without product data (help, terms, sign-in ...).
+   */
+  var HIDDEN_CATS_KEY = "ma_hidden_cats";
+  function hideCategories(cats, fromMemory) {
+    var list = (Array.isArray(cats) ? cats : []).filter(function (c) {
+      return c && /^[a-z0-9-]+$/i.test(c.key || "") && /^\/[a-z0-9-]+$/i.test(c.path || "");
+    });
+    var rules = [];
+    list.forEach(function (c) {
+      [c.path, c.path + ".html", c.path.slice(1) + ".html"].forEach(function (href) {
+        var a = 'a[href="' + href + '"]';
+        rules.push("#site-header-mount li:has(>" + a + ")", "#site-header-mount " + a, "#site-footer-mount li:has(>" + a + ")", ".cat-tiles " + a + ":not(.is-active)", ".ch-page " + a);
+      });
+      rules.push('.mnp-pill[data-mnp-key="' + c.key + '"]');
+    });
+    var css = document.getElementById("ma-hidden-cats-css");
+    if (!css) {
+      css = document.createElement("style");
+      css.id = "ma-hidden-cats-css";
+      document.head.appendChild(css);
+    }
+    css.textContent = rules.map(function (r) { return r + "{display:none!important}"; }).join("");
+    if (fromMemory) return;
+    try { localStorage.setItem(HIDDEN_CATS_KEY, JSON.stringify({ at: Date.now(), cats: list })); } catch (e) {}
+  }
+  window.maHideCategories = hideCategories;
+  try {
+    var hiddenCats = JSON.parse(localStorage.getItem(HIDDEN_CATS_KEY) || "null");
+    if (hiddenCats && Date.now() - hiddenCats.at < 86400000) hideCategories(hiddenCats.cats, true);
+  } catch (e) {}
+
   function categoryHasProducts(key) {
     if (window.maCatalog && typeof window.maCatalog.categoryHasProducts === "function") {
       return window.maCatalog.categoryHasProducts(key);

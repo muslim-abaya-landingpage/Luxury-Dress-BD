@@ -442,7 +442,7 @@ window.CATEGORY_PRODUCTS = {
     {
       id: "DR-02",
       name: "Baby Pink Floral Print Women's Two-Piece Set",
-      image: "/images/Baby-Pink-Floral-Print.jpeg",
+      image: "/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg",
       price: 550,
       color: "pink",
       colorLabel: "Baby Pink Floral",
@@ -460,7 +460,7 @@ window.CATEGORY_PRODUCTS = {
     {
       id: "DR-03",
       name: "Black Rose Floral Print Women's Two-Piece Set",
-      image: "/images/Black-Base-Rose-Floral.jpeg",
+      image: "/images/Black-Base-Rose-Floral-Muslim-Abaya.jpeg",
       price: 550,
       color: "black",
       colorLabel: "Black / Rose Floral",
@@ -478,7 +478,7 @@ window.CATEGORY_PRODUCTS = {
     {
       id: "DR-4",
       name: "Black White Polka Dot Women's Two-Piece Set",
-      image: "/images/Black-White-Polka-Dots.jpeg",
+      image: "/images/Black-White-Polka-Dots-Muslim-Abaya.jpeg",
       images: ["https://images.muslimabaya.com/images/uploads/dr-4-1793730936367-g1-ff9273e79008af62bf73.webp", "https://images.muslimabaya.com/images/uploads/dr-4-1793730936423-g2-058271df63b7d43207d9.webp", "https://images.muslimabaya.com/images/uploads/dr-4-1793730936465-g3-bd8cc279119d221fb6e7.webp", "https://images.muslimabaya.com/images/uploads/dr-4-1793730936503-g4-b64bc8d51b30f101e0a2.webp", "https://images.muslimabaya.com/images/uploads/dr-4-1793730936548-g5-751e054ee7e4a06b7516.webp", "https://images.muslimabaya.com/images/uploads/dr-4-1793730936587-g6-b5ed4eef97ffb66d1b81.webp"],
       price: 990,
       stock: 12,
@@ -507,7 +507,7 @@ window.CATEGORY_PRODUCTS = {
     {
       id: "DR-5",
       name: "Royal Blue Golden Floral Print Women's Two-Piece Set",
-      image: "/images/Royal-Blue-Golden-Floral-Print.jpeg",
+      image: "/images/Royal-Blue-Golden-Floral-Print-Muslim-Abaya.jpeg",
       price: 550,
       color: "blue",
       colorLabel: "Royal Blue / Golden Floral",
@@ -634,7 +634,7 @@ window.CATEGORY_PRODUCTS = {
       colorLabel: "Blue, Teal, Peach, Baby Pink, Sky Blue, Denim Blue",
       fabric: "Jafran",
       sizes: ["42 (Free size)"],
-      detailNote: "🌸 প্রিমিয়াম জাফরান কাফ হাতা কামিজ\n\nরুচিশীল জাফরান কালার ও আকর্ষণীয় কাফ হাতার ডিজাইনের এই কামিজটি আপনার পোশাকে যোগ করবে মার্জিত ও আভিজাত্যপূর্ণ লুক।\n\n📏 পণ্যের মাপ:\n\n• বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি\n\n• কামিজের লম্বা: ৪৬ ইঞ্চি\n\n• হাতা: ২০ ইঞ্চি\n\n• হাতার ডিজাইন: কাফ\n\n💰 মূল্য: ৯৯০ টাকা\n\n🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।\n\n🛒 অর্ডার করতে ভিজিট করুন:\nhttps://muslimabaya.com\n\n📲 WhatsApp: 01551642683\n\nLuxury Dress BD - লাক্সারি ড্রেস বিডি ❤️",
+      detailNote: "🌸 প্রিমিয়াম জাফরান কাফ হাতা কামিজ\n\nরুচিশীল জাফরান কালার ও আকর্ষণীয় কাফ হাতার ডিজাইনের এই কামিজটি আপনার পোশাকে যোগ করবে মার্জিত ও আভিজাত্যপূর্ণ লুক।\n\n📏 পণ্যের মাপ:\n\n• বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি\n\n• কামিজের লম্বা: ৪৬ ইঞ্চি\n\n• হাতা: ২০ ইঞ্চি\n\n• হাতার ডিজাইন: কাফ\n\n💰 মূল্য: ৯৯০ টাকা\n\n🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।\n\n🛒 অর্ডার করতে ভিজিট করুন:\nhttps://muslimabaya.com\n\n📲 WhatsApp: 01551642683\n\nMuslim Abaya - মুসলিম আবায়া ❤️",
       isImageView: false,
       imageViewOf: "",
       category: "premium-two-piece",
@@ -646,7 +646,7 @@ window.CATEGORY_PRODUCTS = {
       palazzoLengths: ["40"],
       regularPrice: 1050,
       shortDescription: "<p>🌸 প্রিমিয়াম জাফরান কাফ হাতা কামিজ</p><p>📏 বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি<br>📐 কামিজের লম্বা: ৪৬ ইঞ্চি<br>👗 হাতা: ২০ ইঞ্চি<br>✨ ডিজাইন: কাফ হাতা</p><p>💰 মূল্য: ৯৯০ টাকা</p>",
-      descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম জাফরান কাফ হাতা কামিজ</strong></p><p>রুচিশীল জাফরান কালার ও আকর্ষণীয় কাফ হাতার ডিজাইনের এই কামিজটি আপনার পোশাকে যোগ করবে মার্জিত ও আভিজাত্যপূর্ণ লুক।</p><p>📏 <strong>পণ্যের মাপ:</strong></p><ul><li><p>বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি</p></li><li><p>কামিজের লম্বা: ৪৬ ইঞ্চি</p></li><li><p>হাতা: ২০ ইঞ্চি</p></li><li><p>হাতার ডিজাইন: কাফ</p></li></ul><p>💰 <strong>মূল্য: ৯৯০ টাকা</strong></p><p>🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।</p><p>🛒 অর্ডার করতে ভিজিট করুন:<br><a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>📲 WhatsApp: 01551642683</p><p><strong>Luxury Dress BD - লাক্সারি ড্রেস বিডি</strong> ❤️</p>",
+      descriptionHtml: "<p>🌸 <strong>প্রিমিয়াম জাফরান কাফ হাতা কামিজ</strong></p><p>রুচিশীল জাফরান কালার ও আকর্ষণীয় কাফ হাতার ডিজাইনের এই কামিজটি আপনার পোশাকে যোগ করবে মার্জিত ও আভিজাত্যপূর্ণ লুক।</p><p>📏 <strong>পণ্যের মাপ:</strong></p><ul><li><p>বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি</p></li><li><p>কামিজের লম্বা: ৪৬ ইঞ্চি</p></li><li><p>হাতা: ২০ ইঞ্চি</p></li><li><p>হাতার ডিজাইন: কাফ</p></li></ul><p>💰 <strong>মূল্য: ৯৯০ টাকা</strong></p><p>🚚 সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।</p><p>🛒 অর্ডার করতে ভিজিট করুন:<br><a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>📲 WhatsApp: 01551642683</p><p><strong>Muslim Abaya - মুসলিম আবায়া</strong> ❤️</p>",
       productType: "variable",
       tags: ["Jafran Clothing","Two piece dress","Women's Clothing","Jafran Kameez","Jafran Cuff Sleeve Kameez","Premium Kameez","Women's Kameez","Cuff Sleeve Kameez","Ladies Kameez","জাফরান কামিজ","কাফ হাতা কামিজ","প্রিমিয়াম কামিজ","মেয়েদের কামিজ"],
       brand: "Muslim Abaya",
@@ -1464,7 +1464,7 @@ window.CATEGORY_PRODUCTS = {
     {
       id: "KURTI-21",
       name: "White Yellow Floral Puff Sleeve Cotton Maxi Dress",
-      image: "/images/white-yellow-floral-puff-sleeve-cotton-maxi-dress-premium-lifestyle.webp",
+      image: "/images/white-yellow-floral-puff-sleeve-cotton-maxi-dress-premium-lifestyle-muslim-abaya.webp",
       price: 350,
       stock: 0,
       color: "white",

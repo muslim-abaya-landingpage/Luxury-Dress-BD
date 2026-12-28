@@ -9,7 +9,7 @@
       "https://www.youtube-nocookie.com/embed/" +
       id +
       "?autoplay=1&rel=0&modestbranding=1";
-    iframe.title = "Luxury Dress Video Preview";
+    iframe.title = "Muslim Abaya Video Preview";
     iframe.setAttribute(
       "allow",
       "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"

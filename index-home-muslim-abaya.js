@@ -186,6 +186,11 @@
     return listingPrice(p);
   }
 
+  /* "Sale" only when the card also shows a higher crossed-out price. */
+  function isOnSale(p) {
+    return !!(window.maCatalog && typeof window.maCatalog.getSaleInfo === "function" && window.maCatalog.getSaleInfo(p, null, listingPrice(p)));
+  }
+
   function priceHtml(p) {
     if (typeof window.maFormatPriceHtml === "function") return window.maFormatPriceHtml(p, null, listingPrice(p));
     return TK + listingPrice(p);
@@ -289,7 +294,7 @@
       "'>" +
       (outOfStock
         ? "<span class='ah-card-badge ah-card-badge-oos'>Sold Out</span>"
-        : "<span class='ah-card-badge'>Sale</span>") +
+        : isOnSale(p) ? "<span class='ah-card-badge'>Sale</span>" : "") +
       "<picture class='ah-card-picture'>" +
       (mobileAvif
         ? "<source media='(max-width: 767px)' type='image/avif' srcset='" + escapeHtml(encodeCardSrcsetUrl(mobileAvif)) + "'>"
@@ -389,7 +394,11 @@
       if (body && freshBody && body.innerHTML !== freshBody.innerHTML) body.innerHTML = freshBody.innerHTML;
       var badge = arts[k].querySelector(".ah-card-badge");
       var freshBadge = freshArts[k] && freshArts[k].querySelector(".ah-card-badge");
-      if (badge && freshBadge && badge.outerHTML !== freshBadge.outerHTML) badge.outerHTML = freshBadge.outerHTML;
+      if ((badge ? badge.outerHTML : "") !== (freshBadge ? freshBadge.outerHTML : "")) {
+        if (badge) badge.remove();
+        var media = freshBadge && arts[k].querySelector(".ah-card-media");
+        if (media) media.insertAdjacentHTML("afterbegin", freshBadge.outerHTML);
+      }
       if (freshArts[k]) arts[k].className = freshArts[k].className;
     }
     row.insertAdjacentHTML("beforeend", cardsHtml(first, n, first.products.length));

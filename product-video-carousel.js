@@ -198,7 +198,7 @@
       "https://www.facebook.com/plugins/video.php?href=" +
       encodeURIComponent(href) +
       "&show_text=false&autoplay=true";
-    iframe.title = "Luxury Dress Video Preview";
+    iframe.title = "Muslim Abaya Video Preview";
     iframe.setAttribute("allow", "autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share");
     iframe.allowFullscreen = true;
     wrap.innerHTML = "";
