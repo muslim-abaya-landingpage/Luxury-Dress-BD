@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-27
+ * আপডেট: 2026-12-28
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -1048,7 +1048,7 @@ window.CATEGORY_PRODUCTS = {
       image: "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-card-949e7f5af56a098bb1ee.webp",
       images: ["https://images.muslimabaya.com/images/uploads/elegant-dubai-silk-long-shirt-for-women-1798311742048-0-4c53fa0abddefe0c4f01.webp", "https://images.muslimabaya.com/images/uploads/elegant-dubai-silk-long-shirt-for-women-1798311742981-1-dbff151ef754dfb84a5a.webp"],
-      price: 1050,
+      price: 990,
       color: "black-royal-blue",
       colorLabel: "BLACK, Royal Blue",
       fabric: "Premium Dubai Silk",
@@ -1073,7 +1073,8 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/",
       seoKeyword: "Dubai Silk Long Shirt",
       seoKeywords: ["Dubai Silk Shirt","Ladies Long Shirt","Premium Women's Clothing","Modest Fashion Bangladesh"],
-      defaultAttributes: {"color":"black","palazzo":"Palazzo 44"}
+      defaultAttributes: {"color":"black","palazzo":"Palazzo 44"},
+      regularPrice: 1200
     }
   ],
   "tops-kurti": [
