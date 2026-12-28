@@ -317,6 +317,16 @@
       return { page: page, psid: psid, name: (q.get("name") || "").trim().slice(0, 80) };
     } catch (e) { return null; }
   }
+  /** Address and size the customer wrote in that chat; handed over in this tab only, never in the link. */
+  function fillFromChat(src) {
+    var d = null;
+    try { d = JSON.parse(sessionStorage.getItem("ma_inbox_order") || "null"); sessionStorage.removeItem("ma_inbox_order"); } catch (e) {}
+    if (!d || !src || d.page !== src.page || d.psid !== src.psid) return;
+    if (d.name) $("noName").value = String(d.name).slice(0, 80);
+    if (d.address) { $("noAddress").value = String(d.address).slice(0, 220); $("noCustHint").textContent = "ঠিকানা চ্যাট থেকে বসানো হয়েছে। ঠিকানা, জেলা ও ডেলিভারি চার্জ মিলিয়ে নিন।"; }
+    if (d.size && !$("noNote").value) $("noNote").value = "চ্যাটে বলা সাইজ: " + String(d.size).slice(0, 20);
+    paintAddresses(); paintTotals();
+  }
   /** Marks the chat "অর্ডার কনফার্ম" with this order's ID and value (the inbox's conversion count). */
   function linkInbox(src, orderId, order) {
     var total = order && (order.total || order.grandTotal || order.totalAmount);
@@ -401,6 +411,7 @@
         if (!$("noPhone").value) $("noPhone").value = askPhone;
         courierCheck();
       }
+      if (fromInbox) fillFromChat(fromInbox);
     }).catch(function () {});
   }
 

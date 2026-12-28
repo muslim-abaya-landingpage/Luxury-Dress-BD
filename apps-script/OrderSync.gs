@@ -488,19 +488,24 @@ function sendWhatsAppText_(to, text, replyTo) {
   }
 }
 
-/** WhatsApp image by link (Cloud API). Same 24-hour rule as text. */
-function sendWhatsAppImage_(to, imageUrl, replyTo) {
+/** WhatsApp image / audio by link (Cloud API). Same 24-hour rule as text. */
+function sendWhatsAppImage_(to, imageUrl, replyTo) { return sendWhatsAppMedia_(to, 'image', imageUrl, replyTo); }
+function sendWhatsAppAudio_(to, audioUrl, replyTo) { return sendWhatsAppMedia_(to, 'audio', audioUrl, replyTo); }
+
+function sendWhatsAppMedia_(to, kind, mediaUrl, replyTo) {
+  var media = { messaging_product: 'whatsapp', recipient_type: 'individual', to: String(to || '').trim(), type: kind };
+  media[kind] = { link: String(mediaUrl || '') };
   var props = PropertiesService.getScriptProperties();
   var token = String(props.getProperty('WHATSAPP_ACCESS_TOKEN') || '').trim();
   var phoneNumberId = String(props.getProperty('WHATSAPP_PHONE_NUMBER_ID') || '').trim();
   var recipient = String(to || '').trim();
   if (!token || !phoneNumberId) return { ok: false, code: 'MISSING_CONFIG', message: 'WhatsApp access token বা Phone Number ID সেট করা নেই।' };
-  if (!/^[A-Za-z0-9._:+-]{3,128}$/.test(recipient) || !/^https:\/\//.test(String(imageUrl || ''))) return { ok: false, code: 'INVALID_INPUT', message: 'WhatsApp গ্রাহক বা ছবির তথ্য ঠিক নয়।' };
+  if (!/^[A-Za-z0-9._:+-]{3,128}$/.test(recipient) || !/^https:\/\//.test(String(mediaUrl || ''))) return { ok: false, code: 'INVALID_INPUT', message: 'WhatsApp গ্রাহক বা ফাইলের তথ্য ঠিক নয়।' };
   try {
     var response = UrlFetchApp.fetch('https://graph.facebook.com/v23.0/' + encodeURIComponent(phoneNumberId) + '/messages', {
       method: 'post', contentType: 'application/json',
       headers: { Authorization: 'Bearer ' + token },
-      payload: JSON.stringify(waQuoted_({ messaging_product: 'whatsapp', recipient_type: 'individual', to: recipient, type: 'image', image: { link: String(imageUrl) } }, replyTo)),
+      payload: JSON.stringify(waQuoted_(media, replyTo)),
       muteHttpExceptions: true
     });
     var code = response.getResponseCode(), body = {};

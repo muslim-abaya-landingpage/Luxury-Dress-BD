@@ -349,6 +349,21 @@
     .ibx-strip-btn.main { background:#2563eb; border-color:#2563eb; color:#fff; }
     html.wp-admin-shell body .adm-main .ibx-layout:not(.x) .ibx-strip-btn { border-radius:8px !important; min-height:32px !important; padding:5px 10px !important; }
     html.wp-admin-shell body .adm-main .ibx-layout:not(.x) .ibx-strip-btn.main { background:#2563eb !important; border-color:#2563eb !important; color:#fff !important; }
+    .ibx-chips { display:flex; flex-wrap:wrap; gap:5px; flex:1; min-width:0; }
+    .ibx-chip { display:inline-block; max-width:190px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.78rem; padding:3px 9px; border-radius:99px; background:#e7f6ee; color:#0a6b39; }
+    .ibx-chip.no { background:var(--adm-bg-alt); color:var(--adm-muted); }
+    .ibx-hist { margin:0; padding:6px 14px 10px; border-bottom:1px solid var(--adm-border); font-size:.82rem; background:var(--adm-card); max-height:190px; overflow:auto; flex:0 0 auto; }
+    .ibx-hist[hidden] { display:none; }
+    .ibx-hist a { display:flex; gap:10px; justify-content:space-between; padding:6px 0; color:inherit; text-decoration:none; border-top:1px solid var(--adm-border); }
+    .ibx-hist a:first-of-type { border-top:0; }
+    html.wp-admin-shell body .adm-main .ibx-hist a { color:var(--adm-text) !important; }
+    .ibx-hist b { color:#1d4ed8; }
+    .ibx-voice-body { min-height:54px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+    .ibx-voice-body audio { width:100%; }
+    .ibx-voice-body small { color:var(--adm-muted); }
+    .ibx-voice-dot { width:12px; height:12px; border-radius:50%; background:#dc2626; animation:ibxRec 1s infinite alternate; }
+    @keyframes ibxRec { to { opacity:.25; } }
+    @media (prefers-reduced-motion:reduce) { .ibx-voice-dot { animation:none; } }
     .ibx-strip.follow { background:#fff7e6; color:#7a4b00; }
     .ibx-strip.follow .ibx-strip-text small { color:#8a5a00; }
     .ibx-follow-btn { border:1px solid var(--adm-border-strong); border-radius:99px; background:var(--adm-card); color:var(--adm-text); font:inherit; font-size:.86rem; padding:7px 14px; min-height:38px; cursor:pointer; white-space:nowrap; }
@@ -504,6 +519,8 @@
   <script src="admin-api.js?v=20261225-callcheck1"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-order-courier-check.js"></script>
+  <script src="admin-inbox-order.js?v=1"></script>
+  <script src="admin-inbox-voice.js?v=1"></script>
   <script>
     (function () {
       var DEFAULT_QUICK = [
@@ -1041,7 +1058,7 @@
         return adsLoading;
       }
       function adProducts(ad) { return (ad && ad.productIds || []).map(function (id) { return (productsCache || []).filter(function (p) { return p.id === id; })[0]; }).filter(Boolean); }
-      function renderStrips() { renderAdStrip(); renderFollowStrip(); }
+      function renderStrips() { renderAdStrip(); renderOrderStrip(); renderFollowStrip(); }
       function renderAdStrip() {
         var el = $('ibxAdStrip'); if (!el) return;
         var c = threadContact, key = chatKey(active); el.hidden = true;
@@ -1113,6 +1130,75 @@
         dlg.showModal(); draw();
       }
 
+      // ---- What the customer already gave for an order, and their earlier orders ----
+      var histories = Object.create(null), histOpen = false;
+      function chatInfo() {
+        var info = MaInboxOrder.read(currentMessages.filter(function (m) { return m.direction === 'in'; }).map(function (m) { return m.text; }));
+        var phone = courierPhoneFor(active || {}, currentMessages); // WhatsApp: the chat number itself
+        if (phone && !info.phone) info.phone = phone;
+        if (!info.name && threadContact && threadContact.name) info.name = threadContact.name;
+        return info;
+      }
+      function renderOrderStrip() {
+        var el = $('ibxOrderStrip'), list = $('ibxHist'); if (!el) return;
+        el.hidden = true; list.hidden = true;
+        if (!active || !threadContact || threadContact.spam || !currentMessages.length) return;
+        var info = chatInfo(), key = chatKey(active), hist = info.phone && histories[info.phone], hasOrder = !!threadContact.orderId;
+        if (info.phone && hist === undefined) {
+          histories[info.phone] = null; // asked; a role without order access simply gets no history
+          MaAdmin.inboxCall('AdminCustomerLookup', { Phone: info.phone }).then(function (res) { histories[info.phone] = res; if (key === chatKey(active)) renderOrderStrip(); }).catch(function () {});
+        }
+        var stats = hist && hist.stats, old = stats && stats.total > 0;
+        if (!old && (hasOrder || !(info.phone || info.address || info.size))) return;
+        var chips = hasOrder ? '' : MaInboxOrder.FIELDS.map(function (f) {
+          var v = info[f[0]];
+          return '<span class="ibx-chip' + (v ? '' : ' no') + '" title="' + esc(v || f[1] + ' এখনো পাওয়া যায়নি') + '">' + (v ? '✓ ' + esc(v) : '○ ' + f[1]) + '</span>';
+        }).join('');
+        var failed = old ? (stats.cancelled || 0) + (stats.fake || 0) + (stats.returned || 0) : 0;
+        el.innerHTML = '<div class="ibx-chips">' + chips + '</div><div class="ibx-strip-acts">' +
+          (old ? '<button type="button" class="ibx-strip-btn" data-info="hist" aria-expanded="' + histOpen + '" title="এই নম্বরের আগের অর্ডার">📦 ' + bnNum(stats.total) + 'টি অর্ডার' + (stats.delivered ? ' · ডেলিভারি ' + bnNum(stats.delivered) : '') + (failed ? ' · বাতিল/ফেরত ' + bnNum(failed) : '') + '</button>' : '') +
+          (hasOrder ? '' : (MaInboxOrder.missing(info).length ? '<button type="button" class="ibx-strip-btn" data-info="ask">বাকিটা চান</button>' : '') +
+            '<button type="button" class="ibx-strip-btn main" data-info="order">অর্ডার তৈরি</button>') + '</div>';
+        el.hidden = false;
+        if (old && histOpen) {
+          list.innerHTML = (hist.recent || []).map(function (o) {
+            return '<a href="admin-order.html?id=' + encodeURIComponent(o.orderId) + '" target="_blank" rel="noopener"><b>' + esc(o.orderId || '—') + '</b><span>' + esc(String(o.time || '').slice(0, 10)) + '</span><span>' + esc(o.status) + (o.courierStatus ? ' · ' + esc(o.courierStatus) : '') + '</span><span>৳' + esc(o.total) + '</span></a>';
+          }).join('');
+          list.hidden = false;
+        }
+      }
+      /** Opens Add order with what the chat holds. The address stays out of the link. */
+      function rememberForOrder() {
+        if (!active) return;
+        var i = chatInfo();
+        try { sessionStorage.setItem('ma_inbox_order', JSON.stringify({ page: active.pageId, psid: active.psid, name: i.name, address: i.address, size: i.size })); } catch (e) {}
+      }
+      function infoAction(what) {
+        if (what === 'hist') { histOpen = !histOpen; renderOrderStrip(); return; }
+        if (what === 'ask') { putText(MaInboxOrder.ask(chatInfo())); return; }
+        rememberForOrder();
+        location.href = orderLink(Object.assign({}, threadContact, { pageId: active.pageId, psid: active.psid }));
+      }
+
+      function recordVoice() {
+        if (!active) return;
+        var target = active, s = MaAdmin.getSession && MaAdmin.getSession();
+        if (!s || !s.token) { setNote('আবার লগইন করুন।', true); return; }
+        MaInboxVoice.open({ who: customerName(threadContact || active), send: function (b64) {
+          var reply = replyTo && replyTo.key === chatKey(target) ? replyTo : null;
+          return fetch('/api/inbox-photo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ Token: s.token, kind: 'audio', content: b64 }) })
+            .then(function (r) { return r.json().catch(function () { return { ok: false, error: 'HTTP ' + r.status }; }); })
+            .then(function (up) {
+              if (!up || !up.ok || !up.url) throw new Error('ভয়েস আপলোড হয়নি: ' + ((up && up.error) || 'অজানা সমস্যা'));
+              return MaAdmin.inboxCall('InboxVoice', withReply({ PageId: target.pageId, PSID: target.psid, Url: up.url }, reply));
+            }).then(function (res) { // sent: a slow refresh must not look like a failed send
+              if (reply) takeReply(target);
+              if (chatKey(active) === chatKey(target)) refreshMessages(target, true).catch(function () {}).then(function () { setNote('✅ ভয়েস মেসেজ পাঠানো হয়েছে।' + quoteNote(res, reply)); });
+              loadList();
+            });
+        } });
+      }
+
       // ---- Follow-up: silent customers whose 24 hours are not over ----
       function followText() {
         var ad = threadContact && ads && ads[threadContact.adId], p = adProducts(ad);
@@ -1168,7 +1254,7 @@
           '<div class="ibx-head-actions"><button type="button" class="ibx-head-btn' + (c.spam ? ' on' : '') + '" id="ibxSpamBtn" title="' + (c.spam ? 'স্প্যাম থেকে ফেরত আনুন' : 'স্প্যাম/প্রচার — তালিকা ও গণনা থেকে সরান') + '">' + (c.spam ? '↩ স্প্যাম নয়' : '🚫 স্প্যাম') + '</button><a class="ibx-icon-btn" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener" title="Meta Business Suite-এ খুলুন" aria-label="Meta Business Suite-এ খুলুন">' + ICON.ext + '</a>' +
           '<button type="button" class="ibx-icon-btn' + (detailsOpen ? ' is-on' : '') + '" id="ibxDetailsBtn" title="স্ট্যাটাস, অর্ডার ও নোট" aria-label="স্ট্যাটাস, অর্ডার ও নোট" aria-expanded="' + (detailsOpen ? 'true' : 'false') + '">' + ICON.info + '</button></div></div>' +
           '<div class="ibx-profile-why" id="ibxProfileWhy" hidden></div>' +
-          '<div class="ibx-strip" id="ibxAdStrip" hidden></div><div class="ibx-strip follow" id="ibxFollowStrip" hidden></div>' +
+          '<div class="ibx-strip" id="ibxAdStrip" hidden></div><div class="ibx-strip" id="ibxOrderStrip" hidden></div><div class="ibx-hist" id="ibxHist" hidden></div><div class="ibx-strip follow" id="ibxFollowStrip" hidden></div>' +
           '<div class="ibx-msgs" id="ibxMsgs">' +
           messagesHtml(c, messages) +
           '</div>' +
@@ -1192,7 +1278,7 @@
           '<div class="ibx-emoji" id="ibxEmoji" hidden>' + EMOJIS.map(function (em) { return '<button type="button" data-emoji="' + em + '">' + em + '</button>'; }).join('') + '</div>' +
           '<div class="ibx-picker ibx-pill" id="ibxPicker" hidden><input type="search" id="ibxProdQ" placeholder="পণ্যের নাম বা কোড খুঁজুন…" aria-label="পণ্য খুঁজুন"><div class="ibx-picker-list" id="ibxProdList"></div></div>' +
           '<div class="ibx-replybar" id="ibxReplyBar" hidden></div>' +
-          '<form class="ibx-compose ibx-pill" id="ibxCompose">' + (c.pageId === 'whatsapp' ? '' : '<button type="button" class="ibx-prod-btn" id="ibxProdBtn" title="পণ্যের কার্ড পাঠান (ছবি, দাম, অর্ডার বাটন)">🛍 পণ্য</button>') + '<button type="button" class="ibx-tool-btn" id="ibxPhotoBtn" title="ছবি পাঠান" aria-label="ছবি পাঠান">📷</button><input type="file" id="ibxPhotoFile" accept="image/*" hidden>' +
+          '<form class="ibx-compose ibx-pill" id="ibxCompose">' + (c.pageId === 'whatsapp' ? '' : '<button type="button" class="ibx-prod-btn" id="ibxProdBtn" title="পণ্যের কার্ড পাঠান (ছবি, দাম, অর্ডার বাটন)">🛍 পণ্য</button>') + '<button type="button" class="ibx-tool-btn" id="ibxPhotoBtn" title="ছবি পাঠান" aria-label="ছবি পাঠান">📷</button><input type="file" id="ibxPhotoFile" accept="image/*" hidden><button type="button" class="ibx-tool-btn" id="ibxVoiceBtn" title="ভয়েস মেসেজ" aria-label="ভয়েস মেসেজ">🎤</button>' +
           '<button type="button" class="ibx-tool-btn" id="ibxEmojiBtn" title="ইমোজি" aria-label="ইমোজি" aria-expanded="false">😊</button>' +
           '<textarea id="ibxText" title="Enter = পাঠান, Shift+Enter = নতুন লাইন" placeholder="উত্তর লিখুন…"></textarea>' +
           '<button type="submit" class="ibx-send" id="ibxSend" aria-label="পাঠান" title="পাঠান">' + ICON.send + '</button></form>';
@@ -1684,6 +1770,10 @@
         if (rb) { startReply(+rb.getAttribute('data-reply')); return; }
         var ab = e.target.closest('[data-ad]');
         if (ab) { adAction(ab.getAttribute('data-ad')); return; }
+        var ib = e.target.closest('[data-info]');
+        if (ib) { infoAction(ib.getAttribute('data-info')); return; }
+        if (e.target.closest('#ibxOrderLink')) { rememberForOrder(); return; }
+        if (e.target.closest('#ibxVoiceBtn')) { recordVoice(); return; }
         var fb = e.target.closest('[data-follow]');
         if (fb) { followAction(fb.getAttribute('data-follow')); return; }
         if (e.target.closest('#ibxReplyCancel')) { replyTo = null; renderReplyBar(); if ($('ibxText')) $('ibxText').focus(); return; }

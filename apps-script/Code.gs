@@ -1000,7 +1000,7 @@ var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
-  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
   { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
@@ -6865,7 +6865,8 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
     var sh = msgrContactsSheet_();
     var values = sh.getDataRange().getValues();
     var rowNum = msgrFindContactRow_(values, pageId, psid);
-    var preview = String(text || '').slice(0, 200);
+    // A photo or voice message without words shows as "📷 ছবি" / "🎤 …" in the list, not as an empty line.
+    var preview = String(text || '').slice(0, 200) || (attachments && attachments.length ? '[' + msgrAttachments_(attachments).map(function (a) { return a.type; }).join(', ') + ']' : '');
     if (rowNum === -1) {
       var row = new Array(MC_HEADERS.length);
       for (var i = 0; i < row.length; i++) row[i] = '';
@@ -7022,7 +7023,8 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxProductCard') return inboxProductCard_(e, v);
   if (type === 'InboxUpdate') return inboxUpdate_(e, v);
   if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
-  if (type === 'InboxPhoto') return inboxPhoto_(e, v);
+  if (type === 'InboxPhoto') return inboxMedia_(e, v, 'image');
+  if (type === 'InboxVoice') return inboxMedia_(e, v, 'audio');
   if (type === 'InboxReact') return inboxReact_(e);
   if (type === 'InboxAds') return inboxAds_();
   if (type === 'InboxAdProduct') return inboxAdProduct_(e, v);
@@ -9493,27 +9495,34 @@ function inboxPhotoUrl_(value) {
   return /^https:\/\/images\.muslimabaya\.com\/inbox\/\d{6}\/[a-f0-9]{24}\.jpg$/.test(v) ? v : '';
 }
 
-/** Admin inbox → send a photo (Messenger image attachment, or a WhatsApp image). */
-function inboxPhoto_(e, session) {
+/** Voice messages the inbox may send: MP3 files uploaded by the same endpoint. */
+function inboxVoiceUrl_(value) {
+  var v = String(value || '').trim();
+  return /^https:\/\/images\.muslimabaya\.com\/inbox\/\d{6}\/[a-f0-9]{24}\.mp3$/.test(v) ? v : '';
+}
+
+/** Admin inbox → send a photo ("image") or a voice message ("audio") on Messenger or WhatsApp. */
+function inboxMedia_(e, session, kind) {
+  var isAudio = kind === 'audio', word = isAudio ? 'ভয়েস' : 'ছবি';
   var pageId = param_(e, 'PageId');
   var psid = param_(e, 'PSID');
   var replyTo = msgrMid_(param_(e, 'ReplyTo'));
-  var url = inboxPhotoUrl_(param_(e, 'Url'));
+  var url = isAudio ? inboxVoiceUrl_(param_(e, 'Url')) : inboxPhotoUrl_(param_(e, 'Url'));
   if (!pageId || !psid) return { ok: false, error: 'MISSING_FIELDS' };
-  if (!url) return { ok: false, error: 'BAD_URL', message: 'ছবির লিংক ঠিক নয়। আবার আপলোড করুন।' };
+  if (!url) return { ok: false, error: 'BAD_URL', message: word + ' মেসেজের লিংক ঠিক নয়। আবার চেষ্টা করুন।' };
   var by = session.name || session.email || 'Admin';
   if (pageId === WA_CHANNEL_ID_) {
-    var waSent = sendWhatsAppImage_(psid, url, replyTo);
-    if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent && waSent.message) || 'WhatsApp-এ ছবি পাঠানো যায়নি।').slice(0, 240) };
+    var waSent = isAudio ? sendWhatsAppAudio_(psid, url, replyTo) : sendWhatsAppImage_(psid, url, replyTo);
+    if (!waSent || !waSent.ok) return { ok: false, error: 'SEND_FAILED', message: String((waSent && waSent.message) || 'WhatsApp-এ ' + word + ' পাঠানো যায়নি।').slice(0, 240) };
     var waLock = LockService.getScriptLock();
     waLock.waitLock(20000);
-    try { msgrRecordMessage_(pageId, psid, 'out', '', waSent.messageId || '', by, '', [{ type: 'image', url: url }], '', replyTo); }
+    try { msgrRecordMessage_(pageId, psid, 'out', '', waSent.messageId || '', by, '', [{ type: kind, url: url }], '', replyTo); }
     finally { waLock.releaseLock(); }
     return { ok: true, messageId: waSent.messageId || '' };
   }
   var token = msgrPageToken_(pageId);
   if (!token) return { ok: false, error: 'NO_PAGE_TOKEN', message: 'এই Page-এর token সেট করা নেই।' };
-  var sent = inboxGraphSend_(token, { recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: 'image', payload: { url: url, is_reusable: true } } } }, replyTo);
+  var sent = inboxGraphSend_(token, { recipient: { id: psid }, messaging_type: 'RESPONSE', message: { metadata: 'ma_admin', attachment: { type: kind, payload: { url: url, is_reusable: true } } } }, replyTo);
   var res = sent.res, body = sent.body;
   if (res.getResponseCode() !== 200 || !body.message_id) {
     var fbErr = body.error || {};
@@ -9524,7 +9533,7 @@ function inboxPhoto_(e, session) {
   CacheService.getScriptCache().put('msgr_mid_' + body.message_id, '1', 21600);
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
-  try { msgrRecordMessage_(pageId, psid, 'out', '', body.message_id, by, '', [{ type: 'image', url: url }], '', sent.replyTo); }
+  try { msgrRecordMessage_(pageId, psid, 'out', '', body.message_id, by, '', [{ type: kind, url: url }], '', sent.replyTo); }
   finally { lock.releaseLock(); }
   return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo };
 }
