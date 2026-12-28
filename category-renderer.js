@@ -3943,7 +3943,7 @@ function categoryFilterHtml(products) {
   var prices = priceSteps(shown.map(filterPrice));
   var html = "";
   var clear = "<button type='button' class='cat-clear' hidden>Clear</button>";
-  if (colors.length > 1) {
+  if (shown.length > 1 && colors.length > 1) {
     html += "<div class='cat-swatches' role='group' aria-label='Color'>" + colors.map(function (f) {
       return "<button type='button' class='cat-swatch' data-cat-color='" + f.key + "' aria-pressed='false' aria-label='" + f.label +
         "' title='" + f.label + "'><span style='background:" + f.bg + "'></span></button>";
