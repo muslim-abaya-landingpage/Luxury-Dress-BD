@@ -1663,7 +1663,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Midi Dress","Brown","Premium Popcorn Fabric","Muslim Abaya"],
       dateAdded: "2026-07-06",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-29"
     }
   ],
   embroidery: [
