@@ -9,7 +9,7 @@ async function open(page, width) {
   await expect(page.locator('#msBoard')).toHaveClass(/is-ready/);
 }
 
-test('intro, 12 newest products, counter and list stay in step', async ({ page }) => {
+test('intro, 12 newest products (at most two per category first), counter and list stay in step', async ({ page }) => {
   await open(page, 1280);
   await expect(page.locator('h1.ms-big')).toHaveText('Muslim Abaya');
   await expect(page.locator('.ms-intro-slide.is-active .ms-ar')).toHaveAttribute('lang', 'ar');
@@ -25,6 +25,10 @@ test('intro, 12 newest products, counter and list stay in step', async ({ page }
     return ids.map(t);
   });
   for (let i = 1; i < order.length; i++) expect(order[i - 1]).toBeGreaterThanOrEqual(order[i]);
+  // the deck is not filled by one category while others have products
+  const cats = await page.locator('.ms-card .ms-card-cat').allTextContents();
+  const most = Math.max(...cats.map((c) => cats.filter((x) => x === c).length));
+  expect(most).toBeLessThanOrEqual(2);
   await expect(page.locator('.ms-count')).toHaveText('01 / 12');
   await expect(page.locator('.ms-card.is-active')).toHaveAttribute('data-i', '0');
   await page.click('.ms-arrow[data-ms-go="1"]');
@@ -39,7 +43,7 @@ test('intro, 12 newest products, counter and list stay in step', async ({ page }
   // flat corners on the cards and strips
   expect(await page.locator('.ms-card').first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe('0px');
   await expect(page.locator('.ms-story .home-promo-tile')).toHaveCount(2);
-  await expect(page.locator('.ms-story .home-promo-tile').nth(0)).toContainText(/free delivery/i);
+  await expect(page.locator('.ms-story .home-promo-tile').nth(0)).toContainText('ডেলিভারি ফ্রি');
   await expect(page.locator('.ms-story .home-promo-tile').nth(1)).toHaveAttribute('href', '/order-track');
 });
 

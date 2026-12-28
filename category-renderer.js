@@ -3961,6 +3961,17 @@ function catPriceOf(btn) {
   var max = btn.getAttribute("data-cat-max");
   return { min: Number(btn.getAttribute("data-cat-min")) || 0, max: max ? Number(max) : Infinity, label: btn.textContent };
 }
+/** "/category?all=1&min=500&max=1000" (homepage "বাজেট অনুযায়ী" links) opens with that price range chosen. */
+function priceFromAddress() {
+  try {
+    var q = new URLSearchParams(window.location.search);
+    var min = Math.max(0, parseInt(q.get("min"), 10) || 0), max = Math.max(0, parseInt(q.get("max"), 10) || 0);
+    if (!min && !max) return null;
+    return { min: min, max: max || Infinity, fromAddress: true, label: !max ? "৳" + min + " & above" : min ? "৳" + min + " – " + max : "Up to ৳" + max };
+  } catch (e) {
+    return null;
+  }
+}
 function catColorLabel(key) {
   var hit = CAT_COLOR_FAMILIES.filter(function (f) { return f.key === key; })[0];
   return hit ? hit.label : CAT_COLOR_OTHER.label;
@@ -4043,7 +4054,7 @@ function refreshCategoryFilter(root) {
     box.innerHTML = html;
     var state = catFilterState(root);
     state.colors = state.colors.filter(function (key) { return !!box.querySelector("[data-cat-color='" + key + "']"); });
-    if (state.price && !Array.prototype.some.call(box.querySelectorAll(".cat-price"), function (b) {
+    if (state.price && !state.price.fromAddress && !Array.prototype.some.call(box.querySelectorAll(".cat-price"), function (b) {
       var s = catPriceOf(b); return s.min === state.price.min && s.max === state.price.max;
     })) state.price = null;
   }
@@ -4837,7 +4848,7 @@ function bindShopCategoryControls(root, products) {
     syncShopCartBadge();
     return;
   }
-  root.__catFilter = { colors: [], price: null };
+  root.__catFilter = { colors: [], price: priceFromAddress() };
   refreshCategoryFilter(root);
   syncShopCartBadge();
   refreshShopCardsAfterCartChange();

@@ -457,6 +457,11 @@ a.msf-contact-link:hover {
   overflow-wrap: anywhere;
   word-break: break-word;
 }
+/* The e-mail address may only break before the "@", never inside "com". */
+.msf-contact-link > span.msf-email {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
 
 .msf-newsletter-note {
   font-size: 14px;

@@ -80,7 +80,8 @@ export function deferPhotos(html, {keepFirst = false} = {}) {
 const DEFER_SCRIPT = "<script id=\"ma-defer-photos\">(function(){var done=false;function go(){if(done)return;done=true;" +
   "var run=function(){document.querySelectorAll('source[data-defer-srcset]').forEach(function(s){s.srcset=s.getAttribute('data-defer-srcset');s.removeAttribute('data-defer-srcset')});" +
   "document.querySelectorAll('img[data-defer-src]').forEach(function(i){i.src=i.getAttribute('data-defer-src');i.removeAttribute('data-defer-src')})};" +
-  "(window.requestAnimationFrame||setTimeout)(function(){setTimeout(run,0)})}" +
+  // two frames and a short pause: the front photo is on the screen before the other photos start downloading
+  "var raf=window.requestAnimationFrame||setTimeout;raf(function(){raf(function(){setTimeout(run,150)})})}" +
   "var lcp=document.querySelector('#msBoard .ms-card.is-active img');if(!lcp||lcp.complete)go();else{lcp.addEventListener('load',go);lcp.addEventListener('error',go)}" +
   "setTimeout(go,3000)})();</script>";
 

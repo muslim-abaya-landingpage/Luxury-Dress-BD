@@ -6,54 +6,21 @@
   var SKIP_PATH =
     /^\/(checkout|signin|signup|thank-you|success|privacy|terms|refund)(\/|$)/i;
 
+  // Real chat screenshots. Customer names, photos, numbers and parcel labels are left out or blurred before the
+  // picture is added here; `text` is the customer's own message (spelled in Bangla), nothing added to it.
   var REVIEWS = [
-    {
-      name: "Tanjima Akter Saima",
-      platform: "Messenger",
-      product: "Floral Two-piece",
-      rating: 5,
-      text: "Previous order was very beautiful — fabric is so soft. Ordering two more!",
-      textBn: "আগের গুলো পেয়েছি অনেক সুন্দর হয়েছে, কাপড়ও soft ❤️",
-      image: "assets/reviews/client-review-1.jpg",
-      initials: "TS"
-    },
-    {
-      name: "SaZia",
-      platform: "Messenger",
-      product: "Premium Dress Set",
-      rating: 5,
-      text: "Alhamdulillah — dresses are so beautiful. Fabric is extremely soft. Very good!",
-      textBn: "Alhamdulillah — dress গুলো একদম সুন্দর, কাপড় অনেক soft... অনেক ভালো ❤️",
-      image: "assets/reviews/client-review-2.jpg",
-      initials: "SZ"
-    },
-    {
-      name: "Verified Customer",
-      platform: "WhatsApp",
-      product: "Modest Dress",
-      rating: 5,
-      text: "Received it — I never imagined the fabric would be this good!",
-      textBn: "হ্যাঁ পেয়েছি — কাপড় এত ভালো হবে আমি কল্পনাও করিনি ❤️",
-      image: "assets/reviews/client-review-3.jpg",
-      initials: "VC"
-    },
-    {
-      name: "Shanto",
-      platform: "Messenger",
-      product: "Heart Print Dress",
-      rating: 5,
-      text: "Apu, I have received the dress — exactly as shown. Very happy!",
-      textBn: "আপু, ড্রেস পেয়ে গেছি আপু ❤️",
-      image: "assets/reviews/client-review-4.jpg",
-      initials: "SH"
-    }
+    { platform: "Messenger", image: "assets/reviews/chat-1.webp", w: 476, h: 432,
+      text: "আগেরগুলো পাইছি, অনেক সুন্দর হইছে, ওগুলোর কাপড়ও soft ❤️" },
+    { platform: "Messenger", image: "assets/reviews/chat-2.webp", w: 720, h: 482,
+      text: "আলহামদুলিল্লাহ ড্রেসগুলো এত সুন্দর মাশাআল্লাহ, কাপড় অনেক soft... অনেক ভালো" },
+    { platform: "WhatsApp", image: "assets/reviews/chat-3.webp", w: 720, h: 325,
+      text: "হ্যাঁ পেয়েছি। আরে, কাপড়টা এত ভালো হবে এটা আমি কল্পনাও করিনি" },
+    { platform: "Messenger", image: "assets/reviews/chat-4.webp", w: 720, h: 1092,
+      text: "আপু ড্রেস পেয়ে গেছি আপু ❤️" }
   ];
 
   var STAR =
     '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>';
-
-  var CHECK =
-    '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
 
   var ICON_MESSENGER =
     '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.906 1.447 5.492 3.708 7.17V22l3.405-1.87c.907.25 1.867.385 2.887.385 5.523 0 10-4.145 10-9.243S17.523 2 12 2zm1.043 12.414-2.564-2.736-5.012 2.736L10.9 8.586l2.628 2.736 4.957-2.736-6.442 6.828z"/></svg>';
@@ -81,13 +48,6 @@
     return !SKIP_PATH.test(normalizePath());
   }
 
-  function starsHtml(count) {
-    var n = Math.max(0, Math.min(5, count | 0));
-    var html = '<span class="ma-review-stars" role="img" aria-label="' + n + ' out of 5 stars">';
-    for (var i = 0; i < n; i++) html += STAR;
-    return html + "</span>";
-  }
-
   function platformIcon(platform) {
     return platform === "WhatsApp" ? ICON_WHATSAPP : ICON_MESSENGER;
   }
@@ -99,35 +59,11 @@
   function reviewCard(r) {
     return (
       '<article class="ma-review-shot-card">' +
+      '<a class="ma-review-shot" href="/' + esc(r.image) + '" target="_blank" rel="noopener" aria-label="চ্যাটের স্ক্রিনশট বড় করে দেখুন">' +
+      '<img src="/' + esc(r.image) + '" width="' + r.w + '" height="' + r.h + '" alt="ক্রেতার চ্যাট: ' + esc(r.text) + '" loading="lazy" decoding="async" draggable="false"></a>' +
       '<div class="ma-review-shot-body">' +
-      '<div class="ma-review-top">' +
-      '<div class="ma-review-avatar" aria-hidden="true">' +
-      esc(r.initials) +
-      "</div>" +
-      '<div class="ma-review-meta">' +
-      '<p class="ma-review-name">' +
-      esc(r.name) +
-      "</p>" +
-      starsHtml(r.rating) +
-      "</div>" +
-      '<span class="ma-review-platform ' +
-      platformClass(r.platform) +
-      '">' +
-      platformIcon(r.platform) +
-      esc(r.platform) +
-      "</span></div>" +
-      '<span class="ma-review-badge">' +
-      CHECK +
-      "Verified Purchase</span>" +
-      '<span class="ma-review-product">' +
-      esc(r.product) +
-      "</span>" +
-      '<p class="ma-review-text">“' +
-      esc(r.text) +
-      '”</p>' +
-      (r.textBn
-        ? '<p class="ma-review-text-bn">' + esc(r.textBn) + "</p>"
-        : "") +
+      '<span class="ma-review-platform ' + platformClass(r.platform) + '">' + platformIcon(r.platform) + esc(r.platform) + "</span>" +
+      '<p class="ma-review-text">“' + esc(r.text) + '”</p>' +
       "</div></article>"
     );
   }
@@ -139,15 +75,15 @@
       '<div class="ma-reviews-head">' +
       '<div class="ma-reviews-eyebrow">' +
       STAR +
-      " Premium Pro · Real Client Reviews</div>" +
-      '<h2 class="ma-reviews-title" id="ma-reviews-title">Real Messenger &amp; WhatsApp Reviews</h2>' +
-      '<p class="ma-reviews-subtitle">Actual chat screenshots from happy customers — fabric quality, delivery and repeat orders across Bangladesh.</p>' +
+      " ক্রেতাদের কথা</div>" +
+      '<h2 class="ma-reviews-title" id="ma-reviews-title">Messenger ও WhatsApp-এ ক্রেতারা যা বলেছেন</h2>' +
+      '<p class="ma-reviews-subtitle">আসল চ্যাটের স্ক্রিনশট। ক্রেতাদের গোপনীয়তার জন্য নাম ও ছবি ঢেকে দেওয়া হয়েছে।</p>' +
       "</div>" +
       '<div class="ma-reviews-summary">' +
       // Only facts the shop can stand behind. No average rating or customer count here unless it is calculated from real data.
-      '<div class="ma-reviews-stat"><strong>Cash on Delivery</strong><span>All over Bangladesh</span></div>' +
-      '<div class="ma-reviews-stat"><strong>2–3 days</strong><span>Dhaka · 3–5 days outside</span></div>' +
-      '<div class="ma-reviews-stat"><strong>Real chats</strong><span>Messenger &amp; WhatsApp</span></div>' +
+      '<div class="ma-reviews-stat"><strong>ক্যাশ অন ডেলিভারি</strong><span>সারা বাংলাদেশে</span></div>' +
+      '<div class="ma-reviews-stat"><strong>২–৩ দিন</strong><span>ঢাকায় · বাইরে ৩–৫ দিন</span></div>' +
+      '<div class="ma-reviews-stat"><strong>আসল চ্যাট</strong><span>Messenger &amp; WhatsApp</span></div>' +
       "</div>" +
       '<div class="ma-reviews-track-wrap">' +
       '<div class="ma-reviews-track" id="maReviewsTrack" tabindex="0" aria-label="Client review screenshots">' +
@@ -164,10 +100,10 @@
       '<div class="ma-reviews-cta">' +
       '<a href="' +
       esc(waUrl) +
-      '" target="_blank" rel="noopener" class="ma-reviews-cta-btn ma-reviews-cta-primary">Order on WhatsApp</a>' +
+      '" target="_blank" rel="noopener" class="ma-reviews-cta-btn ma-reviews-cta-primary">WhatsApp-এ অর্ডার</a>' +
       '<a href="' +
       esc(fbUrl) +
-      '" target="_blank" rel="noopener" class="ma-reviews-cta-btn ma-reviews-cta-secondary">Message on Facebook</a>' +
+      '" target="_blank" rel="noopener" class="ma-reviews-cta-btn ma-reviews-cta-secondary">Facebook-এ মেসেজ দিন</a>' +
       "</div></div>"
     );
   }
@@ -638,7 +574,8 @@
       mountEl = document.createElement("section");
       mountEl.id = "ma-customer-reviews-mount";
       mountEl.setAttribute("aria-labelledby", "ma-reviews-title");
-      footerMount.parentNode.insertBefore(mountEl, footerMount);
+      // on the homepage the questions and answers come last, after the reviews
+      footerMount.parentNode.insertBefore(mountEl, document.querySelector(".home-faq") || footerMount);
     }
 
     // Hidden until the stylesheet is confirmed loaded — this is what
