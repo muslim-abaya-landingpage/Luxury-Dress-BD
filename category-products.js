@@ -1643,7 +1643,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Floral","Midi Dress","Pink Floral","গোলাপি","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-07-06",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-29"
     },
     {
       id: "KURTI-33",
