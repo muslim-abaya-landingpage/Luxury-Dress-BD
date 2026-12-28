@@ -49,6 +49,20 @@
     try { sessionStorage.removeItem("ma_last_order_id"); } catch (e) {}
   }
 
+  // The order now has its real number: keep it for the tracking page and show it where a number is shown.
+  function showSaved(eventId, orderId) {
+    try {
+      sessionStorage.setItem("ma_last_order_id", orderId);
+      var t = JSON.parse(localStorage.getItem("ma_track_order") || "null");
+      if (t && t.event === eventId) { t.id = orderId; localStorage.setItem("ma_track_order", JSON.stringify(t)); }
+    } catch (e) {}
+    try {
+      var line = document.getElementById("orderIdLine"), pop = document.querySelector("[data-cop-oid]");
+      if (line) { line.style.display = "block"; line.textContent = "Order ID: " + orderId; }
+      if (pop) pop.textContent = orderId;
+    } catch (e2) {}
+  }
+
   function watch(eventId) {
     eventId = String(eventId || "");
     if (!/^order_[A-Za-z0-9_-]{6,80}$/.test(eventId) || active[eventId]) return;
@@ -61,6 +75,7 @@
         .then(function (r) {
           var st = r && r.state;
           if (st === "rejected") { showRejected(r.message); return finish(); }
+          if (st === "saved" && /^MA-/.test(String(r.orderId || ""))) showSaved(eventId, String(r.orderId));
           if (st === "saved" || st === "check" || st === "unknown") return finish();
           setTimeout(tick, POLL_MS);
         })

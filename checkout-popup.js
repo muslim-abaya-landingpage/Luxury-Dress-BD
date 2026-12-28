@@ -595,6 +595,7 @@
     var line = state.line;
     var shownId = orderId || state.eventId.replace(/^order_/, "");
     try { sessionStorage.setItem("ma_last_order_id", shownId); } catch (e) {}
+    var canTrack = typeof window.rememberTrackOrder === "function" && window.rememberTrackOrder(orderId, v.phone, state.eventId);
     // Analytics: same events as the checkout page (Purchase itself is sent by the server on Confirmed).
     try {
       var snap = trackingSnapshot();
@@ -655,6 +656,7 @@
       "<dl class='ma-cop__det'>" + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>" +
       (typeof window.orderNotesHtml === "function" && typeof window.orderNotesForLines === "function" ? window.orderNotesHtml(window.orderNotesForLines([line])) : "") +
       "<div class='ma-cop__acts'>" +
+      (canTrack ? "<a class='ma-cop__btn2' data-cop-track href='/order-track?last=1'>অর্ডার ট্র্যাক করুন</a>" : "") +
       "<button type='button' class='ma-cop__btn2 ma-cop__btn2--dark' data-cop-close>কেনাকাটা চালিয়ে যান</button>" +
       "<a class='ma-cop__btn2 ma-cop__btn2--wa' data-cop-wa target='_blank' rel='noopener' href='https://wa.me/" + WA_NUMBER + "?text=" + encodeURIComponent(waText) + "'>WhatsApp-এ অর্ডারের বিবরণ পাঠান (ঐচ্ছিক)</a>" +
       "</div></div>";

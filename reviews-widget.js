@@ -263,6 +263,19 @@
         });
       }
 
+      // Coming from "রিভিউ দিন" on the order tracking page: open the form with that order already filled in.
+      try {
+        var from = JSON.parse(sessionStorage.getItem("ma_review_order") || "null");
+        if (form && from && String(from.productId) === String(productId)) {
+          sessionStorage.removeItem("ma_review_order");
+          form.hidden = false;
+          if (toggleBtn) toggleBtn.style.display = "none";
+          form.elements.orderId.value = from.orderId || "";
+          form.elements.phone.value = from.phone || "";
+          setTimeout(function () { form.scrollIntoView({ block: "center" }); }, 600);
+        }
+      } catch (e) {}
+
       var starPicker = el.querySelector("[data-ma-rating-picker]");
       var ratingInput = form ? form.querySelector('input[name="rating"]') : null;
       var starEls = starPicker ? starPicker.querySelectorAll(".pqv-rate-star") : [];

@@ -394,6 +394,9 @@ function doPost(e) {
     if (type === 'AdminAnalytics') {
       return jsonOut_(getAdminAnalytics_(e));
     }
+    if (type === 'OrderChangeRequest') {
+      return jsonOut_(orderChangeRequest_(e)); // OrderTrack.gs
+    }
     if (type === 'SubmitReview') {
       return jsonOut_(submitReview_(e));
     }
@@ -2867,7 +2870,8 @@ function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var cur = String(currentStatus || '').trim();
   if (!s) return cur || 'Pending';
   if (s === 'delivered' || s === 'partial_delivered') return 'Delivered';
-  if (s === 'cancelled' || s === 'hold' || s === 'holded' || s === 'returned') return /^fake$/i.test(cur) ? cur : 'Cancelled';
+  // "hold" is a pause (customer unreachable, asked for another day), not a cancellation: the parcel is still with the courier.
+  if (s === 'cancelled' || s === 'returned') return /^fake$/i.test(cur) ? cur : 'Cancelled';
   // An order staff closed (Fake / Cancelled / Returned) stays closed: a passing courier word such as "unknown" or
   // "pending" for a parcel booked earlier must not bring it back as a sale.
   return /^(delivered|cancelled|canceled|returned|fake)$/i.test(cur) ? cur : 'Shipped';
@@ -5466,49 +5470,6 @@ function getPublicStockStatus_() {
   }
 }
 
-
-function getOrderTrackStatus_(e) {
-  try {
-    var phoneRaw = param_(e, 'Phone');
-    var orderId = String(param_(e, 'OrderId') || '').trim();
-    var phone = normalizePhone_(phoneRaw);
-    if (!phone || phone.length < 10) {
-      return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক মোবাইল নম্বর দিন (01XXXXXXXXXX)।' };
-    }
-    try {
-      rateLimit_('track_' + phone);
-    } catch (rl) {
-      return { ok: false, error: 'RATE_LIMIT', message: 'অনেকবার চেষ্টা করা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।' };
-    }
-    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
-    if (!sheet) return { ok: true, orders: [] };
-    var data = readOnlineOrderRows_(sheet);
-    var orders = [];
-    for (var i = data.length - 1; i >= 1; i--) {
-      var r = data[i];
-      var rowPhone = normalizePhone_(r[2]);
-      if (rowPhone !== phone) continue;
-      var rowOrderId = String(r[8] || '').trim();
-      if (orderId && rowOrderId.toLowerCase() !== orderId.toLowerCase()) continue;
-      orders.push({
-        orderId: rowOrderId,
-        date: r[0] ? new Date(r[0]).toISOString() : '',
-        product: String(r[6] || ''),
-        size: String(r.orderSizeText_ || ''),
-        qty: r[3] || '',
-        total: r[7] || '',
-        status: String(r[9] || 'Pending'),
-        tracking: String(r[10] || ''),
-        courierStatus: String(r[12] || ''),
-        district: String(r[13] || '')
-      });
-      if (orders.length >= 15) break;
-    }
-    return { ok: true, orders: orders };
-  } catch (err) {
-    return { ok: false, error: 'ORDER_TRACK_FAILED', message: String(err.message || err) };
-  }
-}
 
 function getCouponsSheet_() {
   return ensureSheet_('Coupons', ['Code', 'Type', 'Value', 'MinOrder', 'ExpiryDate', 'UsageLimit', 'UsedCount', 'Active']);

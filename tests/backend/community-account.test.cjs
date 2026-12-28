@@ -78,7 +78,7 @@ function loadAccount(customers, sessions, orders) {
   };
   const names = ['customerAccountHeaders_', 'customerAccountRow_', 'customerAddresses_', 'customerProfile_', 'customerOrdersFor_', 'customerAccount_', 'customerProfileSave_', 'customerPasswordChange_', 'customerAddressesSave_'];
   vm.runInNewContext('var CUSTOMER_GENDERS_ = ["", "female", "male", "other"]; var CUSTOMER_ADDRESS_MAX_ = 5;\n' + names.map(pick).join('\n') +
-    '\nthis.account=customerAccount_;this.save=customerProfileSave_;this.pw=customerPasswordChange_;this.addr=customerAddressesSave_;', ctx);
+    '\n' + read('OrderTrack.gs') + '\nthis.account=customerAccount_;this.save=customerProfileSave_;this.pw=customerPasswordChange_;this.addr=customerAddressesSave_;', ctx);
   return ctx;
 }
 
