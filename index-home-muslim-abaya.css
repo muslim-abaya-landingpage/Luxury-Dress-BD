@@ -867,7 +867,7 @@
   .home-section-explore:active { background: #111; color: #fff; border-color: #111; }
 }
 
-/* ---------- "আরও কালেকশন" links, budget links, best sellers / recently viewed rows, FAQ ---------- */
+/* ---------- "আরও কালেকশন" links, budget links, best sellers / recently viewed rows ---------- */
 .home-section:is([data-cat="more"], [data-cat="best"], [data-cat="recent"]) .home-section-title { font-size: 17px; letter-spacing: 0; line-height: 1.4; }
 .home-extra-row.is-short .home-row-arrow, .home-section[data-cat="recent"] :is(.home-section-viewall, .home-section-explore) { display: none !important; }
 @media (max-width: 767px) { .home-section:is([data-cat="more"], [data-cat="best"], [data-cat="recent"]) .home-section-title { font-size: 24px !important; line-height: 1.35 !important; } }
@@ -880,21 +880,9 @@
 .home-budget-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .home-budget-row a { display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 6px 8px; border: 1px solid #ddd2bd; background: #faf6ee; color: #111; font: 700 16px/1.35 var(--ah-sans); text-align: center; text-decoration: none; }
 .home-more-links a:hover, .home-budget-row a:hover { background: #111; border-color: #111; color: #fff; }
-.home-faq { max-width: 860px; margin: 40px auto 48px; padding: 0 16px; font-family: var(--ah-sans); color: #111; }
-.home-faq h2 { margin: 0 0 14px; font-size: 24px; line-height: 1.35; }
-.home-faq details { border-top: 1px solid #ddd8ce; }
-.home-faq details:last-of-type { border-bottom: 1px solid #ddd8ce; }
-.home-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 52px; padding: 8px 0; font-size: 16px; font-weight: 600; line-height: 1.5; cursor: pointer; list-style: none; }
-.home-faq summary::-webkit-details-marker { display: none; }
-.home-faq summary::after { content: "+"; flex: none; font-size: 22px; font-weight: 400; }
-.home-faq details[open] summary::after { content: "–"; }
-.home-faq p { margin: 0; padding: 0 32px 16px 0; font-size: 15px; line-height: 1.7; color: #45413b; }
-.home-faq p a { color: #111; }
-.home-faq-more { display: inline-flex; align-items: center; min-height: 48px; color: #111; font-size: 15px; font-weight: 700; }
-.home-more-links a:focus-visible, .home-budget-row a:focus-visible, .home-faq summary:focus-visible, .home-faq a:focus-visible { outline: 2px solid #b69655; outline-offset: 2px; }
+.home-more-links a:focus-visible, .home-budget-row a:focus-visible { outline: 2px solid #b69655; outline-offset: 2px; }
 @media (max-width: 767px) {
   .home-budget { margin: 18px auto 24px; padding: 0 14px; }
   .home-budget-row { grid-template-columns: 1fr 1fr; gap: 8px; }
   .home-budget-row a { min-height: 52px; font-size: 15px; }
-  .home-faq { margin: 28px auto 32px; }
 }
