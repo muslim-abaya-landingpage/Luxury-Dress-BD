@@ -206,21 +206,6 @@ body {
 @media (max-width: 560px) {
   .ms-story .home-promo-row { grid-template-columns: 1fr; gap: 8px; margin-top: 18px; }
 }
-.ms-story .home-promo-tile .home-promo-label, .ms-story .home-promo-tile .home-promo-cta { font-size: 15px; letter-spacing: 0; line-height: 1.45; }
-.ms-story .home-promo-tile.is-offer { background: #111; border-color: #111; color: #fff; }
-.home-promo-kicker { display: inline-block; margin-right: 10px; padding: 1px 9px; background: #e2c27d; color: #111; font-size: 13px; }
-/* Trust strip under the intro: fixed text in the page itself, so nothing moves while loading */
-.home-trust { list-style: none; margin: 0 0 22px; padding: 14px 0; display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid #e3ddd2; border-bottom: 1px solid #e3ddd2; }
-.home-trust li { padding: 0 16px; border-left: 1px solid #e3ddd2; font-size: 13px; line-height: 1.55; color: #55504a; }
-.home-trust li:first-child { border-left: 0; }
-.home-trust b { display: block; font-size: 14.5px; color: #111; }
-.home-trust a { color: inherit; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: #c9b48a; }
-@media (max-width: 860px) {
-  .home-trust { grid-template-columns: 1fr 1fr; gap: 10px 0; margin-bottom: 16px; padding: 10px 0; }
-  .home-trust li { padding: 0 10px; font-size: 12px; }
-  .home-trust li:nth-child(odd) { border-left: 0; padding-left: 2px; }
-  .home-trust b { font-size: 13.5px; }
-}
 @media (prefers-reduced-motion: reduce) {
   .ms-card, .ms-intro-slide, .ms-card-text { transition: none; }
 }
@@ -1042,8 +1027,108 @@ body {
 #homeCatnav{display:none!important}
 </style>
 
+<style id="home-layout">
+/* Homepage arrangement (Dec 2026): slim one-line header, large card deck with a plain list, two strips, big category
+   titles with four cards in a row, video between the rows, reviews, account strip. Everything is scoped to the
+   homepage. Corners stay flat (owner's rule); only the small buttons are pills. */
+:root{--site-header-h:66px}
+body.ma-home.global-layout,body.ma-home{background:#fff}
+body.ma-home .header-top-bar,body.ma-home .header-announcement-bar{display:none!important}
+body.ma-home #site-header-mount,body.ma-home.has-sticky-header #site-header-mount{min-height:var(--site-header-h)}
+@media(min-width:1024px){body.ma-home .header-middle-nav,body.ma-home .header-middle-nav .nav-row{min-height:65px;height:auto;padding-top:0!important;padding-bottom:0!important}}
+body.ma-home .ms-story{max-width:1440px;padding:44px 32px 8px;font-family:var(--ah-sans,"Segoe UI",sans-serif)}
+body.ma-home .ms-intro{margin-bottom:44px}
+body.ma-home .ms-board{padding:0;background:none;border:0}
+body.ma-home :is(.ms-index-bg,.ms-progress,.ms-list-kicker,.ms-li-thumb,.ms-li-price){display:none}
+body.ma-home .ms-card::after{display:none}
+body.ma-home .ms-card-name{font:800 23px/1.25 var(--ah-sans,"Segoe UI",sans-serif);letter-spacing:-.01em}
+body.ma-home .ms-card-cat{color:rgba(255,255,255,.8);font-size:10px;letter-spacing:.2em}
+body.ma-home .ms-card-cta{background:#fff;color:#111;border-color:#fff;border-radius:999px;padding:9px 16px;letter-spacing:.06em}
+body.ma-home .ms-arrow{width:42px;height:42px;background:#fff;border:1px solid #e2e2e2;color:#222;box-shadow:0 3px 10px rgba(0,0,0,.08)}
+body.ma-home .ms-arrow:hover{background:#111;color:#fff}
+body.ma-home .ms-count{font:600 13px/1 var(--ah-sans,"Segoe UI",sans-serif);color:#6b6b6b}
+@media(min-width:861px){
+  body.ma-home .ms-board{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start;min-height:0}
+  body.ma-home .ms-deck{max-width:660px;height:560px}
+  body.ma-home .ms-card{width:420px;height:560px;margin-left:-210px;border:1px solid #1c1c1c}
+  body.ma-home .ms-card.is-prev{transform:translateX(-25%) scale(.93) rotate(-3.5deg);opacity:.7;filter:blur(2px);border-color:transparent}
+  body.ma-home .ms-card.is-next{transform:translateX(25%) scale(.93) rotate(3.5deg);opacity:.7;filter:blur(2px);border-color:transparent}
+  body.ma-home .ms-list{justify-content:flex-start;padding:34px 104px 0 0}
+  body.ma-home .ms-list-title{margin:0 0 18px;font-size:11px;letter-spacing:.34em}
+  body.ma-home .ms-list-items{max-height:440px;-webkit-mask-image:linear-gradient(to bottom,#000 88%,transparent);mask-image:linear-gradient(to bottom,#000 88%,transparent)}
+  body.ma-home .ms-li{min-height:70px;padding:10px 0 10px 60px;border-bottom:1px solid #f0f0f0}
+  body.ma-home .ms-li-meta{font-size:11px;font-weight:700;letter-spacing:.03em;color:#6f6f6f}
+  body.ma-home .ms-li-name,body.ma-home .ms-li.is-active .ms-li-name{font:700 16px/1.4 var(--ah-sans,"Segoe UI",sans-serif);color:#111}
+  body.ma-home .ms-li.is-active .ms-li-meta{color:#a5762a}
+  body.ma-home .ms-li.is-active::before{content:"\2190";left:4px;top:50%;width:auto;height:auto;background:none;font-size:16px;line-height:1;transform:translateY(-50%);color:#111}
+  body.ma-home .ms-li.is-active::after{content:"";position:absolute;left:32px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:#c9a24d}
+}
+@media(min-width:861px) and (max-width:1180px){
+  body.ma-home .ms-deck{height:460px}
+  body.ma-home .ms-card{width:345px;height:460px;margin-left:-172px}
+  body.ma-home .ms-list{padding-right:16px}
+}
+body.ma-home .ms-story .home-promo-row{margin:40px 0 0;padding-top:16px;border-top:1px solid #f0f0f0;gap:16px}
+body.ma-home .home-promo-tile{min-height:46px;box-sizing:border-box;padding:10px 24px;background:#f6f5f2;border:1px solid #e6e6e6;color:#171717}
+body.ma-home .home-promo-tile.is-dark{background:#0a0a0a;border-color:#0a0a0a;color:#fff}
+body.ma-home .ms-story :is(.home-promo-label,.home-promo-cta){font-size:13px;font-weight:600;letter-spacing:.08em}
+/* category rows */
+body.ma-home .home-section{max-width:1440px;margin:56px auto 0;padding:0 32px;animation:none}
+body.ma-home .home-section-head{align-items:flex-end;margin:0 0 28px;padding-bottom:16px;border-bottom:1px solid #ececec}
+body.ma-home .home-section .home-section-title{font:800 30px/1.2 var(--ah-sans,"Segoe UI",sans-serif)!important;letter-spacing:-.025em;text-transform:uppercase;color:#171717}
+body.ma-home .home-section .home-section-viewall{padding:8px 0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:#171717;font-size:14px!important;font-weight:700;letter-spacing:.14em!important;display:inline-flex;align-items:center;gap:8px}
+body.ma-home .home-section .home-section-viewall:hover{text-decoration:underline;text-underline-offset:5px}
+body.ma-home .home-viewall-arrow{display:inline;letter-spacing:0;font-size:16px}
+body.ma-home .home-section .home-section-explore{display:flex;align-items:center;justify-content:center;gap:10px;width:fit-content;min-height:40px;margin:38px auto 0;padding:0 32px;border:1px solid #d4d4d4;border-radius:999px;background:#fff;color:#262626;text-decoration:none;font:700 12px/1 var(--ah-sans,"Segoe UI",sans-serif)!important;letter-spacing:.16em!important;text-transform:uppercase;white-space:nowrap}
+body.ma-home .home-section .home-section-explore:hover{border-color:#111}
+body.ma-home .home-section-body{overflow:visible}
+body.ma-home .home-row-arrow{top:42%;width:40px;height:40px;background:#fff;border:1px solid #ececec;box-shadow:0 3px 12px rgba(0,0,0,.12);-webkit-backdrop-filter:none;backdrop-filter:none}
+body.ma-home .home-row-arrow.prev{left:-13px}
+body.ma-home .home-row-arrow.next{right:-13px}
+body.ma-home #homeSections .ah-card{background:#fff;border:1px solid #ededed;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+body.ma-home #homeSections .ah-card:hover{transform:none;border-color:#d8d8d8}
+body.ma-home #homeSections .ah-card-media{aspect-ratio:3/4}
+body.ma-home #homeSections .ah-card-cat{display:none}
+body.ma-home #homeSections .ah-card-cta{background:#fff!important;color:#111!important;border:1px solid #111!important}
+body.ma-home #homeSections .ah-card-cta:hover{background:#111!important;color:#fff!important}
+@media(min-width:721px){
+  body.ma-home .home-row{grid-auto-columns:calc((100% - 28px)/3);gap:14px}
+  body.ma-home #homeSections .ah-card-body{padding:12px;gap:5px}
+  body.ma-home #homeSections .ah-card-name{font-size:14px;font-weight:700;-webkit-line-clamp:1}
+  body.ma-home #homeSections .ah-card-price{font-size:16px;font-weight:800;padding:0}
+}
+@media(min-width:1024px){body.ma-home .home-row{grid-auto-columns:calc((100% - 42px)/4)}}
+/* video */
+body.ma-home .home-watch{max-width:1440px;margin:72px auto 88px;padding:0 16px;text-align:center}
+.home-watch-title{display:inline-flex;flex-direction:column;margin:0;font:800 46px/.9 var(--ah-sans,"Segoe UI",sans-serif);letter-spacing:-.03em;text-transform:uppercase;color:#111}
+.home-watch-title em{align-self:flex-end;font:italic 400 31px/1.1 "Playfair Display",Georgia,serif;letter-spacing:0;text-transform:none;color:#767676}
+.home-watch-sub{display:flex;align-items:center;justify-content:center;gap:16px;margin:18px 0 32px;font-size:12px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:#5c5c5c}
+.home-watch-sub::before,.home-watch-sub::after{content:"";width:32px;height:1px;background:#c9a24d}
+body.ma-home .home-watch .lux-video-grid{display:flex;justify-content:center;gap:28px;flex-wrap:wrap}
+body.ma-home .home-watch .lux-video-card{width:min(328px,84vw);border:0;background:#fff;box-shadow:0 24px 60px rgba(0,0,0,.2);text-align:left}
+body.ma-home .home-watch .lux-video-ratio{aspect-ratio:9/15;height:auto;padding:0}
+body.ma-home .home-watch :is(.lux-video-facade,.lux-video-facade img){width:100%;height:100%;object-fit:cover}
+/* account strip */
+.home-account{max-width:1376px;box-sizing:border-box;margin:0 auto 56px;width:calc(100% - 64px);padding:28px 32px;display:flex;align-items:center;justify-content:space-between;gap:24px;background:#f6f5f2;border:1px solid #e6e3dc;font-family:var(--ah-sans,"Segoe UI",sans-serif)}
+.home-account h2{margin:6px 0;font-size:20px;line-height:1.35;color:#111}
+.home-account p{margin:0;font-size:13px;line-height:1.5;color:#5c5c5c}
+.home-account .home-account-kicker{font-size:11px;letter-spacing:.16em;text-transform:uppercase}
+.home-account-btn{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 24px;border:1px solid #d4d4d4;border-radius:999px;background:#fff;color:#111;font-size:14px;font-weight:600;text-decoration:none}
+.home-account-btn:hover{border-color:#111}
+.home-account-btn:focus-visible,.home-section-explore:focus-visible{outline:2px solid #b69655;outline-offset:2px}
+@media(max-width:860px){body.ma-home .ms-story{padding:22px 14px 4px}body.ma-home .ms-intro{margin-bottom:18px}body.ma-home .ms-story .home-promo-row{margin-top:20px;gap:8px}}
+@media(max-width:720px){
+  body.ma-home .home-section{margin:40px auto 0;padding:0 14px}
+  body.ma-home .home-section .home-section-title{font-size:26px!important}
+  body.ma-home .home-section-head{margin-bottom:18px;align-items:flex-start}
+  body.ma-home .home-section .home-section-viewall{padding:0;font-size:12px!important}
+  body.ma-home .home-section .home-section-explore{margin-top:24px;min-height:44px}
+  body.ma-home .home-watch{margin:52px auto 72px}.home-watch-sub{gap:10px;font-size:11px;letter-spacing:.12em}
+  .home-account{width:calc(100% - 28px);margin-bottom:28px;padding:22px 18px;flex-direction:column;align-items:flex-start;gap:16px}
+}
+</style>
 </head>
-<body>
+<body class="ma-home">
 <div id="localFileBanner" style="display:none;max-width:1180px;margin:10px auto 0;padding:10px 14px;background:#fff8e6;border:1px solid #e8c96a;border-radius:10px;font-size:13px;line-height:1.5;color:#5c4a12;text-align:center">
     <strong>Notice:</strong> To ensure proper functionality, please run the <strong>ADMIN-start-server.bat</strong> file before accessing
     <a href="http://localhost:5500/index.html" style="font-weight:700">localhost:5500</a>.
@@ -1073,12 +1158,6 @@ height="5" width="5" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
     <div class="ms-intro-dots" aria-label="Intro"><button type="button" class="is-active" aria-label="1" aria-current="true"></button><button type="button" aria-label="2"></button></div>
   </div>
-  <ul class="home-trust" aria-label="কেনাকাটার সুবিধা">
-    <li><b>ক্যাশ অন ডেলিভারি</b><span>সারা বাংলাদেশে, হাতে পেয়ে টাকা</span></li>
-    <li><b>দ্রুত ডেলিভারি</b><span>ঢাকায় ২–৩ দিন, বাইরে ৩–৫ দিন</span></li>
-    <li><b>রিটার্ন ও এক্সচেঞ্জ</b><span><a href="/refund">সমস্যা হলে ২৪ ঘণ্টার মধ্যে জানান</a></span></li>
-    <li><b>সরাসরি সাহায্য</b><span><a href="https://wa.me/8801551642683" target="_blank" rel="noopener">WhatsApp বা ফোনে কথা বলুন</a></span></li>
-  </ul>
   <div id="msBoard" class="ms-board" tabindex="-1">
     <div class="ms-stage">
       <span class="ms-index-bg" aria-hidden="true">01</span>
@@ -1097,13 +1176,13 @@ height="5" width="5" style="display:none;visibility:hidden"></iframe></noscript>
     </div>
   </div>
   <div class="home-promo-row">
-    <a class="home-promo-tile is-offer" href="/category?all=1" id="homeFreeDeliveryOffer">
-      <span class="home-promo-label"><span class="home-promo-kicker">অফার</span><span id="homeFreeDeliveryText">৩টি বা তার বেশি পণ্যে সারা দেশে ডেলিভারি ফ্রি</span></span>
-      <span class="home-promo-cta">কেনাকাটা করুন</span>
+    <a class="home-promo-tile" href="/category?all=1" id="homeFreeDeliveryOffer">
+      <span class="home-promo-label" id="homeFreeDeliveryText">Free delivery on 3+ items</span>
+      <span class="home-promo-cta">Shop now <span aria-hidden="true">&rarr;</span></span>
     </a>
-    <a class="home-promo-tile" href="/order-track">
-      <span class="home-promo-label">আপনার অর্ডার কোথায় আছে?</span>
-      <span class="home-promo-cta">ট্র্যাক করুন</span>
+    <a class="home-promo-tile is-dark" href="/order-track">
+      <span class="home-promo-label">Track your order</span>
+      <span class="home-promo-cta">Track now <span aria-hidden="true">&rarr;</span></span>
     </a>
   </div>
 </section>
@@ -1118,54 +1197,14 @@ height="5" width="5" style="display:none;visibility:hidden"></iframe></noscript>
 </section>
 <script defer src="product-video-carousel.js?v=1"></script>
 
-<!-- Best sellers: product IDs from real confirmed orders (/api/best-sellers). Stays hidden when there is not enough data. -->
-<div id="homeBestSellers" class="home-extra-row" hidden></div>
-
-<!-- Shop by budget: opens the all-products page with that price range chosen -->
-<nav class="home-budget" aria-label="বাজেট অনুযায়ী কিনুন">
-  <h2 class="home-budget-title">বাজেট অনুযায়ী কিনুন</h2>
-  <div class="home-budget-row">
-    <a href="/category?all=1&amp;max=500">৳৫০০-এর মধ্যে</a>
-    <a href="/category?all=1&amp;min=500&amp;max=1000">৳৫০০ – ৳১০০০</a>
-    <a href="/category?all=1&amp;min=1000&amp;max=1500">৳১০০০ – ৳১৫০০</a>
-    <a href="/category?all=1&amp;min=1500">৳১৫০০-এর উপরে</a>
-  </div>
-</nav>
-
 <!-- Category product sections -->
 <main id="homeSections" class="home-sections"></main>
-
-<!-- Products this visitor opened earlier (kept only in their own browser) -->
-<div id="homeRecentlyViewed" class="home-extra-row" hidden></div>
 
 <!-- Loading placeholder (hidden once sections render) -->
 <div id="homeSkeleton" class="home-skeleton" hidden aria-hidden="true">
   <div class="sk-row"><div class="sk-card"></div><div class="sk-card"></div><div class="sk-card"></div></div>
 </div>
 
-<!-- Order actions + trust badges -->
-<section id="premium-collection" class="home-order-strip ah-wrap" style="scroll-margin-top:100px;">
-
-    <div class="button-row-wrapper" role="group" aria-label="সরাসরি অর্ডার করুন">
-    <!-- WhatsApp Button -->
-    <a href="https://wa.me/8801551642683?text=Hi%2C%20I%20want%20to%20order" target="_blank" rel="noopener" class="premium-action-btn whatsapp-btn-style">
-        <i class="ma-ico" aria-hidden="true"><svg viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M380.9 97.1C339 55.1 283.2 32 223.9 32c-122.4 0-222 99.6-222 222 0 39.1 10.2 77.3 29.6 111L0 480l117.7-30.9c32.4 17.7 68.9 27 106.1 27h.1c122.3 0 224.1-99.6 224.1-222 0-59.3-25.2-115-67.1-157zm-157 341.6c-33.2 0-65.7-8.9-94-25.7l-6.7-4-69.8 18.3L72 359.2l-4.4-7c-18.5-29.4-28.2-63.3-28.2-98.2 0-101.7 82.8-184.5 184.6-184.5 49.3 0 95.6 19.2 130.4 54.1 34.8 34.9 56.2 81.2 56.1 130.5 0 101.8-84.9 184.6-186.6 184.6zm101.2-138.2c-5.5-2.8-32.8-16.2-37.9-18-5.1-1.9-8.8-2.8-12.5 2.8-3.7 5.6-14.3 18-17.6 21.8-3.2 3.7-6.5 4.2-12 1.4-32.6-16.3-54-29.1-75.5-66-5.7-9.8 5.7-9.1 16.3-30.3 1.8-3.7.9-6.9-.5-9.7-1.4-2.8-12.5-30.1-17.1-41.2-4.5-10.8-9.1-9.3-12.5-9.5-3.2-.2-6.9-.2-10.6-.2-3.7 0-9.7 1.4-14.8 6.9-5.1 5.6-19.4 19-19.4 46.3 0 27.3 19.9 53.7 22.6 57.4 2.8 3.7 39.1 59.7 94.8 83.8 35.2 15.2 49 16.5 66.6 13.9 10.7-1.6 32.8-13.4 37.4-26.4 4.6-13 4.6-24.1 3.2-26.4-1.3-2.5-5-3.9-10.5-6.6z"/></svg></i>
-        <span>WhatsApp</span>
-    </a>
-
-    <!-- IMO Button (সংশোধিত ক্লাসের নাম) -->
-    <a href="im://im?s=01551642683" class="premium-action-btn imo-btn-style">
-        <i class="ma-ico" aria-hidden="true"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M256 448c141.4 0 256-93.1 256-208S397.4 32 256 32S0 125.1 0 240c0 45.1 17.7 86.8 47.7 120.9c-1.9 24.5-11.4 46.3-21.4 62.9c-5.5 9.2-11.1 16.6-15.2 21.6c-2.1 2.5-3.7 4.4-4.9 5.7c-.6 .6-1 1.1-1.3 1.4l-.3 .3 0 0 0 0 0 0 0 0c-4.6 4.6-5.9 11.4-3.4 17.4c2.5 6 8.3 9.9 14.8 9.9c28.7 0 57.6-8.9 81.6-19.3c22.9-10 42.4-21.9 54.3-30.6c31.8 11.5 67 17.9 104.1 17.9zM128 208a32 32 0 1 1 0 64 32 32 0 1 1 0-64zm128 0a32 32 0 1 1 0 64 32 32 0 1 1 0-64zm96 32a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg></i>
-        <span>IMO</span>
-    </a>
-
-    <!-- Call Button -->
-    <a href="tel:01551642683" class="premium-action-btn call-btn-style">
-        <i class="ma-ico" aria-hidden="true"><svg viewBox="0 0 512 512" aria-hidden="true" focusable="false"><path d="M347.1 24.6c7.7-18.6 28-28.5 47.4-23.2l88 24C499.9 30.2 512 46 512 64c0 247.4-200.6 448-448 448c-18 0-33.8-12.1-38.6-29.5l-24-88c-5.3-19.4 4.6-39.7 23.2-47.4l96-40c16.3-6.8 35.2-2.1 46.3 11.6L207.3 368c70.4-33.3 127.4-90.3 160.7-160.7L318.7 167c-13.7-11.2-18.4-30-11.6-46.3l40-96z"/></svg></i>
-        <span>কল করুন</span>
-    </a>
-</div>
-</section>
 <script defer src="hero-banner-config.js?v=3971164f6e45a095"></script>
 <!-- Catalog scripts are static + deferred so they download in parallel (not one-by-one after DOMContentLoaded) and run in this order before the homepage renderer. -->
 <script defer src="product-config.js?v=9f0fe21a5d0fbb0f"></script>
@@ -1183,19 +1222,22 @@ height="5" width="5" style="display:none;visibility:hidden"></iframe></noscript>
 <script defer src="cart-drawer.js?v=8a0d2d850d4a01e6"></script>
 <script defer src="custom-size-modal.js?v=eefc27194c414118"></script>
 
-<section id="main-video-section" style="background:#fff; padding:25px 15px; scroll-margin-top:100px;">
-    <div class="lux-video-wrap">
-        <h2 class="lux-video-title">ভিডিওতে কাপড় ও ফিনিশিং দেখুন</h2>
-        <p class="lux-video-subtitle">আসল ভিডিও দেখে, খুঁটিনাটি মিলিয়ে তারপর অর্ডার করুন।</p>
+<!-- Moved between the category rows by index-home-muslim-abaya.js (placeVideo) once they are rendered. -->
+<section id="main-video-section" class="home-watch" aria-labelledby="homeWatchTitle">
+    <h2 id="homeWatchTitle" class="home-watch-title">Watch <em>&amp; Order</em></h2>
+    <p class="home-watch-sub"><span>Real fabric &middot; Real finishing</span></p>
+    <div class="lux-video-grid" id="luxVideoGrid"></div>
+</section>
+<script defer src="video-config.js?v=9b291340aeb72f2b"></script>
+<script defer src="index-video-render.js?v=1daff8c83e2d88bf"></script>
 
-       <div class="lux-video-grid" id="luxVideoGrid"></div>
-        <script defer src="video-config.js?v=9b291340aeb72f2b"></script>
-        <script defer src="index-video-render.js?v=1daff8c83e2d88bf"></script>
-        <div class="lux-video-cta">
-            <a href="#premium-collection" class="lux-btn lux-btn-primary" onclick="if(typeof goToShopFromVideo==='function'){goToShopFromVideo(event);}"><i class="ma-ico" aria-hidden="true"><svg viewBox="0 0 448 512" aria-hidden="true" focusable="false"><path d="M160 112c0-35.3 28.7-64 64-64s64 28.7 64 64v48H160V112zm-48 48H48c-26.5 0-48 21.5-48 48V416c0 53 43 96 96 96H352c53 0 96-43 96-96V208c0-26.5-21.5-48-48-48H336V112C336 50.1 285.9 0 224 0S112 50.1 112 112v48zm24 48a24 24 0 1 1 0 48 24 24 0 1 1 0-48zm152 24a24 24 0 1 1 48 0 24 24 0 1 1 -48 0z"/></svg></i> অর্ডার করুন</a>
-            <a href="https://www.youtube.com/watch?v=Wyrw0gzKMqk" target="_blank" rel="noopener" class="lux-btn lux-btn-secondary">YouTube-এ দেখুন</a>
-        </div>
-    </div>
+<section class="home-account" aria-labelledby="homeAccountTitle">
+  <div>
+    <p class="home-account-kicker">Muslim Abaya account</p>
+    <h2 id="homeAccountTitle">Order faster, track every parcel</h2>
+    <p>Sign in once and keep your orders and address in one place.</p>
+  </div>
+  <a class="home-account-btn" href="/signin">Sign in / Google <span aria-hidden="true">&rarr;</span></a>
 </section>
 
 <div id="site-footer-mount"></div>

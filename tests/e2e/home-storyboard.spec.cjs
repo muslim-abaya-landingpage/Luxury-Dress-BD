@@ -43,14 +43,14 @@ test('intro, 12 newest products (at most two per category first), counter and li
   // flat corners on the cards and strips
   expect(await page.locator('.ms-card').first().evaluate((e) => getComputedStyle(e).borderRadius)).toBe('0px');
   await expect(page.locator('.ms-story .home-promo-tile')).toHaveCount(2);
-  await expect(page.locator('.ms-story .home-promo-tile').nth(0)).toContainText('ডেলিভারি ফ্রি');
+  await expect(page.locator('.ms-story .home-promo-tile').nth(0)).toContainText(/free delivery/i);
   await expect(page.locator('.ms-story .home-promo-tile').nth(1)).toHaveAttribute('href', '/order-track');
 });
 
 test('clicking the front card opens its product; clicking a tilted card only brings it forward', async ({ page }) => {
   await open(page, 1280);
   const next = await page.locator('.ms-card.is-next').boundingBox();
-  await page.mouse.click(next.x + next.width - 12, next.y + next.height / 2); // its visible right edge
+  await page.mouse.click(next.x + next.width - 34, next.y + next.height / 2); // its visible right edge
   await expect(page.locator('.ms-count')).toHaveText('02 / 12');
   const href = await page.locator('.ms-card.is-active').getAttribute('href');
   await page.locator('.ms-card.is-active').click();
@@ -93,10 +93,10 @@ test('phone: sections like the reference — big title, "VIEW ALL →" below, tw
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('desktop: Explore collection button stays hidden, View All stays beside the title', async ({ page }) => {
+test('desktop: Explore collection button under the row, View All beside the title', async ({ page }) => {
   await open(page, 1280);
   const sec = page.locator('#homeSections .home-section').first();
-  await expect(sec.locator('.home-section-explore')).toBeHidden();
+  await expect(sec.locator('.home-section-explore')).toBeVisible();
   const title = await sec.locator('.home-section-title').boundingBox();
   const view = await sec.locator('.home-section-viewall').boundingBox();
   expect(view.x).toBeGreaterThan(title.x + title.width);

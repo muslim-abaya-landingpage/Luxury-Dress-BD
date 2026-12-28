@@ -1349,23 +1349,7 @@ function buildNavMenuItems() {
       if (document.visibilityState === 'hidden') run();
     });
   }
-  /** Remembers the last products opened in this browser (IDs only) for "সম্প্রতি দেখেছেন" on the homepage. */
-  function rememberViewedProduct() {
-    var id = document.documentElement.getAttribute('data-product-id');
-    if (!id) {
-      var m = /^\/product\/([^/?#]+)\/?$/.exec(window.location.pathname);
-      try { id = m ? decodeURIComponent(m[1]).replace(/\.html$/i, '') : ''; } catch (e) { id = ''; }
-    }
-    if (!id) return;
-    try {
-      var list = JSON.parse(localStorage.getItem('ma_recent_products') || '[]');
-      if (!Array.isArray(list)) list = [];
-      list = [id].concat(list.filter(function (x) { return x !== id; })).slice(0, 12);
-      localStorage.setItem('ma_recent_products', JSON.stringify(list));
-    } catch (e) {}
-  }
   function runHeaderBoot() {
-    rememberViewedProduct();
     // product-config.js is loaded as a deferred script before DOMContentLoaded;
     // let the owner-managed store logo override the theme's default brand asset.
     var storeBrand = window.SITE_LINKS && window.SITE_LINKS.brand;

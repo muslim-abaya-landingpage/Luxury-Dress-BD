@@ -19,9 +19,6 @@
       text: "আপু ড্রেস পেয়ে গেছি আপু ❤️" }
   ];
 
-  var STAR =
-    '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87L18.18 22 12 18.56 5.82 22 7 14.14l-5-4.87 6.91-1.01L12 2z"/></svg>';
-
   var ICON_MESSENGER =
     '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.906 1.447 5.492 3.708 7.17V22l3.405-1.87c.907.25 1.867.385 2.887.385 5.523 0 10-4.145 10-9.243S17.523 2 12 2zm1.043 12.414-2.564-2.736-5.012 2.736L10.9 8.586l2.628 2.736 4.957-2.736-6.442 6.828z"/></svg>';
 
@@ -62,28 +59,19 @@
       '<a class="ma-review-shot" href="/' + esc(r.image) + '" target="_blank" rel="noopener" aria-label="চ্যাটের স্ক্রিনশট বড় করে দেখুন">' +
       '<img src="/' + esc(r.image) + '" width="' + r.w + '" height="' + r.h + '" alt="ক্রেতার চ্যাট: ' + esc(r.text) + '" loading="lazy" decoding="async" draggable="false"></a>' +
       '<div class="ma-review-shot-body">' +
-      '<span class="ma-review-platform ' + platformClass(r.platform) + '">' + platformIcon(r.platform) + esc(r.platform) + "</span>" +
       '<p class="ma-review-text">“' + esc(r.text) + '”</p>' +
+      '<div class="ma-review-foot"><span class="ma-review-platform ' + platformClass(r.platform) + '">' + platformIcon(r.platform) + esc(r.platform) + "</span><span>Customer chat</span></div>" +
       "</div></article>"
     );
   }
 
-  function buildHtml(fbUrl, waUrl) {
+  function buildHtml() {
     var cards = REVIEWS.map(reviewCard).join("");
     return (
       '<div class="ma-reviews-wrap">' +
       '<div class="ma-reviews-head">' +
-      '<div class="ma-reviews-eyebrow">' +
-      STAR +
-      " ক্রেতাদের কথা</div>" +
-      '<h2 class="ma-reviews-title" id="ma-reviews-title">Messenger ও WhatsApp-এ ক্রেতারা যা বলেছেন</h2>' +
-      '<p class="ma-reviews-subtitle">আসল চ্যাটের স্ক্রিনশট। ক্রেতাদের গোপনীয়তার জন্য নাম ও ছবি ঢেকে দেওয়া হয়েছে।</p>' +
-      "</div>" +
-      '<div class="ma-reviews-summary">' +
-      // Only facts the shop can stand behind. No average rating or customer count here unless it is calculated from real data.
-      '<div class="ma-reviews-stat"><strong>ক্যাশ অন ডেলিভারি</strong><span>সারা বাংলাদেশে</span></div>' +
-      '<div class="ma-reviews-stat"><strong>২–৩ দিন</strong><span>ঢাকায় · বাইরে ৩–৫ দিন</span></div>' +
-      '<div class="ma-reviews-stat"><strong>আসল চ্যাট</strong><span>Messenger &amp; WhatsApp</span></div>' +
+      '<div class="ma-reviews-eyebrow">Customer reviews</div>' +
+      '<h2 class="ma-reviews-title" id="ma-reviews-title">What our customers say</h2>' +
       "</div>" +
       '<div class="ma-reviews-track-wrap">' +
       '<div class="ma-reviews-track" id="maReviewsTrack" tabindex="0" aria-label="Client review screenshots">' +
@@ -97,14 +85,8 @@
       "</div>" +
       '<div class="ma-reviews-dots" id="maReviewsDots"></div>' +
       "</div>" +
-      '<div class="ma-reviews-cta">' +
-      '<a href="' +
-      esc(waUrl) +
-      '" target="_blank" rel="noopener" class="ma-reviews-cta-btn ma-reviews-cta-primary">WhatsApp-এ অর্ডার</a>' +
-      '<a href="' +
-      esc(fbUrl) +
-      '" target="_blank" rel="noopener" class="ma-reviews-cta-btn ma-reviews-cta-secondary">Facebook-এ মেসেজ দিন</a>' +
-      "</div></div>"
+      '<div class="ma-reviews-cta"><a href="/community" class="ma-reviews-more">See customer looks <span aria-hidden="true">&rarr;</span></a></div>' +
+      "</div>"
     );
   }
 
@@ -574,7 +556,7 @@
       mountEl = document.createElement("section");
       mountEl.id = "ma-customer-reviews-mount";
       mountEl.setAttribute("aria-labelledby", "ma-reviews-title");
-      footerMount.parentNode.insertBefore(mountEl, footerMount);
+      footerMount.parentNode.insertBefore(mountEl, document.querySelector(".home-account") || footerMount);
     }
 
     // Hidden until the stylesheet is confirmed loaded — this is what
@@ -582,14 +564,7 @@
     // hard refresh, when the markup could paint before its CSS did.
     mountEl.style.visibility = "hidden";
 
-    var fbUrl =
-      (global.SITE_SEO && global.SITE_SEO.social && global.SITE_SEO.social.facebook) ||
-      "https://www.facebook.com/muslimabayaa";
-    var waUrl =
-      (global.SITE_SEO && global.SITE_SEO.social && global.SITE_SEO.social.whatsapp) ||
-      "https://wa.me/8801551642683";
-
-    mountEl.innerHTML = buildHtml(fbUrl, waUrl);
+    mountEl.innerHTML = buildHtml();
     var activateCarousel = initCarousel(document.getElementById("maReviewsTrack"));
     global.__maCustomerReviewsMounted = true;
 
