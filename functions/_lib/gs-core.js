@@ -6269,62 +6269,10 @@ function getPageAccessToken_(pageId) {
 }
 
 function sendMessengerText_(pageId, psid, text, quickReplies) {
-  var token = getPageAccessToken_(pageId);
-  if (!token || !psid) return { ok: false, code: 'MISSING_TOKEN' };
-  var payload = {
-    recipient: { id: String(psid) },
-    messaging_type: 'RESPONSE',
-    message: { text: String(text || '').slice(0, 2000), metadata: 'ma_bot' }
-  };
-  if (quickReplies && quickReplies.length) payload.message.quick_replies = quickReplies;
-  try {
-    var res = UrlFetchApp.fetch('https://graph.facebook.com/v21.0/me/messages?access_token=' + encodeURIComponent(token), {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify(payload),
-      muteHttpExceptions: true
-    });
-    return { ok: res.getResponseCode() === 200, body: res.getContentText() };
-  } catch (sendErr) {
-    return { ok: false, error: String(sendErr.message || sendErr) };
-  }
-}
-
-/**
- * Messenger "generic template" product card — photo, name, price and an "অর্ডার করুন" button
- * linking to the product page. Used by msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) for automatic
- * catalog-match replies — the Messenger equivalent of WhatsApp's photo+caption (Messenger's Send
- * API has no inline image+caption message type, so a card is the closest match). Kept separate
- * from inboxProductCard_ (the admin's manual "🛍 পণ্য" send button): that one also validates
- * admin-typed Title/Url/ImageUrl coming from an HTTP request, while here the catalog data (built
- * from the site's own product list) is already trusted.
- */
-function msgrSendProductCard_(pageId, psid, title, subtitle, url, imageUrl) {
-  var token = msgrPageToken_(pageId);
-  if (!token || !psid || !title || !url) return { ok: false, error: 'MISSING_FIELDS' };
-  var element = {
-    title: String(title).slice(0, 80),
-    subtitle: String(subtitle || '').slice(0, 80),
-    default_action: { type: 'web_url', url: url },
-    buttons: [{ type: 'web_url', url: url, title: 'অর্ডার করুন' }]
-  };
-  if (imageUrl) element.image_url = imageUrl;
-  try {
-    var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/me/messages?access_token=' + encodeURIComponent(token), {
-      method: 'post',
-      contentType: 'application/json',
-      payload: JSON.stringify({ recipient: { id: String(psid) }, messaging_type: 'RESPONSE', message: { metadata: 'ma_bot', attachment: { type: 'template', payload: { template_type: 'generic', elements: [element] } } } }),
-      muteHttpExceptions: true
-    });
-    var body = {};
-    try { body = JSON.parse(res.getContentText() || '{}'); } catch (parseErr) {}
-    if (res.getResponseCode() !== 200 || !body.message_id) {
-      return { ok: false, error: 'SEND_FAILED', message: String((body.error || {}).message || ('HTTP ' + res.getResponseCode())).slice(0, 200) };
-    }
-    return { ok: true, messageId: body.message_id };
-  } catch (err) {
-    return { ok: false, error: 'NETWORK_ERROR', message: String(err && err.message || err).slice(0, 200) };
-  }
+  if (!psid) return { ok: false, code: 'MISSING_RECIPIENT' };
+  var message = { text: String(text || '').slice(0, 2000), metadata: 'ma_bot' };
+  if (quickReplies && quickReplies.length) message.quick_replies = quickReplies;
+  return msgrPostMessage_(pageId, psid, message); // ProductHelp.gs: also records why a send was refused
 }
 
 function normalizeMsgrText_(s) {
@@ -6445,16 +6393,28 @@ function messengerWebhook_(e) {
           } else if (ev.message && ev.message.quick_reply && /^menu_/.test(String(ev.message.quick_reply.payload || ''))) {
             var pickedText = msgrMenuAnswer_(pageId, String(psid), String(ev.message.quick_reply.payload).slice(5));
             if (pickedText && sendMessengerText_(pageId, psid, pickedText, custQuickReplies_()).ok) replySent = pickedText;
+          } else if (ev.postback && /^prod_/.test(String(ev.postback.payload || ''))) {
+            // "দাম ও সাইজ" on a product card (ProductHelp.gs): answered even while a person is in the chat.
+            var productText = phPickedText_(pageId, String(psid), String(ev.postback.payload));
+            if (sendMessengerText_(pageId, psid, productText).ok) replySent = productText;
           } else if (custHumanActive_(pageId, String(psid))) {
             // A person of the shop is answering: only a complete order or an order ID gets an automatic answer.
             var quietText = ev.message && ev.message.text ? waTryAutoCreateOrder_('msgr:' + pageId + ':' + psid, ev.message.text) || custOrderReply_(ev.message.text) : '';
             if (quietText && sendMessengerText_(pageId, psid, quietText).ok) replySent = quietText;
           } else if (ev.message && !ev.message.text && ev.message.attachments && ev.message.attachments.length) {
             var att = ev.message.attachments[0] || {};
-            var mediaText = att.payload && att.payload.sticker_id ? '' : custMediaReply_(att.type);
-            if (mediaText && custOnce_('media', pageId, psid, CUST_MEDIA_SECONDS_) && sendMessengerText_(pageId, psid, mediaText).ok) replySent = mediaText;
-          } else if (ev.message && ev.message.text) {
-            var fallbackBuilt = buildMessengerAutoReplyWithMatch_(ev.message.text);
+            // A "like" or sticker arrives as an image too, with a sticker id or a second "sticker" item.
+            var isSticker = ev.message.attachments.some(function (a) { return a && (a.type === 'sticker' || (a.payload && a.payload.sticker_id)); });
+            var isPhoto = !isSticker && (att.type === 'image' || att.type === 'fallback');
+            var mediaText = isPhoto ? 'photo' : (isSticker ? '' : custMediaReply_(att.type));
+            if (mediaText && custOnce_('media', pageId, psid, CUST_MEDIA_SECONDS_)) {
+              if (isPhoto) mediaText = phPhotoText_(pageId, String(psid));
+              if (sendMessengerText_(pageId, psid, mediaText).ok) replySent = mediaText;
+            }
+          } else if ((ev.message && ev.message.text) || (ev.postback && ev.postback.title)) {
+            // A tapped ready question ("দাম কত?") arrives as a postback: its title is the question.
+            var askedText = ev.message && ev.message.text ? ev.message.text : ev.postback.title;
+            var fallbackBuilt = buildMessengerAutoReplyWithMatch_(askedText);
             var built = { text: fallbackBuilt.text, imagesSent: 0, specific: fallbackBuilt.specific };
             // msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) adds, ahead of the plain FAQ reply
             // above: automatic order creation from a name+phone+address+product message, a
@@ -6462,7 +6422,7 @@ function messengerWebhook_(e) {
             // the same abilities the WhatsApp channel already has (waBuildSmartReply_). Falls back
             // to the plain FAQ reply already built above if it throws, same safety net the
             // WhatsApp webhook uses around waBuildSmartReply_.
-            try { built = msgrBuildSmartReply_(pageId, psid, ev.message.text); } catch (smartErr) {
+            try { built = msgrBuildSmartReply_(pageId, psid, askedText); } catch (smartErr) {
               try { recordAutomationLog_('MESSENGER_SMART_REPLY', false, 0, 0, String(smartErr && smartErr.message || smartErr).slice(0, 200)); } catch (logErr3) {}
             }
             // Meta inbox labels (MessengerLabels.gs): order made → "অর্ডার", product asked → "অসম্পূর্ণ".
@@ -6486,11 +6446,13 @@ function messengerWebhook_(e) {
                 }
               } catch (noteErr) {}
             }
-            var saidHello = custTopic_(ev.message.text) === 'greeting';
-            if (isNew && !saidHello) replyText = messengerGreetingText_() + '\n\n' + replyText;
+            var saidHello = custTopic_(askedText) === 'greeting';
+            // A product answer opens with a short salam; the long welcome would push the price out of sight.
+            if (built.productInterest) { if (custOnce_('salam', pageId, psid, 21600)) replyText = 'আসসালামু আলাইকুম! 🌸\n\n' + replyText; }
+            else if (isNew && !saidHello) replyText = messengerGreetingText_() + '\n\n' + replyText;
             var genericAgain = !isNew && built.specific === false && !custOnce_('generic', pageId, psid, CUST_GENERIC_SECONDS_);
             if (!genericAgain && sendMessengerText_(pageId, psid, replyText, isNew || saidHello || built.specific === false ? custQuickReplies_() : null).ok) replySent = replyText;
-            if (custTopic_(ev.message.text) === 'human') msgrTellOwnerHuman_(pageId, String(psid));
+            if (custTopic_(askedText) === 'human') msgrTellOwnerHuman_(pageId, String(psid));
           }
           if (replySent) {
             try { msgrRecordMessage_(pageId, String(psid), 'out', replySent, '', 'Bot', ''); } catch (recErr2) {}

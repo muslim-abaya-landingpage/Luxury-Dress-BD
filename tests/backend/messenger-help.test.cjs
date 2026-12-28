@@ -6,7 +6,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8');
-const source = ['Code.gs', 'CustomerHelp.gs', 'WhatsAppCatalogBot.gs'].map(read).join('\n');
+const source = ['Code.gs', 'CustomerHelp.gs', 'WhatsAppCatalogBot.gs', 'ProductHelp.gs'].map(read).join('\n');
 const PAGE = '381729145014885';
 
 function sheet(rows) {
@@ -35,7 +35,7 @@ function setup() {
     ensureSheet_: (n) => (n === 'MessengerMessages' ? messages : sheet([['Keywords']])),
     sendMessengerText_: (pageId, psid, text, quick) => { sent.push({ psid, text, quick }); return { ok: true }; },
     getMessengerProfile_: () => ({ name: 'Ayesha', profile_pic: '' }), getMessengerName_: () => 'Ayesha',
-    waFetchCatalogProducts_: () => [], opsDeliverySettings_: () => ({ dhaka: 80, outside: 150, freeQty: 3 }),
+    waFetchCatalogProducts_: () => [], liveStockOverrides_: () => ({}), opsDeliverySettings_: () => ({ dhaka: 80, outside: 150, freeQty: 3 }),
     waAssistantCheckComplaint_: () => false, recordAutomationLog_: () => {}, sendTelegramText_: (t) => { alerts.push(t); return { ok: true }; },
     lookupOrderStatusForMessenger_: (id) => (id === 'MA-20261011-4777' ? [['11-10-2026', '', '', '', '', '', '', '1280', id, 'Shipped']] : []),
   });
@@ -74,4 +74,28 @@ test('after a reply from the admin inbox the Messenger bot is quiet, except for 
   assert.equal(h.sent.length, n);
   h.hook({ text: 'MA-20261011-4777' });
   assert.equal(h.sent.length, n + 1);
+});
+
+test('a card button and a ready question are answered, also as a postback; a photo reports to the owner', () => {
+  const h = setup();
+  h.ctx.waFetchCatalogProducts_ = () => [{ id: 'A1', name: 'Butterfly Abaya', price: 1350, category: 'abaya', fabric: 'Dubai Cherry', sizes: ['52'], stock: 5 }];
+  h.ctx.msgrPostMessage_ = () => ({ ok: true });
+  const tap = (postback) => h.ctx.messengerWebhook_({ postData: { contents: JSON.stringify({ entry: [{ id: PAGE, messaging: [{ sender: { id: 'P2' }, timestamp: 1, postback }] }] }) } });
+  tap({ title: 'বোরকার দাম কত?', payload: 'ICE_1' });
+  assert.match(h.sent.at(-1).text, /^আসসালামু আলাইকুম![\s\S]*Butterfly Abaya[\s\S]*৳1350/);
+  h.ctx.msgrRecordMessage_(PAGE, 'P2', 'out', 'জি আপু', 'r9', 'Rakib', '');
+  const n = h.sent.length;
+  tap({ title: 'দাম ও সাইজ', payload: 'prod_A1' });
+  assert.equal(h.sent.length, n + 1, 'answered even while a person is in the chat');
+  h.hook({ attachments: [{ type: 'image', payload: { url: 'x' } }, { type: 'sticker', payload: {} }] });
+  assert.equal(h.alerts.length, 0);
+  h.hook({ attachments: [{ type: 'fallback', payload: { url: 'x' } }] });
+  assert.equal(h.alerts.length, 1); assert.match(h.sent.at(-1).text, /ছবি পেয়েছি/);
+});
+
+test('the size written in an order message is kept for the confirmation call', () => {
+  const { ctx } = setup();
+  assert.equal(ctx.custSizeNote_('নাম: রিনা\nসাইজ: ৫২'), ' · সাইজ: 52');
+  assert.equal(ctx.custSizeNote_('size - XL'), ' · সাইজ: XL');
+  assert.equal(ctx.custSizeNote_('মোবাইল ০১৭১১১১২২২২'), '');
 });
