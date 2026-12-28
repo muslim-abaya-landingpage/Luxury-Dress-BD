@@ -314,7 +314,11 @@
     ".ma-chat-fab{height:54px;min-width:0;padding:0 5px 0 18px;gap:13px;overflow:visible;border:1px solid #e9e6df;background:#fff;color:#171717;box-shadow:0 8px 26px rgba(25,22,16,.13);font:800 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}" +
     ".ma-chat-fab:hover{background:#fff;box-shadow:0 12px 30px rgba(25,22,16,.18);transform:translateY(-2px)}" +
     ".ma-chat-fab:focus-visible{outline:3px solid rgba(201,162,77,.45);outline-offset:3px}" +
-    ".ma-chat-fab .ma-chat-fab-label{display:inline;white-space:nowrap;color:#171717}" +
+    // Only the round badge by default, so it does not cover the order buttons of product cards; the words slide out on hover / keyboard focus.
+    ".ma-chat-fab .ma-chat-fab-label{display:inline;white-space:nowrap;color:#171717;max-width:0;opacity:0;overflow:hidden;transition:max-width .22s ease,opacity .18s ease}" +
+    ".ma-chat-fab.ma-chat-fab{padding:0 5px;gap:0}" +
+    "@media (hover:hover){.ma-chat-fab.ma-chat-fab:hover{padding-left:18px;gap:13px}.ma-chat-fab:hover .ma-chat-fab-label{max-width:190px;opacity:1}}" +
+    ".ma-chat-fab.ma-chat-fab:focus-visible{padding-left:18px;gap:13px}.ma-chat-fab:focus-visible .ma-chat-fab-label{max-width:190px;opacity:1}" +
     ".ma-chat-fab-badge{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #c9a24d;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff}" +
     ".ma-chat-fab-badge img{display:block;width:30px;height:30px;object-fit:contain}" +
     ".ma-chat-fab .ma-chat-dot{top:1px;right:1px;width:9px;height:9px;border:2px solid #fff;background:#22c55e}" +

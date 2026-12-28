@@ -111,9 +111,9 @@
 }
 .pqv-home-related .ah-card-stock{border-radius:0}
 @media(max-width:720px){
-.pqv-home-related #homeSections .home-section-head{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid #e8e8e8}
-.pqv-home-related #homeSections .home-section-title{font-size:26px;font-weight:800;letter-spacing:.01em;text-align:left;text-transform:uppercase;line-height:1.05}
-.pqv-home-related #homeSections .home-section-viewall{padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12px;font-weight:700;letter-spacing:.24em;color:#111;display:inline-flex;align-items:center;gap:10px}
+.pqv-home-related .home-extra-row) .home-section-head{display:flex;flex-direction:column;align-items:flex-start;gap:10px;margin:0 0 18px;padding-bottom:14px;border-bottom:1px solid #e8e8e8}
+.pqv-home-related .home-extra-row) .home-section-title{font-size:26px;font-weight:800;letter-spacing:.01em;text-align:left;text-transform:uppercase;line-height:1.05}
+.pqv-home-related .home-extra-row) .home-section-viewall{padding:0;border:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:12px;font-weight:700;letter-spacing:.24em;color:#111;display:inline-flex;align-items:center;gap:10px}
 .pqv-home-related .home-row{grid-auto-columns:calc((100% - 10px)/2);gap:10px;scroll-snap-type:x mandatory}
 .pqv-home-related .home-row>.ah-card{scroll-snap-align:start}
 .pqv-home-related .home-row-arrow{display:none}
@@ -125,6 +125,12 @@
 .pqv-home-related .ah-card .ah-card-bottom .ah-card-price del,.pqv-home-related .ah-card .ah-card-bottom .ah-card-price s{display:none}
 .pqv-home-related .ah-card .ah-card-cta{padding:7px 9px;font-size:11px;line-height:1;white-space:nowrap}
 }
+.pqv-home-related [data-cat=recent]) .home-section-title{font-size:17px;letter-spacing:0;line-height:1.4}
+.pqv-home-related .home-extra-row.is-short .home-row-arrow,.pqv-home-related .home-section[data-cat=recent] :is(.home-section-viewall{display:none!important}
+@media(max-width:767px){
+.pqv-home-related [data-cat=recent]) .home-section-title{font-size:24px!important;line-height:1.35!important}
+}
+.pqv-home-related .home-section .home-section-viewall{letter-spacing:0!important;font-size:14px!important}
 /* --- from home-glass.css --- */
 .pqv-home-related{--home-glass: rgba(255, 255, 255, .66);--home-glass-strong: rgba(255, 255, 255, .86);--home-glass-border: rgba(255, 255, 255, .88);--home-ink: #252525;--home-muted: #707070;--home-shadow: 0 16px 42px rgba(70, 70, 70, .10), inset 0 1px rgba(255,255,255,.92)}
 .pqv-home-related .home-section-head{align-items: center;}

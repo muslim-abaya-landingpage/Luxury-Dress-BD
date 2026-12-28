@@ -180,7 +180,7 @@
           '<li><a href="' + esc(footerHref("/privacy")) + '">Privacy Policy</a></li>' +
           '<li><a href="' + esc(footerHref("/refund")) + '">Refund Policy</a></li>' +
           '<li><a href="' + esc(footerHref("/terms")) + '">Terms &amp; Conditions</a></li>' +
-          '<li><a href="' + esc(footerHref("/success")) + '">Order Success</a></li>' +
+          '<li><a href="' + esc(footerHref("/order-track")) + '">Track Order</a></li>' +
           "</ul>",
         "msf-col-links"
       ) +
@@ -190,8 +190,8 @@
           esc(CONTACT.email) +
           '"><span class="msf-contact-icon">' +
           ICON_MAIL +
-          "</span><span>" +
-          esc(CONTACT.email) +
+          '</span><span class="msf-email">' +
+          esc(CONTACT.email).replace("@", "<wbr>@") +
           "</span></a>" +
           '<a class="msf-contact-link" href="tel:' +
           esc(CONTACT.phoneTel) +

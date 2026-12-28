@@ -727,7 +727,25 @@ function buildNavMenuItems() {
       if (link) link.classList.add("brand-logo-failed");
     };
     img.style.display = "";
-    if (img.getAttribute("src") !== brandLogoUrl(src)) img.src = brandLogoUrl(src);
+    var url = brandLogoUrl(src);
+    function show() {
+      // An uploaded logo that is only a symbol (about as wide as it is tall) keeps the store name beside it.
+      var iconOnly = probe.naturalWidth > 0 && probe.naturalWidth < probe.naturalHeight * 1.8;
+      if (link) {
+        link.classList.toggle("brand-logo-icon-only", iconOnly);
+        if (iconOnly && !link.querySelector(".brand-logo-name")) {
+          var words = String(HEADER_BRAND.name || "").trim().split(/\s+/);
+          var last = words.pop() || "";
+          link.insertAdjacentHTML("beforeend", '<span class="brand-logo-name" aria-hidden="true">' +
+            (words.length ? "<small>" + escHtml(words.join(" ")) + "</small>" : "") + "<b>" + escHtml(last) + "</b></span>");
+        }
+      }
+      if (img.getAttribute("src") !== url) img.src = url;
+    }
+    // The current logo stays until the uploaded one has loaded, so the name never disappears.
+    var probe = new Image();
+    probe.onload = show;
+    probe.src = url;
   }
 
   function ensureProductCatalog(cb) {
@@ -822,7 +840,8 @@ function buildNavMenuItems() {
         out.push({
           name: p.name,
           href: hrefByKey[key] || '/abaya',
-          key: key
+          key: key,
+          p: p
         });
       });
     });
@@ -890,6 +909,7 @@ function buildNavMenuItems() {
                 name: p.name,
                 href: hrefByKey[key] || '/abaya',
                 key: key,
+                p: p,
                 rank: window.maSearch.searchRank ? window.maSearch.searchRank(p, key, meta, q) : 1,
                 i: out.length
               });
@@ -911,21 +931,47 @@ function buildNavMenuItems() {
       });
     }
 
+    /** Small photo of a search result (same card thumbnails the product cards use) and its full photo as fallback. */
+    function searchThumb(p) {
+      function abs(raw) {
+        if (!raw) return '';
+        var u = window.maCatalog && window.maCatalog.resolveImageUrl ? window.maCatalog.resolveImageUrl(raw) : String(raw);
+        return /^(?:https?:)?\/\//i.test(u) ? u : siteAssetAbs(u);
+      }
+      var full = abs(p.image || p.img);
+      var m = full.replace(/^\//, '');
+      var small = abs(p.imageCard) || (/^images\/(?!card\/|uploads\/|hero-banner\/)[^?#]+$/.test(m) ? siteAssetAbs('images/card/' + m + '.webp') : full);
+      return { src: small, full: full };
+    }
+
     function renderResults(items) {
       if (!results) return;
       if (!items.length) {
-        results.hidden = true;
-        results.innerHTML = '';
+        var typed = input.value.trim();
+        results.hidden = !typed;
+        results.innerHTML = typed ? '<li class="site-search-empty">“' + escHtml(typed) + '” নামে কোনো প্রোডাক্ট পাওয়া যায়নি। অন্য শব্দে খুঁজে দেখুন।</li>' : '';
         return;
       }
       results.innerHTML = items
-        .slice(0, 12)
+        .slice(0, 8)
         .map(function (item) {
           var q = encodeURIComponent(input.value.trim());
-          var href = siteHref(item.href) + (q ? '?q=' + q : '');
-          return '<li><a href="' + href + '">' + item.name.replace(/</g, '&lt;') + '</a></li>';
+          var p = item.p || {};
+          // Straight to the product; a product without an ID still opens its category with the search applied.
+          var href = p.id ? siteHref('/product/' + encodeURIComponent(p.id)) : siteHref(item.href) + (q ? '?q=' + q : '');
+          var pic = searchThumb(p);
+          var price = typeof window.maFormatPriceHtml === 'function'
+            ? window.maFormatPriceHtml(p, null, parseInt(p.price, 10) || 0)
+            : (parseInt(p.price, 10) ? '\u09F3' + parseInt(p.price, 10) : '');
+          return '<li><a href="' + escHtml(href) + '">' +
+            (pic.src ? '<img src="' + escHtml(pic.src) + '" data-full="' + escHtml(pic.full) + '" alt="" width="48" height="60" loading="lazy" decoding="async"' +
+              ' onerror="var f=this.getAttribute(\'data-full\');this.removeAttribute(\'data-full\');if(f&&f!==this.getAttribute(\'src\'))this.src=f;else this.style.visibility=\'hidden\'">' : '') +
+            '<span class="site-search-name">' + escHtml(item.name) + '</span>' +
+            (parseInt(p.price, 10) ? '<span class="site-search-price">' + price + '</span>' : '') +
+            '</a></li>';
         })
-        .join('');
+        .join('') +
+        (items.length > 8 ? '<li><button type="submit" form="siteSearchForm" class="site-search-more">আরও ফলাফল দেখুন →</button></li>' : '');
       results.hidden = false;
     }
 
@@ -1303,11 +1349,30 @@ function buildNavMenuItems() {
       if (document.visibilityState === 'hidden') run();
     });
   }
+  /** Remembers the last products opened in this browser (IDs only) for "সম্প্রতি দেখেছেন" on the homepage. */
+  function rememberViewedProduct() {
+    var id = document.documentElement.getAttribute('data-product-id');
+    if (!id) {
+      var m = /^\/product\/([^/?#]+)\/?$/.exec(window.location.pathname);
+      try { id = m ? decodeURIComponent(m[1]).replace(/\.html$/i, '') : ''; } catch (e) { id = ''; }
+    }
+    if (!id) return;
+    try {
+      var list = JSON.parse(localStorage.getItem('ma_recent_products') || '[]');
+      if (!Array.isArray(list)) list = [];
+      list = [id].concat(list.filter(function (x) { return x !== id; })).slice(0, 12);
+      localStorage.setItem('ma_recent_products', JSON.stringify(list));
+    } catch (e) {}
+  }
   function runHeaderBoot() {
+    rememberViewedProduct();
     // product-config.js is loaded as a deferred script before DOMContentLoaded;
     // let the owner-managed store logo override the theme's default brand asset.
     var storeBrand = window.SITE_LINKS && window.SITE_LINKS.brand;
-    if (storeBrand && storeBrand.logoSrc) HEADER_BRAND.logoSrc = storeBrand.logoSrc;
+    // storeBrand.logoSrc itself is applied by applyStoreBrandLogo(), which also keeps the store name visible.
+    // product-config.js (where it is saved) can run after this file, so it is applied again once that has run.
+    if (document.readyState !== 'complete') window.addEventListener('load', applyStoreBrandLogo, { once: true });
+    document.addEventListener('DOMContentLoaded', applyStoreBrandLogo, { once: true });
     if (storeBrand && storeBrand.logoAlt) HEADER_BRAND.logoAlt = storeBrand.logoAlt;
     mountHeader();
     ensureCartDrawerAssets();

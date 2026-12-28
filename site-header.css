@@ -267,6 +267,15 @@ html {
   display: inline-block;
 }
 
+/* Uploaded logo that is only a symbol: the store name stands beside it, like in the full logo. */
+.brand-text-logo a.brand-logo-icon-only { display: inline-flex; flex-direction: row; align-items: center; gap: 9px; }
+.brand-logo-icon-only .brand-logo-img { width: auto; aspect-ratio: 1 / 1; }
+.brand-logo-name { display: inline-flex; flex-direction: column; line-height: 1; color: #111; border-bottom: 1.5px solid #c9a227; padding-bottom: 3px; white-space: nowrap; }
+.brand-logo-name small { font: 500 8px/1.1 Inter, Arial, sans-serif; letter-spacing: 0.34em; color: #7a746c; text-transform: uppercase; }
+.brand-logo-name b { font: 600 21px/1 Georgia, "Times New Roman", serif; letter-spacing: 0.03em; }
+.brand-logo-failed .brand-logo-name { display: none; }
+@media (max-width: 380px) { .brand-text-logo a.brand-logo-icon-only { gap: 6px; } .brand-logo-name b { font-size: 17px; } .brand-logo-name small { font-size: 7px; } }
+
 .desktop-menu {
   flex-grow: 1;
   display: none;
@@ -1134,8 +1143,10 @@ body.site-search-open .site-search-drawer {
 }
 
 .site-search-results a {
-  display: block;
-  padding: 10px 2px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 2px;
   text-decoration: none;
   color: #111;
   font-size: 15px;
@@ -1147,6 +1158,13 @@ body.site-search-open .site-search-drawer {
   color: #000;
   background: #fafafa;
 }
+.site-search-results img { flex: 0 0 48px; width: 48px; height: 60px; object-fit: cover; object-position: top; background: #f3f1ed; }
+.site-search-name { flex: 1; min-width: 0; line-height: 1.4; }
+.site-search-price { flex: none; font-weight: 700; white-space: nowrap; }
+.site-search-price del { margin-right: 6px; font-size: 12px; font-weight: 400; color: #6b6b6b; }
+.site-search-empty { padding: 14px 2px; font-size: 14px; line-height: 1.6; color: #555; }
+.site-search-more { width: 100%; min-height: 44px; border: 0; background: none; font: 700 14px/1.4 inherit; font-family: inherit; color: #111; cursor: pointer; text-align: left; padding: 10px 2px; }
+@media (max-width: 480px) { .site-search-results a { font-size: 14px; } .site-search-price { text-align: right; } .site-search-price del { display: block; margin: 0; } }
 
 @media (max-width: 768px) {
   body.site-search-open .site-search-drawer {
