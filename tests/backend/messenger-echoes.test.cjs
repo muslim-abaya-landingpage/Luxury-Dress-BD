@@ -96,6 +96,8 @@ test('a photo sent from Meta Business Suite keeps its attachment', () => {
 test('our own sends are tagged so their echoes are recognised', () => {
   const src = fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8');
   assert.equal((src.match(/metadata: 'ma_admin'/g) || []).length, 3, 'admin text, product card and photo');
-  assert.equal((src.match(/metadata: 'ma_bot'/g) || []).length, 2, 'bot text and bot product card');
+  const cards = fs.readFileSync(path.join(__dirname, '../../apps-script/ProductHelp.gs'), 'utf8');
+  assert.equal((src.match(/metadata: 'ma_bot'/g) || []).length, 1, 'bot text');
+  assert.equal((cards.match(/metadata: 'ma_bot'/g) || []).length, 1, 'bot product cards');
   assert.match(src, /'message_reads', 'message_deliveries', 'message_echoes'/);
 });

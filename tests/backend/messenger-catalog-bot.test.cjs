@@ -1,15 +1,15 @@
 // Messenger gets the same "bot replies with product photos / auto-creates an order" abilities the
-// WhatsApp channel already has (WhatsAppCatalogBot.gs), via msgrSendProductCard_ (Code.gs) and
+// WhatsApp channel already has (WhatsAppCatalogBot.gs), via phAnswer_ (ProductHelp.gs) and
 // msgrBuildSmartReply_ (WhatsAppCatalogBot.gs) — Messenger's Send API has no inline image+caption
-// message type, so a matched product is sent as a photo "product card" with an order button instead.
+// message type, so products are sent as photo cards with buttons instead.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
-const codeGs = fs.readFileSync(path.join(__dirname, '../../apps-script/Code.gs'), 'utf8');
 const helpGs = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
+const productGs = fs.readFileSync(path.join(__dirname, '../../apps-script/ProductHelp.gs'), 'utf8');
 const botGs = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
 
 // Brace-counting extractor (regex alone breaks on the nested { } in these function bodies).
@@ -30,19 +30,16 @@ function varFrom(source, name) {
 }
 
 function setup(overrides) {
-  const sent = [];
+  const sent = [], store = {};
   const ctx = Object.assign({
-    JSON, String, Math, Number, Array, Object, RegExp, Error, isFinite, parseInt, encodeURIComponent,
+    JSON, String, Math, Number, Array, Object, RegExp, Error, isFinite, parseInt, encodeURIComponent, encodeURI, decodeURI, Date, liveStockOverrides_: () => ({}), msgrPageName_: () => 'Page', msgrRefreshFromSystemToken_: () => '',
     lookupOrderStatusForMessenger_: () => [], msgrChatOrderId_: () => '', opsDeliverySettings_: () => ({ dhaka: 80, outside: 150, freeQty: 3 }), messengerGreetingText_: () => 'স্বাগতম',
     msgrPageToken_: (p) => (p === 'P1' ? 'tok123' : ''),
     UrlFetchApp: { fetch: (url, o) => {
       sent.push(JSON.parse(o.payload));
       return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ message_id: 'mid.' + sent.length }) };
     } },
-    CacheService: { getScriptCache: () => {
-      const store = {};
-      return { get: (k) => (k in store ? store[k] : null), put: (k, v) => { store[k] = v; } };
-    } },
+    CacheService: { getScriptCache: () => ({ get: (k) => (k in store ? store[k] : null), put: (k, v) => { store[k] = v; }, remove: (k) => { delete store[k]; } }) },
     // Stand-ins for the shared pieces this test isn't exercising directly.
     waFetchCatalogProducts_: () => [],
     waTryAutoCreateOrder_: () => '',
@@ -57,45 +54,73 @@ function setup(overrides) {
     varFrom(botGs, 'WA_MAX_IMAGES_'),
     varFrom(botGs, 'WA_STOPWORDS_'),
   ].forEach((decl) => vm.runInContext(decl, ctx));
-  vm.runInContext(fnFrom(codeGs, 'msgrSendProductCard_'), ctx);
   vm.runInContext(helpGs, ctx);
+  vm.runInContext(productGs, ctx);
+  ctx.phNoteSend_ = () => {};
   ['waSearchableText_', 'waQueryTokens_', 'waHayWords_', 'waMatchCatalogProducts_', 'waProductUrl_', 'waFormatPrice_',
     'waBuildCatalogReplyText_', 'waRememberInterest_', 'waRecallInterest_', 'msgrBuildSmartReply_']
     .forEach((n) => vm.runInContext(fnFrom(botGs, n), ctx));
   return { ctx, sent };
 }
 
-test('msgrSendProductCard_: sends a Messenger generic-template card with photo, price and order button', () => {
-  const { ctx, sent } = setup();
-  const r = ctx.msgrSendProductCard_('P1', 'U1', 'Premium Black Abaya', '৳1800', 'https://muslimabaya.com/product/ABY-1', 'https://muslimabaya.com/images/black-abaya.jpg');
-  assert.equal(r.ok, true);
-  const el = sent[0].message.attachment.payload.elements[0];
-  assert.deepEqual(el, {
-    title: 'Premium Black Abaya', subtitle: '৳1800',
-    default_action: { type: 'web_url', url: 'https://muslimabaya.com/product/ABY-1' },
-    buttons: [{ type: 'web_url', url: 'https://muslimabaya.com/product/ABY-1', title: 'অর্ডার করুন' }],
-    image_url: 'https://muslimabaya.com/images/black-abaya.jpg',
-  });
-  // No page token for this page -> refused, nothing sent.
-  const before = sent.length;
-  assert.equal(ctx.msgrSendProductCard_('P2', 'U1', 'x', '', 'https://muslimabaya.com/product/x', '').ok, false);
-  assert.equal(sent.length, before);
+const BLACK = { id: 'ABY-1', name: 'Premium Black Abaya', price: 1800, image: '/images/black abaya.jpg', category: 'abaya', fabric: 'Dubai Cherry', sizes: ['50', '52', '54'], stock: '' };
+const BUTTERFLY = { id: 'ABY-2', name: 'Butterfly Abaya Set', price: 1350, priceByType: { 'Abaya Only': 799, 'Full Set': 1350, 'Hijab+Niqab': 500 }, image: 'https://images.muslimabaya.com/b.webp', category: 'abaya', fabric: 'Dubai Cherry', sizes: ['52'], stock: 12 };
+const CATALOG = [BLACK, BUTTERFLY,
+  { id: 'ABY-3', name: 'Butterfly Abaya Set - Back', price: 1350, category: 'abaya', stock: '' },
+  { id: 'ABY-4', name: 'Sold Out Abaya', price: 900, category: 'abaya', stock: 0 },
+  { id: 'TP-1', name: 'China Popcorn Two-Piece', price: 1000, image: '/images/p.jpg', category: 'premium-two-piece', fabric: 'Popcorn', sizes: ['46', '48'], stock: 18 }];
+const cards = (m) => m.message.attachment.payload.elements;
+
+test('"বোরকা এর দাম কি?" gets a row of cards: only that category, in stock, no second photo of a design', () => {
+  const { ctx, sent } = setup({ waFetchCatalogProducts_: () => CATALOG });
+  const r = ctx.msgrBuildSmartReply_('P1', 'U1', 'বোরকা এর দাম কি?');
+  assert.equal(r.specific, true); assert.equal(r.productInterest, true); assert.equal(r.imagesSent, 2);
+  assert.equal(sent.length, 1);
+  assert.deepEqual(cards(sent[0]).map((e) => e.title), ['Premium Black Abaya', 'Butterfly Abaya Set']);
+  assert.equal(cards(sent[0])[0].subtitle, '৳1800 · Dubai Cherry · সাইজ 50-54');
+  assert.match(cards(sent[0])[1].subtitle, /^৳799 - ৳1350 /, 'the price of the hijab alone is not the "from" price');
+  assert.equal(cards(sent[0])[0].image_url, 'https://muslimabaya.com/images/black%20abaya.jpg');
+  assert.deepEqual(cards(sent[0])[0].buttons.map((b) => b.payload || b.url), ['prod_ABY-1', 'https://muslimabaya.com/product/ABY-1']);
+  assert.equal(sent[0].message.metadata, 'ma_bot');
+  // Asked again at once: no second row of the same cards.
+  ctx.msgrBuildSmartReply_('P1', 'U1', 'বোরকার দাম'); assert.equal(sent.length, 1);
 });
 
-test('msgrBuildSmartReply_: a catalog match sends a product card per result and returns specific:true', () => {
-  const { ctx, sent } = setup({
-    waFetchCatalogProducts_: () => [
-      { id: 'ABY-1', name: 'Premium Black Abaya', price: 1800, image: '/images/black-abaya.jpg' },
-      { id: 'KFT-2', name: 'Royal Blue Kaftan', price: 1500, image: '/images/royal-blue-kaftan.jpg' },
-    ],
-  });
-  const r = ctx.msgrBuildSmartReply_('P1', 'U1', 'Premium Black Abaya দাম কত');
-  assert.equal(r.specific, true);
-  assert.equal(r.imagesSent, 1);
-  assert.match(r.text, /Premium Black Abaya/);
-  assert.match(r.text, /https:\/\/muslimabaya\.com\/product\/ABY-1/);
+test('a named design is described in full, and "কটন?" / "সাইজ কত?" after it is about that design', () => {
+  const { ctx, sent } = setup({ waFetchCatalogProducts_: () => CATALOG });
+  const r = ctx.msgrBuildSmartReply_('P1', 'U1', 'popcorn price koto');
+  assert.match(r.text, /China Popcorn[\s\S]*৳1000[\s\S]*Popcorn[\s\S]*46, 48[\s\S]*ঢাকা ৳80[\s\S]*কোন সাইজ/);
   assert.equal(sent.length, 1);
-  assert.equal(sent[0].message.attachment.payload.elements[0].image_url, 'https://muslimabaya.com/images/black-abaya.jpg');
+  for (const q of ['কটন?', 'সাইজ কত?', 'লং কতো', 'Ata nibo']) assert.match(ctx.msgrBuildSmartReply_('P1', 'U1', q).text, /China Popcorn/, q);
+  assert.equal(sent.length, 1);
+  assert.match(ctx.phPickedText_('P1', 'U1', 'prod_ABY-2'), /Full Set: ৳1350/);
+  assert.match(ctx.msgrBuildSmartReply_('P1', 'U1', 'কাপড় কেমন').text, /Butterfly/);
+  assert.match(ctx.phPickedText_('P1', 'U1', 'prod_gone'), /এখন নেই/);
+});
+
+test('the owner\'s live stock switch decides over the catalog', () => {
+  const { ctx } = setup({ liveStockOverrides_: () => ({ 'ABY-1': false, 'ABY-4': true }) });
+  assert.deepEqual(Array.from(ctx.phAvailable_(CATALOG), (p) => p.id), ['ABY-2', 'ABY-4', 'TP-1']);
+});
+
+test('a photo Meta cannot read does not lose the answer: same cards without photos', () => {
+  const { ctx, sent } = setup({ waFetchCatalogProducts_: () => CATALOG });
+  ctx.UrlFetchApp.fetch = (url, o) => { const p = JSON.parse(o.payload); sent.push(p); const bad = cards(p).some((e) => e.image_url);
+    return { getResponseCode: () => (bad ? 400 : 200), getContentText: () => JSON.stringify(bad ? { error: { code: 100, message: 'bad image' } } : { message_id: 'm' }) }; };
+  assert.equal(ctx.msgrBuildSmartReply_('P1', 'U1', 'বোরকা এর দাম কি?').imagesSent, 2);
+  assert.equal(sent.length, 2); assert.equal(cards(sent[1])[0].image_url, undefined);
+});
+
+test('a refused send: the answer falls back to text, the reason is kept without the token, a dead token is renewed once', () => {
+  const notes = []; let renewals = 0;
+  const { ctx, sent } = setup({ waFetchCatalogProducts_: () => CATALOG, msgrRefreshFromSystemToken_: () => { renewals++; return 'হয়নি'; } });
+  ctx.phNoteSend_ = (p, out) => notes.push(out);
+  ctx.UrlFetchApp.fetch = () => { sent.push(1); return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { code: 190, message: 'expired tok123' } }) }; };
+  const r = ctx.msgrBuildSmartReply_('P1', 'U1', 'বোরকা এর দাম কি?');
+  assert.match(r.text, /Premium Black Abaya\nদাম: ৳1800/);
+  assert.equal(renewals, 1); assert.match(notes[0].error, /#190/); assert.doesNotMatch(notes[0].error, /tok123/);
+  ctx.msgrBuildSmartReply_('P1', 'U2', 'দাম কত'); assert.equal(renewals, 1);
+  assert.equal(ctx.msgrPostMessage_('P2', 'U1', {}).code, 'NO_TOKEN');
 });
 
 test('msgrBuildSmartReply_: no catalog/correction/order match falls back to the plain FAQ reply, specific:false', () => {

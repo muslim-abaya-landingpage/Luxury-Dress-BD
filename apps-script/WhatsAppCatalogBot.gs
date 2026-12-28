@@ -22,11 +22,11 @@
  * through msgrBuildSmartReply_ below — called from messengerWebhook_ in Code.gs. It reuses this
  * same catalog search, order-auto-create and taught-correction logic; the only channel-specific
  * difference is how a matched product is shown (a WhatsApp image+caption via waProductPhotoId_ here,
- * versus a Messenger photo "product card" via msgrSendProductCard_ in Code.gs, since Messenger's
+ * versus Messenger photo cards via phAnswer_ in ProductHelp.gs, since Messenger's
  * Send API has no inline image+caption message type).
  */
 
-var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v2';
+var WA_CATALOG_CACHE_KEY_ = 'wa_catalog_products_v3';
 var WA_CATALOG_CACHE_SECONDS_ = 600; // 10 minutes — matches the site's own short catalog cache
 var WA_LAST_INTEREST_CACHE_PREFIX_ = 'wa_last_interest_';
 var WA_LAST_INTEREST_CACHE_SECONDS_ = 3600; // 1 hour: how long a "what's this product" question stays
@@ -126,7 +126,9 @@ function waFetchCatalogProducts_() {
         category: cat,
         categoryLabel: String(p.categoryLabel || ''),
         tags: Array.isArray(p.tags) ? p.tags : [],
-        sizes: Array.isArray(p.sizes) ? p.sizes : []
+        sizes: Array.isArray(p.sizes) ? p.sizes : [],
+        fabric: String(p.fabric || ''),
+        stock: p.stock === undefined ? '' : p.stock
       });
     });
   });
@@ -367,7 +369,7 @@ function waTryAutoCreateOrder_(recipient, rawText) {
       qty: parsed.qty || '1',
       total: total,
       payment: parsed.payment || 'Cash On Delivery',
-      notes: 'WhatsApp bot (auto)' + (typed > 0 && String(typed) !== String(total) ? ' · গ্রাহকের লেখা মোট: ' + typed : ''),
+      notes: 'WhatsApp bot (auto)' + custSizeNote_(rawText) + (typed > 0 && String(typed) !== String(total) ? ' · গ্রাহকের লেখা মোট: ' + typed : ''),
       sendCourierNow: false
     });
   } catch (e) {
@@ -439,10 +441,8 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
 /**
  * The Facebook-Messenger-channel reply builder — the msgrBuildSmartReply_/sendMessengerText_
  * counterpart of waBuildSmartReply_ above. Same priority order (order auto-create, a taught
- * correction, then catalog product match), but matched products are sent as a Messenger photo
- * "product card" (msgrSendProductCard_ in Code.gs — photo, name, price, an "অর্ডার করুন" button
- * linking to the product page) instead of a bare WhatsApp image+caption, since Messenger's Send
- * API has no inline image+caption message type.
+ * correction, then products), but products are sent as a row of Messenger photo cards with price,
+ * fabric, size and buttons (ProductHelp.gs), since Messenger's Send API has no image+caption message.
  *
  * Returns { text, imagesSent, specific } — specific carries the same meaning
  * buildMessengerAutoReplyWithMatch_ already gives messengerWebhook_ (false only on that function's
@@ -470,18 +470,11 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
 
   var products = [];
   try { products = waFetchCatalogProducts_(); } catch (e) {}
-  var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
-  if (!matches.length && custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipientKey), products).slice(0, 1);
-  if (matches.length) {
-    var cardsSent = 0;
-    matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
-      var imageUrl = p.image ? (/^https?:\/\//i.test(p.image) ? p.image : 'https://muslimabaya.com' + (p.image.indexOf('/') === 0 ? '' : '/') + p.image) : '';
-      var sent = msgrSendProductCard_(pageId, psid, p.name, waFormatPrice_(p), waProductUrl_(p), imageUrl);
-      if (sent && sent.ok) cardsSent++;
-    });
-    try { waRememberInterest_(recipientKey, matches[0].name); } catch (e) {}
-    return { text: waBuildCatalogReplyText_(matches), imagesSent: cardsSent, specific: true, productInterest: true };
+  var product = null;
+  try { product = phAnswer_(pageId, psid, rawText, products); } catch (productErr) {
+    try { recordAutomationLog_('MESSENGER_PRODUCT_REPLY', false, 0, 0, String(productErr && productErr.message || productErr).slice(0, 200)); } catch (logErr) {}
   }
+  if (product) return product;
 
   var built = buildMessengerAutoReplyWithMatch_(rawText);
   return { text: built.text, imagesSent: 0, specific: built.specific };

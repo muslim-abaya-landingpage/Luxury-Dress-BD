@@ -51,6 +51,12 @@ function custDigits_(text) {
   return String(text || '').replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 0x9E6); });
 }
 
+/** " · সাইজ: 52" from "সাইজ: ৫২" / "size 52" in an order message, else ''. */
+function custSizeNote_(rawText) {
+  var m = /(?:সাইজ|size)\s*[:=\-–]?\s*([0-9]{2}|xxl|xl|[sml])(?![0-9a-z])/i.exec(custDigits_(rawText));
+  return m ? ' · সাইজ: ' + m[1].toUpperCase() : '';
+}
+
 /** The order ID written anywhere in the message ("MA-20261011-4777"; Bangla digits and spaces are fine), else ''. */
 function custOrderId_(rawText) {
   var t = custDigits_(rawText).toUpperCase();
