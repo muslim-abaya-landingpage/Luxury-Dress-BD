@@ -1,5 +1,5 @@
 // Homepage: logo name, search with photo + price, trust strip, budget links, best sellers, recently viewed,
-// shared row for small categories, FAQ, chat bubble size and footer links.
+// shared row for small categories, chat bubble size and footer links.
 const { test, expect } = require('@playwright/test');
 const noThirdParty = (page) => page.route(/googletagmanager|gtm\.js|analytics\.tiktok|connect\.facebook|clarity/, (r) => r.abort());
 const svg = (w, h) => `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}"/></svg>`;
@@ -84,7 +84,7 @@ test('budget link opens all products with that price range', async ({ page }) =>
 });
 
 for (const width of [1280, 390, 320]) {
-  test(`trust strip, FAQ and footer fit at ${width}px`, async ({ page }) => {
+  test(`trust strip and footer fit at ${width}px`, async ({ page }) => {
     await noThirdParty(page);
     await page.route(/images\.muslimabaya\.com/, (r) => r.fulfill({ contentType: 'image/svg+xml', body: svg(100, 100) }));
     await page.setViewportSize({ width, height: 850 });
@@ -93,8 +93,7 @@ for (const width of [1280, 390, 320]) {
     const mark = await page.locator('.brand-logo-img').boundingBox();
     const name = await page.locator('.brand-logo-name').boundingBox();
     expect(name.x).toBeGreaterThanOrEqual(mark.x + mark.width - 1); // beside the symbol, not under it
-    await page.locator('.home-faq summary').nth(2).click();
-    await expect(page.locator('#homeFaqDelivery')).toContainText('৳৮০');
+    await expect(page.locator('.home-faq')).toHaveCount(0); // the owner does not want questions and answers on the homepage
     await expect(page.locator('footer a[href$="/success"]')).toHaveCount(0);
     await expect(page.locator('footer a[href$="/order-track"]')).toHaveCount(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);

@@ -574,8 +574,7 @@
       mountEl = document.createElement("section");
       mountEl.id = "ma-customer-reviews-mount";
       mountEl.setAttribute("aria-labelledby", "ma-reviews-title");
-      // on the homepage the questions and answers come last, after the reviews
-      footerMount.parentNode.insertBefore(mountEl, document.querySelector(".home-faq") || footerMount);
+      footerMount.parentNode.insertBefore(mountEl, footerMount);
     }
 
     // Hidden until the stylesheet is confirmed loaded — this is what

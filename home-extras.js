@@ -9,14 +9,10 @@
   function deliveryTexts() {
     if (!window.maDelivery) return;
     var d = window.maDelivery.settings();
-    var offer = $("homeFreeDeliveryOffer"), text = $("homeFreeDeliveryText"), faq = $("homeFaqDelivery");
+    var offer = $("homeFreeDeliveryOffer"), text = $("homeFreeDeliveryText");
     var free = d.freeQty > 0;
     if (offer) offer.hidden = !free;
     if (text && free) text.textContent = d.freeQty === 1 ? "সব অর্ডারে সারা দেশে ডেলিভারি ফ্রি" : bn(d.freeQty) + "টি বা তার বেশি পণ্যে সারা দেশে ডেলিভারি ফ্রি";
-    if (faq) {
-      faq.textContent = "ঢাকার ভেতরে ৳" + bn(d.dhaka) + ", ঢাকার বাইরে ৳" + bn(d.outside) + "।" +
-        (free ? " একসাথে " + bn(d.freeQty) + "টি বা তার বেশি পণ্য নিলে ডেলিভারি ফ্রি।" : "");
-    }
   }
 
   function recentlyViewed() {
