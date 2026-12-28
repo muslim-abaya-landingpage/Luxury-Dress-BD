@@ -1,4 +1,6 @@
 (function(g){'use strict';
+ var PATHS=['product-config.js','category-products.js','product-links-data.js','product-catalog-sections.js'];
+ var baseTexts=null; // the catalog files this page's data came from (product-merge.js compares with them)
  var base=null,assets={},request=null,job=null,checking=false,timer=null,notify=function(){},lastLiveError='';
  // Photos already sent to R2 in this browser session (local path -> CDN URL). A later save of the same
  // product may still carry the local path from the editor; it is swapped for the URL instead of being
@@ -124,7 +126,7 @@ function buildMetaFeed(w){
   if(res.status===404||res.status===405||(r&&r.error==='NOT_CONFIGURED'))return null;
   // Token expired, deleted or without access: save the old way so nothing is lost, and tell the owner.
   if(r&&/^GITHUB_ACCESS_/.test(String(r.error||''))){tokenNotice('bad','Fast save is off: the Cloudflare GitHub token is not working ('+r.error+'). This save is using the older, slower route.');return null;}
-  if(!r||!r.ok||!r.sha)throw Error((r&&(r.message||r.error))||('HTTP '+res.status));
+  if(!r||!r.ok||!r.sha){var saveError=Error((r&&(r.message||r.error))||('HTTP '+res.status));saveError.code=(r&&r.error)||'';throw saveError;}
   return r;
  }
  // Owner notice when a GitHub token is about to expire or no longer works (Settings has the replacement steps).
@@ -174,12 +176,35 @@ function buildMetaFeed(w){
   notify=onStatus;status('Syncing current product data…');
   base=await edgeState().catch(function(){return null;})||await call('AdminCatalogState');if(base.version!==1)throw Error('The new publishing system is not active yet.');
   prefetchCode();
-  var paths=['product-config.js','category-products.js','product-links-data.js','product-catalog-sections.js'];
-  for(var path of paths){var response=await fetch('/'+path+'?catalog='+base.head,{cache:'reload'});if(!response.ok||await gitHash(await response.text())!==base.shas[path])throw Error('Earlier changes are being published. Reload current data in a moment.');}
+  var paths=PATHS,texts={};
+  for(var path of paths){var response=await fetch('/'+path+'?catalog='+base.head,{cache:'reload'});if(response.ok)texts[path]=await response.text();if(!response.ok||await gitHash(texts[path])!==base.shas[path])throw Error('Earlier changes are being published. Reload current data in a moment.');}
   for(var path of paths)await new Promise(function(resolve,reject){var script=document.createElement('script');script.src='/'+path+'?catalog='+base.head;script.onload=resolve;script.onerror=reject;document.head.appendChild(script);});
-  reloadData();status('Ready. Add a new product or edit an existing one.');checkTokens();
+  baseTexts=texts;reloadData();status('Ready. Add a new product or edit an existing one.');checkTokens();
   try{job=JSON.parse(sessionStorage.getItem('ma_product_publish_job')||'null');}catch(e){}if(job)check();
  }
+ /**
+  * The newest catalog, for a save that met a change made elsewhere: { state, texts }. That change may still be on its
+  * way to the website, so it waits up to WAIT_LATEST for the site to serve exactly the files GitHub has.
+  */
+ var WAIT_LATEST=180000;
+ async function latest(waitMs,pauseMs){
+  var until=Date.now()+(waitMs==null?WAIT_LATEST:waitMs);
+  for(;;){
+   var state=await edgeState().catch(function(){return null;})||await call('AdminCatalogState'),texts={},ready=true;
+   for(var path of PATHS){
+    var r=await fetch('/'+path+'?catalog='+state.head+'-'+Date.now(),{cache:'reload'}).catch(function(){return null;});
+    if(r&&r.ok)texts[path]=await r.text();
+    if(!r||!r.ok||await gitHash(texts[path])!==state.shas[path]){ready=false;break;}
+   }
+   if(ready)return {state:state,texts:texts};
+   if(Date.now()>=until)throw Error('Another change is still going live. Wait a minute, then press Update again');
+   status('Another change is going live. Your save continues right after it… keep this page open.');
+   await new Promise(function(resolve){setTimeout(resolve,pauseMs||5000);});
+  }
+ }
+ /** From now on this page's data is based on that catalog. */
+ function adopt(newer){base={version:1,head:newer.state.head,shas:newer.state.shas};baseTexts=newer.texts;request=null;}
+ function keepTexts(files){baseTexts={};files.forEach(function(f){baseTexts[f.path]=f.content;});}
  async function publish(files,target){
   if(!base)throw Error('Current data is not ready. Refresh the page and try again.');
   // Only referenced photos are uploaded. Image bytes go to R2 first; the catalog commit contains URLs only.
@@ -208,7 +233,7 @@ function buildMetaFeed(w){
   status('Saving photos and product details… keep this page open.');
   var fast=await fastSave(data);
   if(fast){
-   assets={};base={head:fast.sha,shas:fast.shas};request=null;
+   assets={};base={head:fast.sha,shas:fast.shas};keepTexts(savedFiles);request=null;
    var fastJob={sha:fast.sha,shas:fast.shas,productId:target&&target.id||'',category:target&&target.category||'',started:Date.now()};
    if(fast.live){
     setJob(null);clearTimeout(timer);
@@ -224,7 +249,7 @@ function buildMetaFeed(w){
   }
   var result=await call('AdminCatalogPublish',{Payload:JSON.stringify(data)});
   if(!result.sha)throw Error('Publish info not found.');
-  assets={};base={head:result.sha,shas:result.shas};request=null;setJob({sha:result.sha,shas:result.shas,productId:target&&target.id||'',category:target&&target.category||'',started:Date.now()});
+  assets={};base={head:result.sha,shas:result.shas};keepTexts(savedFiles);request=null;setJob({sha:result.sha,shas:result.shas,productId:target&&target.id||'',category:target&&target.category||'',started:Date.now()});
   status('✅ Saved. Updating the website…');
   // GitHub has confirmed the save. Release the Save controls now instead of
   // keeping the editor blocked during the separate validation/D1 request.
@@ -251,5 +276,5 @@ function buildMetaFeed(w){
   result.uploadedUrls=Object.assign({},urls);
   return result;
  }
- g.MaCatalogPublisher={init:init,publish:publish,enqueue:function(rows){rows.forEach(function(a){assets[a.path]=a;if(base)ensureUpload(a);});},pendingPhotos:function(){return Object.keys(assets).length;},check:check,_buildValidation:buildValidation,isReady:function(){return !!base;},gitHash:gitHash};
+ g.MaCatalogPublisher={init:init,publish:publish,latest:latest,adopt:adopt,baseFiles:function(){return baseTexts;},enqueue:function(rows){rows.forEach(function(a){assets[a.path]=a;if(base)ensureUpload(a);});},pendingPhotos:function(){return Object.keys(assets).length;},check:check,_buildValidation:buildValidation,isReady:function(){return !!base;},gitHash:gitHash};
 })(window);
