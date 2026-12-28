@@ -5,9 +5,9 @@ test('home page shows the two real offer strips (free delivery + track order), n
   const row = page.locator('.home-promo-row');
   await expect(row).toBeVisible();
   await expect(row.locator('.home-promo-tile')).toHaveCount(2);
-  await expect(row.locator('.home-promo-tile').first()).toContainText(/free delivery on 3\+ items/i);
+  await expect(row.locator('.home-promo-tile').first()).toContainText('৩টি বা তার বেশি পণ্যে সারা দেশে ডেলিভারি ফ্রি');
   const track = row.locator('.home-promo-tile').nth(1);
-  await expect(track).toContainText(/track your order/i);
+  await expect(track).toContainText('আপনার অর্ডার কোথায় আছে');
   await expect(track).toHaveAttribute('href', '/order-track');
 });
 

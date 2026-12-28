@@ -4906,6 +4906,13 @@ function bindShopCategoryControls(root, products) {
   }
   var priceMin = root.querySelector("#priceMin");
   var priceMax = root.querySelector("#priceMax");
+  // "/category?all=1&min=500&max=1000" (homepage "বাজেট অনুযায়ী" links) opens with that price range chosen.
+  try {
+    var urlPrice = new URLSearchParams(window.location.search);
+    var urlMin = parseInt(urlPrice.get("min"), 10), urlMax = parseInt(urlPrice.get("max"), 10);
+    if (priceMin && urlMin > 0) priceMin.value = urlMin;
+    if (priceMax && urlMax > 0) priceMax.value = urlMax;
+  } catch (urlPriceErr) {}
   if (priceMin) priceMin.addEventListener("input", updatePriceTrack);
   if (priceMax) priceMax.addEventListener("input", updatePriceTrack);
   updatePriceTrack();

@@ -13,8 +13,8 @@
   --ma-bg: #ffffff;
   --ma-accent: #111111;
 
-  --ma-card-w: 4in;
-  --ma-card-h: 2.85in;
+  --ma-card-w: 330px;
+  --ma-card-h: 430px;
 
   max-width: 1100px;
   margin: 0 auto;
@@ -208,7 +208,7 @@
   outline-offset: 2px;
 }
 
-/* ---------------- Card (2in x 3in) ---------------- */
+/* ---------------- Card ---------------- */
 
 .ma-review-shot-card {
   flex: 0 0 auto;
@@ -240,54 +240,11 @@
 
 /* Top row: avatar + name/stars + platform icon */
 
-.ma-review-top {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
 
-.ma-review-avatar {
-  flex-shrink: 0;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--ma-ink);
-  background: #f4f4f4;
-  border: 1px solid var(--ma-line);
-}
 
-.ma-review-meta {
-  min-width: 0;
-  flex: 1;
-}
 
-.ma-review-name {
-  margin: 0;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--ma-ink);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
 
-.ma-review-stars {
-  display: inline-flex;
-  gap: 1px;
-  margin-top: 3px;
-}
 
-.ma-review-stars svg {
-  width: 9px;
-  height: 9px;
-  fill: var(--ma-accent);
-}
 
 .ma-review-platform {
   flex-shrink: 0;
@@ -319,39 +276,8 @@
 
 /* ---------------- Badge + product line ---------------- */
 
-.ma-review-badge {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  align-self: flex-start;
-  margin-top: 12px;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: #f1f1f1;
-  color: var(--ma-ink);
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
 
-.ma-review-badge svg {
-  width: 10px;
-  height: 10px;
-  stroke: var(--ma-ink);
-}
 
-.ma-review-product {
-  flex-shrink: 0;
-  display: block;
-  margin-top: 4px;
-  font-size: 10.5px;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ma-ink-soft);
-  opacity: 0.75;
-}
 
 /* ---------------- Quote text ---------------- */
 
@@ -373,19 +299,7 @@
   display: none;
 }
 
-.ma-review-text-bn {
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--ma-ink-soft);
-  overflow-y: auto;
-  scrollbar-width: none;
-  max-height: 3.2em;
-}
 
-.ma-review-text-bn::-webkit-scrollbar {
-  display: none;
-}
 
 /* ---------------- Dots ---------------- */
 
@@ -497,8 +411,8 @@
      scale the card down slightly so both neighbours peek in,
      without changing the 3:2 aspect ratio / proportions. */
   .ma-reviews-wrap {
-    --ma-card-w: 3.4in;
-    --ma-card-h: 2.27in;
+    --ma-card-w: min(300px, 82vw);
+    --ma-card-h: 400px;
   }
 
   .ma-reviews-nav-btn {
@@ -523,3 +437,11 @@
   .ma-reviews-stat strong { font-size: 14px; line-height: 1.3; }
   .ma-reviews-stat span { font-size: 10px; line-height: 1.4; letter-spacing: 0.02em; }
 }
+
+/* ---------------- Real chat screenshot on top of the card ---------------- */
+.ma-review-shot-card { flex-direction: column; overflow: hidden; }
+.ma-review-shot { flex: 1 1 auto; min-height: 0; display: block; background: #f3f1ed; }
+.ma-review-shot img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ma-review-shot:focus-visible { outline: 2px solid var(--ma-accent); outline-offset: -2px; }
+.ma-review-shot-card .ma-review-shot-body { flex: 0 0 auto; height: auto; padding: 14px 18px 16px; }
+.ma-review-shot-card .ma-review-text { margin-top: 8px; font-family: inherit; font-style: normal; font-size: 14.5px; line-height: 1.6; overflow: visible; }
