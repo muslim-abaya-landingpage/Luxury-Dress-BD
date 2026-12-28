@@ -8,6 +8,7 @@ const real = fs.readFileSync(path.join(__dirname, '../../category-products.js'),
 const photo = '/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg';
 async function shop(page, extra) {
   await page.route(/googletagmanager|script\.google\.com|connect\.facebook|\/api\//, (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route(/RecordType=StockStatus/, (r) => r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: '{"ok":true,"items":{}}' }));
   await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: real + '\n' + extra }));
   await page.route(/\/product-config\.js(\?.*)?$/, async (r) => {
     const res = await r.fetch();
@@ -63,6 +64,8 @@ for (const [name, width] of [['desktop', 1280], ['phone', 390]]) {
     // Pages without product data follow the last known state.
     await page.goto('/help.html');
     await expect.poll(() => hidden('.desktop-menu a[href*="kaftan"]')).toBe(true);
+    await page.waitForTimeout(1500);
+    expect(await hidden('.desktop-menu a[href*="kaftan"]')).toBe(true);
     await page.goto('/category.html');
     await expect(page.locator('.ch-page a[href*="abaya"]').first()).toBeVisible();
     await expect(page.locator('.ch-page a[href*="kaftan"]')).toBeHidden();

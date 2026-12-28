@@ -1896,12 +1896,14 @@ g.getCartLineBaseName = getCartLineBaseName;
   if (g.addEventListener) {
     g.addEventListener("ma:catalog-ready", applyHideOutOfStock);
     if (g.document && g.document.readyState === "loading") g.document.addEventListener("DOMContentLoaded", applyHideOutOfStock);
-    g.addEventListener("ma:catalog-ready", syncSoldOutCategories);
+    // Only live stock decides (stock-sync.js). Until it arrives, and on pages without it (Help, account ...), the
+    // menu keeps the last known list that site-header.js remembers; a failed stock request changes nothing.
     g.addEventListener("ma:stock-updated", syncSoldOutCategories);
-    // This file is a deferred script: it runs before category-products.js, while the page is already "interactive".
-    if (g.document && g.document.readyState !== "complete" && g.document.addEventListener) {
-      g.document.addEventListener("DOMContentLoaded", syncSoldOutCategories);
-      g.addEventListener("load", syncSoldOutCategories);
-    } else syncSoldOutCategories();
+    var waitForStock = function () {
+      var ready = g.MA_STOCK_SYNC && g.MA_STOCK_SYNC.ready;
+      if (ready && typeof ready.then === "function") ready.then(function (r) { if (r && r.ok) syncSoldOutCategories(); });
+    };
+    if (g.document && g.document.readyState !== "complete") g.addEventListener("load", waitForStock);
+    else waitForStock();
   }
 })(window);
