@@ -6,10 +6,10 @@ let buyNowRedirecting = false;
 let homeCartSyncSuppress = false;
 let cart = {};
 const fallbackProducts = [
-    { id: 'DR-01', name: 'Baby Pink Floral', img: 'images/Baby-Pink-Floral-Print.jpeg', price: 550 },
-    { id: 'DR-08', name: 'Black Base Rose', img: 'images/Black-Base-Rose-Floral.jpeg', price: 550 },
-    { id: 'DR-16', name: 'Black White Polka', img: 'images/Black-White-Polka-Dots.jpeg', price: 550 },
-    { id: 'DR-23', name: 'Royal Blue Golden', img: 'images/Royal-Blue-Golden-Floral-Print.jpeg', price: 550 },
+    { id: 'DR-01', name: 'Baby Pink Floral', img: 'images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg', price: 550 },
+    { id: 'DR-08', name: 'Black Base Rose', img: 'images/Black-Base-Rose-Floral-Muslim-Abaya.jpeg', price: 550 },
+    { id: 'DR-16', name: 'Black White Polka', img: 'images/Black-White-Polka-Dots-Muslim-Abaya.jpeg', price: 550 },
+    { id: 'DR-23', name: 'Royal Blue Golden', img: 'images/Royal-Blue-Golden-Floral-Print-Muslim-Abaya.jpeg', price: 550 },
     { id: 'DR-28', name: 'Pink Floral Printed Co-ord Set', img: 'images/premium-pink-floral-co-ord-set.webp', price: 550 }
 ];
 let products = fallbackProducts.slice();
@@ -533,7 +533,7 @@ card.innerHTML = `
             ✕
         </button>
         
-        <img class="home-product-thumb" src="${thumbImg}" style="cursor:pointer" onclick="goToProductDetail('${p.id}', event)" alt="${p.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='images/Baby-Pink-Floral-Print.jpeg';">
+        <img class="home-product-thumb" src="${thumbImg}" style="cursor:pointer" onclick="goToProductDetail('${p.id}', event)" alt="${p.name}" loading="lazy" decoding="async" onerror="this.onerror=null;this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg';">
     </div>
 
     <div class="product-info">

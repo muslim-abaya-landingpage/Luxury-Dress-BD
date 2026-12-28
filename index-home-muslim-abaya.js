@@ -313,7 +313,7 @@
         : eagerLevel === 1
           ? "decoding='async'"
           : "loading='lazy' decoding='async'") +
-      " onerror=\"var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&av.type==='image/avif'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}var f=this.getAttribute('data-full');if(f&&!this.hasAttribute('data-tried-full')){this.setAttribute('data-tried-full','1');if(this.getAttribute('src')!==f){this.src=f;return}}this.onerror=null;this.src='images/Baby-Pink-Floral-Print.jpeg'\">" +
+      " onerror=\"var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&av.type==='image/avif'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}var f=this.getAttribute('data-full');if(f&&!this.hasAttribute('data-tried-full')){this.setAttribute('data-tried-full','1');if(this.getAttribute('src')!==f){this.src=f;return}}this.onerror=null;this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
       "</picture>" +
       "</a>" +
       "<div class='ah-card-body'>" +

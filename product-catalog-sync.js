@@ -189,7 +189,7 @@ window.isCatalogSectionEnabled = function (key) {
     var navFromSections = sections
       .filter(sectionShowsInNav)
       .map(function (sec) {
-        var img = hubImageForKey(sec.key) || "images/Baby-Pink-Floral-Print.jpeg";
+        var img = hubImageForKey(sec.key) || "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
         return {
           key: sec.key,
           href: sec.path || "/" + sec.key,

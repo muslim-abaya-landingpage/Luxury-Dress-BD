@@ -125,7 +125,7 @@
       product.colorVariants.forEach(function (row) { if (row) pushRaw(row.image || row.src); });
     }
 
-    if (!out.length) out.push("images/Baby-Pink-Floral-Print.jpeg");
+    if (!out.length) out.push("images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg");
     return out;
   }
 
@@ -352,7 +352,7 @@
     mainImg.alt = imageAlt(state.galleryImages[state.activeImage], state.activeImage);
     mainImg.onerror = function () {
       mainImg.onerror = null;
-      mainImg.src = "/images/Baby-Pink-Floral-Print.jpeg";
+      mainImg.src = "/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
     };
     thumbsEl.querySelectorAll(".pd-thumb").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -891,8 +891,8 @@
     $("pdRelatedRow").innerHTML = items
       .map(function (p) {
         var images = relatedImageCandidates(p);
-        var img = images[0] || "images/Baby-Pink-Floral-Print.jpeg";
-        var fallbacks = images.slice(1).concat(["images/Baby-Pink-Floral-Print.jpeg"]);
+        var img = images[0] || "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
+        var fallbacks = images.slice(1).concat(["images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg"]);
         var price = parseInt(p.price, 10) || 550;
         return (
           "<a class='pd-rel-card' href='" + escapeHtml(href("/product/" + encodeURIComponent(p.id))) + "'>" +
@@ -923,7 +923,7 @@
     });
     // Start loading only after every card has its fallback handler attached.
     relatedImages.forEach(function (image) {
-      image.src = image.getAttribute("data-related-src") || "images/Baby-Pink-Floral-Print.jpeg";
+      image.src = image.getAttribute("data-related-src") || "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
     });
   }
 

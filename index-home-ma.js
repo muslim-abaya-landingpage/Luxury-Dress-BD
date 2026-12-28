@@ -205,7 +205,7 @@
       escapeHtml(img) +
       "' alt='" +
       escapeHtml(p.name) +
-      "' loading='lazy' decoding='async' onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print.jpeg'\">" +
+      "' loading='lazy' decoding='async' onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
       "</a>" +
       "<div class='ah-card-body'>" +
       "<a class='ah-card-name' href='" +
@@ -432,7 +432,7 @@
           escapeHtml(alt) +
           "'" +
           (i === 0 ? " fetchpriority='high'" : " loading='lazy'") +
-          " onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print.jpeg'\">" +
+          " onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
           "<div class='home-hero-cap'>" +
           "<p class='eyebrow'>" + eyebrow + "</p>" +
           "<h2 class='head'>" + heading + "</h2>" +

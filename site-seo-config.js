@@ -6,7 +6,7 @@ window.SITE_SEO = {
   siteUrl: "https://muslimabaya.com",
   brand: "Muslim Abaya",
   brandBn: "মুসলিম আবায়া",
-  defaultImage: "https://muslimabaya.com/images/Baby-Pink-Floral-Print.jpeg",
+  defaultImage: "https://muslimabaya.com/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg",
   logoImage: "https://muslimabaya.com/assets/brand/muslim-abaya-logo-icon-512.png",
   locale: "bn_BD",
   phone: "+8801551642683",

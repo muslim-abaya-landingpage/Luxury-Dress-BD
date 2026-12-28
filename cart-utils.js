@@ -72,10 +72,10 @@
   };
 
   var CATALOG = [
-    { id: "DR-01", name: "Baby Pink Floral", price: 550, image: "images/Baby-Pink-Floral-Print.jpeg", category: "premium-two-piece" },
-    { id: "DR-08", name: "Black Base Rose", price: 550, image: "images/Black-Base-Rose-Floral.jpeg", category: "premium-two-piece" },
-    { id: "DR-16", name: "Black White Polka", price: 550, image: "images/Black-White-Polka-Dots.jpeg", category: "premium-two-piece" },
-    { id: "DR-23", name: "Royal Blue Golden", price: 550, image: "images/Royal-Blue-Golden-Floral-Print.jpeg", category: "premium-two-piece" },
+    { id: "DR-01", name: "Baby Pink Floral", price: 550, image: "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg", category: "premium-two-piece" },
+    { id: "DR-08", name: "Black Base Rose", price: 550, image: "images/Black-Base-Rose-Floral-Muslim-Abaya.jpeg", category: "premium-two-piece" },
+    { id: "DR-16", name: "Black White Polka", price: 550, image: "images/Black-White-Polka-Dots-Muslim-Abaya.jpeg", category: "premium-two-piece" },
+    { id: "DR-23", name: "Royal Blue Golden", price: 550, image: "images/Royal-Blue-Golden-Floral-Print-Muslim-Abaya.jpeg", category: "premium-two-piece" },
     { id: "DR-28", name: "Pink Floral Printed Co-ord Set", price: 550, image: "images/premium-pink-floral-co-ord-set.webp", category: "premium-two-piece" },
     {
       id: "DR-29",
@@ -93,7 +93,7 @@
     }
   ];
 
-  var PLACEHOLDER_IMG = "Baby-Pink-Floral-Print.jpeg";
+  var PLACEHOLDER_IMG = "Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
 
   function findCatalogProductFull(id, name) {
     var nid = String(id || "").trim();

@@ -1588,7 +1588,7 @@ function pqvHomeCardHtml(p) {
     "' alt='" +
     escapeHtml(p.name) +
     "' width='480' height='600' loading='lazy' decoding='async'" +
-    " onerror=\"var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&av.type==='image/avif'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}var f=this.getAttribute('data-full');var a=(this.currentSrc||this.src).split('?')[0];if(a.indexOf(location.origin)===0)a=a.slice(location.origin.length);var b=f?f.split('?')[0]:'';if(f&&a!==b){this.src=f;return}this.onerror=null;this.src='/images/Baby-Pink-Floral-Print.jpeg'\">" +
+    " onerror=\"var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&av.type==='image/avif'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}var f=this.getAttribute('data-full');var a=(this.currentSrc||this.src).split('?')[0];if(a.indexOf(location.origin)===0)a=a.slice(location.origin.length);var b=f?f.split('?')[0]:'';if(f&&a!==b){this.src=f;return}this.onerror=null;this.src='/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
     "</picture>" +
     "</a>" +
     "<div class='ah-card-body'>" +
@@ -4256,16 +4256,16 @@ function applyPqvColorFromUrl(root) {
 function getCategoryFallbackImage(categoryKey) {
   var fallbacks = {
     abaya: "images/Maroon Abaya Set.jpeg",
-    "premium-two-piece": "images/Baby-Pink-Floral-Print.jpeg",
-    "cover-up": "images/Royal-Blue-Golden-Floral-Print.jpeg",
-    "tops-kurti": "images/Black-White-Polka-Dots.jpeg",
-    embroidery: "images/Black-Base-Rose-Floral.jpeg",
-    karchupi: "images/Black-Base-Rose-Floral.jpeg",
-    kaftan: "images/Baby-Pink-Floral-Print.jpeg",
-    hijab: "images/Black-White-Polka-Dots.jpeg",
+    "premium-two-piece": "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg",
+    "cover-up": "images/Royal-Blue-Golden-Floral-Print-Muslim-Abaya.jpeg",
+    "tops-kurti": "images/Black-White-Polka-Dots-Muslim-Abaya.jpeg",
+    embroidery: "images/Black-Base-Rose-Floral-Muslim-Abaya.jpeg",
+    karchupi: "images/Black-Base-Rose-Floral-Muslim-Abaya.jpeg",
+    kaftan: "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg",
+    hijab: "images/Black-White-Polka-Dots-Muslim-Abaya.jpeg",
     panjabi: "images/premium-white-islamic-mens-kurta-full-sleeve-outdoor-portrait-bangladesh.webp"
   };
-  return fallbacks[categoryKey] || "images/Baby-Pink-Floral-Print.jpeg";
+  return fallbacks[categoryKey] || "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
 }
 function isPrimaryHubProductName(name) {
   var s = String(name || "").toLowerCase();
@@ -5106,7 +5106,7 @@ function renderAllCategories() {
   }
   var nav = window.CATEGORY_NAV || [];
   var tiles = nav.map(function (c) {
-    var img = getCategoryHubImage(c.key) || c.image || "images/Baby-Pink-Floral-Print.jpeg";
+    var img = getCategoryHubImage(c.key) || c.image || "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
     return (
       "<a class='cat-hub-item' href='" +
       escapeHtml(shopHref(c.href || "#")) +
@@ -5115,7 +5115,7 @@ function renderAllCategories() {
       img +
       "' alt='" +
       escapeHtml(c.label) +
-      "' loading='lazy' decoding='async' onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print.jpeg'\"></div>" +
+      "' loading='lazy' decoding='async' onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\"></div>" +
       "<span class='cat-hub-label'>" +
       escapeHtml(c.label) +
       "</span></a>"

@@ -136,7 +136,7 @@
     return {
       id: (sec.key.toUpperCase().replace(/-/g, "") || "CAT") + "-NEW-" + n,
       name: "New Product " + n,
-      image: "images/Baby-Pink-Floral-Print.jpeg",
+      image: "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg",
       link: sec.path || "/" + sec.key,
       price: basePrice,
       color: "",

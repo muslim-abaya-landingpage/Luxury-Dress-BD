@@ -5,7 +5,7 @@
   var CFG = global.SITE_SEO || {};
   var SITE = String(CFG.siteUrl || "https://muslimabaya.com").replace(/\/$/, "");
   var BRAND = CFG.brand || "Muslim Abaya";
-  var DEFAULT_IMG = CFG.defaultImage || SITE + "/images/Baby-Pink-Floral-Print.jpeg";
+  var DEFAULT_IMG = CFG.defaultImage || SITE + "/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
   var SOCIAL = CFG.social || {};
 
   function normalizePath(pathname) {

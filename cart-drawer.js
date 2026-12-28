@@ -315,7 +315,7 @@ window.renderCartDrawerRelated = function (cartItems) {
   }
 
   container.innerHTML = candidates.map(p => {
-    const img = p.image || p.img || 'images/Baby-Pink-Floral-Print.jpeg';
+    const img = p.image || p.img || 'images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg';
     const price = parseInt(p.price, 10) || 0;
     const name = String(p.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const idAttr = String(p.id || '').replace(/'/g, "\\'");
@@ -325,7 +325,7 @@ window.renderCartDrawerRelated = function (cartItems) {
     const catAttr = String(p.category || p.categoryKey || primaryCategory || '').replace(/'/g, "\\'");
     return `
       <div class="related-card">
-        <div class="related-card-thumb"><img src="${img}" alt="${name}" loading="lazy" onerror="this.src='images/Baby-Pink-Floral-Print.jpeg'"></div>
+        <div class="related-card-thumb"><img src="${img}" alt="${name}" loading="lazy" onerror="this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'"></div>
         <p class="related-card-name">${name}</p>
         <p class="related-card-price">৳${price}</p>
         <button type="button" class="related-card-add" onclick="window.addRelatedProductToCart('${idAttr}', '${catAttr}')">Add to cart</button>
@@ -590,7 +590,7 @@ window.renderCartList = function (cartItems) {
     const itemTotal = price * qty;
     subtotal += itemTotal;
 
-    const imgUrl = item.image || 'images/Baby-Pink-Floral-Print.jpeg';
+    const imgUrl = item.image || 'images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg';
     const safeName = String(item.name || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
     let sizeDetails = '';
@@ -617,7 +617,7 @@ window.renderCartList = function (cartItems) {
     html += `
       <div class="cart-drawer-item" data-index="${index}" data-id="${item.id}" data-size="${item.size || ''}">
         <div class="cart-drawer-thumb">
-          <img src="${imgUrl}" alt="${safeName}" onerror="this.src='images/Baby-Pink-Floral-Print.jpeg'">
+          <img src="${imgUrl}" alt="${safeName}" onerror="this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'">
         </div>
         <div class="cart-drawer-item-main">
           <div class="cart-drawer-item-top">

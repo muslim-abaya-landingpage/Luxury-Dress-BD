@@ -33,7 +33,7 @@ html = html.replace(
 // Head: fonts + perf CSS (only header + critical block render)
 html = html.replace(
   /<link rel="preload" as="image" href="images\/Baby-Pink-Floral-Print\.jpeg">/,
-  `<link rel="preload" as="image" href="images/Baby-Pink-Floral-Print.jpeg" fetchpriority="high">
+  `<link rel="preload" as="image" href="images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg" fetchpriority="high">
     <link rel="preload" as="image" href="assets/logo-muslim-abaya.svg" type="image/svg+xml">`
 );
 html = html.replace(

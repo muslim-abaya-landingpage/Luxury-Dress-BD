@@ -105,7 +105,7 @@
       if (!p || p === product) return;
       if (baseName(p.name).toLowerCase() === base && isVariantSuffix(p.name)) pushImg(p);
     });
-    if (!out.length) out.push("images/Baby-Pink-Floral-Print.jpeg");
+    if (!out.length) out.push("images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg");
     return out;
   }
 
@@ -153,7 +153,7 @@
     mainImg.alt = escapeHtml(state.product.name);
     mainImg.onerror = function () {
       mainImg.onerror = null;
-      mainImg.src = "images/Baby-Pink-Floral-Print.jpeg";
+      mainImg.src = "images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg";
     };
     thumbsEl.querySelectorAll(".pd-thumb").forEach(function (btn) {
       btn.addEventListener("click", function () {
@@ -374,7 +374,7 @@
         var price = (p.priceByType && Math.min.apply(null, Object.values(p.priceByType).map(function (v) { return parseInt(v, 10) || 0; }).filter(Boolean))) || parseInt(p.price, 10) || 550;
         return (
           "<a class='pd-rel-card' href='product.html?id=" + encodeURIComponent(p.id) + "'>" +
-          "<img src='" + escapeHtml(img) + "' alt='" + escapeHtml(p.name) + "' loading='lazy' onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print.jpeg'\">" +
+          "<img src='" + escapeHtml(img) + "' alt='" + escapeHtml(p.name) + "' loading='lazy' onerror=\"this.onerror=null;this.src='images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
           "<div class='name'>" + escapeHtml(p.name) + "</div>" +
           "<div class='price'>" + TK + price + "</div>" +
           "</a>"
