@@ -360,8 +360,18 @@
     }
     var secs = activeSections();
     if (!secs.length) return;
+    var video = $("main-video-section");
+    if (video && root.contains(video)) root.parentNode.insertBefore(video, root.nextSibling); // keep it when the rows are rendered again
     if (!extendPrerendered(root, secs)) root.innerHTML = sectionsHtml(secs, 0, 0);
+    placeVideo(root, video);
     bindSections(root, secs);
+  }
+
+  /* The video block stands after the third category row (or after the last one when there are fewer). */
+  function placeVideo(root, video) {
+    var rows = root.querySelectorAll("section.home-section");
+    var after = rows[Math.min(3, rows.length) - 1];
+    if (video && after) after.parentNode.insertBefore(video, after.nextSibling);
   }
 
   /* index.html can arrive with the start of the first section already in it (scripts/build-home-prerender.mjs).
@@ -409,7 +419,7 @@
   }
 
   var MIN_SECTION_PRODUCTS = 3;
-  var MORE_TITLE = "আরও কালেকশন";
+  var MORE_TITLE = "More collections";
 
   /* Sections that have products, in order, with the first one flagged (its first cards load eagerly). */
   function sectionPlan(secs) {
@@ -422,20 +432,15 @@
     // A category with only one or two products would be a row of mostly empty space: those share one row.
     var small = plan.filter(function (e) { return e.products.length < MIN_SECTION_PRODUCTS; });
     if (small.length < 2 || small.length === plan.length) return plan;
-    var more = { sec: { key: "more", menu: MORE_TITLE, path: "/category" }, products: [], secs: [], links: [], isFirst: false };
+    var more = { sec: { key: "more", menu: MORE_TITLE, path: "/category" }, products: [], secs: [], isFirst: false };
     var seen = {};
     small.forEach(function (e) {
-      more.links.push({ label: e.sec.menu || e.sec.key, path: e.sec.path || "/" + e.sec.key });
       e.products.forEach(function (p) {
         if (seen[p.id]) return;
         seen[p.id] = true;
         more.products.push(p);
         more.secs.push(e.sec);
       });
-    });
-    // Menu pages that are not a catalog category of their own (Borka) have no row either: link them here.
-    (window.SITE_NAV_EXTRAS || []).forEach(function (x) {
-      if (x && x.enabled !== false && x.path) more.links.push({ label: x.menu || x.key, path: x.path });
     });
     plan = plan.filter(function (e) { return small.indexOf(e) === -1; });
     plan[0].isFirst = true;
@@ -467,13 +472,8 @@
       "</h2>" +
       "<a class='home-section-viewall' href='" +
       escapeHtml(viewAll) +
-      "'>সব দেখুন <span class='home-viewall-arrow' aria-hidden='true'>&rarr;</span></a>" +
+      "'>View All <span class='home-viewall-arrow' aria-hidden='true'>&rarr;</span></a>" +
       "</div>" +
-      (entry.links
-        ? "<nav class='home-more-links' aria-label='" + escapeHtml(title) + "'>" + entry.links.map(function (l) {
-            return "<a href='" + escapeHtml(href(l.path)) + "'>" + escapeHtml(l.label) + "</a>";
-          }).join("") + "</nav>"
-        : "") +
       "<div class='home-section-body'>" +
       "<button type='button' class='home-row-arrow prev' aria-label='Previous'>&#8249;</button>" +
       "<div class='home-row'>" +
@@ -482,7 +482,7 @@
       "<button type='button' class='home-row-arrow next' aria-label='Next'>&#8250;</button>" +
       "</div>" +
       // Phones: an outlined "Explore collection" button under the row (hidden on wider screens).
-      "<a class='home-section-explore' href='" + escapeHtml(viewAll) + "'>কালেকশন দেখুন <span aria-hidden='true'>&rarr;</span></a>" +
+      "<a class='home-section-explore' href='" + escapeHtml(viewAll) + "'>Explore collection <span aria-hidden='true'>&rarr;</span></a>" +
       "</section>"
     );
   }
@@ -725,28 +725,6 @@
     var full = resolveImg(p);
     var thumb = resolveCardImg(p) || cardThumbSrc(full);
     return { src: thumb || full, avif: homeCardAvifSrc(thumb), full: full };
-  };
-
-  /* One more product row in the homepage style (home-extras.js: best sellers, recently viewed).
-     ids: product IDs in the wanted order; sold-out, hidden and unknown products are left out. Returns the count shown. */
-  window.maHomeRow = function (mount, opts) {
-    var byId = {};
-    activeSections().forEach(function (sec) {
-      sectionProducts(sec.key).forEach(function (p) { if (!byId[p.id]) byId[p.id] = { p: p, sec: sec }; });
-    });
-    var rows = (opts.ids || []).map(function (id) { return byId[id]; })
-      .filter(function (r, i, all) { return r && !isOutOfStock(r.p) && all.indexOf(r) === i; })
-      .slice(0, opts.limit || 12);
-    if (!mount || rows.length < (opts.min || 1)) return 0;
-    mount.innerHTML = sectionHtml({
-      sec: { key: opts.key, menu: opts.title, path: opts.path || "/category" },
-      products: rows.map(function (r) { return r.p; }),
-      secs: rows.map(function (r) { return r.sec; })
-    }, 0);
-    mount.hidden = false;
-    mount.classList.toggle("is-short", rows.length < 4); // everything fits on a wide screen: no arrows
-    bindRowSlider(mount.querySelector(".home-section-body"));
-    return rows.length;
   };
 
   window.__maHomePrerender = function () {

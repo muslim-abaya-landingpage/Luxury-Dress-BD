@@ -1898,7 +1898,10 @@ g.getCartLineBaseName = getCartLineBaseName;
     if (g.document && g.document.readyState === "loading") g.document.addEventListener("DOMContentLoaded", applyHideOutOfStock);
     g.addEventListener("ma:catalog-ready", syncSoldOutCategories);
     g.addEventListener("ma:stock-updated", syncSoldOutCategories);
-    if (g.document && g.document.readyState === "loading") g.document.addEventListener("DOMContentLoaded", syncSoldOutCategories);
-    else syncSoldOutCategories();
+    // This file is a deferred script: it runs before category-products.js, while the page is already "interactive".
+    if (g.document && g.document.readyState !== "complete" && g.document.addEventListener) {
+      g.document.addEventListener("DOMContentLoaded", syncSoldOutCategories);
+      g.addEventListener("load", syncSoldOutCategories);
+    } else syncSoldOutCategories();
   }
 })(window);
