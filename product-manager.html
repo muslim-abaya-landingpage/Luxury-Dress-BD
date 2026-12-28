@@ -177,7 +177,7 @@
   <script id="pmRawCatalog">window.MA_CATALOG_INCLUDE_UNPUBLISHED = true; window.MA_RAW_CATEGORY_PRODUCTS = JSON.parse(JSON.stringify(window.CATEGORY_PRODUCTS || {}));</script>
   <script src="product-catalog-loader.js?v=52b440e993917f01"></script>
   <script src="image-processing-client.js?v=20261104-shared"></script>
-  <script src="product-woo-editor.js?v=1"></script><script src="product-publish-utils.js?v=20261119-unique-sku"></script><script src="product-publisher.js?v=20261107-tokens"></script>
+  <script src="product-woo-editor.js?v=1"></script><script src="product-publish-utils.js?v=20261119-unique-sku"></script><script src="product-merge.js?v=20261229-1"></script><script src="product-publisher.js?v=20261229-merge1"></script>
 <script id="pmStockAdmin">
 (function () {
   var ROW_CIRCLES = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
@@ -5153,7 +5153,59 @@
     return function () { undo.forEach(function (f) { f(); }); follow(); };
   }
 
-  function saveAll(target) {
+  // ── A save that meets a change made elsewhere (another tab, a website update): product-merge.js joins the two. ──
+  var CATALOG_GLOBALS = ["CATALOG_SECTIONS", "CATEGORY_PRODUCTS", "MA_RAW_CATEGORY_PRODUCTS", "SITE_LINKS", "PRODUCT_LINKS_DATA", "CATEGORY_META", "CATEGORY_NAV"];
+  /** Catalog files → the same shape loadState() gives this page, without touching the page's own data. */
+  function readCatalogFiles(texts) {
+    var keep = {}, state = [sections, products, categoryTypePrices, activeKey], data = {};
+    ["product-config.js", "category-products.js", "product-links-data.js", "product-catalog-sections.js"].forEach(function (path) { new Function("window", texts[path])(data); });
+    CATALOG_GLOBALS.forEach(function (k) { keep[k] = window[k]; });
+    try {
+      CATALOG_GLOBALS.forEach(function (k) { window[k] = data[k]; });
+      window.MA_RAW_CATEGORY_PRODUCTS = cloneJson(data.CATEGORY_PRODUCTS || {});
+      loadState();
+      return { sections: cloneJson(sections), products: cloneJson(products), config: cloneJson(window.SITE_LINKS || {}) };
+    } finally {
+      CATALOG_GLOBALS.forEach(function (k) { window[k] = keep[k]; });
+      sections = state[0]; products = state[1]; categoryTypePrices = state[2]; activeKey = state[3];
+    }
+  }
+  function catalogFiles() {
+    return [{path:"category-products.js",content:generateProductsFile()},{path:"product-links-data.js",content:generateProductLinksFile()},{path:"product-catalog-sections.js",content:generateSectionsFile()},{path:"product-config.js",content:generateProductConfigFile()}];
+  }
+  /** Takes over what changed elsewhere; asks when both sides changed the same thing. Rejects when the owner says no. */
+  function joinNewerCatalog() {
+    var publisher = window.MaCatalogPublisher;
+    return publisher.latest().then(function (newer) {
+      // Everything below runs in one go, so nothing typed meanwhile is missed.
+      var mineTexts = {}; catalogFiles().forEach(function (f) { mineTexts[f.path] = f.content; });
+      var result = window.MaProductMerge.plan(readCatalogFiles(publisher.baseFiles()), readCatalogFiles(newer.texts), readCatalogFiles(mineTexts));
+      if (result.clashes.length) {
+        var lines = result.clashes.slice(0, 8).map(function (c) { return "• " + c.what + " — " + c.field; });
+        if (result.clashes.length > 8) lines.push("… and " + (result.clashes.length - 8) + " more");
+        if (!confirm("This was also changed somewhere else:\n\n" + lines.join("\n") + "\n\nOK = save your version.\nCancel = do not save.")) throw new Error("the same thing was changed somewhere else");
+      }
+      var open = editTarget && (products[editTarget.cat] || [])[editTarget.index], views = {};
+      Object.keys(products).forEach(function (k) { (products[k] || []).forEach(function (q) { if (q && q.isImageView === true && loadedPhotoViews[q.id] === JSON.stringify(q)) views[q.id] = 1; }); });
+      var known = {}; Object.keys(products).forEach(function (k) { (products[k] || []).forEach(function (q) { if (q) known[q.id] = 1; }); });
+      var touched = window.MaProductMerge.apply(result, sections, products);
+      Object.keys(products).forEach(function (k) {
+        (products[k] || []).forEach(function (q, i) {
+          if (q === open) { editTarget.cat = k; editTarget.index = i; }
+          // A photo view changed elsewhere was not edited here, so it must not become a product of its own.
+          if (q && q.isImageView === true && touched.indexOf(q.id) >= 0 && (views[q.id] || !known[q.id])) loadedPhotoViews[q.id] = JSON.stringify(q);
+        });
+      });
+      var cfg = window.SITE_LINKS || (window.SITE_LINKS = {});
+      Object.keys(cfg).forEach(function (k) { delete cfg[k]; });
+      Object.assign(cfg, result.config);
+      loadCategoryTypePrices();
+      publisher.adopt(newer);
+      return { openChanged: !!open && touched.indexOf(open.id) >= 0 };
+    });
+  }
+
+  function saveAll(target, tries) {
     var button=document.getElementById("pmSave");
     if(button.disabled)return Promise.reject(new Error("Publishing. Please wait."));
     var snapshot, undoFirst = function () {};
@@ -5185,10 +5237,24 @@
       undoFirst = newProductsFirst();
       window.MaProductPublishUtils.validateCatalog(products);
       reconcileAllColorVariants();stripHomeLinksFromProducts();snapshot=catalogSnapshot();
-      var files=[{path:"category-products.js",content:generateProductsFile()},{path:"product-links-data.js",content:generateProductLinksFile()},{path:"product-catalog-sections.js",content:generateSectionsFile()},{path:"product-config.js",content:generateProductConfigFile()}];
+      var files=catalogFiles();
     } catch(err){undoFirst();setSaveStatus(err.message);return Promise.reject(err);}
     button.disabled=true;
-    return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();try{syncRenamedStock();}catch(e){}if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){undoFirst();setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;}).finally(function(){button.disabled=false;});
+    return window.MaCatalogPublisher.publish(files,target).then(function(result){savedSnapshot=snapshot;rememberPhotoViews();try{syncRenamedStock();}catch(e){}if(applyUploadedUrls(result&&result.uploadedUrls))savedSnapshot=catalogSnapshot();return result;}).catch(function(err){
+      undoFirst();
+      if(err&&err.code==="CATALOG_CONFLICT"&&(tries||0)<3&&typeof window.MaCatalogPublisher.latest==="function"&&window.MaCatalogPublisher.baseFiles()){
+        setSaveStatus("Products were changed somewhere else. Adding that change to yours…");
+        return joinNewerCatalog().then(function(joined){
+          button.disabled=false;
+          return saveAll(target,(tries||0)+1).then(function(result){
+            // The open product also got a change from elsewhere: show it in the form.
+            if(joined.openChanged&&activeKey===EDIT_KEY&&editTarget)renderProductEditor();
+            return result;
+          });
+        },function(joinErr){setSaveStatus("Not published: "+joinErr.message+" — your changes are kept.");throw joinErr;});
+      }
+      setSaveStatus("Not published: "+err.message+" — your changes are kept.");throw err;
+    }).finally(function(){button.disabled=false;});
   }
 
   bindById("pmSave", "click", function(){
