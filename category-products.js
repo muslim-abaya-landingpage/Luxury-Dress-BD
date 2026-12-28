@@ -1411,7 +1411,9 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "টপস/কুর্তি",
       tags: ["Kurti","কুর্তি","টপস","Floral","Puff Sleeve","Maxi Dress","Black / White","কালো","Premium Cotton Fabric","Muslim Abaya"],
       dateAdded: "2026-07-04",
-      productUrl: "/"
+      productUrl: "/",
+      status: "trash",
+      trashedAt: "2026-12-29"
     },
     {
       id: "KURTI-21",
