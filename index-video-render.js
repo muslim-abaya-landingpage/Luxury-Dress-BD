@@ -15,6 +15,8 @@
     var grid = document.getElementById("luxVideoGrid");
     var videos = window.SITE_VIDEOS;
     if (!grid || !Array.isArray(videos) || !videos.length) return;
+    var section = document.getElementById("main-video-section");
+    if (section) section.hidden = false;
 
     grid.innerHTML = videos
       .map(function (v) {

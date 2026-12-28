@@ -51,8 +51,17 @@ test('small categories share one row; no category row has fewer than three produ
   expect(Math.min(...counts)).toBeGreaterThanOrEqual(3);
 });
 
+test('no video listed: no empty video block on the homepage', async ({ page }) => {
+  await noThirdParty(page);
+  await page.route('**/video-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.SITE_VIDEOS=[];' }));
+  await page.goto('/');
+  await expect(page.locator('#homeSections .home-section .ah-card').first()).toBeAttached();
+  await expect(page.locator('#main-video-section')).toBeHidden();
+});
+
 test('homepage arrangement: slim header, two strips, video after the third row, reviews then the account strip, no extra blocks', async ({ page }) => {
   await noThirdParty(page);
+  await page.route('**/video-config.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.SITE_VIDEOS=[{videoId:"ABCDEFGHIJK",title:"Test"}];' }));
   await page.goto('/');
   await expect(page.locator('.header-top-bar')).toBeHidden();
   await expect(page.locator('.header-announcement-bar')).toBeHidden();
@@ -60,6 +69,8 @@ test('homepage arrangement: slim header, two strips, video after the third row, 
   await expect(page.locator('#homeSections .home-section .ah-card').first()).toBeAttached();
   const order = await page.locator('#homeSections > section').evaluateAll((s) => s.map((x) => x.id || 'row'));
   expect(order.slice(0, 4)).toEqual(['row', 'row', 'row', 'main-video-section']);
+  await expect(page.locator('#main-video-section .lux-video-card')).toHaveCount(1);
+  await expect(page.locator('#main-video-section')).toBeVisible();
   // rendering the rows again (stock refresh) keeps the one video block in its place
   await page.evaluate(() => window.__homeRefreshCatalog({}));
   await expect(page.locator('#main-video-section')).toHaveCount(1);
