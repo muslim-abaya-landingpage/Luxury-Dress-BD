@@ -177,7 +177,7 @@
   <script id="pmRawCatalog">window.MA_CATALOG_INCLUDE_UNPUBLISHED = true; window.MA_RAW_CATEGORY_PRODUCTS = JSON.parse(JSON.stringify(window.CATEGORY_PRODUCTS || {}));</script>
   <script src="product-catalog-loader.js?v=52b440e993917f01"></script>
   <script src="image-processing-client.js?v=20261104-shared"></script>
-  <script src="product-woo-editor.js?v=1"></script><script src="product-publish-utils.js?v=20261119-unique-sku"></script><script src="product-merge.js?v=20261229-1"></script><script src="product-publisher.js?v=20261229-merge1"></script>
+  <script src="product-woo-editor.js?v=1"></script><script src="product-publish-utils.js?v=20261119-unique-sku"></script><script src="product-merge.js?v=20261229-1"></script><script src="product-publisher.js?v=20261229-merge2"></script>
 <script id="pmStockAdmin">
 (function () {
   var ROW_CIRCLES = ["①", "②", "③", "④", "⑤", "⑥", "⑦", "⑧", "⑨", "⑩", "⑪", "⑫"];
@@ -3689,6 +3689,8 @@
         Object.assign(products, restored);
         renderMain();
         setSaveStatus("Not saved: " + ((err && err.message) || "try again") + " — nothing was changed.");
+        // The status line is at the top of a long page: also say it where the owner is looking.
+        window.alert("NOT saved — the " + n + " product(s) were not " + label + ".\n\n" + ((err && err.message) || "Please try again.") + "\n\nThat is why they are still in the list.");
       });
     }
     // Bulk "Change price (%)": raises or lowers every price of the selected products, then saves at once.
@@ -5244,12 +5246,18 @@
       undoFirst();
       if(err&&err.code==="CATALOG_CONFLICT"&&(tries||0)<3&&typeof window.MaCatalogPublisher.latest==="function"&&window.MaCatalogPublisher.baseFiles()){
         setSaveStatus("Products were changed somewhere else. Adding that change to yours…");
+        var older=window.MaCatalogPublisher.current();
         return joinNewerCatalog().then(function(joined){
           button.disabled=false;
           return saveAll(target,(tries||0)+1).then(function(result){
             // The open product also got a change from elsewhere: show it in the form.
             if(joined.openChanged&&activeKey===EDIT_KEY&&editTarget)renderProductEditor();
             return result;
+          },function(saveErr){
+            // Not saved after all. Callers may now put their own backup back, from before the join, so the page counts as
+            // based on the older catalog again; the next save then joins again instead of undoing the other change.
+            window.MaCatalogPublisher.adopt(older);
+            throw saveErr;
           });
         },function(joinErr){setSaveStatus("Not published: "+joinErr.message+" — your changes are kept.");throw joinErr;});
       }

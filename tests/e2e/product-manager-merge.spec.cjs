@@ -18,15 +18,17 @@ async function open(page) {
   for (const f of FILES) await page.route((u) => u.pathname === '/' + f, (r) => r.fulfill({ contentType: 'application/javascript', body: repo[f] }));
   await page.route('**/api/**', (r) => r.fulfill({ status: 404, json: {} }));
   await page.route('**/api/catalog-state', (r) => r.fulfill({ json: { ok: true, version: 1, head: head(), shas: shas() } }));
+  const fail = { next: false };
   await page.route('**/api/catalog-save', (r) => {
     const b = r.request().postDataJSON(), now = shas();
     if (FILES.some((f) => b.baseShas[f] !== now[f])) { saves.push('conflict'); return r.fulfill({ status: 409, json: { ok: false, error: 'CATALOG_CONFLICT', message: 'changed' } }); }
+    if (fail.next) { fail.next = false; saves.push('failed'); return r.fulfill({ status: 502, json: { ok: false, error: 'PUBLISH_HTTP_500', message: 'GitHub is down' } }); }
     b.files.forEach((f) => { repo[f.path] = f.content; }); saves.push('saved');
     return r.fulfill({ json: { ok: true, version: 1, sha: head(), shas: shas(), live: true } });
   });
   await page.goto('/product-manager.html');
   await expect(page.locator('#pmSaveStatus')).toContainText('Ready');
-  return { repo, saves };
+  return { repo, saves, fail };
 }
 const list = read(fs.readFileSync(path.join(root, 'category-products.js'), 'utf8')).filter((p) => p.price && !p.isImageView && (!p.status || p.status === 'publish') && !p.priceByType);
 /** Another tab or a website update: changes one product's price in the repository. */
@@ -34,6 +36,8 @@ function elsewhere(repo, id, price) {
   const t = repo['category-products.js'], at = t.search(new RegExp('id: "' + id.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"'));
   repo['category-products.js'] = t.slice(0, at) + t.slice(at).replace(/price: \d+/, 'price: ' + price);
 }
+/** A product far from the first row. */
+const other = () => list[list.length - 1];
 /** Opens the first product of the list. */
 const edit = async (page) => { await page.locator('#pmAllRows tr').first().locator('.pm-row-title').click(); return page.locator('#pmEf_id').inputValue(); };
 
@@ -72,4 +76,25 @@ test('the same field changed on both sides: asks; Cancel saves nothing, OK saves
   answer = true; await page.click('#pmEditUpdate');
   await expect.poll(() => saves.join()).toBe('conflict,conflict,saved');
   expect(read(repo['category-products.js']).find((p) => p.id === mine.id).name).toBe('Mine');
+});
+
+test('Trash from the list: joins a change made elsewhere; a failed save says so and loses nothing', async ({ page }) => {
+  const said = []; page.on('dialog', (d) => { said.push(d.message()); d.accept(); });
+  const { repo, saves, fail } = await open(page);
+  const rows = page.locator('#pmAllRows tr'), pick = async (n) => { await rows.nth(n).locator('input[type=checkbox]').check(); };
+  const before = read(repo['category-products.js']);
+  // The save fails after the join: nothing is deleted, and the owner is told.
+  elsewhere(repo, other().id, 4321); fail.next = true;
+  await pick(0); await page.evaluate(() => { const s = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'trash')); s.value = 'trash'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.getByRole('button', { name: 'Apply', exact: true }).first().click();
+  await expect.poll(() => saves.join()).toBe('conflict,failed');
+  await expect.poll(() => said.some((m) => /NOT saved/.test(m))).toBe(true);
+  // Again: now it is saved, and the price changed elsewhere is still there.
+  if (!(await rows.first().locator('input[type=checkbox]').isChecked())) await pick(0);
+  await page.evaluate(() => { const s = [...document.querySelectorAll('select')].find((x) => [...x.options].some((o) => o.value === 'trash')); s.value = 'trash'; s.dispatchEvent(new Event('change', { bubbles: true })); });
+  await page.getByRole('button', { name: 'Apply', exact: true }).first().click();
+  await expect.poll(() => saves.join()).toBe('conflict,failed,conflict,saved');
+  const now = read(repo['category-products.js']);
+  expect(now.filter((p) => p.status === 'trash').length).toBe(before.filter((p) => p.status === 'trash').length + 1);
+  expect(now.find((p) => p.id === other().id).price).toBe(4321);
 });
