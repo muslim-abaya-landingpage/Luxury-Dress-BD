@@ -55,8 +55,8 @@ function gasContext(options = {}) {
   relayMap.deleteRows = (from, n) => relayMap.rows.splice(from - 1, n);
   const ctx = {
     WA_CHANNEL_ID_: 'whatsapp', MSGR_STATUSES: ['নতুন'],
-    MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18, LAST_IN: 19 },
-    MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'],
+    MC: { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8, LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16, SEEN: 17, DELIVERED: 18, LAST_IN: 19, AD: 20, FOLLOWED: 21, LINK: 22 },
+    MC_HEADERS: ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo', 'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic', 'SeenUpTo', 'DeliveredUpTo', 'LastIncoming', 'AdId', 'FollowUpAt', 'OrderLink'],
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '', setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: { formatDate: (d, z, f) => { const x = new Date(d.getTime() + 6 * 3600000).toISOString(); return f === 'H' ? String(+x.slice(11, 13)) : x.slice(0, 7); }, Charset: { UTF_8: 'UTF-8' }, DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, v) => v, base64EncodeWebSafe: (v) => String(v), computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
     ContentService: { createTextOutput: (value) => ({ text: String(value), setMimeType() { return this; } }), MimeType: { JSON: 'json' } },

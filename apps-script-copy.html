@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -1004,7 +1004,7 @@ var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
-  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
   { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
@@ -6318,7 +6318,9 @@ function messengerWebhook_(e) {
         }
         if (!msgrEventText_(ev)) return;
 
-        var fromAd = ev.referral &amp;&amp; ev.referral.source === 'ADS' ? 'yes' : '';
+        var ad = null;
+        try { ad = msgrAdReferral_(ev); } catch (adErr) {}
+        var fromAd = ad || (ev.referral &amp;&amp; ev.referral.source === 'ADS') ? 'yes' : '';
         var isNew = true;
         try {
           var contactsSh = msgrContactsSheet_();
@@ -6331,6 +6333,7 @@ function messengerWebhook_(e) {
           recorded = msgrRecordMessage_(pageId, String(psid), 'in', msgrEventText_(ev), (ev.message &amp;&amp; ev.message.mid) ? String(ev.message.mid) : '', '', fromAd, ev.message &amp;&amp; ev.message.attachments, '', ev.message &amp;&amp; ev.message.reply_to &amp;&amp; ev.message.reply_to.mid);
         } catch (recErr) {}
         if (recorded === false) return;
+        if (ad) { try { inboxStoreAd_(pageId, String(psid), ad); } catch (adStoreErr) {} } // before the bot answers
 
         // Keyword-based complaint detection for Messenger text too (WhatsAppAssistant.gs) —
         // same logging/alerting as the WhatsApp side; never changes the reply sent below.
@@ -6555,7 +6558,10 @@ function handleWhatsAppWebhookRelay_(e) {
           var contactRows = contactsSh.getDataRange().getValues();
           var isNew = msgrFindContactRow_(contactRows, WA_CHANNEL_ID_, recipient) === -1;
           var attachments = message.type === 'text' ? [] : [{ type: String(message.type || 'file') }];
-          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', '', attachments, names[recipient] || '', (message.context || {}).id);
+          var ad = null;
+          try { ad = waAdReferral_(message); } catch (adErr) {}
+          var recorded = msgrRecordMessage_(WA_CHANNEL_ID_, recipient, 'in', text, mid, '', ad ? 'yes' : '', attachments, names[recipient] || '', (message.context || {}).id);
+          if (recorded &amp;&amp; ad) { try { inboxStoreAd_(WA_CHANNEL_ID_, recipient, ad); } catch (adStoreErr) {} }
           if (recorded) {
             try { waRelayAnnounce_(recipient, names[recipient] || '', text, message); } catch (notifyErr) {}
           }
@@ -6642,10 +6648,13 @@ var MSGR_DELIVERED_STATUS = 'ডেলিভারি হয়েছে';
 // Contacts sheet columns (1-based)
 var MC = { PSID: 1, NAME: 2, FIRST: 3, LAST: 4, FROM_AD: 5, PAGE: 6, STATUS: 7, ASSIGNED: 8,
   LAST_MSG: 9, LAST_DIR: 10, UNREAD: 11, ORDER_ID: 12, ORDER_VALUE: 13, PURCHASE_SENT: 14, NOTES: 15, PROFILE: 16,
-  SEEN: 17, DELIVERED: 18, LAST_IN: 19 };
+  SEEN: 17, DELIVERED: 18, LAST_IN: 19,
+  AD: 20,        // "ad:&lt;id>" of the ad the chat came from
+  FOLLOWED: 21,  // last follow-up sent, or set aside
+  LINK: 22 };    // who set the order: 'auto' (phone match) or 'manual'
 var MC_HEADERS = ['PSID', 'Name', 'FirstSeen', 'LastSeen', 'FromAd', 'PageId', 'Status', 'AssignedTo',
   'LastMessage', 'LastDirection', 'Unread', 'OrderId', 'OrderValue', 'PurchaseSent', 'Notes', 'ProfilePic',
-  'SeenUpTo', 'DeliveredUpTo', 'LastIncoming'];
+  'SeenUpTo', 'DeliveredUpTo', 'LastIncoming', 'AdId', 'FollowUpAt', 'OrderLink'];
 
 function msgrPageToken_(pageId) {
   var props = PropertiesService.getScriptProperties();
@@ -6669,6 +6678,7 @@ function msgrContactsSheet_() {
   // Header only; the fast read-only copy (Cloudflare edge) cannot write and does not need it.
   if (!head[MC.SEEN - 1]) { try { sh.getRange(1, MC.SEEN, 1, 2).setValues([['SeenUpTo', 'DeliveredUpTo']]); } catch (hdrErr) {} }
   if (!head[MC.LAST_IN - 1]) { try { sh.getRange(1, MC.LAST_IN).setValue('LastIncoming'); } catch (hdrErr2) {} }
+  if (!head[MC.LINK - 1]) { try { sh.getRange(1, MC.AD, 1, 3).setValues([['AdId', 'FollowUpAt', 'OrderLink']]); } catch (hdrErr3) {} }
   return sh;
 }
 
@@ -6838,6 +6848,9 @@ function msgrRecordMessage_(pageId, psid, direction, text, mid, by, fromAd, atta
       return true;
     }
     var cur = values[rowNum - 1];
+    while (cur.length &lt; MC_HEADERS.length) cur.push('');
+    // A person writing again to a silent customer (from here or from Facebook's own inbox) is the follow-up.
+    if (direction === 'out' &amp;&amp; by !== 'Bot' &amp;&amp; String(cur[MC.LAST_DIR - 1]) === 'out' &amp;&amp; now.getTime() - msgrCellMs_(cur[MC.LAST - 1]) >= 7200000) cur[MC.FOLLOWED - 1] = now;
     if (direction === 'out' &amp;&amp; typeof custNoteOutgoing_ === 'function') custNoteOutgoing_(pageId, psid, by, msgrCellMs_(cur[MC.LAST_IN - 1]));
     cur[MC.LAST - 1] = now;
     cur[MC.PAGE - 1] = pageId;
@@ -6973,6 +6986,8 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxTeach') return inboxTeachCorrection_(e, v);
   if (type === 'InboxPhoto') return inboxPhoto_(e, v);
   if (type === 'InboxReact') return inboxReact_(e);
+  if (type === 'InboxAds') return inboxAds_();
+  if (type === 'InboxAdProduct') return inboxAdProduct_(e, v);
   if (type === 'InboxQuickGet') return inboxQuickGet_();
   if (type === 'InboxQuickSave') return inboxQuickSave_(e);
   return { ok: false, error: 'UNKNOWN_TYPE' };
@@ -7020,6 +7035,15 @@ function msgrTeamNames_() {
   return out;
 }
 
+/**
+ * "ফলো-আপ বাকি": we wrote last, the customer has been silent for 2 hours, Meta's 24-hour window is still open, there is
+ * no order yet, and nobody has followed up since their last message.
+ */
+function msgrNeedsFollowUp_(c, nowMs) {
+  return c.lastDirection === 'out' &amp;&amp; !c.orderId &amp;&amp; !c.spam &amp;&amp; (c.status === MSGR_STATUSES[0] || c.status === MSGR_STATUSES[1]) &amp;&amp;
+    c.lastInMs > 0 &amp;&amp; nowMs - c.lastInMs &lt; MSGR_REPLY_WINDOW_MS &amp;&amp; nowMs - c.lastSeenMs >= 7200000 &amp;&amp; c.followedAtMs &lt; c.lastInMs;
+}
+
 function msgrContactFromRow_(r) {
   var pageId = msgrRowPageId_(r);
   return {
@@ -7045,7 +7069,10 @@ function msgrContactFromRow_(r) {
     deliveredAtMs: msgrCellMs_(r[MC.DELIVERED - 1]),
     // Last customer message; older rows (before this column) fall back to LastSeen when the last message was theirs.
     lastInMs: msgrCellMs_(r[MC.LAST_IN - 1]) || (String(r[MC.LAST_DIR - 1] || '') === 'in' ? msgrCellMs_(r[MC.LAST - 1]) : 0),
-    spam: String(r[MC.STATUS - 1] || '') === MSGR_SPAM_STATUS
+    spam: String(r[MC.STATUS - 1] || '') === MSGR_SPAM_STATUS,
+    adId: String(r[MC.AD - 1] || '').replace(/^ad:/, ''),
+    followedAtMs: msgrCellMs_(r[MC.FOLLOWED - 1]),
+    orderAuto: String(r[MC.LINK - 1] || '') === 'auto'
   };
 }
 
@@ -7065,6 +7092,8 @@ function msgrMergeContacts_(list) {
     first.unread += c.unread;
     first.lastInMs = Math.max(first.lastInMs, c.lastInMs);
     first.fromAd = first.fromAd || c.fromAd;
+    first.adId = first.adId || c.adId;
+    first.followedAtMs = Math.max(first.followedAtMs, c.followedAtMs);
   });
   return out;
 }
@@ -7076,6 +7105,8 @@ function inboxList_(e) {
   var assignedFilter = param_(e, 'AssignedTo');
   var q = String(param_(e, 'Q') || '').toLowerCase();
   var unreadOnly = param_(e, 'Unread') === '1';
+  var followOnly = param_(e, 'FollowUp') === '1';
+  var nowMs = Date.now();
   var limit = Math.min(Math.max(parseInt(param_(e, 'Limit'), 10) || 150, 1), 300);
   var all = [];
   for (var i = 1; i &lt; values.length; i++) {
@@ -7084,15 +7115,18 @@ function inboxList_(e) {
   }
   all = msgrMergeContacts_(all);
   // Conversion stats cover every conversation, per Page and overall.
-  var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, spam: 0, byPage: {} };
+  var stats = { total: 0, unread: 0, fromAd: 0, confirmed: 0, delivered: 0, ordered: 0, followUp: 0, spam: 0, byPage: {} };
   all.forEach(function (c) {
     if (c.spam) { stats.spam++; return; }
-    var ps = stats.byPage[c.pageId] || (stats.byPage[c.pageId] = { name: c.pageName, total: 0, confirmed: 0, unread: 0 });
+    var ps = stats.byPage[c.pageId] || (stats.byPage[c.pageId] = { name: c.pageName, total: 0, confirmed: 0, ordered: 0, unread: 0 });
     var won = c.status === MSGR_CONFIRMED_STATUS || c.status === MSGR_DELIVERED_STATUS;
     stats.total++; ps.total++;
     if (c.unread) { stats.unread++; ps.unread++; }
     if (c.fromAd) stats.fromAd++;
     if (won) { stats.confirmed++; ps.confirmed++; }
+    if (won || (c.orderId &amp;&amp; c.status !== 'বাতিল')) { stats.ordered++; ps.ordered++; } // also orders still waiting for the call
+    c.followUp = msgrNeedsFollowUp_(c, nowMs);
+    if (c.followUp) stats.followUp++;
     if (c.status === MSGR_DELIVERED_STATUS) stats.delivered++;
   });
   var list = all.filter(function (c) {
@@ -7102,10 +7136,12 @@ function inboxList_(e) {
     if (assignedFilter === '__none__' &amp;&amp; c.assignedTo) return false;
     if (assignedFilter &amp;&amp; assignedFilter !== '__none__' &amp;&amp; c.assignedTo !== assignedFilter) return false;
     if (unreadOnly &amp;&amp; !c.unread) return false;
+    if (followOnly &amp;&amp; !c.followUp) return false;
     if (q &amp;&amp; (c.name + ' ' + c.lastMessage + ' ' + c.orderId + ' ' + c.notes).toLowerCase().indexOf(q) === -1) return false;
     return true;
   });
-  list.sort(function (a, b) { return b.lastSeenMs - a.lastSeenMs; });
+  // Follow-ups: the one whose 24 hours end first is on top.
+  list.sort(function (a, b) { return followOnly ? a.lastInMs - b.lastInMs : b.lastSeenMs - a.lastSeenMs; });
   var pages = Object.keys(MSGR_PAGES).map(function (id) {
     return { id: id, name: MSGR_PAGES[id], connected: !!msgrPageToken_(id) };
   });
@@ -7153,6 +7189,7 @@ function inboxThread_(e) {
     for (var mi = msgs.length - 1; mi >= 0; mi--) {
       if (msgs[mi].direction === 'in') { contact.lastInMs = Math.max(contact.lastInMs || 0, msgs[mi].timeMs || 0); break; }
     }
+    contact.followUp = msgrNeedsFollowUp_(contact, Date.now());
   }
   return { ok: true, messages: msgs, contact: contact, replyWindowMs: MSGR_REPLY_WINDOW_MS };
 }
@@ -7391,14 +7428,20 @@ function inboxUpdate_(e, session) {
       row[MC.STATUS - 1] = params.Status;
     }
     if ('AssignedTo' in params) row[MC.ASSIGNED - 1] = String(params.AssignedTo).slice(0, 80);
-    if ('OrderId' in params) row[MC.ORDER_ID - 1] = String(params.OrderId).slice(0, 60);
+    if ('OrderId' in params) {
+      var newOrderId = String(params.OrderId).slice(0, 60);
+      if (newOrderId !== String(row[MC.ORDER_ID - 1] || '')) row[MC.LINK - 1] = 'manual'; // the automatic match leaves it alone
+      row[MC.ORDER_ID - 1] = newOrderId;
+    }
+    if (params.FollowUpDone === '1') row[MC.FOLLOWED - 1] = new Date();
     if ('OrderValue' in params) row[MC.ORDER_VALUE - 1] = String(params.OrderValue).slice(0, 20);
     if ('Notes' in params) row[MC.NOTES - 1] = String(params.Notes).slice(0, 500);
     var purchase = null;
     var won = row[MC.STATUS - 1] === MSGR_CONFIRMED_STATUS || row[MC.STATUS - 1] === MSGR_DELIVERED_STATUS;
     var value = parseOrderValue_(row[MC.ORDER_VALUE - 1]);
     // Send the Purchase event to Meta once per conversation, when it is won and has a value.
-    if (pageId !== WA_CHANNEL_ID_ &amp;&amp; won &amp;&amp; value > 0 &amp;&amp; !row[MC.PURCHASE_SENT - 1]) {
+    // An automatically matched order reports its own Purchase when it is confirmed; not a second time from here.
+    if (pageId !== WA_CHANNEL_ID_ &amp;&amp; won &amp;&amp; value > 0 &amp;&amp; !row[MC.PURCHASE_SENT - 1] &amp;&amp; row[MC.LINK - 1] !== 'auto') {
       purchase = sendMessengerPurchase_(psid, value, row[MC.ORDER_ID - 1] || (pageId + '_' + psid), pageId);
       if (purchase.ok) row[MC.PURCHASE_SENT - 1] = new Date();
     }
@@ -12950,17 +12993,231 @@ function saveGithubAppKey_(e) {
 }
 </textarea><br>
 <button type="button" id="copyFile18">GithubApp.gs কপি</button>
-<h2>19. InstallDateTrigger.gs</h2>
-<textarea id="fileBox19" readonly>function installBoostAutoDateTriggerNow() {
+<h2>19. InboxSales.gs</h2>
+<textarea id="fileBox19" readonly>/**
+ * Inbox → more orders from the same messages:
+ *   1. Ads: which ad a chat came from (id, title, photo) and which products that ad shows. Staff pick the products once
+ *      per ad (tab "InboxAds"); after that the bot and the inbox know what "price?" is about.
+ *   2. Orders: an order placed with a phone number the customer wrote in a chat is linked to that chat.
+ * The follow-up list itself is msgrNeedsFollowUp_ (Code.gs), so the fast read-only copy can answer it too.
+ */
+var IS_ADS_SHEET_ = 'InboxAds';
+var IS_ADS_HEADERS_ = ['AdId', 'PageId', 'Title', 'Photo', 'ProductIds', 'SetBy', 'FirstSeen', 'LastSeen'];
+var IS_MAX_PRODUCTS_ = 8;
+
+// Ad ids are longer than a spreadsheet number can hold exactly, so they are kept as text: "ad:1202…".
+function isAdId_(value) {
+  var m = /^(?:ad:)?(\d{5,30})$/.exec(String(value || '').trim());
+  return m ? m[1] : '';
+}
+
+/** Text from outside, safe to store: never a formula. */
+function isText_(value, max) {
+  return String(value || '').replace(/\s+/g, ' ').replace(/^[\s=+\-@]+/, '').trim().slice(0, max);
+}
+
+function isPhotoUrl_(value) {
+  var v = String(value || '').trim();
+  return /^https:\/\/[^\s"'&lt;>]+$/.test(v) &amp;&amp; v.length &lt;= 1500 ? v : '';
+}
+
+/** The ad behind a Messenger event (message.referral, or a referral / postback event), else null. */
+function msgrAdReferral_(ev) {
+  var r = (ev &amp;&amp; ((ev.message &amp;&amp; ev.message.referral) || ev.referral || (ev.postback &amp;&amp; ev.postback.referral))) || null;
+  if (!r || (r.source !== 'ADS' &amp;&amp; !r.ad_id)) return null;
+  var ctx = r.ads_context_data || {};
+  return { id: isAdId_(r.ad_id), title: isText_(ctx.ad_title, 200), photo: isPhotoUrl_(ctx.photo_url) || isPhotoUrl_(ctx.video_url), hints: [r.ref, ctx.product_id] };
+}
+
+/** The ad behind a WhatsApp message (Click-to-WhatsApp), else null. */
+function waAdReferral_(message) {
+  var r = message &amp;&amp; message.referral;
+  if (!r || (r.source_type &amp;&amp; r.source_type !== 'ad')) return null;
+  return { id: isAdId_(r.source_id), title: isText_(r.headline || r.body, 200), photo: isPhotoUrl_(r.image_url) || isPhotoUrl_(r.thumbnail_url), hints: [] };
+}
+
+function isAdsSheet_() { return ensureSheet_(IS_ADS_SHEET_, IS_ADS_HEADERS_); }
+
+function isAdRow_(values, id) {
+  for (var i = values.length - 1; i >= 1; i--) if (isAdId_(values[i][0]) === id) return i + 1;
+  return -1;
+}
+
+function isProductIds_(value) {
+  return String(value || '').split(',').map(function (x) { return x.trim(); }).filter(function (x) { return !!x; }).slice(0, IS_MAX_PRODUCTS_);
+}
+
+function isAdFromRow_(r) {
+  return { id: isAdId_(r[0]), title: String(r[2] || ''), photo: isPhotoUrl_(r[3]), productIds: isProductIds_(r[4]), setBy: String(r[5] || '') };
+}
+
+/** Remembers the ad on the chat and in the ad list. A newer ad replaces the older one on the chat. */
+function inboxStoreAd_(pageId, psid, ad) {
+  if (!ad || !ad.id) return false;
+  // Only an exact product id written into the ad itself is trusted without a person.
+  var auto = '';
+  var hints = (ad.hints || []).map(function (h) { return String(h || '').trim().toLowerCase(); }).filter(function (h) { return !!h; });
+  if (hints.length) {
+    try {
+      var hit = waFetchCatalogProducts_().filter(function (p) { return hints.indexOf(String(p.id).toLowerCase()) !== -1; })[0];
+      if (hit) auto = hit.id;
+    } catch (catErr) {}
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sh = msgrContactsSheet_(), values = sh.getDataRange().getValues(), rowNum = msgrFindContactRow_(values, pageId, psid);
+    if (rowNum !== -1 &amp;&amp; isAdId_(values[rowNum - 1][MC.AD - 1]) !== ad.id) {
+      sh.getRange(rowNum, MC.AD).setValue('ad:' + ad.id);
+      // The product talked about before belongs to the older ad.
+      try { CacheService.getScriptCache().remove(WA_LAST_INTEREST_CACHE_PREFIX_ + (pageId === WA_CHANNEL_ID_ ? psid : 'msgr:' + pageId + ':' + psid)); } catch (cErr) {}
+    }
+    var ads = isAdsSheet_(), rows = ads.getDataRange().getValues(), at = isAdRow_(rows, ad.id), now = new Date();
+    if (at === -1) ads.appendRow(['ad:' + ad.id, String(pageId), ad.title, ad.photo, auto, auto ? 'auto' : '', now, now]);
+    else {
+      if (ad.title &amp;&amp; ad.title !== String(rows[at - 1][2] || '')) ads.getRange(at, 3).setValue(ad.title);
+      if (ad.photo) ads.getRange(at, 4).setValue(ad.photo); // Meta's photo links expire: keep the newest
+      ads.getRange(at, 8).setValue(now);
+    }
+    SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return true;
+}
+
+/** Products of the ad this chat came from, only those in `stock`. */
+function inboxAdProducts_(pageId, psid, stock) {
+  var values = msgrContactsSheet_().getDataRange().getValues(), rowNum = msgrFindContactRow_(values, pageId, psid);
+  var id = rowNum === -1 ? '' : isAdId_(values[rowNum - 1][MC.AD - 1]);
+  if (!id) return [];
+  var ads = isAdsSheet_().getDataRange().getValues(), at = isAdRow_(ads, id);
+  if (at === -1) return [];
+  return isProductIds_(ads[at - 1][4]).map(function (pid) { return stock.filter(function (p) { return p.id === pid; })[0]; }).filter(function (p) { return !!p; });
+}
+
+/** RecordType InboxAds: every known ad with its products (newest 300). */
+function inboxAds_() {
+  return { ok: true, ads: isAdsSheet_().getDataRange().getValues().slice(1).slice(-300).map(isAdFromRow_).filter(function (a) { return !!a.id; }) };
+}
+
+/** RecordType InboxAdProduct: staff say which products an ad shows (ProductIds, comma separated; empty clears). */
+function inboxAdProduct_(e, session) {
+  var id = isAdId_(param_(e, 'AdId'));
+  if (!id) return { ok: false, error: 'MISSING_FIELDS', message: 'বিজ্ঞাপনের আইডি নেই।' };
+  var ids = isProductIds_(param_(e, 'ProductIds'));
+  if (ids.length) {
+    var known = {};
+    waFetchCatalogProducts_().forEach(function (p) { known[p.id] = true; });
+    if (ids.some(function (x) { return !Object.prototype.hasOwnProperty.call(known, x); })) return { ok: false, error: 'UNKNOWN_PRODUCT', message: 'পণ্যটি ক্যাটালগে পাওয়া যায়নি। পেজ রিফ্রেশ করে আবার বাছুন।' };
+  }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = isAdsSheet_(), rows = sh.getDataRange().getValues(), at = isAdRow_(rows, id);
+    if (at === -1) return { ok: false, error: 'NOT_FOUND', message: 'বিজ্ঞাপনটি পাওয়া যায়নি।' };
+    var by = isText_(session.name || session.email || 'Admin', 80);
+    sh.getRange(at, 5, 1, 2).setValues([[ids.join(','), ids.length ? by : '']]);
+    var row = rows[at - 1]; row[4] = ids.join(','); row[5] = ids.length ? by : '';
+    return { ok: true, ad: isAdFromRow_(row) };
+  } finally { lock.releaseLock(); }
+}
+
+// ---- orders placed with a phone number written in a chat ----
+
+/** Bangladeshi mobile numbers in a message, Bangla digits and separators included: ['017…']. */
+function inboxPhonesIn_(text) {
+  var plain = String(text || '').replace(/[০-৯]/g, function (d) { return String('০১২৩৪৫৬৭৮৯'.indexOf(d)); });
+  var out = [];
+  // As written, then with "017 12-345678" joined; joining alone would also glue the number to a price beside it.
+  [plain, plain.replace(/(\d)[ \-.]+(?=\d)/g, '$1')].forEach(function (t) {
+    var re = /(^|[^\d])(?:\+?88)?(01[3-9]\d{8})(?!\d)/g, m;
+    while ((m = re.exec(t))) if (out.indexOf(m[2]) === -1) out.push(m[2]);
+  });
+  return out;
+}
+
+/** What an order's status means for the chat; '' = leave the chat's status. */
+function inboxStatusForOrder_(order) {
+  if (order.status === 'Cancelled' || order.status === 'Fake') return 'বাতিল';
+  if (order.status === 'Delivered' || order.courier === 'delivered') return MSGR_DELIVERED_STATUS;
+  return /^(Confirmed|Processing|Shipped)$/.test(order.status) ? MSGR_CONFIRMED_STATUS : '';
+}
+
+/**
+ * Links orders to chats and keeps the status of linked chats current. Runs with the 15-minute job.
+ * Only orders from the day the chat began or later count, one order belongs to one chat, and a chat whose order
+ * staff changed by hand is left alone. Nothing is sent to Meta from here: the order itself reports its Purchase.
+ */
+function inboxLinkOrders_() {
+  var byPhone = {}, byId = {};
+  admReadHistory_(admGetSheet_()).forEach(function (r) {
+    var id = String(r[8] || '').trim(), phone = normalizePhone_(r[2]);
+    if (!id) return;
+    var o = { id: id, day: dayKeyFromCell_(r[0]), total: admNum_(r[7]), status: String(r[9] || 'Pending').trim(), courier: String(r[12] || '').trim().toLowerCase() };
+    byId[id] = o;
+    if (/^01\d{9}$/.test(phone) &amp;&amp; !isOwnTestPhone_(phone)) (byPhone[phone] = byPhone[phone] || []).push(o);
+  });
+  var written = {}; // chat → { phone: when it was last written }
+  msgrMessagesSheet_().getDataRange().getValues().forEach(function (r, i) {
+    if (!i || String(r[3]) !== 'in') return;
+    inboxPhonesIn_(r[4]).forEach(function (p) { var k = String(r[1]) + '|' + String(r[2]); (written[k] = written[k] || {})[p] = msgrCellMs_(r[0]); });
+  });
+
+  var out = { ok: true, linked: 0, updated: 0 };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = msgrContactsSheet_(), values = sh.getDataRange().getValues(), taken = {}, seen = {}, found = [];
+    var open = [MSGR_STATUSES[0], MSGR_STATUSES[1], MSGR_CONFIRMED_STATUS, ''];
+    for (var i = 1; i &lt; values.length; i++) { var had = String(values[i][MC.ORDER_ID - 1] || '').trim(); if (had) taken[had] = true; }
+    for (var n = 1; n &lt; values.length; n++) {
+      var row = values[n], psid = String(row[MC.PSID - 1] || ''), pageId = msgrRowPageId_(row), key = pageId + '|' + psid;
+      if (!psid || seen[key]) continue; // a duplicate row of one customer: the first row is the chat
+      seen[key] = true;
+      var link = String(row[MC.LINK - 1] || ''), status = String(row[MC.STATUS - 1] || ''), orderId = String(row[MC.ORDER_ID - 1] || '').trim();
+      if (orderId) {
+        var linked = link === 'auto' ? byId[orderId] : null, next = linked ? inboxStatusForOrder_(linked) : '';
+        if (next &amp;&amp; next !== status &amp;&amp; open.indexOf(status) !== -1) { sh.getRange(n + 1, MC.STATUS).setValue(next); out.updated++; }
+        continue;
+      }
+      if (link === 'manual' || status === MSGR_SPAM_STATUS) continue;
+      var phones = Object.assign({}, written[key]);
+      if (pageId === WA_CHANNEL_ID_) phones[normalizePhone_(psid)] = msgrCellMs_(row[MC.LAST - 1]);
+      var began = dayKeyFromCell_(row[MC.FIRST - 1]);
+      Object.keys(phones).forEach(function (p) {
+        (byPhone[p] || []).forEach(function (o) {
+          if (o.day &amp;&amp; began &amp;&amp; o.day >= began &amp;&amp; !taken[o.id] &amp;&amp; inboxStatusForOrder_(o) !== 'বাতিল') found.push({ row: n + 1, status: status, at: phones[p], order: o });
+        });
+      });
+    }
+    // Newest order first; the chat where the number was written last gets it.
+    found.sort(function (a, b) { return a.order.day === b.order.day ? b.at - a.at : (a.order.day &lt; b.order.day ? 1 : -1); });
+    var done = {};
+    found.forEach(function (f) {
+      if (done[f.row] || taken[f.order.id]) return;
+      done[f.row] = true; taken[f.order.id] = true;
+      sh.getRange(f.row, MC.ORDER_ID, 1, 2).setValues([[f.order.id, f.order.total || '']]);
+      sh.getRange(f.row, MC.LINK).setValue('auto');
+      var st = inboxStatusForOrder_(f.order);
+      if (st &amp;&amp; open.indexOf(f.status) !== -1) sh.getRange(f.row, MC.STATUS).setValue(st);
+      out.linked++;
+    });
+    if (out.linked || out.updated) SpreadsheetApp.flush();
+  } finally { lock.releaseLock(); }
+  return out;
+}
+</textarea><br>
+<button type="button" id="copyFile19">InboxSales.gs কপি</button>
+<h2>20. InstallDateTrigger.gs</h2>
+<textarea id="fileBox20" readonly>function installBoostAutoDateTriggerNow() {
   const triggers = ScriptApp.getProjectTriggers();
   const exists = triggers.some(t => t.getHandlerFunction() === 'boostAutoDateOnEdit' &amp;&amp; t.getEventType() === ScriptApp.EventType.ON_EDIT);
   if (!exists) {
     ScriptApp.newTrigger('boostAutoDateOnEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   }
 }</textarea><br>
-<button type="button" id="copyFile19">InstallDateTrigger.gs কপি</button>
-<h2>20. LiveStock.gs</h2>
-<textarea id="fileBox20" readonly>/**
+<button type="button" id="copyFile20">InstallDateTrigger.gs কপি</button>
+<h2>21. LiveStock.gs</h2>
+<textarea id="fileBox21" readonly>/**
  * Live Stock overrides: a fast, authenticated stock switch separate from GitHub catalog publishing.
  * Deploy this file alongside Code.gs in the SAME Apps Script project.
  * Stock quantities/variant reservations remain managed by the existing inventory workflow.
@@ -13076,9 +13333,9 @@ function adminStockRenameProducts_(e) {
   return { ok: true, moved: moved };
 }
 </textarea><br>
-<button type="button" id="copyFile20">LiveStock.gs কপি</button>
-<h2>21. MessengerLabels.gs</h2>
-<textarea id="fileBox21" readonly>/**
+<button type="button" id="copyFile21">LiveStock.gs কপি</button>
+<h2>22. MessengerLabels.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Messenger inbox auto-labels — puts a label on the conversation in Meta's own Page inbox
  * (Business Suite / Pages app), using the Messenger Platform Custom Labels API:
  *   POST /{page-id}/custom_labels  page_label_name=…   → creates the label once per Page
@@ -13237,9 +13494,9 @@ function msgrLabelForStatus_(pageId, psid, status) {
   return { ok: false, skipped: true };
 }
 </textarea><br>
-<button type="button" id="copyFile21">MessengerLabels.gs কপি</button>
-<h2>22. MetaAds.gs</h2>
-<textarea id="fileBox22" readonly>/**
+<button type="button" id="copyFile22">MessengerLabels.gs কপি</button>
+<h2>23. MetaAds.gs</h2>
+<textarea id="fileBox23" readonly>/**
  * Meta Ads ROAS report for the admin "Meta Ads ROAS" page (admin-ads.html). Owner only, read only.
  *
  * Token: Script Property ADS_ACCESS_TOKEN if set, otherwise the Messenger System User token
@@ -13483,9 +13740,9 @@ function adsFilterMode_() {
   return String(PropertiesService.getScriptProperties().getProperty('ADS_CAMPAIGN_MODE') || '') === 'include' ? 'include' : 'exclude';
 }
 </textarea><br>
-<button type="button" id="copyFile22">MetaAds.gs কপি</button>
-<h2>23. MetaTokenCheck.gs</h2>
-<textarea id="fileBox23" readonly>/**
+<button type="button" id="copyFile23">MetaAds.gs কপি</button>
+<h2>24. MetaTokenCheck.gs</h2>
+<textarea id="fileBox24" readonly>/**
  * Meta token health check, run by the Apps Script Deploy workflow after each deploy
  * (GET ?RecordType=MetaTokenStatus). Answers only whether a token is set and whether Meta
  * accepts it — never the token or Meta's reply. It changes nothing: a new token is set from the
@@ -13507,9 +13764,9 @@ function metaTokenStatus_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile23">MetaTokenCheck.gs কপি</button>
-<h2>24. Monitor.gs</h2>
-<textarea id="fileBox24" readonly>/**
+<button type="button" id="copyFile24">MetaTokenCheck.gs কপি</button>
+<h2>25. Monitor.gs</h2>
+<textarea id="fileBox25" readonly>/**
  * Free uptime monitor: checks the storefront every hour and e-mails the admin
  * (and Telegram, if configured) after 2 failed checks in a row, then once more
  * when the site is reachable again. One-time setup: run setupUptimeMonitorTrigger().
@@ -13662,9 +13919,9 @@ function ensureRecentBackup_(nowMs) {
   return 'RETRY_FAILED';
 }
 </textarea><br>
-<button type="button" id="copyFile24">Monitor.gs কপি</button>
-<h2>25. Operations.gs</h2>
-<textarea id="fileBox25" readonly>function opsNotifyVariant_(id,variant,available){
+<button type="button" id="copyFile25">Monitor.gs কপি</button>
+<h2>26. Operations.gs</h2>
+<textarea id="fileBox26" readonly>function opsNotifyVariant_(id,variant,available){
  if(available&lt;=0)return;
  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('StockWaitlist');if(!sh||sh.getLastRow()&lt;2)return;
  var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues(),sent=0;
@@ -13780,9 +14037,9 @@ function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
 function opsDhakaTime_(iso){if(!iso)return null;var d=new Date(iso);return isNaN(d.getTime())?String(iso):Utilities.formatDate(d,'Asia/Dhaka','yyyy-MM-dd HH:mm');}
 </textarea><br>
-<button type="button" id="copyFile25">Operations.gs কপি</button>
-<h2>26. OrderDateRepair.gs</h2>
-<textarea id="fileBox26" readonly>/**
+<button type="button" id="copyFile26">Operations.gs কপি</button>
+<h2>27. OrderDateRepair.gs</h2>
+<textarea id="fileBox27" readonly>/**
  * Repairs order dates that Google Sheets swapped (day ↔ month) before the time cell was kept as text.
  * The order sheet read "06-12-2026 02:20:00" (6 Dec) with a month-first locale and stored 12 June.
  *
@@ -13851,9 +14108,9 @@ function adminOrderDateRepair_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile26">OrderDateRepair.gs কপি</button>
-<h2>27. OrderSync.gs</h2>
-<textarea id="fileBox27" readonly>/**
+<button type="button" id="copyFile27">OrderDateRepair.gs কপি</button>
+<h2>28. OrderSync.gs</h2>
+<textarea id="fileBox28" readonly>/**
  * OrderSync — Online Order sheet mirror
  *
  * Setup:
@@ -14793,6 +15050,12 @@ function orderSyncTriggerHandler() {
   try { if (typeof waKeepOpenCheck_ === 'function') waKeepOpenCheck_(); } catch (waOpenErr) { console.error('WA_KEEP_OPEN_FAILED ' + String(waOpenErr)); }
   try { if (typeof waAssistantReminderCheck_ === 'function') waAssistantReminderCheck_(); } catch (waRemindErr) { console.error('WA_ASSISTANT_REMINDER_CHECK_FAILED ' + String(waRemindErr)); }
   try {
+    if (typeof inboxLinkOrders_ === 'function') {
+      var links = inboxLinkOrders_();
+      if (links.linked) recordAutomationLog_('INBOX_ORDER_LINK', true, links.linked, 0, JSON.stringify(links));
+    }
+  } catch (linkErr) { recordAutomationLog_('INBOX_ORDER_LINK', false, 0, 0, String(linkErr &amp;&amp; linkErr.message || linkErr).slice(0, 300)); }
+  try {
     if (typeof serverConversionsRefundSweep_ === 'function') {
       var sweep = serverConversionsRefundSweep_();
       PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(sweep));
@@ -15155,9 +15418,9 @@ function setupOperationsTriggersFromMenu() {
   );
 }
 </textarea><br>
-<button type="button" id="copyFile27">OrderSync.gs কপি</button>
-<h2>28. OrderTrack.gs</h2>
-<textarea id="fileBox28" readonly>/**
+<button type="button" id="copyFile28">OrderSync.gs কপি</button>
+<h2>29. OrderTrack.gs</h2>
+<textarea id="fileBox29" readonly>/**
  * Public order tracking (order-track page, support chat) and the customer's own change / cancel request.
  *   GET  RecordType=OrderTrack          Phone, OrderId?            → { ok, orders: [...] }
  *   POST RecordType=OrderChangeRequest  Phone, OrderId, Kind, Text → { ok, message }
@@ -15353,9 +15616,9 @@ function orderChangeRequest_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile28">OrderTrack.gs কপি</button>
-<h2>29. PathaoCourier.gs</h2>
-<textarea id="fileBox29" readonly>/**
+<button type="button" id="copyFile29">OrderTrack.gs কপি</button>
+<h2>30. PathaoCourier.gs</h2>
+<textarea id="fileBox30" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -15551,9 +15814,9 @@ function pathaoOrderStatus_(consignmentId) {
   return { ok: !!label, label: String(label), courierStatus: pathaoStatusToCourierStatus_(label) };
 }
 </textarea><br>
-<button type="button" id="copyFile29">PathaoCourier.gs কপি</button>
-<h2>30. ProductHelp.gs</h2>
-<textarea id="fileBox30" readonly>/**
+<button type="button" id="copyFile30">PathaoCourier.gs কপি</button>
+<h2>31. ProductHelp.gs</h2>
+<textarea id="fileBox31" readonly>/**
  * Messenger sales answers: what most customers ask right after seeing an ad ("বোরকা এর দাম কি?", "নতুন ডিজাইন আছে কি?",
  * a photo + "price", "কটন?", "সাইজ কত") gets product cards with photo, price, fabric and size at once, and then one
  * short question. Prices, sizes and stock come only from the published catalog, never from a guess.
@@ -15582,6 +15845,7 @@ var PH_FABRIC_WORDS_ = 'কাপড়|কাপড়|কাপর|ফেব�
 var PH_SIZE_WORDS_ = 'সাইজ|মাপ|লম্বা|(^|\\s)লং(\\s|$)|বডি|\\bsize|\\blong\\b|\\bbody\\b|\\blength';
 // "I'll take it", "is it available", "other colours": about a design, without naming it.
 var PH_BUY_WORDS_ = 'নিব|নিবো|নেব|নিতে চাই|লাগবে|কালার|(^|\\s)রঙ|\\bnibo|\\bnebo|\\blagbe|\\bavailable|\\bcolou?r|\\bhow much|\\bin stock';
+var PH_OTHER_WORDS_ = 'আরো|আরও|অন্য|নতুন|\\bother|\\bmore\\b|\\bnew\\b|\\bonno|\\baro\\b';
 // Words of ordinary questions that never name one design.
 var PH_FILLER_ = ' এর এটা এটার এইটা এইটার এগুলো এগুলোর এইগুলো সেই যেই গুলো গুলোর আপু ভাই ভাইয়া দাম কত কতো প্রাইস প্রাইজ মূল্য টাকা কি কী আছে আছেকি আপনার আপনাদের স্টোরে পেজ পেজে নতুন সব ' +
   'ডিজাইন কালেকশন ছবি পিক দেন দিন দেখান দেখাও জানতে চাই চাইছি চায় আমি করে নিব নিবো নেব লাগবে কাপড় কাপড় কাপর ফেব্রিক সুতি সুতির কটন মেটেরিয়াল কোয়ালিটি কেমন সাইজ মাপ লম্বা লং বডি হবে পাওয়া যাবে ভিতর তো না ' +
@@ -15711,11 +15975,21 @@ function phAnswer_(pageId, psid, rawText, products) {
   var last = waRecallInterest_(key);
   var known = last &amp;&amp; !cats.length &amp;&amp; !picture ? stock.filter(function (p) { return p.name === last; })[0] : null;
   if (known &amp;&amp; (fabric || size || price)) return { text: phDetailText_(known), imagesSent: 0, specific: true, productInterest: true };
+  // "price?" right after an ad is about that ad's design; "other designs" is not.
+  if ((price || fabric || size || picture || cats.length) &amp;&amp; !custHas_(t, PH_OTHER_WORDS_)) {
+    var fromAd = phAdProducts_(pageId, psid, stock).filter(function (p) { return !cats.length || cats.indexOf(p.category) !== -1; });
+    if (fromAd.length) return phShow_(pageId, psid, key, fromAd, fromAd.map(function (p) { return p.id; }).join(','));
+  }
   if (cats.length || price || picture || fabric || size || topic === 'products') {
     var list = phBrowse_(stock, cats);
     return list.length ? phShow_(pageId, psid, key, list, cats.join(',') || 'mix') : null;
   }
   return null;
+}
+
+/** Products of the ad this chat came from (InboxSales.gs); [] when unknown. */
+function phAdProducts_(pageId, psid, stock) {
+  try { return typeof inboxAdProducts_ === 'function' ? inboxAdProducts_(pageId, psid, stock) : []; } catch (e) { return []; }
 }
 
 /** Sends the cards unless this set was just sent. A refused send is forgotten, so the next question tries again. */
@@ -15754,14 +16028,17 @@ function phPickedText_(pageId, psid, payload) {
  * tells the owner that a price is waiting.
  */
 function phPhotoText_(pageId, psid) {
-  var cards = '';
+  var cards = '', adText = '';
   try {
-    var list = phBrowse_(phAvailable_(waFetchCatalogProducts_()), []);
+    var stock = phAvailable_(waFetchCatalogProducts_()), fromAd = phAdProducts_(pageId, psid, stock);
+    if (fromAd.length) adText = phShow_(pageId, psid, 'msgr:' + pageId + ':' + psid, fromAd, fromAd.map(function (p) { return p.id; }).join(',')).text;
+    var list = adText ? [] : phBrowse_(stock, []);
     if (list.length) cards = phCardsOnce_(pageId, psid, 'mix', list);
   } catch (e) {}
   try {
     if (custOnce_('photo', 'all', 'owner', PH_ALERT_SECONDS_)) sendTelegramText_('📷 Messenger-এ গ্রাহক ছবি পাঠিয়ে দাম জানতে চাইছেন · ' + msgrPageName_(pageId) + '\n\nদ্রুত উত্তর দিন: https://muslimabaya.com/admin-inbox');
   } catch (e2) {}
+  if (adText) return '📷 ছবি পেয়েছি, আমাদের টিম মিলিয়ে দেখবে। আপনি যে বিজ্ঞাপন থেকে এসেছেন, সেটির তথ্য:\n\n' + adText;
   return '📷 ছবি পেয়েছি। এই ডিজাইনের দাম ও সাইজ আমাদের টিম দেখে জানাবে।' +
     (cards === 'sent' || cards === 'already' ? '\n\nউপরের কার্ডে আমাদের আরও ডিজাইনের দাম আছে। একই ডিজাইন পেলে "দাম ও সাইজ" চাপুন, এখনই জানতে পারবেন।' : '\n\nএখনই দাম দেখতে পণ্যের নাম লিখুন, বা এখানে দেখুন: https://muslimabaya.com');
 }
@@ -15841,9 +16118,9 @@ function phHealthCheck_() {
   return out.join(' ');
 }
 </textarea><br>
-<button type="button" id="copyFile30">ProductHelp.gs কপি</button>
-<h2>31. ProductPicker.html</h2>
-<textarea id="fileBox31" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile31">ProductHelp.gs কপি</button>
+<h2>32. ProductPicker.html</h2>
+<textarea id="fileBox32" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -16054,9 +16331,9 @@ function phHealthCheck_() {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile31">ProductPicker.html কপি</button>
-<h2>32. ProductProfit.gs</h2>
-<textarea id="fileBox32" readonly>/**
+<button type="button" id="copyFile32">ProductPicker.html কপি</button>
+<h2>33. ProductProfit.gs</h2>
+<textarea id="fileBox33" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -16294,9 +16571,9 @@ function adminDailyPnl_(e) {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile32">ProductProfit.gs কপি</button>
-<h2>33. ReviewPhotos.gs</h2>
-<textarea id="fileBox33" readonly>/**
+<button type="button" id="copyFile33">ProductProfit.gs কপি</button>
+<h2>34. ReviewPhotos.gs</h2>
+<textarea id="fileBox34" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -16402,9 +16679,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile33">ReviewPhotos.gs কপি</button>
-<h2>34. ServerConversions.gs</h2>
-<textarea id="fileBox34" readonly>/**
+<button type="button" id="copyFile34">ReviewPhotos.gs কপি</button>
+<h2>35. ServerConversions.gs</h2>
+<textarea id="fileBox35" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -16701,9 +16978,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile34">ServerConversions.gs কপি</button>
-<h2>35. SetupStatus.gs</h2>
-<textarea id="fileBox35" readonly>/**
+<button type="button" id="copyFile35">ServerConversions.gs কপি</button>
+<h2>36. SetupStatus.gs</h2>
+<textarea id="fileBox36" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -17478,9 +17755,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: masked, hasKey: !!settings.apiKey };
 }
 </textarea><br>
-<button type="button" id="copyFile35">SetupStatus.gs কপি</button>
-<h2>36. SizeCore.gs</h2>
-<textarea id="fileBox36" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile36">SetupStatus.gs কপি</button>
+<h2>37. SizeCore.gs</h2>
+<textarea id="fileBox37" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -17633,9 +17910,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile36">SizeCore.gs কপি</button>
-<h2>37. SmartPosFraud.gs</h2>
-<textarea id="fileBox37" readonly>/**
+<button type="button" id="copyFile37">SizeCore.gs কপি</button>
+<h2>38. SmartPosFraud.gs</h2>
+<textarea id="fileBox38" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -17883,9 +18160,9 @@ function smartposCheckPhone_(phone) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile37">SmartPosFraud.gs কপি</button>
-<h2>38. TrackingStatus.gs</h2>
-<textarea id="fileBox38" readonly>/**
+<button type="button" id="copyFile38">SmartPosFraud.gs কপি</button>
+<h2>39. TrackingStatus.gs</h2>
+<textarea id="fileBox39" readonly>/**
  * Admin → Tracking settings: health of the order-side ad tracking (Meta / TikTok Purchase sent from
  * this script), so the owner can see whether sales reach the ad accounts without opening the sheet.
  * Owner only. Tokens are never returned, only whether one is set and its first/last 4 characters.
@@ -18222,9 +18499,9 @@ function trackingPurchaseLogMap_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile38">TrackingStatus.gs কপি</button>
-<h2>39. WhatsAppAlways.gs</h2>
-<textarea id="fileBox39" readonly>/**
+<button type="button" id="copyFile39">TrackingStatus.gs কপি</button>
+<h2>40. WhatsAppAlways.gs</h2>
+<textarea id="fileBox40" readonly>/**
  * WhatsApp alerts to the staff phones: free now, "always" (paid) later with one switch.
  *
  * Free (default): WhatsApp lets us write to a staff phone only for 24 hours after that phone last wrote. Before that
@@ -18396,9 +18673,9 @@ function waAlwaysAdmin_(type, on) {
   return { ok: true, whatsapp: waAlwaysState_() };
 }
 </textarea><br>
-<button type="button" id="copyFile39">WhatsAppAlways.gs কপি</button>
-<h2>40. WhatsAppAssistant.gs</h2>
-<textarea id="fileBox40" readonly>/**
+<button type="button" id="copyFile40">WhatsAppAlways.gs কপি</button>
+<h2>41. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox41" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -18783,9 +19060,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile40">WhatsAppAssistant.gs কপি</button>
-<h2>41. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox41" readonly>/**
+<button type="button" id="copyFile41">WhatsAppAssistant.gs কপি</button>
+<h2>42. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox42" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -19203,6 +19480,9 @@ function waBuildSmartReply_(recipient, rawText, isReturning) {
   try { products = waFetchCatalogProducts_(); } catch (e) {}
   var matches = products.length ? waMatchCatalogProducts_(rawText, products) : [];
   if (!matches.length &amp;&amp; custTopic_(rawText) === 'price') matches = waMatchCatalogProducts_(waRecallInterest_(recipient), products).slice(0, 1);
+  if (!matches.length &amp;&amp; /^(price|size)$/.test(custTopic_(rawText)) &amp;&amp; typeof phAdProducts_ === 'function') {
+    try { matches = phAdProducts_(WA_CHANNEL_ID_, recipient, phAvailable_(products)); } catch (adErr) {} // the ad they came from
+  }
   if (matches.length) {
     var imagesSent = 0;
     matches.slice(0, WA_MAX_IMAGES_).forEach(function (p) {
@@ -19267,9 +19547,9 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile41">WhatsAppCatalogBot.gs কপি</button>
-<h2>42. WhatsAppRelay.gs</h2>
-<textarea id="fileBox42" readonly>/**
+<button type="button" id="copyFile42">WhatsAppCatalogBot.gs কপি</button>
+<h2>43. WhatsAppRelay.gs</h2>
+<textarea id="fileBox43" readonly>/**
  * Answer a WhatsApp customer from anywhere. The customer always sees the shop's API number.
  *
  *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
@@ -19541,7 +19821,7 @@ function handleWaTelegramReply_(e) {
   return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
 }
 </textarea><br>
-<button type="button" id="copyFile42">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile43">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -19582,4 +19862,5 @@ bind('copyFile38', 'fileBox38');
 bind('copyFile39', 'fileBox39');
 bind('copyFile40', 'fileBox40');
 bind('copyFile41', 'fileBox41');
-bind('copyFile42', 'fileBox42');</script></body></html>
+bind('copyFile42', 'fileBox42');
+bind('copyFile43', 'fileBox43');</script></body></html>

@@ -938,6 +938,12 @@ function orderSyncTriggerHandler() {
   try { if (typeof waKeepOpenCheck_ === 'function') waKeepOpenCheck_(); } catch (waOpenErr) { console.error('WA_KEEP_OPEN_FAILED ' + String(waOpenErr)); }
   try { if (typeof waAssistantReminderCheck_ === 'function') waAssistantReminderCheck_(); } catch (waRemindErr) { console.error('WA_ASSISTANT_REMINDER_CHECK_FAILED ' + String(waRemindErr)); }
   try {
+    if (typeof inboxLinkOrders_ === 'function') {
+      var links = inboxLinkOrders_();
+      if (links.linked) recordAutomationLog_('INBOX_ORDER_LINK', true, links.linked, 0, JSON.stringify(links));
+    }
+  } catch (linkErr) { recordAutomationLog_('INBOX_ORDER_LINK', false, 0, 0, String(linkErr && linkErr.message || linkErr).slice(0, 300)); }
+  try {
     if (typeof serverConversionsRefundSweep_ === 'function') {
       var sweep = serverConversionsRefundSweep_();
       PropertiesService.getScriptProperties().setProperty('SC_REFUND_SWEEP_LAST', JSON.stringify(sweep));

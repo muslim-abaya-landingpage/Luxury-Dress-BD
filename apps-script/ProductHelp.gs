@@ -27,6 +27,7 @@ var PH_FABRIC_WORDS_ = 'কাপড়|কাপড়|কাপর|ফেব�
 var PH_SIZE_WORDS_ = 'সাইজ|মাপ|লম্বা|(^|\\s)লং(\\s|$)|বডি|\\bsize|\\blong\\b|\\bbody\\b|\\blength';
 // "I'll take it", "is it available", "other colours": about a design, without naming it.
 var PH_BUY_WORDS_ = 'নিব|নিবো|নেব|নিতে চাই|লাগবে|কালার|(^|\\s)রঙ|\\bnibo|\\bnebo|\\blagbe|\\bavailable|\\bcolou?r|\\bhow much|\\bin stock';
+var PH_OTHER_WORDS_ = 'আরো|আরও|অন্য|নতুন|\\bother|\\bmore\\b|\\bnew\\b|\\bonno|\\baro\\b';
 // Words of ordinary questions that never name one design.
 var PH_FILLER_ = ' এর এটা এটার এইটা এইটার এগুলো এগুলোর এইগুলো সেই যেই গুলো গুলোর আপু ভাই ভাইয়া দাম কত কতো প্রাইস প্রাইজ মূল্য টাকা কি কী আছে আছেকি আপনার আপনাদের স্টোরে পেজ পেজে নতুন সব ' +
   'ডিজাইন কালেকশন ছবি পিক দেন দিন দেখান দেখাও জানতে চাই চাইছি চায় আমি করে নিব নিবো নেব লাগবে কাপড় কাপড় কাপর ফেব্রিক সুতি সুতির কটন মেটেরিয়াল কোয়ালিটি কেমন সাইজ মাপ লম্বা লং বডি হবে পাওয়া যাবে ভিতর তো না ' +
@@ -156,11 +157,21 @@ function phAnswer_(pageId, psid, rawText, products) {
   var last = waRecallInterest_(key);
   var known = last && !cats.length && !picture ? stock.filter(function (p) { return p.name === last; })[0] : null;
   if (known && (fabric || size || price)) return { text: phDetailText_(known), imagesSent: 0, specific: true, productInterest: true };
+  // "price?" right after an ad is about that ad's design; "other designs" is not.
+  if ((price || fabric || size || picture || cats.length) && !custHas_(t, PH_OTHER_WORDS_)) {
+    var fromAd = phAdProducts_(pageId, psid, stock).filter(function (p) { return !cats.length || cats.indexOf(p.category) !== -1; });
+    if (fromAd.length) return phShow_(pageId, psid, key, fromAd, fromAd.map(function (p) { return p.id; }).join(','));
+  }
   if (cats.length || price || picture || fabric || size || topic === 'products') {
     var list = phBrowse_(stock, cats);
     return list.length ? phShow_(pageId, psid, key, list, cats.join(',') || 'mix') : null;
   }
   return null;
+}
+
+/** Products of the ad this chat came from (InboxSales.gs); [] when unknown. */
+function phAdProducts_(pageId, psid, stock) {
+  try { return typeof inboxAdProducts_ === 'function' ? inboxAdProducts_(pageId, psid, stock) : []; } catch (e) { return []; }
 }
 
 /** Sends the cards unless this set was just sent. A refused send is forgotten, so the next question tries again. */
@@ -199,14 +210,17 @@ function phPickedText_(pageId, psid, payload) {
  * tells the owner that a price is waiting.
  */
 function phPhotoText_(pageId, psid) {
-  var cards = '';
+  var cards = '', adText = '';
   try {
-    var list = phBrowse_(phAvailable_(waFetchCatalogProducts_()), []);
+    var stock = phAvailable_(waFetchCatalogProducts_()), fromAd = phAdProducts_(pageId, psid, stock);
+    if (fromAd.length) adText = phShow_(pageId, psid, 'msgr:' + pageId + ':' + psid, fromAd, fromAd.map(function (p) { return p.id; }).join(',')).text;
+    var list = adText ? [] : phBrowse_(stock, []);
     if (list.length) cards = phCardsOnce_(pageId, psid, 'mix', list);
   } catch (e) {}
   try {
     if (custOnce_('photo', 'all', 'owner', PH_ALERT_SECONDS_)) sendTelegramText_('📷 Messenger-এ গ্রাহক ছবি পাঠিয়ে দাম জানতে চাইছেন · ' + msgrPageName_(pageId) + '\n\nদ্রুত উত্তর দিন: https://muslimabaya.com/admin-inbox');
   } catch (e2) {}
+  if (adText) return '📷 ছবি পেয়েছি, আমাদের টিম মিলিয়ে দেখবে। আপনি যে বিজ্ঞাপন থেকে এসেছেন, সেটির তথ্য:\n\n' + adText;
   return '📷 ছবি পেয়েছি। এই ডিজাইনের দাম ও সাইজ আমাদের টিম দেখে জানাবে।' +
     (cards === 'sent' || cards === 'already' ? '\n\nউপরের কার্ডে আমাদের আরও ডিজাইনের দাম আছে। একই ডিজাইন পেলে "দাম ও সাইজ" চাপুন, এখনই জানতে পারবেন।' : '\n\nএখনই দাম দেখতে পণ্যের নাম লিখুন, বা এখানে দেখুন: https://muslimabaya.com');
 }

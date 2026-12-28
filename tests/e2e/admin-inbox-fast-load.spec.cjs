@@ -28,7 +28,7 @@ async function stubInbox(page) {
           return new Promise(function (resolve) {
             setTimeout(function () {
               resolve({ ok: true, pages: [{ id: 'page-1', name: 'Main Page', connected: true }], statuses: ['New'], team: [], contacts: ${JSON.stringify([CONTACT])}, stats: ${JSON.stringify(STATS)} });
-            }, 800);
+            }, 4000); // long enough for a slow machine to see the first answer alone
           });
         }
       };

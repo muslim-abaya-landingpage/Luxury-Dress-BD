@@ -337,6 +337,28 @@
       .ibx-layout { height:calc(100vh - 256px); }
     }
     @media (max-width:820px) { .ibx-filters .ibx-pages { order:9; flex-basis:100%; margin:0; } }
+    /* What the chat is about (ad and its product), and the follow-up strip. */
+    .ibx-strip { display:flex; align-items:center; gap:10px; padding:7px 14px; border-bottom:1px solid var(--adm-border); background:var(--adm-card); font-size:.84rem; flex:0 0 auto; }
+    .ibx-strip[hidden] { display:none; }
+    .ibx-strip img { width:38px; height:44px; object-fit:cover; border-radius:6px; flex:0 0 38px; background:var(--adm-bg-alt); }
+    .ibx-strip-text { flex:1; min-width:0; line-height:1.35; }
+    .ibx-strip-text b, .ibx-strip-text small { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+    .ibx-strip-text small { color:var(--adm-muted); font-size:.76rem; }
+    .ibx-strip-acts { display:flex; gap:6px; flex:0 0 auto; }
+    .ibx-strip-btn { border:1px solid var(--adm-border-strong); border-radius:8px; background:var(--adm-card); color:var(--adm-text); font:inherit; font-size:.8rem; font-weight:600; padding:5px 10px; min-height:32px; cursor:pointer; white-space:nowrap; }
+    .ibx-strip-btn.main { background:#2563eb; border-color:#2563eb; color:#fff; }
+    html.wp-admin-shell body .adm-main .ibx-layout:not(.x) .ibx-strip-btn { border-radius:8px !important; min-height:32px !important; padding:5px 10px !important; }
+    html.wp-admin-shell body .adm-main .ibx-layout:not(.x) .ibx-strip-btn.main { background:#2563eb !important; border-color:#2563eb !important; color:#fff !important; }
+    .ibx-strip.follow { background:#fff7e6; color:#7a4b00; }
+    .ibx-strip.follow .ibx-strip-text small { color:#8a5a00; }
+    .ibx-follow-btn { border:1px solid var(--adm-border-strong); border-radius:99px; background:var(--adm-card); color:var(--adm-text); font:inherit; font-size:.86rem; padding:7px 14px; min-height:38px; cursor:pointer; white-space:nowrap; }
+    .ibx-follow-btn.is-on { background:#7a4b00; border-color:#7a4b00; color:#fff; }
+    .ibx-tag.follow { background:#fff4e5; color:#9a5b00; }
+    .ibx-adpick-list { max-height:46vh; overflow:auto; border:1px solid var(--adm-border); border-radius:10px; margin-top:8px; }
+    .ibx-adpick-list .ibx-prod.is-on { background:#e9f1ff; }
+    .ibx-adpick-list .ibx-prod > i { margin-left:auto; font-style:normal; font-weight:700; color:#2563eb; }
+    .ibx-qdialog input[type="search"] { width:100%; box-sizing:border-box; padding:10px 12px; border:1px solid var(--adm-border); border-radius:10px; font:inherit; background:var(--adm-card); color:var(--adm-text); }
+    @media (max-width:820px) { .ibx-strip { flex-wrap:wrap; padding:7px 10px; } .ibx-strip-acts { flex:1 1 100%; } .ibx-strip-btn { flex:1; } }
     /* Above the full-screen phone chat (z-index 950). */
     .ibx-msg-menu, .ibx-react-menu { z-index:1000; }
     .ibx-teach-slot:empty { display:none; }
@@ -444,7 +466,7 @@
           <div class="adm-stat-card"><div class="adm-stat-value" id="stTotal">—</div><div class="adm-stat-label">মোট কথোপকথন</div></div>
           <div class="adm-stat-card"><div class="adm-stat-value" id="stUnread">—</div><div class="adm-stat-label">উত্তর বাকি (অপঠিত)</div></div>
           <div class="adm-stat-card"><div class="adm-stat-value" id="stAd">—</div><div class="adm-stat-label">বিজ্ঞাপন থেকে এসেছে</div></div>
-          <div class="adm-stat-card"><div class="adm-stat-value" id="stWon">—</div><div class="adm-stat-label">অর্ডার কনফার্ম / ডেলিভারি</div></div>
+          <div class="adm-stat-card"><div class="adm-stat-value" id="stWon">—</div><div class="adm-stat-label">অর্ডার হয়েছে</div></div>
           <div class="adm-stat-card"><div class="adm-stat-value" id="stRate">—</div><div class="adm-stat-label">কনভার্শন রেট</div></div>
         </div>
         <div class="ibx-warn" id="ibxWarn" role="status"></div>
@@ -454,6 +476,7 @@
           <select id="fStatus" aria-label="স্ট্যাটাস"><option value="">সব স্ট্যাটাস</option></select>
           <select id="fAssigned" aria-label="দায়িত্ব"><option value="">সবার</option><option value="__me__">শুধু আমার</option><option value="__none__">কাউকে দেওয়া হয়নি</option></select>
           <label><input type="checkbox" id="fUnread"> অপঠিত</label>
+          <button type="button" class="ibx-follow-btn" id="fFollow" aria-pressed="false" title="আমরা উত্তর দিয়েছি, কাস্টমার ২ ঘণ্টা চুপ, ২৪ ঘণ্টা এখনো শেষ হয়নি, অর্ডারও হয়নি">⏰ ফলো-আপ বাকি</button>
           <input type="search" id="fQ" placeholder="নাম / মেসেজ / অর্ডার ID খুঁজুন">
           <div class="ibx-pages" id="ibxPages"></div>
         </div>
@@ -530,11 +553,14 @@
         $('stTotal').textContent = st.total;
         $('stUnread').textContent = st.unread;
         $('stAd').textContent = st.fromAd;
-        $('stWon').textContent = st.confirmed;
-        $('stRate').textContent = st.total ? (Math.round(st.confirmed * 1000 / st.total) / 10) + '%' : '—';
+        var ordered = st.ordered != null ? st.ordered : st.confirmed;
+        $('stWon').textContent = ordered;
+        $('stWon').parentNode.title = 'কনফার্ম / ডেলিভারি: ' + (st.confirmed || 0) + ' · বাকিগুলো এখনো কনফার্মের অপেক্ষায়';
+        $('stRate').textContent = st.total ? (Math.round(ordered * 1000 / st.total) / 10) + '%' : '—';
+        if (st.followUp != null) $('fFollow').textContent = '⏰ ফলো-আপ বাকি' + (st.followUp ? ' (' + bnNum(st.followUp) + ')' : '');
         var parts = Object.keys(st.byPage || {}).map(function (id) {
           var p = st.byPage[id];
-          return esc(p.name) + ': ' + p.total + ' কথোপকথন, ' + p.confirmed + ' অর্ডার';
+          return esc(p.name) + ': ' + p.total + ' কথোপকথন, ' + (p.ordered != null ? p.ordered : p.confirmed) + ' অর্ডার';
         });
         var notConnected = meta.pages.filter(function (p) { return !p.connected; }).map(function (p) { return esc(p.name); });
         if (st.spam) parts.push('স্প্যাম (গণনার বাইরে): ' + st.spam);
@@ -670,11 +696,12 @@
 
       function renderList() {
         var el = $('ibxList');
-        if (!contacts.length) { el.innerHTML = '<div class="ibx-empty">কোনো কথোপকথন পাওয়া যায়নি।</div>'; return; }
+        if (!contacts.length) { el.innerHTML = '<div class="ibx-empty">' + (followOnly ? 'এখন কাউকে ফলো-আপ করার দরকার নেই।' : 'কোনো কথোপকথন পাওয়া যায়নি।') + '</div>'; return; }
         el.innerHTML = contacts.map(function (c) {
           var isActive = active && active.pageId === c.pageId && active.psid === c.psid;
           var tags = (c.status && c.status !== 'নতুন' ? '<span class="ibx-tag' + (isWon(c.status) ? ' won' : (c.status === SPAM_STATUS ? ' spam' : '')) + '">' + esc(c.status) + '</span>' : '') +
-            (c.fromAd ? '<span class="ibx-tag ad">বিজ্ঞাপন</span>' : '') + (c.assignedTo ? '<span class="ibx-tag">👤 ' + esc(c.assignedTo) + '</span>' : '') + urgentTag(c);
+            (c.fromAd ? '<span class="ibx-tag ad">বিজ্ঞাপন</span>' : '') + (c.orderId && !isWon(c.status) ? '<span class="ibx-tag won">🧾 অর্ডার আছে</span>' : '') + (c.followUp ? '<span class="ibx-tag follow">⏰ ফলো-আপ</span>' : '') +
+            (c.assignedTo ? '<span class="ibx-tag">👤 ' + esc(c.assignedTo) + '</span>' : '') + urgentTag(c);
           return '<button type="button" class="ibx-item' + (isActive ? ' is-active' : '') + (c.unread ? ' is-unread' : '') + '" data-page="' + esc(c.pageId) + '" data-psid="' + esc(c.psid) + '">' +
             '<div class="ibx-row">' + rowAvatar(c) + '<div class="ibx-row-main">' +
             '<div class="ibx-row-top"><span class="ibx-name">' + esc(customerName(c)) + '</span><span class="ibx-time">' + esc(listTime(c)) + '</span></div>' +
@@ -802,6 +829,7 @@
           Status: $('fStatus').value,
           AssignedTo: assigned === '__me__' ? myName() : assigned,
           Unread: $('fUnread').checked ? '1' : '',
+          FollowUp: followOnly ? '1' : '',
           Q: $('fQ').value.trim()
         };
         var cached = MaAdmin.cached('InboxList', fields);
@@ -989,6 +1017,7 @@
           var local = findContact(target.pageId, target.psid);
           if (local && local.unread) { local.unread = 0; renderList(); }
           if ($('ibxWindow') && threadContact) $('ibxWindow').innerHTML = windowHtml(threadContact);
+          renderStrips();
         });
       }
       /** The list was just updated: when the open chat has something new, show it without a click. */
@@ -1000,6 +1029,123 @@
         var first = !threadStamp; threadStamp = stamp;
         if (!first || c.unread) refreshMessages(active).catch(function () { threadStamp = 'stale'; });
       }
+      // ---- Which ad and product this chat is about ----
+      var followOnly = false, ads = null, adsAt = 0, adsLoading = null;
+      function loadAds() {
+        if (adsLoading) return adsLoading;
+        adsAt = Date.now();
+        adsLoading = MaAdmin.inboxCall('InboxAds', {}).then(function (res) {
+          ads = Object.create(null);
+          (res.ads || []).forEach(function (a) { ads[a.id] = a; });
+        }).catch(function () {}).then(function () { adsLoading = null; });
+        return adsLoading;
+      }
+      function adProducts(ad) { return (ad && ad.productIds || []).map(function (id) { return (productsCache || []).filter(function (p) { return p.id === id; })[0]; }).filter(Boolean); }
+      function renderStrips() { renderAdStrip(); renderFollowStrip(); }
+      function renderAdStrip() {
+        var el = $('ibxAdStrip'); if (!el) return;
+        var c = threadContact, key = chatKey(active); el.hidden = true;
+        if (!c || !c.adId) return;
+        var again = function () { if (key === chatKey(active)) renderAdStrip(); };
+        var ad = ads && ads[c.adId];
+        if (!ad) { if (Date.now() - adsAt > 20000) loadAds().then(again); else if (adsLoading) adsLoading.then(again); return; }
+        if (ad.productIds.length && !productsCache) { loadProducts().then(again).catch(function () {}); return; }
+        var list = adProducts(ad), p = list[0], pic = (p && p.image) || mediaUrl(ad.photo);
+        el.innerHTML = (pic ? '<img src="' + esc(pic) + '" alt="" referrerpolicy="no-referrer" onerror="this.remove()">' : '') +
+          '<div class="ibx-strip-text">' + (p
+            ? '<b>' + esc(p.name) + (list.length > 1 ? ' +' + bnNum(list.length - 1) + 'টি' : '') + '</b><small>৳' + p.price + (p.inStock ? '' : ' · স্টকে নেই') + ' · বিজ্ঞাপন থেকে' + (ad.title ? ': ' + esc(ad.title) : '') + '</small>'
+            : '<b>' + (ad.productIds.length ? 'বিজ্ঞাপনের পণ্যটি এখন দোকানে নেই' : 'এই বিজ্ঞাপনে কোন পণ্য, তা ঠিক করা নেই') + '</b><small>' + esc(ad.title || 'বিজ্ঞাপন ' + ad.id) + '</small>') + '</div>' +
+          '<div class="ibx-strip-acts">' + (p
+            ? (active.pageId === 'whatsapp' || list.length > 1 ? '' : '<button type="button" class="ibx-strip-btn main" data-ad="card">কার্ড পাঠান</button>') + '<button type="button" class="ibx-strip-btn" data-ad="price">দাম লিখুন</button><button type="button" class="ibx-strip-btn" data-ad="pick">বদলান</button>'
+            : '<button type="button" class="ibx-strip-btn main" data-ad="pick">পণ্য বাছুন</button>') + '</div>';
+        el.hidden = false;
+      }
+      function adAction(what) {
+        var ad = threadContact && ads && ads[threadContact.adId]; if (!ad) return;
+        if (what === 'pick') { pickAdProducts(ad); return; }
+        var list = adProducts(ad); if (!list.length) return;
+        if (what === 'card') { sendProduct(list[0].id); return; }
+        putText(list.map(function (p) { return p.name + ' — দাম ৳' + p.price + (p.inStock ? '' : ' (এখন স্টকে নেই)') + '\n' + p.url; }).join('\n\n'));
+      }
+      /** Adds ready text to the reply box without losing what is typed there. */
+      function putText(text) {
+        var ta = $('ibxText'); if (!ta) return;
+        ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + text : text;
+        fitText(); ta.focus();
+      }
+      function pickAdProducts(ad) {
+        var chosen = ad.productIds.slice(), dlg = document.createElement('dialog');
+        dlg.className = 'ibx-qdialog'; dlg.id = 'ibxAdPick';
+        dlg.innerHTML = '<h3 style="margin:0 0 4px">এই বিজ্ঞাপনে কোন পণ্য আছে?</h3><p style="margin:0 0 10px;font-size:.85rem;color:var(--adm-muted)">' + esc(ad.title || 'বিজ্ঞাপন ' + ad.id) + '<br>একবার বাছলেই এই বিজ্ঞাপনের সব চ্যাটে দেখাবে, আর কেউ দাম জানতে চাইলে বট এই পণ্যের দামই বলবে (সর্বোচ্চ ৮টি)।</p>' +
+          '<input type="search" placeholder="পণ্যের নাম বা কোড খুঁজুন…" aria-label="পণ্য খুঁজুন"><div class="ibx-adpick-list"><div class="ibx-empty">লোড হচ্ছে…</div></div><div class="ibx-teach-note err" data-err></div>' +
+          '<div class="ibx-qactions"><button type="button" class="adm-btn adm-btn-secondary" data-close>বাতিল</button><button type="button" class="adm-btn adm-btn-primary" data-save>সেভ করুন</button></div>';
+        document.body.appendChild(dlg);
+        var box = dlg.querySelector('.ibx-adpick-list'), search = dlg.querySelector('input'), err = dlg.querySelector('[data-err]');
+        function draw() {
+          loadProducts().then(function (items) {
+            var q = search.value.trim().toLowerCase();
+            var hits = items.filter(function (p) { return !q || (p.name + ' ' + p.id).toLowerCase().indexOf(q) >= 0; });
+            if (!q) hits.sort(function (a, b) { return (chosen.indexOf(b.id) >= 0) - (chosen.indexOf(a.id) >= 0); });
+            box.innerHTML = hits.slice(0, 60).map(function (p) {
+              var on = chosen.indexOf(p.id) >= 0;
+              return '<button type="button" class="ibx-prod' + (on ? ' is-on' : '') + '" data-pick="' + esc(p.id) + '" aria-pressed="' + on + '"><img src="' + esc(p.image) + '" alt="" loading="lazy"><span style="min-width:0"><b>' + esc(p.name) + '</b><small>৳' + p.price + (p.inStock ? '' : ' · স্টকে নেই') + '</small></span><i>' + (on ? '✓' : '') + '</i></button>';
+            }).join('') || '<div class="ibx-empty">কোনো পণ্য পাওয়া যায়নি।</div>';
+          }).catch(function (e) { err.textContent = 'পণ্যের তালিকা লোড হয়নি: ' + (e.message || e); });
+        }
+        search.addEventListener('input', draw);
+        dlg.addEventListener('click', function (e) {
+          var b = e.target.closest('[data-pick]');
+          if (b) {
+            var id = b.getAttribute('data-pick'), at = chosen.indexOf(id), keep = box.scrollTop;
+            if (at >= 0) chosen.splice(at, 1); else if (chosen.length < 8) chosen.push(id); else { err.textContent = 'সর্বোচ্চ ৮টি পণ্য বাছা যায়।'; return; }
+            err.textContent = ''; var on = at < 0;
+            b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); b.querySelector('i').textContent = on ? '✓' : ''; box.scrollTop = keep;
+            return;
+          }
+          if (e.target.closest('[data-close]')) { dlg.close(); return; }
+          var save = e.target.closest('[data-save]'); if (!save) return;
+          save.disabled = true; err.textContent = '';
+          MaAdmin.inboxCall('InboxAdProduct', { AdId: ad.id, ProductIds: chosen.join(',') }).then(function (res) {
+            ads[ad.id] = res.ad; dlg.close(); renderAdStrip(); setNote('✅ বিজ্ঞাপনের পণ্য সেভ হয়েছে।');
+          }).catch(function (e2) { err.textContent = e2.message || String(e2); save.disabled = false; });
+        });
+        dlg.addEventListener('close', function () { dlg.remove(); });
+        dlg.showModal(); draw();
+      }
+
+      // ---- Follow-up: silent customers whose 24 hours are not over ----
+      function followText() {
+        var ad = threadContact && ads && ads[threadContact.adId], p = adProducts(ad);
+        return 'আসসালামু আলাইকুম! 🌸\n' + (p.length === 1 ? p[0].name + ' (৳' + p[0].price + ') অর্ডারটি কি কনফার্ম করব?' : 'যে ডিজাইনটি দেখছিলেন, অর্ডারটি কি কনফার্ম করব?') +
+          '\nনাম, মোবাইল নম্বর, পূর্ণ ঠিকানা ও সাইজ লিখে দিলেই হবে। ক্যাশ অন ডেলিভারি।';
+      }
+      function renderFollowStrip() {
+        var el = $('ibxFollowStrip'); if (!el) return;
+        var c = threadContact, w = c && replyWindow(c);
+        el.hidden = !(c && c.followUp && w && w.left > 0);
+        if (el.hidden) return;
+        var quiet = Math.floor((Date.now() - c.lastSeenMs) / 3600000);
+        el.innerHTML = '<div class="ibx-strip-text"><b>⏰ ' + bnNum(quiet) + ' ঘণ্টা ধরে কাস্টমার চুপ</b><small>আর ' + (w.hours ? bnNum(w.hours) + ' ঘণ্টা' : bnNum(w.minutes) + ' মিনিট') + ' পর মেসেজ দেওয়া যাবে না</small></div>' +
+          '<div class="ibx-strip-acts"><button type="button" class="ibx-strip-btn main" data-follow="send">ফলো-আপ পাঠান</button><button type="button" class="ibx-strip-btn" data-follow="edit">লিখে বদলান</button><button type="button" class="ibx-strip-btn" data-follow="skip">দরকার নেই</button></div>';
+      }
+      function followAction(what) {
+        if (!active || !threadContact) return;
+        if (what === 'edit') { putText(followText()); return; }
+        var target = active;
+        if (what === 'send') {
+          if ($('ibxSend').disabled) return;
+          var ta = $('ibxText'), typed = ta.value;
+          replyTo = null; renderReplyBar();
+          ta.value = followText(); sendReply(); // the same 5-second undo as any message
+          if (typed && !ta.value) { ta.value = typed; fitText(); }
+          return;
+        }
+        MaAdmin.inboxCall('InboxUpdate', { PageId: target.pageId, PSID: target.psid, FollowUpDone: '1' }).then(function () {
+          if (chatKey(active) === chatKey(target) && threadContact) { threadContact.followUp = false; renderFollowStrip(); }
+          return loadList();
+        }).catch(function (err) { setNote(err.message || String(err), true); });
+      }
+
       function openPhoto(url) {
         var dlg = document.createElement('dialog');
         dlg.className = 'ibx-photo-view';
@@ -1022,6 +1168,7 @@
           '<div class="ibx-head-actions"><button type="button" class="ibx-head-btn' + (c.spam ? ' on' : '') + '" id="ibxSpamBtn" title="' + (c.spam ? 'স্প্যাম থেকে ফেরত আনুন' : 'স্প্যাম/প্রচার — তালিকা ও গণনা থেকে সরান') + '">' + (c.spam ? '↩ স্প্যাম নয়' : '🚫 স্প্যাম') + '</button><a class="ibx-icon-btn" href="https://business.facebook.com/latest/inbox/all" target="_blank" rel="noopener" title="Meta Business Suite-এ খুলুন" aria-label="Meta Business Suite-এ খুলুন">' + ICON.ext + '</a>' +
           '<button type="button" class="ibx-icon-btn' + (detailsOpen ? ' is-on' : '') + '" id="ibxDetailsBtn" title="স্ট্যাটাস, অর্ডার ও নোট" aria-label="স্ট্যাটাস, অর্ডার ও নোট" aria-expanded="' + (detailsOpen ? 'true' : 'false') + '">' + ICON.info + '</button></div></div>' +
           '<div class="ibx-profile-why" id="ibxProfileWhy" hidden></div>' +
+          '<div class="ibx-strip" id="ibxAdStrip" hidden></div><div class="ibx-strip follow" id="ibxFollowStrip" hidden></div>' +
           '<div class="ibx-msgs" id="ibxMsgs">' +
           messagesHtml(c, messages) +
           '</div>' +
@@ -1038,7 +1185,7 @@
           '<button type="button" class="adm-btn adm-btn-secondary" id="mSave">সেভ করুন</button>' +
           (c.orderId ? '' : '<a class="adm-btn adm-btn-primary ibx-order-link" id="ibxOrderLink" href="' + esc(orderLink(c)) + '">➕ এই চ্যাট থেকে অর্ডার তৈরি করুন</a>') +
           '</div>' + courierCardHtml() + '</div>' +
-          '<div class="ibx-note' + (note && note.err ? ' err' : ' ok') + '" id="ibxNote">' + esc(note ? note.text : (c.purchaseSent ? 'এই অর্ডার Meta-তে Purchase হিসেবে পাঠানো হয়েছে।' : '')) + '</div>' +
+          '<div class="ibx-note' + (note && note.err ? ' err' : ' ok') + '" id="ibxNote">' + esc(note ? note.text : (c.purchaseSent ? 'এই অর্ডার Meta-তে Purchase হিসেবে পাঠানো হয়েছে।' : (c.orderAuto && c.orderId ? '🔗 অর্ডার ' + c.orderId + ' ফোন নম্বর মিলিয়ে নিজে থেকে যুক্ত হয়েছে।' : ''))) + '</div>' +
           '<div class="ibx-quick" id="ibxQuick"><button type="button" class="ibx-quick-edit" id="ibxQuickEdit" title="Quick reply বদলান (পুরো টিমের জন্য)">✏️</button>' + quickReplies().map(function (q, i) {
             return '<button type="button" data-q="' + i + '" title="' + esc(q) + '">' + esc(q.slice(0, 28)) + (q.length > 28 ? '…' : '') + '</button>';
           }).join('') + '</div>' +
@@ -1075,6 +1222,7 @@
       }
       function afterThreadRender() {
         renderReplyBar();
+        renderStrips();
         setTimeout(fitText, 0); // after a kept draft is put back
         try {
           if (window.MaCourierCheck && $('ccCard')) {
@@ -1534,6 +1682,10 @@
         if (e.target.closest('#ibxSpamBtn')) { toggleSpam(); return; }
         var rb = e.target.closest('[data-reply]');
         if (rb) { startReply(+rb.getAttribute('data-reply')); return; }
+        var ab = e.target.closest('[data-ad]');
+        if (ab) { adAction(ab.getAttribute('data-ad')); return; }
+        var fb = e.target.closest('[data-follow]');
+        if (fb) { followAction(fb.getAttribute('data-follow')); return; }
         if (e.target.closest('#ibxReplyCancel')) { replyTo = null; renderReplyBar(); if ($('ibxText')) $('ibxText').focus(); return; }
         var re = e.target.closest('[data-react]');
         if (re) { openReactMenu(re, +re.getAttribute('data-react')); return; }
@@ -1561,11 +1713,8 @@
         if (prod) { sendProduct(prod.getAttribute('data-prod')); return; }
         var q = e.target.closest('[data-q]');
         if (q) {
-          var ta = $('ibxText');
-          var ready = quickReplies()[parseInt(q.getAttribute('data-q'), 10)] || '';
-          ta.value = ta.value.trim() ? ta.value.replace(/\s+$/, '') + '\n' + ready : ready; // typed text is kept
-          fitText();
-          ta.focus();
+          putText(quickReplies()[parseInt(q.getAttribute('data-q'), 10)] || '');
+          return;
         }
         var teachBtn = e.target.closest('[data-teach]');
         if (teachBtn) { openTeachPanel(parseInt(teachBtn.getAttribute('data-teach'), 10)); return; }
@@ -1588,6 +1737,7 @@
         } else if (e.key === 'Escape' && replyTo) { replyTo = null; renderReplyBar(); }
       });
       ['fPage', 'fStatus', 'fAssigned', 'fUnread'].forEach(function (id) { $(id).addEventListener('change', function () { loadList(); if (id === 'fPage') renderChannels(); }); });
+      $('fFollow').addEventListener('click', function () { followOnly = !followOnly; this.classList.toggle('is-on', followOnly); this.setAttribute('aria-pressed', followOnly ? 'true' : 'false'); loadList(); });
       var qTimer = null;
       $('fQ').addEventListener('input', function () { clearTimeout(qTimer); qTimer = setTimeout(loadList, 400); });
       // 🔍 in the conversation column searches through the same filter.
@@ -1616,6 +1766,7 @@
         loadList().then(function () {
           return MaAdmin.inboxCall('InboxQuickGet', {}).then(function (res) {
             if (res && Array.isArray(res.replies) && res.replies.length) serverQuick = res.replies;
+            return loadAds().then(renderAdStrip);
           });
         }).catch(function () {});
         startPolling();
