@@ -1276,26 +1276,6 @@ window.CATEGORY_PRODUCTS = {
       productUrl: "/"
     },
     {
-      id: "KURTI-11",
-      name: "Stylish Green Floral Cotton Midi Dress",
-      image: "/images/stylish-green-floral-cotton-midi-dress-womens-fashion.webp",
-      price: 350,
-      color: "green",
-      colorLabel: "Green",
-      fabric: "Premium Cotton Fabric",
-      sizes: ["34", "36", "38", "40", "42", "44", "46"],
-      detailNote: "Floral printed midi dress in soft cotton fabric.",
-      isImageView: false,
-      imageViewOf: "",
-      category: "tops-kurti",
-      categoryLabel: "টপস/কুর্তি",
-      tags: ["Kurti","কুর্তি","টপস","Floral","Midi Dress","Cotton","Green","সবুজ","Premium Cotton Fabric","Muslim Abaya"],
-      dateAdded: "2026-07-03",
-      productUrl: "/",
-      status: "trash",
-      trashedAt: "2026-12-29"
-    },
-    {
       id: "KURTI-12",
       name: "White Cherry Print Cotton One Piece",
       image: "/images/white-cherry-print-cotton-one-piece-dress-for-women.webp",

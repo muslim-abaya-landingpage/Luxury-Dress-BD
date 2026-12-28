@@ -58,7 +58,6 @@ window.PRODUCT_LINKS_DATA = {
     "/images/Premium Pink Floral Lace-Work Kurti  MUSLIM ABAYA.WebP",
     "/images/Vibrant Magenta Floral Kurti  MUSLIM ABAYA.WebP",
     "/images/premium-yellow-tie-dye-cotton-maxi-dress-for-women.webp",
-    "/images/stylish-green-floral-cotton-midi-dress-womens-fashion.webp",
     "/images/white-cherry-print-cotton-one-piece-dress-for-women.webp",
     "/images/card/images/white-lavender-floral-cotton-one-piece-dress-for-women-muslimabaya.webp.webp",
     "/images/card/images/white-maroon-block-print-cotton-one-piece-dress-for-women.webp.webp",
