@@ -836,13 +836,13 @@
 .home-viewall-arrow { display: none; }
 .home-section-explore { display: none; }
 @media (max-width: 720px) {
-  :is(#homeSections, .home-extra-row) .home-section { margin: 26px auto 34px; padding-left: 14px; padding-right: 14px; }
-  :is(#homeSections, .home-extra-row) .home-section-head {
+  #homeSections .home-section { margin: 26px auto 34px; padding-left: 14px; padding-right: 14px; }
+  #homeSections .home-section-head {
     display: flex; flex-direction: column; align-items: flex-start; gap: 10px;
     margin: 0 0 18px; padding-bottom: 14px; border-bottom: 1px solid #e8e8e8;
   }
-  :is(#homeSections, .home-extra-row) .home-section-title { font-size: 26px; font-weight: 800; letter-spacing: .01em; text-align: left; text-transform: uppercase; line-height: 1.05; }
-  :is(#homeSections, .home-extra-row) .home-section-viewall {
+  #homeSections .home-section-title { font-size: 26px; font-weight: 800; letter-spacing: .01em; text-align: left; text-transform: uppercase; line-height: 1.05; }
+  #homeSections .home-section-viewall {
     padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
     font-size: 12px; font-weight: 700; letter-spacing: .24em; color: #111;
     display: inline-flex; align-items: center; gap: 10px;
@@ -865,24 +865,4 @@
     font-size: 12px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; white-space: nowrap;
   }
   .home-section-explore:active { background: #111; color: #fff; border-color: #111; }
-}
-
-/* ---------- "আরও কালেকশন" links, budget links, best sellers / recently viewed rows ---------- */
-.home-section:is([data-cat="more"], [data-cat="best"], [data-cat="recent"]) .home-section-title { font-size: 17px; letter-spacing: 0; line-height: 1.4; }
-.home-extra-row.is-short .home-row-arrow, .home-section[data-cat="recent"] :is(.home-section-viewall, .home-section-explore) { display: none !important; }
-@media (max-width: 767px) { .home-section:is([data-cat="more"], [data-cat="best"], [data-cat="recent"]) .home-section-title { font-size: 24px !important; line-height: 1.35 !important; } }
-@media (max-width: 480px) { .home-order-strip .premium-action-btn { font-size: 14px; padding-left: 6px; padding-right: 6px; } }
-.home-more-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
-.home-more-links a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid #d8d3c9; background: #fff; color: #111; font: 600 12px/1.3 var(--ah-sans); letter-spacing: 0.06em; text-decoration: none; }
-.home-section .home-section-viewall, .home-section .home-section-explore { letter-spacing: 0 !important; font-size: 14px !important; }
-.home-budget { max-width: var(--ah-max); margin: 24px auto 32px; padding: 0 24px; box-sizing: border-box; }
-.home-budget-title { margin: 0 0 14px; font: 600 17px/1.4 var(--ah-sans); color: var(--ah-ink); }
-.home-budget-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-.home-budget-row a { display: flex; align-items: center; justify-content: center; min-height: 58px; padding: 6px 8px; border: 1px solid #ddd2bd; background: #faf6ee; color: #111; font: 700 16px/1.35 var(--ah-sans); text-align: center; text-decoration: none; }
-.home-more-links a:hover, .home-budget-row a:hover { background: #111; border-color: #111; color: #fff; }
-.home-more-links a:focus-visible, .home-budget-row a:focus-visible { outline: 2px solid #b69655; outline-offset: 2px; }
-@media (max-width: 767px) {
-  .home-budget { margin: 18px auto 24px; padding: 0 14px; }
-  .home-budget-row { grid-template-columns: 1fr 1fr; gap: 8px; }
-  .home-budget-row a { min-height: 52px; font-size: 15px; }
 }

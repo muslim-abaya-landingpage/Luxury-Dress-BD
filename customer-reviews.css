@@ -13,10 +13,10 @@
   --ma-bg: #ffffff;
   --ma-accent: #111111;
 
-  --ma-card-w: 330px;
-  --ma-card-h: 430px;
+  --ma-card-w: 280px;
+  --ma-card-h: 372px;
 
-  max-width: 1100px;
+  max-width: 1440px;
   margin: 0 auto;
   padding: clamp(40px, 6vw, 80px) 20px;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -42,11 +42,6 @@
   color: var(--ma-ink-soft);
 }
 
-.ma-reviews-eyebrow svg {
-  width: 10px;
-  height: 10px;
-  fill: var(--ma-accent);
-}
 
 .ma-reviews-title {
   margin: 10px 0 8px;
@@ -57,64 +52,14 @@
   color: var(--ma-ink);
 }
 
-.ma-reviews-subtitle {
-  margin: 0;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--ma-ink-soft);
-}
 
-/* ---------------- Summary stats ---------------- */
 
-.ma-reviews-summary {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 0;
-  margin: 0 0 38px;
-  flex-wrap: wrap;
-  border-top: 1px solid var(--ma-line);
-  border-bottom: 1px solid var(--ma-line);
-  padding: 20px 0;
-}
 
-.ma-reviews-stat {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 0 clamp(18px, 4vw, 40px);
-}
 
-.ma-reviews-stat + .ma-reviews-stat {
-  border-left: 1px solid var(--ma-line);
-}
 
-.ma-reviews-stat strong {
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  color: var(--ma-ink);
-}
 
-.ma-reviews-stat span {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--ma-ink-soft);
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
 
-.ma-reviews-stars-lg {
-  display: flex;
-  gap: 2px;
-}
 
-.ma-reviews-stars-lg svg {
-  width: 12px;
-  height: 12px;
-  fill: var(--ma-accent);
-}
 
 /* ---------------- Track + Arrows ---------------- */
 
@@ -350,44 +295,10 @@
   flex-wrap: wrap;
 }
 
-.ma-reviews-cta-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 48px;
-  min-width: 48px;
-  padding: 13px 24px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 0.01em;
-  text-decoration: none;
-  transition: opacity 0.2s ease, border-color 0.2s ease, transform 0.2s ease, box-shadow 0.2s ease;
-}
 
-.ma-reviews-cta-primary {
-  background: var(--ma-ink);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(17, 17, 17, 0.16);
-}
 
-.ma-reviews-cta-primary:hover {
-  opacity: 0.92;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.22);
-}
 
-.ma-reviews-cta-secondary {
-  background: transparent;
-  color: var(--ma-ink);
-  border: 1px solid var(--ma-line);
-}
 
-.ma-reviews-cta-secondary:hover {
-  border-color: var(--ma-ink);
-  transform: translateY(-2px);
-}
 
 /* ============================================================
    Responsive — the card keeps its true 3in x 2in footprint on
@@ -411,8 +322,8 @@
      scale the card down slightly so both neighbours peek in,
      without changing the 3:2 aspect ratio / proportions. */
   .ma-reviews-wrap {
-    --ma-card-w: min(300px, 82vw);
-    --ma-card-h: 400px;
+    --ma-card-w: min(270px, 74vw);
+    --ma-card-h: 360px;
   }
 
   .ma-reviews-nav-btn {
@@ -424,7 +335,6 @@
 @media (prefers-reduced-motion: reduce) {
   .ma-review-shot-card,
   .ma-reviews-nav-btn,
-  .ma-reviews-cta-btn,
   .ma-reviews-dot {
     transition: none;
   }
@@ -432,10 +342,6 @@
 
 /* Phones: the three facts stay side by side in equal columns. */
 @media (max-width: 600px) {
-  .ma-reviews-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; align-items: start; }
-  .ma-reviews-stat { padding: 0 6px; min-width: 0; text-align: center; }
-  .ma-reviews-stat strong { font-size: 14px; line-height: 1.3; }
-  .ma-reviews-stat span { font-size: 10px; line-height: 1.4; letter-spacing: 0.02em; }
 }
 
 /* ---------------- Real chat screenshot on top of the card ---------------- */
@@ -445,3 +351,16 @@
 .ma-review-shot:focus-visible { outline: 2px solid var(--ma-accent); outline-offset: -2px; }
 .ma-review-shot-card .ma-review-shot-body { flex: 0 0 auto; height: auto; padding: 14px 18px 16px; }
 .ma-review-shot-card .ma-review-text { margin-top: 8px; font-family: inherit; font-style: normal; font-size: 14.5px; line-height: 1.6; overflow: visible; }
+
+/* ---------------- Heading, card foot and button ---------------- */
+.ma-reviews-head { max-width: 720px; }
+.ma-reviews-eyebrow { font-size: 12px; font-weight: 500; letter-spacing: 0.18em; }
+.ma-reviews-title { margin: 8px 0 0; font-weight: 800; font-size: clamp(22px, 2.6vw, 29px); letter-spacing: -0.02em; text-transform: uppercase; }
+.ma-review-shot-card { border-radius: 0; background: #fff; box-shadow: none; }
+.ma-review-shot { flex: 0 0 206px; }
+.ma-review-shot-card .ma-review-shot-body { flex: 1 1 auto; display: flex; flex-direction: column; }
+.ma-review-shot-card .ma-review-text { flex: 1 1 auto; margin: 0; font-size: 14px; overflow: hidden; }
+.ma-review-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ma-line); font-size: 12px; color: var(--ma-ink-soft); }
+.ma-reviews-more { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; padding: 0 28px; border: 1px solid #d4d4d4; border-radius: 999px; background: #fff; color: #171717; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
+.ma-reviews-more:hover { border-color: #111; }
+.ma-reviews-more:focus-visible { outline: 2px solid #b69655; outline-offset: 2px; }

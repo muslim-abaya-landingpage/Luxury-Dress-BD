@@ -16,6 +16,9 @@ async function withKaftans(page, products) {
   await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({
     contentType: 'application/javascript', body: real + '\nwindow.CATEGORY_PRODUCTS.kaftan = ' + JSON.stringify(products) + ';'
   }));
+  // The shop's real photo list is matched to products by position; without this the first test kaftan gets the real one's photo.
+  const links = fs.readFileSync(path.join(__dirname, '../../product-links-data.js'), 'utf8');
+  await page.route(/\/product-links-data\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: links + '\nwindow.PRODUCT_LINKS_DATA.kaftan = [];' }));
 }
 const colors = (page) => page.locator('.cat-swatch').evaluateAll((els) => els.map((e) => e.getAttribute('aria-label')));
 const cards = (page) => page.locator('#productGrid .premium-card:visible');
