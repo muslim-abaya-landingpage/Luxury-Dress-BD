@@ -47,6 +47,7 @@ function requestCustomerCode_(e) {
 
   var user = findCustomerByLogin_(login);
   var email = user ? normalizeEmail_(user.email) : '';
+  if (/@facebook\.invalid$/.test(email)) email = ''; // Facebook account without an email: nowhere to send
   if (!user || !email || String(user.status || '').toLowerCase() === 'blocked') return customerCodeSentReply_();
 
   var lock = LockService.getScriptLock();

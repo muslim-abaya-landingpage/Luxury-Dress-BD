@@ -56,7 +56,8 @@ function customerAddresses_(raw) {
 
 function customerProfile_(values) {
   return {
-    email: String(values[0] || ''),
+    // Facebook accounts without an email have an internal key in this column (Code.gs isFacebookKey_).
+    email: /@facebook\.invalid$/i.test(String(values[0] || '').trim()) ? '' : String(values[0] || ''),
     phone: String(values[1] || ''),
     name: String(values[2] || ''),
     gender: CUSTOMER_GENDERS_.indexOf(String(values[8] || '')) !== -1 ? String(values[8] || '') : '',

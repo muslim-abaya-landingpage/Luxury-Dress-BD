@@ -75,7 +75,7 @@ function doGet(e) {
     if (type === 'AuthVerify' || type === 'AdminVerify') {
       var tok = param_(e, 'Token');
       if (type === 'AdminVerify') return jsonOut_(verifyAdminSession_(tok));
-      return jsonOut_(verifySession_(tok));
+      return jsonOut_(publicSession_(verifySession_(tok)));
     }
     if (type === 'StockStatus') {
       return jsonOut_(getPublicStockStatus_());
@@ -217,7 +217,7 @@ function doPost(e) {
       return jsonOut_(customerPasswordReset_(e));
     }
     if (type === 'AuthVerify') {
-      return jsonOut_(verifySession_(param_(e, 'Token')));
+      return jsonOut_(publicSession_(verifySession_(param_(e, 'Token'))));
     }
     if (type === 'CustomerAccount') {
       return jsonOut_(customerAccount_(e));
@@ -4493,6 +4493,20 @@ function normalizeEmail_(value) {
   return String(value || '').trim().toLowerCase();
 }
 
+/** Accounts made with Facebook without an email are stored under fb-<Facebook ID>@facebook.invalid. */
+function isFacebookKey_(email) {
+  return /@facebook\.invalid$/i.test(String(email || '').trim());
+}
+
+/** A session or reply as the browser may see it: the internal Facebook key becomes accountId, not an email. */
+function publicSession_(v) {
+  if (v && isFacebookKey_(v.email)) {
+    v.accountId = String(v.email).split('@')[0];
+    v.email = '';
+  }
+  return v;
+}
+
 function hashPassword_(password, salt) {
   salt = salt || Utilities.getUuid();
   var pepper = getAuthSecret_();
@@ -4631,7 +4645,7 @@ function createSession_(user, role) {
       out.scriptUrl = 'https://script.google.com/home/projects/' + ScriptApp.getScriptId() + '/edit';
     } catch (err) {}
   }
-  return out;
+  return publicSession_(out);
 }
 
 function registerUser_(e) {
@@ -4643,6 +4657,7 @@ function registerUser_(e) {
   var email = normalizeEmail_(param_(e, 'Email'));
   var password = param_(e, 'Password');
   if (!name || !phone || !email || !password) return { ok: false, error: 'MISSING_FIELDS', message: 'সব তথ্য পূরণ করুন।' };
+  if (isFacebookKey_(email)) return { ok: false, error: 'INVALID_EMAIL', message: 'সঠিক ইমেইল দিন।' };
   if (password.length < 8) return { ok: false, error: 'WEAK_PASSWORD', message: 'পাসওয়ার্ড কমপক্ষে ৮ অক্ষর।' };
   if (findCustomerByEmail_(email)) return { ok: false, error: 'EMAIL_EXISTS', message: 'এই ইমেইলে ইতিমধ্যে অ্যাকাউন্ট আছে।' };
   if (findCustomerByPhone_(phone)) return { ok: false, error: 'PHONE_EXISTS', message: 'এই মোবাইলে ইতিমধ্যে অ্যাকাউন্ট আছে।' };
@@ -9290,18 +9305,22 @@ function facebookLogin_(e) {
   if (String(profile.id || '') !== String(debug.user_id)) {
     return { ok: false, error: 'INVALID_FACEBOOK_TOKEN', message: 'Facebook sign-in failed. Please try again.' };
   }
+  // Many Facebook accounts here are opened with a mobile number and have no email, so the account can also
+  // be known by its Facebook ID (kept in the Email column as fb-<id>@facebook.invalid, never shown or mailed).
   var email = normalizeEmail_(profile.email || '');
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: 'FACEBOOK_EMAIL_REQUIRED', message: 'Facebook did not share an email address. Allow email access or use email sign-in.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || isFacebookKey_(email)) email = '';
+  var fbKey = /^\d{3,30}$/.test(String(profile.id)) ? 'fb-' + profile.id + '@facebook.invalid' : '';
+  if (!email && !fbKey) {
+    return { ok: false, error: 'FACEBOOK_PROFILE_FAILED', message: 'Facebook profile details could not be verified.' };
   }
-  var user = findCustomerByEmail_(email);
+  var user = (email && findCustomerByEmail_(email)) || (fbKey && findCustomerByEmail_(fbKey)) || null;
   if (user && user.status === 'blocked') {
     return { ok: false, error: 'BLOCKED', message: 'This account is unavailable.' };
   }
   if (!user) {
-    var name = sanitizeCellText_(profile.name, 80) || sanitizeCellText_(email.split('@')[0], 80);
-    appendRow_(getCustomersSheet_(), [email, '', name, '', '', 'active', new Date(), new Date()]);
-    user = { email: email, phone: '', name: name };
+    var name = sanitizeCellText_(profile.name, 80) || (email ? sanitizeCellText_(email.split('@')[0], 80) : 'Customer');
+    appendRow_(getCustomersSheet_(), [email || fbKey, '', name, '', '', 'active', new Date(), new Date()]);
+    user = { email: email || fbKey, phone: '', name: name };
   }
   return createSession_({ email: user.email, phone: user.phone || '', name: user.name || '' }, 'customer');
 }

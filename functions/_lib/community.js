@@ -109,7 +109,7 @@ export async function customerFromToken(db, token, deps = {}) {
   let v;
   try { v = await postJson(deps.fetch || fetch, deps.apiUrl || APPS_SCRIPT_URL, { RecordType: 'AuthVerify', Token: token }); } catch (e) { return null; }
   if (!v || !v.ok || (v.role && v.role !== 'customer')) return null;
-  const id = String(v.email || '').trim().toLowerCase() || String(v.phone || '').replace(/\D/g, '');
+  const id = String(v.email || '').trim().toLowerCase() || String(v.accountId || '') || String(v.phone || '').replace(/\D/g, '');
   if (!id) return null;
   const userKey = (await sha256('cmu|' + id)).slice(0, 32);
   const name = cleanText(v.name, 60) || 'ক্রেতা';
