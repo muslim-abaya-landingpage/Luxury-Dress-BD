@@ -205,9 +205,10 @@
         }
         setText('Name', 'name', 150);
         setText('Brand', 'brand', 80);
-        setText('Color', 'colorLabel', 80);
+        // A product can have many colours, all listed here (10 colours is already over 80 characters).
+        setText('Color', 'colorLabel', 300);
         // Multi-color products may store a concatenated slug such as black-baby-pink-rust-brown.
-        setText('Color code', 'color', 80);
+        setText('Color code', 'color', 300);
         setText('Fabric', 'fabric', 150);
         setText('Description', 'detailNote', 3000);
         setText('SEO title', 'seoTitle', 120);
