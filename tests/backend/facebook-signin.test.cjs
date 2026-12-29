@@ -1,0 +1,77 @@
+/* Facebook sign-in button: popup, in-app browser return, email re-request, off switch. */
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const code = fs.readFileSync(path.join(__dirname, '../../facebook-signin.js'), 'utf8');
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+function page(o = {}) {
+  const store = o.store || new Map();
+  const log = { logins: [], tokens: [], went: [], messages: [], replaced: [] };
+  const button = { hidden: true, disabled: true, addEventListener: (_, f) => { button.click = f; } };
+  const session = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
+  const g = {
+    MA_FACEBOOK_APP_ID: '1', MA_FACEBOOK_LOGIN_ENABLED: o.enabled !== false,
+    navigator: { userAgent: o.ua || 'Chrome' }, sessionStorage: session,
+    location: { search: o.search || '', pathname: '/signin', replace: (u) => log.went.push(u) },
+    history: { replaceState: (a, b, u) => log.replaced.push(u) },
+    MaSocialUI: { setProviderState() {}, message: (t) => log.messages.push(t) },
+    MaAuth: {
+      safeNext: (v, f) => (v && v[0] === '/' ? v : f), errorText: (e) => e.code,
+      loginWithFacebook: (t) => { log.tokens.push(t); return o.error ? Promise.reject(Object.assign(new Error(), { code: o.error })) : Promise.resolve({ ok: true }); }
+    },
+    document: {
+      getElementById: (id) => (id === 'maFacebookButton' ? button : id === 'signinForm' ? {} : null),
+      createElement: () => ({}), head: { appendChild: () => { log.sdk = true; } }
+    }
+  };
+  g.FB = {
+    init() {}, getLoginStatus: (cb) => cb(o.status || {}),
+    login: (cb, opts) => { log.logins.push(opts); if (!o.redirects) cb(o.response || { authResponse: { accessToken: 'tok' } }); }
+  };
+  vm.runInNewContext(code, { window: g, URLSearchParams, String });
+  return { g, button, log, store };
+}
+
+test('popup sign-in sends the token and goes to the next page', async () => {
+  const p = page({ search: '?next=%2Faccount' });
+  p.g.fbAsyncInit(); p.button.click(); await tick();
+  assert.deepStrictEqual(p.log.tokens, ['tok']);
+  assert.deepStrictEqual(p.log.went, ['/account']);
+  assert.strictEqual(p.log.replaced.length, 0);
+  assert.strictEqual(p.store.size, 0);
+});
+test('cancelled popup frees the button and signs nobody in', async () => {
+  const p = page({ response: { status: 'unknown' } });
+  p.g.fbAsyncInit(); p.button.click(); await tick();
+  assert.strictEqual(p.button.disabled, false);
+  assert.deepStrictEqual(p.log.tokens, []);
+});
+test('in-app browser: full-page trip to Facebook and back still lands on the next page', async () => {
+  const a = page({ ua: 'x FBAN/FB4A FBAV/500', search: '?next=%2Faccount', redirects: true });
+  a.g.fbAsyncInit(); a.button.click();
+  assert.deepStrictEqual(a.log.replaced, ['/signin']);
+  const b = page({ store: a.store, status: { authResponse: { accessToken: 'back' } } });
+  b.g.fbAsyncInit(); await tick();
+  assert.deepStrictEqual(b.log.tokens, ['back']);
+  assert.deepStrictEqual(b.log.went, ['/account']);
+  assert.strictEqual(b.store.size, 0);
+});
+test('an ordinary visit never signs in by itself', async () => {
+  const p = page({ status: { authResponse: { accessToken: 'x' } } });
+  p.g.fbAsyncInit(); await tick();
+  assert.deepStrictEqual(p.log.tokens, []);
+});
+test('email refused: the next try asks for it again', async () => {
+  const p = page({ error: 'FACEBOOK_EMAIL_REQUIRED' });
+  p.g.fbAsyncInit(); p.button.click(); await tick(); p.button.click(); await tick();
+  assert.strictEqual(p.log.logins[0].auth_type, undefined);
+  assert.strictEqual(p.log.logins[1].auth_type, 'rerequest');
+});
+test('switched off: button hidden and the Facebook SDK is not loaded', () => {
+  const p = page({ enabled: false });
+  assert.strictEqual(p.button.hidden, true);
+  assert.strictEqual(p.log.sdk, undefined);
+});
