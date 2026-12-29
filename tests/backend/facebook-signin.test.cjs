@@ -1,4 +1,4 @@
-/* Facebook sign-in button: popup, in-app browser return, email re-request, off switch. */
+/* Facebook sign-in: full-page trip to Facebook and back, forged answers, cancel, email re-request, off switch. */
 const test = require('node:test');
 const assert = require('node:assert');
 const fs = require('node:fs');
@@ -9,71 +9,79 @@ const tick = () => new Promise((r) => setTimeout(r, 5));
 
 function page(o = {}) {
   const store = o.store || new Map();
-  const log = { logins: [], tokens: [], went: [], messages: [], replaced: [] };
+  const log = { tokens: [], went: [], opened: [], messages: [] };
   const button = { hidden: true, disabled: true, addEventListener: (_, f) => { button.click = f; } };
-  const session = { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) };
   const g = {
-    MA_FACEBOOK_APP_ID: '1', MA_FACEBOOK_LOGIN_ENABLED: o.enabled !== false,
-    navigator: { userAgent: o.ua || 'Chrome' }, sessionStorage: session,
-    location: { search: o.search || '', pathname: '/signin', replace: (u) => log.went.push(u) },
-    history: { replaceState: (a, b, u) => log.replaced.push(u) },
+    MA_FACEBOOK_APP_ID: '1', MA_FACEBOOK_LOGIN_ENABLED: o.enabled !== false, __maFbReturn: o.answer || '',
+    crypto: require('node:crypto').webcrypto, addEventListener() {},
+    sessionStorage: { getItem: (k) => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, v), removeItem: (k) => store.delete(k) },
+    location: { origin: 'https://muslimabaya.com', search: o.search || '', pathname: o.path || '/signin', assign: (u) => log.opened.push(new URL(u)), replace: (u) => log.went.push(u) },
     MaSocialUI: { setProviderState() {}, message: (t) => log.messages.push(t) },
     MaAuth: {
       safeNext: (v, f) => (v && v[0] === '/' ? v : f), errorText: (e) => e.code,
       loginWithFacebook: (t) => { log.tokens.push(t); return o.error ? Promise.reject(Object.assign(new Error(), { code: o.error })) : Promise.resolve({ ok: true }); }
     },
-    document: {
-      getElementById: (id) => (id === 'maFacebookButton' ? button : id === 'signinForm' ? {} : null),
-      createElement: () => ({}), head: { appendChild: () => { log.sdk = true; } }
-    }
+    document: { getElementById: (id) => (id === 'maFacebookButton' ? button : id === 'signinForm' ? {} : null) }
   };
-  g.FB = {
-    init() {}, getLoginStatus: (cb) => cb(o.status || {}),
-    login: (cb, opts) => { log.logins.push(opts); if (!o.redirects) cb(o.response || { authResponse: { accessToken: 'tok' } }); }
-  };
-  vm.runInNewContext(code, { window: g, URLSearchParams, String });
+  vm.runInNewContext(code, { window: g, URLSearchParams, Uint8Array });
   return { g, button, log, store };
 }
 
-test('popup sign-in sends the token and goes to the next page', async () => {
-  const p = page({ search: '?next=%2Faccount' });
-  p.g.fbAsyncInit(); p.button.click(); await tick();
-  assert.deepStrictEqual(p.log.tokens, ['tok']);
-  assert.deepStrictEqual(p.log.went, ['/account']);
-  assert.strictEqual(p.log.replaced.length, 0);
-  assert.strictEqual(p.store.size, 0);
-});
-test('cancelled popup frees the button and signs nobody in', async () => {
-  const p = page({ response: { status: 'unknown' } });
-  p.g.fbAsyncInit(); p.button.click(); await tick();
-  assert.strictEqual(p.button.disabled, false);
-  assert.deepStrictEqual(p.log.tokens, []);
-});
-test('in-app browser: full-page trip to Facebook and back still lands on the next page', async () => {
-  const a = page({ ua: 'x FBAN/FB4A FBAV/500', search: '?next=%2Faccount', redirects: true });
-  a.g.fbAsyncInit(); a.button.click();
-  assert.deepStrictEqual(a.log.replaced, ['/signin']);
-  const b = page({ store: a.store, status: { authResponse: { accessToken: 'back' } } });
-  b.g.fbAsyncInit(); await tick();
-  assert.deepStrictEqual(b.log.tokens, ['back']);
+test('there and back: the exact registered address, the token used once, then the next page', async () => {
+  const a = page({ search: '?next=%2Faccount' });
+  a.button.click();
+  const q = a.log.opened[0].searchParams;
+  assert.strictEqual(q.get('redirect_uri'), 'https://muslimabaya.com/signin');
+  assert.strictEqual(q.get('scope'), 'email,public_profile');
+  const b = page({ store: a.store, answer: '#access_token=tok&expires_in=9&state=' + q.get('state') });
+  await tick();
+  assert.deepStrictEqual(b.log.tokens, ['tok']);
   assert.deepStrictEqual(b.log.went, ['/account']);
   assert.strictEqual(b.store.size, 0);
 });
-test('an ordinary visit never signs in by itself', async () => {
-  const p = page({ status: { authResponse: { accessToken: 'x' } } });
-  p.g.fbAsyncInit(); await tick();
+test('the sign-up page comes back to /signup', () => {
+  const p = page({ path: '/signup' });
+  p.button.click();
+  assert.strictEqual(p.log.opened[0].searchParams.get('redirect_uri'), 'https://muslimabaya.com/signup');
+});
+test('an answer this browser did not ask for signs nobody in', async () => {
+  const p = page({ answer: '#access_token=evil&state=x' });
+  await tick();
   assert.deepStrictEqual(p.log.tokens, []);
+  assert.strictEqual(p.button.disabled, false);
 });
-test('email refused: the next try asks for it again', async () => {
-  const p = page({ error: 'FACEBOOK_EMAIL_REQUIRED' });
-  p.g.fbAsyncInit(); p.button.click(); await tick(); p.button.click(); await tick();
-  assert.strictEqual(p.log.logins[0].auth_type, undefined);
-  assert.strictEqual(p.log.logins[1].auth_type, 'rerequest');
+test('cancelled on Facebook: nobody signed in, the button works again', async () => {
+  const a = page(); a.button.click();
+  const p = page({ store: a.store, answer: '?error=access_denied&state=' + a.log.opened[0].searchParams.get('state') });
+  await tick();
+  assert.deepStrictEqual(p.log.tokens, []);
+  assert.match(p.log.messages.join(), /cancelled/);
+  assert.strictEqual(p.button.disabled, false);
 });
-test('switched off: button hidden and the Facebook SDK is not loaded', () => {
-  const p = page({ enabled: false });
-  assert.strictEqual(p.button.hidden, true);
-  assert.strictEqual(p.log.sdk, undefined);
+test('email refused: the next try asks for it again and keeps the next page', async () => {
+  const a = page({ search: '?next=%2Faccount' }); a.button.click();
+  const p = page({ store: a.store, error: 'FACEBOOK_EMAIL_REQUIRED', answer: '#access_token=t&state=' + a.log.opened[0].searchParams.get('state') });
+  await tick(); p.button.click();
+  assert.strictEqual(p.log.opened[0].searchParams.get('auth_type'), 'rerequest');
+  assert.strictEqual(JSON.parse(p.store.get('maFacebookTrip')).next, '/account');
+});
+test('switched off: button hidden', () => {
+  assert.strictEqual(page({ enabled: false }).button.hidden, true);
+});
+test('both pages take the token out of the address before any other script', () => {
+  for (const f of ['signin.html', 'signup.html']) {
+    const html = fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+    const first = html.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(first && html.indexOf('<script') === first.index, f);
+    const run = (hash, search) => {
+      const w = {}; const seen = [];
+      vm.runInNewContext(first[1], { window: w, location: { hash, search, pathname: '/signin' }, history: { replaceState: (a, b, u) => seen.push(u) } });
+      return [w.__maFbReturn, seen];
+    };
+    assert.deepStrictEqual(run('#access_token=t&state=s', ''), ['#access_token=t&state=s', ['/signin']]);
+    assert.deepStrictEqual(run('', '?error=access_denied&state=s'), ['?error=access_denied&state=s', ['/signin']]);
+    assert.deepStrictEqual(run('', '?next=%2Faccount'), [undefined, []]);
+  }
 });
 test('Facebook name and email never reach the identity the ad pixels read', async () => {
   const src = fs.readFileSync(path.join(__dirname, '../../auth-api.js'), 'utf8');
