@@ -11,7 +11,7 @@
   pinterest: "https://www.pinterest.com/muslimabayabd/"
 };
   var CONTACT = FOOTER_CFG.contact || {
-    email: "muslimabaya@gmail.com",
+    email: "muslimabeya@gmail.com",
     phone: "+880 1551-642683",
     phoneTel: "+8801551642683",
     whatsapp: "https://wa.me/8801551642683",

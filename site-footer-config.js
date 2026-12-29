@@ -5,7 +5,7 @@
  */
 window.SITE_FOOTER_CONFIG = {
   contact: {
-    email: "muslimabaya@gmail.com",
+    email: "muslimabeya@gmail.com",
     phone: "+880 1551-642683",
     phoneTel: "+8801551642683",
     whatsapp: "https://wa.me/8801551642683",
