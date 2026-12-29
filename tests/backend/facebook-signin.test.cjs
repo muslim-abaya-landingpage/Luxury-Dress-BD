@@ -75,3 +75,23 @@ test('switched off: button hidden and the Facebook SDK is not loaded', () => {
   assert.strictEqual(p.button.hidden, true);
   assert.strictEqual(p.log.sdk, undefined);
 });
+test('Facebook name and email never reach the identity the ad pixels read', async () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../auth-api.js'), 'utf8');
+  const kept = new Map();
+  const localStorage = { getItem: (k) => (kept.has(k) ? kept.get(k) : null), setItem: (k, v) => kept.set(k, v), removeItem: (k) => kept.delete(k) };
+  const g = { location: { origin: 'https://muslimabaya.com' }, MA_SITE_API: { url: 'https://x.test' }, getSiteApiUrl: () => 'https://x.test', MA_AUTH_CONFIG: { apiUrl: 'https://x.test' } };
+  const reply = { ok: true, token: 't', email: 'a@b.co', name: 'Ayesha', phone: '' };
+  const fetch = async () => ({ ok: true, status: 200, json: async () => reply, text: async () => JSON.stringify(reply) });
+  g.fetch = fetch; g.localStorage = localStorage;
+  vm.runInNewContext(src, { window: g, localStorage, fetch, URL, URLSearchParams, console, setTimeout, clearTimeout, AbortController, document: {} });
+  await g.MaAuth.loginWithFacebook('tok');
+  for (const step of ['after sign-in', 'after verify']) {
+    const c = JSON.parse(kept.get('ma_customer'));
+    assert.strictEqual(c.email, '', step);
+    assert.strictEqual(c.name, '', step);
+    assert.strictEqual(g.MaAuth.getSession().email, 'a@b.co', step);
+    await g.MaAuth.verifySession();
+  }
+  await g.MaAuth.loginWithGoogle('id');
+  assert.strictEqual(JSON.parse(kept.get('ma_customer')).email, 'a@b.co');
+});
