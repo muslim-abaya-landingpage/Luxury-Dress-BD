@@ -11,6 +11,44 @@
   var params = new URLSearchParams(g.location.search);
   var next = g.MaAuth && g.MaAuth.safeNext ? g.MaAuth.safeNext(params.get("next"), "/") : "/";
   var busy = false;
+  var askEmailAgain = false;
+  var PENDING_KEY = "maFacebookPending";
+  // Inside the Facebook / Instagram apps there are no popups: the whole page goes to Facebook and comes back.
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram/i.test(g.navigator.userAgent || "");
+
+  function setPending(value) {
+    try {
+      if (value) g.sessionStorage.setItem(PENDING_KEY, value);
+      else g.sessionStorage.removeItem(PENDING_KEY);
+    } catch (e) { /* storage blocked: popup sign-in still works */ }
+  }
+  function takePending() {
+    var value = "";
+    try { value = g.sessionStorage.getItem(PENDING_KEY) || ""; } catch (e) { value = ""; }
+    setPending("");
+    return value;
+  }
+  function fail(text) {
+    busy = false;
+    button.disabled = false;
+    if (social) social.message(text, "error");
+  }
+  function finish(response, target) {
+    var accessToken = response && response.authResponse && response.authResponse.accessToken;
+    if (!accessToken) {
+      fail("Facebook sign-in was cancelled. You can try again or use email.");
+      return;
+    }
+    g.MaAuth.loginWithFacebook(accessToken)
+      .then(function () {
+        if (social) social.message("Signed in — redirecting…", "pending");
+        g.location.replace(target);
+      })
+      .catch(function (err) {
+        askEmailAgain = !!err && err.code === "FACEBOOK_EMAIL_REQUIRED";
+        fail(g.MaAuth.errorText ? g.MaAuth.errorText(err, "Facebook sign-in did not finish. Please try again.") : "Facebook sign-in failed. Please try again.");
+      });
+  }
 
   if (!appId || g.MA_FACEBOOK_LOGIN_ENABLED !== true || !g.MaAuth || typeof g.MaAuth.loginWithFacebook !== "function") {
     button.hidden = true;
@@ -30,6 +68,15 @@
     g.FB.init({ appId: appId, cookie: true, xfbml: false, version: "v25.0" });
     button.disabled = false;
     if (social) social.setProviderState("facebook", "ready");
+    var returning = takePending();
+    if (returning) {
+      busy = true;
+      button.disabled = true;
+      if (social) social.message("Connecting to Facebook…", "pending");
+      g.FB.getLoginStatus(function (response) {
+        finish(response, g.MaAuth.safeNext ? g.MaAuth.safeNext(returning, "/") : "/");
+      });
+    }
   };
 
   button.addEventListener("click", function () {
@@ -37,25 +84,17 @@
     busy = true;
     button.disabled = true;
     if (social) social.message("Connecting to Facebook…", "pending");
+    var options = { scope: "email,public_profile", return_scopes: true };
+    if (askEmailAgain) options.auth_type = "rerequest";
+    if (inApp) {
+      setPending(next);
+      // Facebook accepts only the exact registered address, so drop ?next=… (kept in sessionStorage above).
+      if (g.location.search) g.history.replaceState(null, "", g.location.pathname);
+    }
     g.FB.login(function (response) {
-      var accessToken = response && response.authResponse && response.authResponse.accessToken;
-      if (!accessToken) {
-        busy = false;
-        button.disabled = false;
-        if (social) social.message("Facebook sign-in was cancelled. You can try again or use email.", "error");
-        return;
-      }
-      g.MaAuth.loginWithFacebook(accessToken)
-        .then(function () {
-          if (social) social.message("Signed in — redirecting…", "pending");
-          g.location.replace(next);
-        })
-        .catch(function (err) {
-          busy = false;
-          button.disabled = false;
-          if (social) social.message(g.MaAuth.errorText ? g.MaAuth.errorText(err, "Facebook sign-in did not finish. Please try again.") : "Facebook sign-in failed. Please try again.", "error");
-        });
-    }, { scope: "email,public_profile", return_scopes: true });
+      setPending("");
+      finish(response, next);
+    }, options);
   });
 
   var script = doc.createElement("script");

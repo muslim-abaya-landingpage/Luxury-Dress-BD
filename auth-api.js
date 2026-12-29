@@ -49,6 +49,7 @@
     INVALID_PASSWORD: "That password is not right. Try again, or use Forgot password.",
     NOT_FOUND: "No account uses this email or mobile number. Check it, or create an account.",
     BLOCKED: "This account cannot sign in. Please contact us on WhatsApp.",
+    FACEBOOK_EMAIL_REQUIRED: "Facebook did not share your email. Try again and allow email, or sign in with Google or your password.",
     MISSING_FIELDS: "Enter your email or mobile number and your password.",
     INVALID_LOGIN: "Enter a valid email or 11-digit mobile number (01XXXXXXXXX).",
     INVALID_NAME: "Enter your full name.",
