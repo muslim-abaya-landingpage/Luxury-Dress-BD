@@ -8,18 +8,14 @@
     var unavailable = Object.keys(states).filter(function (provider) { return states[provider] === "disabled"; });
     var loading = Object.keys(states).filter(function (provider) { return states[provider] === "loading"; });
     node.classList.remove("is-error", "is-pending");
+    var section = node.closest(".am-social-login");
+    if (section) section.hidden = unavailable.length === Object.keys(states).length;
     if (loading.length) {
       node.textContent = "Loading " + loading.map(function (p) { return p === "google" ? "Google" : "Facebook"; }).join(" and ") + " sign-in…";
       node.classList.add("is-pending");
       return;
     }
-    if (!unavailable.length) {
-      node.textContent = "";
-      return;
-    }
     node.textContent = "";
-    var section = node.closest(".am-social-login");
-    if (section) section.hidden = unavailable.length === Object.keys(states).length;
   }
   g.MaSocialUI = {
     setProviderState: function (provider, state) {

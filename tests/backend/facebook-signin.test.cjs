@@ -95,3 +95,22 @@ test('Facebook name and email never reach the identity the ad pixels read', asyn
   await g.MaAuth.loginWithGoogle('id');
   assert.strictEqual(JSON.parse(kept.get('ma_customer')).email, 'a@b.co');
 });
+test('the Google/Facebook section shows whenever at least one of them is on', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../auth-social-ui.js'), 'utf8');
+  const section = { hidden: false };
+  const node = { textContent: '', classList: { remove() {}, add() {}, toggle() {} }, closest: () => section };
+  const g = { document: { getElementById: () => node } };
+  vm.runInNewContext(src, { window: g });
+  assert.strictEqual(section.hidden, true);
+  g.MaSocialUI.setProviderState('google', 'ready');
+  assert.strictEqual(section.hidden, false);
+  g.MaSocialUI.setProviderState('facebook', 'loading');
+  assert.strictEqual(section.hidden, false);
+  g.MaSocialUI.setProviderState('facebook', 'ready');
+  assert.strictEqual(section.hidden, false);
+  assert.strictEqual(node.textContent, '');
+  g.MaSocialUI.setProviderState('google', 'disabled');
+  assert.strictEqual(section.hidden, false);
+  g.MaSocialUI.setProviderState('facebook', 'disabled');
+  assert.strictEqual(section.hidden, true);
+});
