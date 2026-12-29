@@ -92,7 +92,9 @@
     }
   }
 
-  function saveSession(data) {
+  // via "facebook": the name and email came from Facebook Login, which allows them for signing in only,
+  // so they stay out of ma_customer (cart-utils.js reads that for the ad pixels).
+  function saveSession(data, via) {
     var session = {
       token: data.token,
       email: data.email || "",
@@ -100,14 +102,16 @@
       name: data.name || "",
       expires: data.expires || Date.now() + SESSION_MS
     };
+    if (via) session.via = via;
+    var signInOnly = via === "facebook";
     try {
       localStorage.setItem(SESSION_KEY, JSON.stringify(session));
       localStorage.setItem(
         CUSTOMER_KEY,
         JSON.stringify({
-          name: session.name,
+          name: signInOnly ? "" : session.name,
           phone: session.phone,
-          email: session.email
+          email: signInOnly ? "" : session.email
         })
       );
     } catch (err) {}
@@ -212,7 +216,7 @@
       Source: "facebook"
     }).then(function (res) {
       if (!res.ok) throw apiError(res, "FACEBOOK_LOGIN_FAILED");
-      saveSession(res);
+      saveSession(res, "facebook");
       return res;
     });
   }
@@ -275,7 +279,7 @@
         logout();
         return null;
       }
-      saveSession(res);
+      saveSession(res, s.via);
       return getSession();
     });
   }
