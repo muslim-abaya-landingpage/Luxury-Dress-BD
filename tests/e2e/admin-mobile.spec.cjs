@@ -123,6 +123,9 @@ test('WhatsApp page: the paid order confirmation needs approval and a yes', asyn
     window.MaAdmin={logout:function(){},call:function(t,p){calls.push(t+':'+(p.On||''));if(t==='AdminWaConfirmTemplate')C.template.status='APPROVED';if(t==='AdminWaConfirmSet')C.paid=p.On==='true';return Promise.resolve({ok:true,toggles:{},confirm:JSON.parse(JSON.stringify(C))});}};` }));
   await page.goto('/admin-whatsapp-assistant.html');
   await expect(page.locator('#wcFree .wa-badge')).toBeVisible();
+  // Only the way that is on says so.
+  await expect(page.locator('#wcPaid .wa-badge')).toBeHidden();
+  await expect(page.locator('#wcFreeBtn')).toBeHidden();
   await expect(page.locator('#wcPaidBtn')).toBeDisabled();
   if (process.env.SHOT) await page.locator('#waConfirm').screenshot({ path: process.env.SHOT + '/confirm.png' });
   await page.locator('#wcTplBtn').click(); await expect(page.locator('#wcTpl')).toContainText('অনুমোদিত');
@@ -130,6 +133,7 @@ test('WhatsApp page: the paid order confirmation needs approval and a yes', asyn
   expect(await page.evaluate(() => window.calls.includes('AdminWaConfirmSet:true'))).toBe(false);
   page.once('dialog', (d) => d.accept()); await page.locator('#wcPaidBtn').click();
   await expect(page.locator('#wcPaid .wa-badge')).toBeVisible();
+  await expect(page.locator('#wcFree .wa-badge')).toBeHidden();
   await page.locator('#wcFreeBtn').click(); await expect(page.locator('#wcFree .wa-badge')).toBeVisible();
 });
 
