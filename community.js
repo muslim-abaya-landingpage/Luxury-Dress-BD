@@ -445,7 +445,7 @@
       v.preload = "metadata";
       v.onloadedmetadata = function () { end(v.duration > 61 ? "ভিডিওটা ৬০ সেকেন্ডের বেশি।" : ""); };
       v.onerror = function () { end("এই ভিডিও চালানো যাচ্ছে না। MP4 ভিডিও দিন।"); };
-      v.src = url;
+      v.src = encodeURI(url); // a blob: address made just above
     });
   }
   function showVideo(html) { $("cfVideoShow").hidden = !html; $("cfVideoShow").innerHTML = html || ""; }
