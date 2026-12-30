@@ -66,7 +66,31 @@
     return String(name || "").replace(/^\s*\d+\.\s*/, "").replace(/\s*[×x]\s*\d+.*$/i, "").replace(/(\s*\[[^\]]*\])+\s*(\(.*\))?\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase();
   }
 
-  var api = { compare: compare, statusRows: statusRows, axis: axis };
+  /**
+   * Finds the shop product of a sold row: by ID (also an earlier ID), by the exact name, else by a short old name that
+   * begins the name of one product only ("Baby Pink" -> "Baby Pink Floral Print ..."). Two candidates or none = null:
+   * a wrong photo is worse than no photo.
+   */
+  function productFinder(all) {
+    var ids = {}, names = {}, old = {};
+    Object.keys(all || {}).forEach(function (k) { (Array.isArray(all[k]) ? all[k] : []).forEach(function (p) {
+      if (!p) return;
+      if (p.id && !ids[p.id]) ids[p.id] = p;
+      (Array.isArray(p.formerIds) ? p.formerIds : []).forEach(function (id) { if (!old[id]) old[id] = p; });
+      var n = nameKey(p.name); if (n && !names[n]) names[n] = p;
+    }); });
+    return function (row) {
+      var id = String(row.productId || "").split(/::|\||#/)[0], key = nameKey(shortName(row.name));
+      var exact = ids[id] || old[id] || names[nameKey(row.name)] || names[key];
+      if (exact) return exact;
+      if (key.split(" ").length < 2) return null;
+      var found = [];
+      Object.keys(names).forEach(function (n) { if (n.indexOf(key + " ") === 0 && found.indexOf(names[n]) < 0) found.push(names[n]); });
+      return found.length === 1 ? found[0] : null;
+    };
+  }
+
+  var api = { compare: compare, statusRows: statusRows, axis: axis, productFinder: productFinder };
   if (typeof module === "object" && module.exports) { module.exports = api; return; }
 
   var doc = root.document;
@@ -151,7 +175,7 @@
     box.replaceChildren(wrap, list);
   }
 
-  // Photos and prices come from the site's own product list, matched by product ID, else by the exact name.
+  // Photos and prices come from the site's own product list, matched by productFinder.
   var catalog = null;
   function loadCatalog() {
     if (catalog) return catalog;
@@ -162,15 +186,7 @@
       sc.onload = function () { done(root.CATEGORY_PRODUCTS || {}); };
       sc.onerror = function () { catalog = null; done({}); };
       doc.head.appendChild(sc);
-    }).then(function (all) {
-      var ids = {}, names = {};
-      Object.keys(all || {}).forEach(function (k) { (Array.isArray(all[k]) ? all[k] : []).forEach(function (p) {
-        if (!p) return;
-        if (p.id && !ids[p.id]) ids[p.id] = p;
-        var n = nameKey(p.name); if (n && !names[n]) names[n] = p;
-      }); });
-      return function (row) { return ids[String(row.productId || "").split(/::|\||#/)[0]] || names[nameKey(row.name)] || names[nameKey(shortName(row.name))] || null; };
-    });
+    }).then(productFinder);
     return catalog;
   }
   var topNo = 0;
@@ -186,7 +202,8 @@
       rows.slice(0, 6).forEach(function (row) {
         var p = find(row), line = el("tr"), pic = el("td"), thumb = el("span", "dv-thumb"), name = el("td", "dv-name");
         var src = p && (p.image || (Array.isArray(p.images) && p.images[0]));
-        if (src) { var im = new Image(); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.onerror = function () { im.remove(); }; im.src = src; thumb.appendChild(im); }
+        if (src) { var im = new Image(); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.onerror = function () { im.remove(); thumb.classList.add("is-none"); }; im.src = src; thumb.appendChild(im); }
+        else { thumb.classList.add("is-none"); thumb.title = "This product is no longer in the shop, so it has no photo."; }
         pic.appendChild(thumb);
         name.appendChild(el("span", "", (p && p.name) || shortName(row.name) || "—"));
         line.append(pic, name, el("td", "dv-n", group(row.qty)), el("td", "dv-n", p && num(p.price) ? "৳" + group(p.price) : "—"));
