@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-29
+ * আপডেট: 2026-12-30
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -26,7 +26,11 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Abaya","বোরখা","বুরকা","বুরখা","টু-পিস ড্রেস","কাপড়"],
       brand: "Muslim Abaya",
       dateAdded: "2026-05-28",
-      productUrl: "/"
+      productUrl: "/",
+      seoTitle: "Maroon Abaya Set – মেরুন বোরকা সেট | Muslim Abaya",
+      seoDescription: "মেরুন রঙের আবায়া সেট, Dubai Cherry কাপড়ে তৈরি। Full Set বা শুধু আবায়া নিতে পারবেন। সাইজ চার্ট দেখে অর্ডার করুন, সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      seoKeyword: "maroon abaya",
+      seoKeywords: ["মেরুন বোরকা","maroon colour burqa","dubai cherry abaya"]
     },
     {
       id: "ABY-BLK-3P-02",
