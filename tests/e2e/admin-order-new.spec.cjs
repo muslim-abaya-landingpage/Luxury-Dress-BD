@@ -162,3 +162,73 @@ test('opened from a chat: the address written there wins over the old order\'s, 
   await page.goto('/admin-order-new.html?inbox=381729145014885&psid=zz&phone=01711111111');
   await expect(page.locator('#noShipView')).toContainText('Mirpur 10');
 });
+
+/** Pastes like a person does: the browser sends a paste event with the clipboard text. */
+async function pasteInto(page, text) {
+  await expect.poll(() => page.locator('#noDistrict option').count()).toBeGreaterThan(60);
+  await page.locator('#noAddress').evaluate((el, t) => {
+    el.focus(); const dt = new DataTransfer(); dt.setData('text/plain', t);
+    if (el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }))) { el.setRangeText(t, el.selectionStart, el.selectionEnd, 'end'); el.dispatchEvent(new InputEvent('input', { inputType: 'insertFromPaste', bubbles: true })); }
+  }, text);
+}
+
+test('a WhatsApp message pasted in the address box fills customer, product, price and delivery charge, and can be undone', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await stubAdmin(page);
+  await page.setViewportSize({ width: 1366, height: 1000 });
+  await page.goto('/admin-order-new.html');
+  const p = await page.evaluate(() => Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => !(x.colorVariants || []).length && !x.priceByType && (x.sizes || []).includes('40') && x.price > 0));
+  await pasteInto(page, 'নাম: সুমি আক্তার\nমোবাইল: ০১৭১১-১১১১১১\nঠিকানা: বাসা ৫, রোড ৩\nমিরপুর ১০, ঢাকা\n' + p.name + '\nসাইজ ৪০, ২ পিস');
+  await expect(page.locator('#noName')).toHaveValue('সুমি আক্তার');
+  await expect(page.locator('#noPhone')).toHaveValue('01711111111');
+  await expect(page.locator('#noAddress')).toHaveValue('বাসা ৫, রোড ৩, মিরপুর ১০, ঢাকা');
+  await expect(page.locator('#noDistrict')).toHaveValue('ঢাকা');
+  await expect(page.locator('#noShipping')).toHaveValue('80');
+  await expect(page.locator('#noSource')).toHaveValue('WhatsApp');
+  await expect(page.locator('#noItems')).toContainText(p.name);
+  const total = '৳' + (p.price * 2 + 80).toLocaleString('en-US');
+  await expect(page.locator('#noTotal')).toHaveText(total);
+  await page.screenshot({ path: 'test-results/order-paste-desktop.png' });
+  await page.locator('#noItems [data-k=qty]').fill('3'); // three pieces ship free, as in the shop
+  await expect(page.locator('#noShipping')).toHaveValue('0');
+  await page.fill('#noShipping', '60'); await page.locator('#noItems [data-k=qty]').fill('2');
+  await expect(page.locator('#noShipping')).toHaveValue('60');
+  await page.click('#noCreate');
+  await expect(page.locator('#noStatusMsg')).toContainText('MA-20261021-1234');
+  const create = await page.evaluate(() => window.__calls.find((c) => c[0] === 'AdminOrderCreate')[1]);
+  expect([create.Name, create.Phone, create.Charge, create.Source]).toEqual(['সুমি আক্তার', '01711111111', 60, 'WhatsApp']);
+  expect(JSON.parse(create.ItemsJSON)[0]).toMatchObject({ id: p.id, size: '40', price: p.price, qty: 2 });
+  expect(errors).toEqual([]);
+});
+
+test('pasted message without a product: the picker opens with the written size, a second paste replaces the first customer, undo restores', async ({ page }) => {
+  await stubAdmin(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/admin-order-new.html');
+  await pasteInto(page, 'রাবেয়া বেগম\n01811111111\nফেনী সদর\nসাইজ ৪০');
+  await expect(page.locator('#noShipping')).toHaveValue('150');
+  await expect(page.locator('#noItems .no-empty')).toHaveCount(1);
+  await page.locator('#noPasteBox').scrollIntoViewIfNeeded();
+  await page.screenshot({ path: 'test-results/order-paste-mobile.png' });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.click('[data-paste=pick]');
+  const label = await page.evaluate(() => { const x = Object.values(window.CATEGORY_PRODUCTS).flat().find((y) => !(y.colorVariants || []).length && !y.priceByType && (y.sizes || []).includes('40')); return x.name + ' · ' + x.id; });
+  await page.fill('#noProdSearch', label); await page.locator('#noProdSearch').dispatchEvent('change');
+  await expect(page.locator('#noSize')).toHaveValue('40');
+  await page.click('#noAddPicked');
+  await expect(page.locator('[data-paste=pick]')).toHaveCount(0);
+  await pasteInto(page, 'Name: Rima\nAddress: House 3, Dhanmondi, Dhaka');
+  await expect(page.locator('#noName')).toHaveValue('Rima');
+  await expect(page.locator('#noPhone')).toHaveValue(''); // never the earlier customer's number
+  await page.click('[data-paste=undo]');
+  await expect(page.locator('#noName')).toHaveValue('রাবেয়া বেগম');
+  await expect(page.locator('#noPhone')).toHaveValue('01811111111');
+});
+
+test('a plain address pasted alone stays as it is', async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto('/admin-order-new.html');
+  await pasteInto(page, 'বাসা ৫, মিরপুর ১০, ঢাকা');
+  await expect(page.locator('#noAddress')).toHaveValue('বাসা ৫, মিরপুর ১০, ঢাকা');
+  await expect(page.locator('#noPasteBox')).toBeHidden();
+});

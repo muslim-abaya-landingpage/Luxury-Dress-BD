@@ -43,6 +43,15 @@
     return hit ? num(hit.fee) : 150;
   }
 
+  /** The same rule as the shop: enough pieces ship free, else by district (or by "ঢাকার ভিতরে/বাইরে" when no district is known). */
+  function autoCharge(district, zone, qty, districts, set) {
+    set = set || {};
+    var free = parseInt(set.freeQty, 10);
+    if (free > 0 && qty >= free) return 0;
+    if (!clean(district) && zone === "dhaka") return chargeFor("ঢাকা", districts);
+    return chargeFor(district, districts);
+  }
+
   /** Latest details per phone from loaded orders, for the "Customer" search. */
   function customers(orders) {
     var map = {};
@@ -63,6 +72,7 @@
     if (clean(b.name).length < 2) return "ক্রেতার নাম দিন (Billing)।";
     if (!/^01\d{9}$/.test(String(b.phone || "").replace(/\D/g, ""))) return "সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (Billing)।";
     if (clean(s.address).length < 8) return "পূর্ণ ঠিকানা দিন (Shipping)।";
+    if (clean(s.address).length > 400) return "ঠিকানা ৪০০ অক্ষরের মধ্যে রাখুন (Shipping)।";
     if (!state.items || !state.items.length) return "অন্তত একটি পণ্য যোগ করুন (Add item)।";
     if (state.items.some(function (it) { return !clean(it.name) || num(it.price) <= 0; })) return "প্রতিটি পণ্যের নাম ও দাম দিন।";
     var t = totals(state.items, state.shippingCharge, state.discount, state.coupon && state.coupon.amount, state.advance);
@@ -108,7 +118,7 @@
     return { create: create, totals: t };
   }
 
-  var api = { STATUSES: STATUSES, itemLine: itemLine, totals: totals, chargeFor: chargeFor, customers: customers, validate: validate, payloads: payloads, coloursOf: coloursOf };
+  var api = { STATUSES: STATUSES, itemLine: itemLine, totals: totals, chargeFor: chargeFor, autoCharge: autoCharge, customers: customers, validate: validate, payloads: payloads, coloursOf: coloursOf };
   root.MaNewOrder = api;
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -118,7 +128,8 @@
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
   function toast(msg, bad) { if (root.MaPanel && root.MaPanel.toast) root.MaPanel.toast(msg, bad); }
 
-  var state = { items: [], coupon: null }, districts = [], customerList = [], catalog = [], busy = false;
+  var pasteCtx = null, pasted = null, autoNote = "";
+  var state = { items: [], coupon: null, autoShip: false, zone: "" }, districts = [], customerList = [], catalog = [], busy = false;
 
   function dhakaNow() {
     var d = new Date(Date.now() + 6 * 3600000);
@@ -168,6 +179,7 @@
   }
 
   function paintTotals() {
+    applyCharge();
     readForm();
     var t = totals(state.items, state.shippingCharge, state.discount, state.coupon && state.coupon.amount, state.advance);
     $("noSub").textContent = money(t.subtotal);
@@ -178,6 +190,12 @@
     $("noTotal").textContent = money(t.total);
     $("noDue").textContent = money(t.due);
     $("noTitleTotal").textContent = t.qty ? "· " + t.qty + " পিস · " + money(t.total) : "";
+  }
+
+  /** After a message was pasted the charge follows district and pieces, until someone types a charge by hand. */
+  function applyCharge() {
+    if (!state.autoShip) return;
+    $("noShipping").value = autoCharge($("noDistrict").value, state.zone, totals(state.items).qty, districts, root.SITE_LINKS && root.SITE_LINKS.delivery);
   }
 
   /* ---- Add item dialog ---- */
@@ -236,6 +254,17 @@
     $("noSize").innerHTML = '<option value="">— সাইজ —</option>' + sizes.map(function (s) { return '<option>' + esc(s) + "</option>"; }).join("");
     $("noItemPrice").value = types.length ? p.priceByType[$("noType").value] : (p.price || "");
     $("noItemQty").value = 1;
+    prefill(p, types, sizes, colours);
+  }
+  /** Size, colour, type and pieces the customer wrote, for the product being picked by hand. */
+  function prefill(p, types, sizes, colours) {
+    var w = pasted && pasted.want, P = root.MaOrderPaste;
+    if (!w || !P) return;
+    var size = P.matchSize(w.size, sizes), type = P.matchType(w.text, types), colour = P.matchColour(w.text, colours.map(function (c) { return c.label; }));
+    if (size) $("noSize").value = size;
+    if (type) { $("noType").value = type; $("noItemPrice").value = p.priceByType[type]; }
+    if (colour) { $("noColour").value = colour; paintColour(); }
+    if (w.qty) $("noItemQty").value = w.qty;
   }
   function pickedColour() {
     var label = $("noColour").value;
@@ -258,6 +287,7 @@
     var colour = pickedColour();
     if (!colour && coloursOf(hit.p).length) { toast("পণ্যের রং বাছুন", true); $("noColour").focus(); return; }
     state.items.push({ name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: colour ? colour.image : photoOf(hit.p), type: $("noTypeWrap").hidden ? "" : $("noType").value, size: $("noSize").value, price: price, qty: qty });
+    itemAdded();
     $("noAddDialog").close();
     paintItems();
   }
@@ -265,9 +295,11 @@
     var name = clean($("noCustName").value), price = num($("noCustPrice").value), qty = Math.max(1, Math.round(num($("noCustQty").value)) || 1);
     if (name.length < 2 || price <= 0) { toast("পণ্যের নাম ও দাম দিন", true); return; }
     state.items.push({ name: name, sku: "", type: "", size: clean($("noCustSize").value), price: price, qty: qty });
+    itemAdded();
     $("noAddDialog").close();
     paintItems();
   }
+  function itemAdded() { if (pasted && pasted.want) { pasted.want = null; paintPaste(); } }
   function openAdd() {
     ["noProdSearch", "noCustName", "noCustPrice", "noCustSize"].forEach(function (id) { $(id).value = ""; });
     $("noCustQty").value = 1;
@@ -275,6 +307,114 @@
     paintGrid();
     $("noAddDialog").showModal();
     $("noProdSearch").focus();
+  }
+
+  /* ---- a whole WhatsApp message pasted into the address box ---- */
+  var PASTE_FIELDS = ["noName", "noPhone", "noAddress", "noDistrict", "noShipping", "noSource", "noNote", "noCourierNote"];
+  function takePaste(text, before) {
+    var P = root.MaOrderPaste;
+    if (!P || !clean(text) || busy || !districts.length) return false;
+    if (!pasteCtx) pasteCtx = { catalog: catalog, coloursOf: coloursOf, places: P.buildPlaces(districts, root.CHECKOUT_UPAZILAS_BY_DISTRICT, root.CHECKOUT_UPAZILA_BN_TO_EN) };
+    var r = P.parse(text, pasteCtx);
+    if (!r.full) return false;
+    var undo = { values: {}, items: state.items.slice(), autoShip: state.autoShip, zone: state.zone, autoNote: autoNote };
+    PASTE_FIELDS.forEach(function (id) { undo.values[id] = $(id).value; });
+    if (before != null) undo.values.noAddress = before;
+
+    var got = [], check = r.doubts.slice();
+    // A new message is a new customer: nothing of the earlier one may stay behind in these boxes.
+    $("noName").value = r.name.slice(0, 80); $("noPhone").value = r.phone; $("noAddress").value = r.address;
+    if (r.name) got.push("নাম"); else check.unshift("নাম পাওয়া যায়নি, লিখে দিন");
+    if (r.phone) got.push("মোবাইল"); else check.unshift("সঠিক মোবাইল নম্বর পাওয়া যায়নি");
+    if (r.address) got.push("ঠিকানা"); else check.unshift("ঠিকানা পাওয়া যায়নি");
+    state.zone = r.zone; state.autoShip = true;
+    setDistrict(r.district);
+    if (r.district) got.push("জেলা: " + r.district);
+    if ($("noSource").value === "Other" && !inboxSource()) $("noSource").value = "WhatsApp";
+
+    state.items = state.items.filter(function (it) { return !it.pasted; });
+    var open = null;
+    r.items.forEach(function (it) {
+      var hit = catalog[it.index], p = hit.p, name = p.name;
+      if (it.needColour || !(it.price > 0)) { open = open || { hit: hit, it: it }; check.push("“" + name + "”: " + (it.needColour ? "রং বেছে দিন" : "দাম দিন")); return; }
+      var c = coloursOf(p).filter(function (x) { return x.label === it.colour; })[0];
+      state.items.push({ name: name, sku: p.id || "", category: hit.cat || "", color: c ? c.label : "", image: c ? c.image : photoOf(p), type: it.type, size: it.size, price: it.price, qty: it.qty, pasted: true });
+      got.push("পণ্য: " + name + " (" + money(it.price) + " × " + it.qty + ")");
+      it.doubts.forEach(function (d) { check.push("“" + name + "”: " + d); });
+    });
+    var want = null;
+    if (open) want = { hit: open.hit, size: open.it.wantSize, qty: open.it.qty, text: clean(text), query: "" };
+    else if (!r.items.length && !state.items.length) {
+      want = Object.assign({ query: r.query }, r.loose);
+      check.push((r.query ? "“" + r.query + "” তালিকায় নিশ্চিতভাবে মেলেনি" : "কোন পণ্য তা মেসেজে নেই") + ", পণ্য বাছুন; দাম নিজে বসবে" + (r.stated ? " (মেসেজে লেখা ৳" + r.stated + ")" : ""));
+    }
+    if (r.advance) check.push("মেসেজে অগ্রিম ৳" + r.advance + " লেখা আছে। টাকা এসেছে নিশ্চিত হয়ে Advance ঘরে বসান");
+    if (r.siteOrder) check.unshift("এটি ওয়েবসাইটে করা অর্ডারের মেসেজ। অর্ডারটি আগে থেকেই তালিকায় থাকতে পারে, দেখে নিন");
+
+    var courier = $("noCourierNote"), line2 = r.phone2 ? "বিকল্প নম্বর: " + r.phone2 : "";
+    courier.value = clean(courier.value.replace(/বিকল্প নম্বর: 01\d{9}/, ""));
+    if (line2) { courier.value = (line2 + (courier.value ? " " + courier.value : "")).slice(0, 300); got.push("বিকল্প নম্বর"); }
+    var note = $("noNote"), manual = note.value.replace(autoNote, "").trim();
+    autoNote = r.rest.length ? ("মেসেজে লেখা: " + r.rest.join("; ")).slice(0, 220) : "";
+    note.value = [autoNote, manual].filter(Boolean).join("\n").slice(0, 300);
+
+    paintItems();
+    var t = totals(state.items, $("noShipping").value, $("noDiscount").value, state.coupon && state.coupon.amount, 0);
+    if (r.total && state.items.length && !want && r.total !== t.total && r.total !== t.subtotal) check.push("মেসেজে মোট ৳" + r.total + ", এখানে হিসাব " + money(t.total));
+    var old = customerList.filter(function (c) { return c.phone === r.phone; })[0];
+    pasted = { got: got, check: check, want: want, undo: undo, original: String(text), old: old ? old.orders : 0 };
+    if ($("noStatusMsg").classList.contains("is-error")) { $("noStatusMsg").textContent = ""; $("noStatusMsg").className = "no-msg"; }
+    $("noCustomer").value = ""; $("noCustHint").textContent = "";
+    paintAddresses(); paintPaste(); courierCheck();
+    return true;
+  }
+  function paintPaste() {
+    var box = $("noPasteBox");
+    box.hidden = !pasted;
+    if (!pasted) { box.innerHTML = ""; return; }
+    var ship = $("noShipping").value;
+    box.innerHTML = '<p class="no-paste-ok">✓ মেসেজ থেকে বসানো হয়েছে: ' + esc(pasted.got.concat("ডেলিভারি চার্জ " + (num(ship) ? money(num(ship)) : "ফ্রি")).join(" · ")) + "</p>" +
+      (pasted.old ? '<p>এই নম্বরে আগের অর্ডার: ' + pasted.old + "টি</p>" : "") +
+      (pasted.check.length ? '<ul class="no-paste-check">' + pasted.check.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>" : "") +
+      '<div class="no-paste-acts">' + (pasted.want ? '<button type="button" class="no-btn no-btn-dark" data-paste="pick">' + (pasted.want.hit ? "রং ও সাইজ বাছুন" : "পণ্য বাছুন") + "</button>" : "") +
+      '<button type="button" class="no-btn" data-paste="undo">আগের মতো করুন</button></div>' +
+      "<details><summary>মূল মেসেজ দেখুন</summary><pre>" + esc(pasted.original) + "</pre></details>";
+  }
+  function undoPaste() {
+    var u = pasted && pasted.undo; if (!u) return;
+    state.items = u.items; state.autoShip = u.autoShip; state.zone = u.zone; autoNote = u.autoNote;
+    PASTE_FIELDS.forEach(function (id) { $(id).value = u.values[id]; });
+    pasted = null;
+    paintItems(); paintAddresses(); paintPaste(); courierCheck();
+  }
+  function pickPasted() {
+    var w = pasted && pasted.want; if (!w) return;
+    openAdd();
+    if (w.hit) choose(w.hit);
+    else if (w.query) {
+      $("noProdSearch").value = w.query; paintGrid();
+      if (!$("noProdGrid").children.length) { $("noProdSearch").value = ""; paintGrid(); }
+    }
+  }
+  function wirePaste() {
+    var box = $("noAddress"), before = box.value;
+    box.addEventListener("focus", function () { before = box.value; });
+    box.addEventListener("paste", function (e) {
+      var text = e.clipboardData && e.clipboardData.getData("text/plain");
+      if (text && takePaste(text)) { e.preventDefault(); before = box.value; }
+    });
+    // Some phone keyboards insert the clipboard as typed text, with no paste event.
+    box.addEventListener("input", function (e) {
+      var grew = box.value.length - before.length, was = before;
+      before = box.value;
+      if (grew < 15 || /delete|history/i.test(e.inputType || "")) return;
+      var at = box.selectionStart, chunk = box.value.slice(Math.max(0, at - grew), at);
+      if (takePaste(was ? chunk : box.value, was)) before = box.value;
+    });
+    $("noPasteBox").addEventListener("click", function (e) {
+      var b = e.target.closest("[data-paste]"); if (!b) return;
+      if (b.getAttribute("data-paste") === "undo") undoPaste(); else pickPasted();
+    });
   }
 
   /* ---- coupon ---- */
@@ -425,6 +565,7 @@
     $("noForm").addEventListener("input", function (e) {
       // An old "please fill X" message must not stay on screen after the person has fixed the field.
       if ($("noStatusMsg").classList.contains("is-error") && !busy) { $("noStatusMsg").textContent = ""; $("noStatusMsg").className = "no-msg"; }
+      if (e.target.id === "noShipping") state.autoShip = false; // typed by hand: leave it alone
       if (e.target.id === "noPhone") { courierCheck(); paintAddresses(); }
       if (e.target.matches("[data-i]")) { var it = state.items[+e.target.getAttribute("data-i")]; it[e.target.getAttribute("data-k")] = e.target.value; var row = e.target.closest("tr"); row.cells[3].textContent = money(num(it.price) * Math.max(1, num(it.qty))); }
       paintTotals();
@@ -450,6 +591,7 @@
     document.querySelectorAll(".no-box-toggle").forEach(function (b) { b.addEventListener("click", function () { var box = b.closest(".no-box"); box.classList.toggle("is-closed"); b.setAttribute("aria-expanded", String(!box.classList.contains("is-closed"))); }); });
     loadCatalog();
     loadDistricts();
+    wirePaste();
     var start = root.MaPanel && root.MaPanel.init ? root.MaPanel.init("orders", { localSessionOnly: true }) : Promise.resolve(true);
     Promise.resolve(start).then(function (s) { if (s) loadCustomers(); });
   }

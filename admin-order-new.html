@@ -22,7 +22,7 @@
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
-  <link rel="stylesheet" href="admin-order-new.css?v=20261211-page1">
+  <link rel="stylesheet" href="admin-order-new.css?v=20261230-paste1">
   <link rel="stylesheet" href="admin-suite.css?v=1">
 </head>
 <body class="pn-body no-page">
@@ -121,7 +121,7 @@
               <div class="is-wide"><label class="no-label" for="noCustomer">Find an earlier customer</label><input class="no-in" id="noCustomer" list="noCustList" placeholder="নাম বা ফোন লিখে আগের ক্রেতা খুঁজুন (ঐচ্ছিক)"><datalist id="noCustList"></datalist><small class="no-hint" id="noCustHint"></small></div>
               <div><label class="no-label" for="noName">Name *</label><input class="no-in" id="noName" maxlength="80" placeholder="Customer name"></div>
               <div><label class="no-label" for="noPhone">Phone *</label><input class="no-in" id="noPhone" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX"></div>
-              <div class="is-wide"><label class="no-label" for="noAddress">Address *</label><textarea class="no-in" id="noAddress" rows="2" maxlength="400" placeholder="House, road, area"></textarea></div>
+              <div class="is-wide"><label class="no-label" for="noAddress">Address *</label><textarea class="no-in" id="noAddress" rows="3" maxlength="3000" placeholder="WhatsApp-এর পুরো মেসেজ এখানে পেস্ট করুন, নাম, মোবাইল, ঠিকানা, পণ্য ও চার্জ নিজে বসবে" aria-describedby="noPasteBox"></textarea><div class="no-paste" id="noPasteBox" role="status" aria-live="polite" hidden></div></div>
               <div><label class="no-label" for="noDistrict">District</label><select class="no-in" id="noDistrict"><option value="">— জেলা বাছুন —</option></select></div>
               <div><label class="no-label" for="noEmail">Email</label><input class="no-in" id="noEmail" type="email" maxlength="120"></div>
               <div class="is-wide no-cust-actions"><button type="button" class="no-btn is-history" id="noHistory" disabled>Order History</button><button type="button" class="no-btn is-fraud" id="noFraud" disabled>Fraud Check</button></div>
@@ -247,7 +247,10 @@
   <script src="admin-invoice.js?v=dcfc20ad99180e46"></script>
   <script src="admin-order-courier-check.js"></script>
   <script src="admin-fraud-modal.js?v=source"></script>
-  <script src="admin-order-new.js?v=916820ad95cb42f2"></script>
+  <script src="checkout-locations-data.js"></script>
+  <script src="checkout-location-labels.js"></script>
+  <script src="admin-order-paste.js"></script>
+  <script src="admin-order-new.js?v=20261230-paste1"></script>
 
 <script src="admin-search.js?v=1" defer></script>
 <script src="admin-app.js?v=1" defer></script>

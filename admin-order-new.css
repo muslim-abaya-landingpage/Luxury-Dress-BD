@@ -266,3 +266,13 @@ textarea.no-in{min-height:64px;resize:vertical}
 .no-custom-note{margin:8px 0;font-size:12.5px;color:#8a5a00;background:#fdf3dc;border-radius:8px;padding:8px 10px}
 .no-prod-grid[hidden],.no-grid-hint[hidden]{display:none}
 @media(max-width:600px){.no-prod-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* A pasted WhatsApp message: what was filled in and what to check. */
+.no-paste{margin-top:8px;padding:12px 14px;border:1px solid var(--adm-border,#dcdcde);border-left:3px solid #1a7f37;background:var(--adm-bg-alt,#f6f7f7);font-size:13px;line-height:1.6;color:var(--adm-text,#1d2327)}
+.no-paste p{margin:0 0 6px}
+.no-paste-ok{font-weight:600}
+.no-paste-check{margin:0 0 8px;padding-left:18px;color:#9a6700}
+:root[data-admin-theme="dark"] .no-paste-check{color:#f0c265}
+.no-paste-acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.no-paste summary{cursor:pointer;color:var(--adm-muted,#646970)}
+.no-paste pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:180px;overflow:auto}
