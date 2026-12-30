@@ -34,3 +34,14 @@ test('a counted colour and size takes the stock even when uncounted sizes are al
   assert.deepEqual(w.moves, [['silk', 'BLACK · 48', -1]]); assert.equal(w.cart()[0].noStock, undefined);
   w.stock[1][5] = 0; assert.equal(w.make({ name: 'Silk Shirt [Color: BLACK]', size: '48' }, true).error, 'OUT_OF_STOCK');
 });
+test('a plain 48 uses the "Body 48" stock row, only for products whose sizes are body sizes', () => {
+  const box = {}; box.window = box; vm.createContext(box); vm.runInContext(read('admin-order-paste.js'), box);
+  const size = box.MaOrderPaste.stockSize, silk = { sizes: ['44', '48'], bodySizes: ['44', '48'], dressLengths: ['48'], sleeveSizes: ['18'], palazzoLengths: ['40', '44'] };
+  assert.equal(size(silk, '48'), 'Body 48 · Length 48 · Sleeve 18');
+  assert.equal(size({ sizes: ['44'], bodySizes: ['52'], dressLengths: ['44'] }, '44'), '', 'here 44 is the length');
+  assert.equal(size({ sizes: ['50', '52'], bodySizes: ['52'] }, '52'), ''); assert.equal(size({ sizes: ['48'] }, '48'), ''); assert.equal(size(silk, 'XL'), '');
+  const w = world(), item = { name: 'Silk Shirt [Color: BLACK]', size: '48', stockSize: size(silk, '48') };
+  w.stock[1][3] = 'BLACK · Body 48';
+  assert.equal(w.make(item).ok, true); assert.deepEqual(w.moves, [['silk', 'BLACK · Body 48', -1]]); assert.equal(w.cart()[0].size, '48');
+  assert.equal(w.make({ ...item, name: 'Silk Shirt [Color: Royal Blue]' }).error, 'VARIANT_NOT_TRACKED', 'another colour never takes the black pieces');
+});

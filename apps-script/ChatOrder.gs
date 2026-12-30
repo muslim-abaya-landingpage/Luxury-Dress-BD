@@ -16,7 +16,7 @@
 var CHAT_ORDER_OFF_KEY_ = 'CHAT_ORDER_OFF';
 var CHAT_ORDER_AGAIN_MS_ = 48 * 3600000;
 var CHAT_ORDER_OWN_PHONES_ = ['01971642683', '01551642683', '01947186391'];
-var CHAT_ORDER_CATALOG_KEY_ = 'chat_order_catalog_v1';
+var CHAT_ORDER_CATALOG_KEY_ = 'chat_order_catalog_v2';
 
 function chatOrderOff_() {
   try { return PropertiesService.getScriptProperties().getProperty(CHAT_ORDER_OFF_KEY_) === 'true'; } catch (e) { return false; }
@@ -35,7 +35,8 @@ function chatOrderCatalog_() {
       if (!p || !p.id || !p.name || p.status === 'trash') return;
       var seen = {}, colours = (Array.isArray(p.colorVariants) ? p.colorVariants : []).map(function (v) { return String(v && (v.colorLabel || v.color) || '').replace(/\s+/g, ' ').trim(); })
         .filter(function (c) { return c && !seen[c] && (seen[c] = true); });
-      out.push({ cat: cat, p: { id: String(p.id), name: String(p.name), price: p.price, priceByType: p.priceByType || null, sizes: p.lengthSizes || p.sizes || [], colours: colours } });
+      out.push({ cat: cat, p: { id: String(p.id), name: String(p.name), price: p.price, priceByType: p.priceByType || null, sizes: p.lengthSizes || p.sizes || [], colours: colours,
+        bodySizes: p.lengthSizes ? [] : p.bodySizes || [], dressLengths: p.dressLengths || [], sleeveSizes: p.sleeveSizes || [], palazzoLengths: p.palazzoLengths || [] } });
     });
   });
   if (!out.length) throw new Error('CATALOG_EMPTY');
@@ -105,7 +106,7 @@ function chatOrderMake_(text, source, by, strict) {
 
   var items = s.items.map(function (it) {
     var c = catalog[it.index], tag = it.colour ? ' [Color: ' + it.colour + ']' : '';
-    return { id: c.p.id, name: c.p.name.replace(/\s+/g, ' ').trim().slice(0, 150 - tag.length).trim() + tag, type: it.type || '', size: it.size || '', category: c.cat, price: it.price, qty: it.qty };
+    return { id: c.p.id, name: c.p.name.replace(/\s+/g, ' ').trim().slice(0, 150 - tag.length).trim() + tag, type: it.type || '', size: it.size || '', stockSize: MaOrderPaste.stockSize(c.p, it.size) || undefined, category: c.cat, price: it.price, qty: it.qty };
   });
   var note = ['চ্যাটে পাঠানো হিসাব থেকে নিজে তোলা'].concat(r.doubts, r.rest.length ? ['মেসেজে লেখা: ' + r.rest.join('; ')] : []).join(' | ').slice(0, 300);
   var made = admOrderCreate_({ parameter: {

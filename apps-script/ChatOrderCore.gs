@@ -447,7 +447,19 @@ var CHAT_ORDER_PLACES_ = {"districts":[{"bn":"ঢাকা","en":"Dhaka"},{"bn":
     return out;
   }
 
-  var api = { parse: parse, settle: settle, district: district, buildPlaces: buildPlaces, matchColour: matchColour, matchSize: matchSize, matchType: matchType };
+  /**
+   * The stock panel's name for a plain size: "48" → "Body 48 · Length 48 · Sleeve 18". Only for products whose own size
+   * list is their body sizes; on others a plain number is the length (or unclear), so "" is returned and nothing is guessed.
+   * Length, sleeve and palazzo are added when the product has just one of each.
+   */
+  function stockSize(p, size) {
+    var list = function (v) { return (Array.isArray(v) ? v : []).map(function (x) { return String(x).trim(); }).filter(Boolean); };
+    var sizes = list(p && p.sizes), body = list(p && p.bodySizes), s = String(size || "").trim();
+    if (!/^\d{2}$/.test(s) || !sizes.length || !body.length || (p.lengthSizes && p.lengthSizes.length) || !sizes.every(function (x) { return body.indexOf(x) !== -1; })) return "";
+    return ["Body " + s].concat([["Length", p.dressLengths], ["Sleeve", p.sleeveSizes], ["Palazzo", p.palazzoLengths]].map(function (x) { var v = list(x[1]); return v.length === 1 ? x[0] + " " + v[0] : ""; })).filter(Boolean).join(" · ");
+  }
+
+  var api = { stockSize: stockSize, parse: parse, settle: settle, district: district, buildPlaces: buildPlaces, matchColour: matchColour, matchSize: matchSize, matchType: matchType };
   root.MaOrderPaste = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

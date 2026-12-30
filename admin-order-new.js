@@ -139,7 +139,7 @@
     var t = totals(state.items, state.shippingCharge, state.discount, state.coupon && state.coupon.amount, state.advance);
     var when = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})$/.exec(clean(state.date)) || [];
     var items = state.items.map(function (it) {
-      return { id: clean(it.sku), name: nameWithColour(it), type: clean(it.type), size: clean(it.size), category: clean(it.category),
+      return { stockSize: (it.sku && it.part && root.MaOrderPaste && root.MaOrderPaste.stockSize(it.part, it.size)) || undefined, id: clean(it.sku), name: nameWithColour(it), type: clean(it.type), size: clean(it.size), category: clean(it.category),
         price: num(it.price), qty: Math.max(1, Math.round(num(it.qty)) || 1) };
     });
     var create = {
@@ -355,7 +355,7 @@
     var colour = pickedColour();
     if (!colour && coloursOf(hit.p).length) { toast("পণ্যের রং বাছুন", true); $("noColour").focus(); return; }
     if ($("noSize").value === "__own" && !pickedSize()) { toast("সাইজ লিখুন", true); $("noSizeOwn").focus(); return; }
-    state.items.push({ sizes: (hit.p.lengthSizes || hit.p.sizes || []).map(String), name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: pickedPhoto ? pickedPhoto.src : colour ? colour.image : photoOf(hit.p), photoNo: pickedPhoto ? pickedPhoto.n : 0, type: $("noTypeWrap").hidden ? "" : $("noType").value, size: pickedSize(), price: price, qty: qty });
+    state.items.push({ part: hit.p, sizes: (hit.p.lengthSizes || hit.p.sizes || []).map(String), name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: pickedPhoto ? pickedPhoto.src : colour ? colour.image : photoOf(hit.p), photoNo: pickedPhoto ? pickedPhoto.n : 0, type: $("noTypeWrap").hidden ? "" : $("noType").value, size: pickedSize(), price: price, qty: qty });
     itemAdded();
     $("noAddDialog").close();
     paintItems();
@@ -407,7 +407,7 @@
       var hit = catalog[it.index], p = hit.p, name = p.name;
       if (it.needColour || !(it.price > 0)) { open = open || { hit: hit, it: it }; check.push("“" + name + "”: " + (it.needColour ? "রং বেছে দিন" : "দাম দিন")); return; }
       var c = coloursOf(p).filter(function (x) { return x.label === it.colour; })[0];
-      state.items.push({ sizes: (p.lengthSizes || p.sizes || []).map(String), name: name, sku: p.id || "", category: hit.cat || "", color: c ? c.label : "", image: c ? c.image : photoOf(p), type: it.type, size: it.size, price: it.price, qty: it.qty, pasted: true });
+      state.items.push({ part: p, sizes: (p.lengthSizes || p.sizes || []).map(String), name: name, sku: p.id || "", category: hit.cat || "", color: c ? c.label : "", image: c ? c.image : photoOf(p), type: it.type, size: it.size, price: it.price, qty: it.qty, pasted: true });
       got.push("পণ্য: " + name + " (" + money(it.price) + " × " + it.qty + ")");
       it.doubts.forEach(function (d) { check.push("“" + name + "”: " + d); });
     });

@@ -8060,7 +8060,9 @@ function cartItemStockCandidates_(item) {
   var globalAttrs = Array.isArray(item && item.globalAttributes) ? item.globalAttributes.filter(function (a) { return a && a.id && (a.termId || a.valueId); }) : [];
   if (globalAttrs.length) return [normStockVariant_(cartItemVariantKey_(item))];
   var color = item && item.color, size = item && item.size;
-  [colorSizeStockVariant_(color, size), size].concat(stockSizePartCandidates_(color, size), [color]).forEach(function (v) {
+  [colorSizeStockVariant_(color, size), size].concat(stockSizePartCandidates_(color, size),
+    // An admin order's plain "48" also looks for the "Body 48" rows (admin-order-paste.js stockSize); never set by the website.
+    item && item.stockSize ? [colorSizeStockVariant_(color, item.stockSize), item.stockSize].concat(stockSizePartCandidates_(color, item.stockSize)) : [], [color]).forEach(function (v) {
     v = normStockVariant_(v);
     if (v && out.map(stockVariantCompareKey_).indexOf(stockVariantCompareKey_(v)) === -1) out.push(v);
   });

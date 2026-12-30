@@ -1285,6 +1285,7 @@ function admParseCreateItems_(raw) {
       size: String(it && it.size || '').trim().slice(0, 160),
       // The page writes the colour in the name, as website orders do; stock rows such as "BLACK · 48" need it by itself.
       color: ((/\[Color:\s*([^\]]+)\]/.exec(name) || [])[1] || '').trim().slice(0, 80),
+      stockSize: String((it && it.stockSize) || '').trim().slice(0, 80), // "48" as the stock panel names it: "Body 48 · Length 48"
       productType: String(it && it.type || '').trim().slice(0, 80),
       category: String(it && it.category || '').trim().slice(0, 80)
     };

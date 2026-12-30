@@ -328,3 +328,16 @@ test('any size: typed in the window, changed later in the list, and an uncounted
   expect(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'AdminOrderCreate').map((c) => c[1].AllowUntracked))).toEqual(['', '1']);
   expect(errors).toEqual([]);
 });
+
+test('a body size is sent with its stock-panel name, so a counted "Body 48" row is used', async ({ page }) => {
+  await stubAdmin(page);
+  await page.goto('/admin-order-new.html');
+  const p = await page.evaluate(() => Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => !(x.lengthSizes || []).length && !x.priceByType && x.price > 0 && (x.colorVariants || []).length && (x.sizes || []).length && window.MaOrderPaste.stockSize(x, x.sizes[0])));
+  const size = p.sizes[0], colour = p.colorVariants[0].colorLabel || p.colorVariants[0].color;
+  await pasteInto(page, 'নাম: রিমা\nমোবাইল: 01711111111\nঠিকানা: বাসা ৫, মিরপুর ১০, ঢাকা\nপণ্য: ' + p.id + '\nকালার: ' + colour + '\nসাইজ: ' + size);
+  await expect(page.locator('#noItems [data-k=size]')).toHaveValue(size);
+  await page.click('#noCreate');
+  await expect(page.locator('#noStatusMsg')).toContainText('MA-20261021-1234');
+  const item = await page.evaluate(() => JSON.parse(window.__calls.find((c) => c[0] === 'AdminOrderCreate')[1].ItemsJSON)[0]);
+  expect(item.size).toBe(size); expect(item.stockSize).toContain('Body ' + size);
+});
