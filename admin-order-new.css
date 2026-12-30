@@ -278,3 +278,13 @@ textarea.no-in{min-height:64px;resize:vertical}
 .no-paste pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:180px;overflow:auto}
 .no-paste-offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:0 0 8px}
 .no-paste-fit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
+
+/* Every photo of the chosen product, to pick the colour by eye. */
+.no-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;max-height:min(40vh,340px);overflow:auto;padding:2px;margin:12px 0}
+.no-photos[hidden]{display:none}
+.no-photo{display:flex;flex-direction:column;gap:4px;padding:5px;border:2px solid var(--adm-border,#dcdcde);border-radius:10px;background:var(--adm-card,#fff);color:inherit;font:inherit;font-size:12px;line-height:1.35;text-align:center;cursor:pointer}
+.no-photo:hover,.no-photo:focus-visible{border-color:#9b1c31;outline:none}
+.no-photo.is-on{border-color:#1a7f37;font-weight:700}
+.no-prod-card{position:relative}
+.no-prod-more{position:absolute;top:10px;right:10px;padding:1px 7px;border-radius:999px;background:rgba(20,26,40,.82);color:#fff;font-size:11px}
+.no-prod-colour{font-size:12px}

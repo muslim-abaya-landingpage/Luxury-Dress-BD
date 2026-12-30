@@ -115,6 +115,22 @@
     }).filter(function (c) { return c.label && !seen[c.label] && (seen[c.label] = true); });
   }
 
+  /**
+   * Every photo of a product, once each: its colours first (with or without a photo), then the gallery photos that
+   * belong to no colour, numbered "ছবি 1", "ছবি 2"… → [{ src, colour, n }]
+   */
+  function photosOf(p) {
+    var out = coloursOf(p).map(function (c) { return { src: c.image, colour: c.label, n: 0 }; }), seen = {}, n = 0;
+    var key = function (u) { return String(u || "").replace(/^https?:\/\/(?:www\.)?muslimabaya\.com/i, "").replace(/^\/+/, ""); };
+    out.forEach(function (x) { if (x.src) seen[key(x.src)] = true; });
+    [p && p.image].concat((p && Array.isArray(p.images)) ? p.images : []).forEach(function (u) {
+      u = u && typeof u === "object" ? u.image || u.src : u;
+      if (!u || seen[key(u)]) return;
+      seen[key(u)] = true; out.push({ src: u, colour: "", n: ++n });
+    });
+    return out;
+  }
+
   /** The single AdminOrderCreate payload. The server recomputes totals and the coupon itself. */
   function payloads(state) {
     var t = totals(state.items, state.shippingCharge, state.discount, state.coupon && state.coupon.amount, state.advance);
@@ -130,12 +146,14 @@
       CouponCode: state.coupon && state.coupon.code ? state.coupon.code : "",
       Status: state.status, Date: when[1] || "", Time: when[2] || "",
       Payment: clean(state.payment) || "Cash On Delivery", Txn: clean(state.txn),
-      Source: clean(state.source) || "Other", AdminNote: clean(state.note)
+      Source: clean(state.source) || "Other",
+      // A gallery photo without a colour name has no field of its own in an order, so it is written in the note.
+      AdminNote: [clean(state.note)].concat(state.items.filter(function (it) { return it.photoNo; }).map(function (it) { return clean(it.name).slice(0, 60) + ": গ্যালারির ছবি " + it.photoNo; })).filter(Boolean).join(" | ")
     };
     return { create: create, totals: t };
   }
 
-  var api = { STATUSES: STATUSES, itemLine: itemLine, totals: totals, chargeFor: chargeFor, autoCharge: autoCharge, impliedPrice: impliedPrice, atPrice: atPrice, customers: customers, validate: validate, payloads: payloads, coloursOf: coloursOf };
+  var api = { STATUSES: STATUSES, itemLine: itemLine, totals: totals, chargeFor: chargeFor, autoCharge: autoCharge, impliedPrice: impliedPrice, atPrice: atPrice, customers: customers, validate: validate, payloads: payloads, coloursOf: coloursOf, photosOf: photosOf };
   root.MaNewOrder = api;
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -185,7 +203,7 @@
       body.innerHTML = '<tr class="no-empty"><td colspan="5">কোনো পণ্য যোগ করা হয়নি। নিচে "Add item(s)" চাপুন।</td></tr>';
     } else {
       body.innerHTML = state.items.map(function (it, i) {
-        return '<tr><td class="no-item">' + (it.image ? '<span class="no-item-img"><img src="' + esc(it.image) + '" alt="" loading="lazy"></span>' : "") + '<b>' + esc(it.name) + "</b>" + (it.color || it.type || it.size ? '<small>' + esc([it.color ? "Color: " + it.color : "", it.type, it.size ? "Size " + it.size : ""].filter(Boolean).join(" · ")) + "</small>" : "") + (it.sku ? '<small class="no-sku">SKU: ' + esc(it.sku) + "</small>" : "") + "</td>" +
+        return '<tr><td class="no-item">' + (it.image ? '<span class="no-item-img"><img src="' + esc(it.image) + '" alt="" loading="lazy"></span>' : "") + '<b>' + esc(it.name) + "</b>" + (it.color || it.type || it.size || it.photoNo ? '<small>' + esc([it.color ? "Color: " + it.color : "", it.photoNo ? "গ্যালারির ছবি " + it.photoNo : "", it.type, it.size ? "Size " + it.size : ""].filter(Boolean).join(" · ")) + "</small>" : "") + (it.sku ? '<small class="no-sku">SKU: ' + esc(it.sku) + "</small>" : "") + "</td>" +
           '<td><input class="no-mini" type="number" min="1" step="1" data-i="' + i + '" data-k="price" value="' + esc(it.price) + '" aria-label="দাম"></td>' +
           '<td><input class="no-mini no-qty" type="number" min="1" step="1" data-i="' + i + '" data-k="qty" value="' + esc(it.qty) + '" aria-label="পরিমাণ"></td>' +
           "<td>" + money(num(it.price) * Math.max(1, num(it.qty))) + "</td>" +
@@ -217,7 +235,7 @@
   }
 
   /* ---- Add item dialog ---- */
-  var picked = null;
+  var picked = null, pickedPhoto = null; // pickedPhoto: a gallery photo that belongs to no colour
   function photoOf(p) { return (p && (p.image || (Array.isArray(p.images) && p.images[0]))) || ""; }
   function thumb(p, cls) {
     var src = photoOf(p);
@@ -242,17 +260,23 @@
     var q = clean($("noProdSearch").value).toLowerCase();
     var words = q ? q.split(" ") : [];
     var hits = catalog.filter(function (x) { return words.every(function (w) { return x.hay.indexOf(w) !== -1; }); });
-    var shown = hits.slice(0, 60);
-    $("noProdCount").textContent = catalog.length ? (hits.length ? hits.length + "টি পণ্য" + (hits.length > shown.length ? " · প্রথম " + shown.length + "টি দেখানো হচ্ছে" : "") : "কোনো পণ্য মেলেনি") : "পণ্যের তালিকা লোড হয়নি";
-    $("noProdGrid").innerHTML = shown.map(function (x) {
-      var i = catalog.indexOf(x), p = x.p;
+    // While searching, every colour is its own card with its own photo; the full list keeps one card a product.
+    var cards = [];
+    hits.forEach(function (x) {
+      var cs = q ? coloursOf(x.p).filter(function (c) { return c.image; }) : [];
+      if (cs.length > 1) cs.forEach(function (c) { cards.push({ x: x, colour: c.label, src: c.image }); }); else cards.push({ x: x, colour: "", src: photoOf(x.p) });
+    });
+    var shown = cards.slice(0, 60);
+    $("noProdCount").textContent = catalog.length ? (hits.length ? hits.length + "টি পণ্য" + (cards.length > hits.length ? " · " + cards.length + "টি ছবি" : "") + (cards.length > shown.length ? " · প্রথম " + shown.length + "টি দেখানো হচ্ছে" : "") : "কোনো পণ্য মেলেনি") : "পণ্যের তালিকা লোড হয়নি";
+    $("noProdGrid").innerHTML = shown.map(function (card) {
+      var x = card.x, i = catalog.indexOf(x), p = x.p, more = card.colour ? 0 : photosOf(p).filter(function (f) { return f.src; }).length;
       var price = p.priceByType ? Math.min.apply(null, Object.keys(p.priceByType).map(function (k) { return num(p.priceByType[k]) || Infinity; })) : num(p.price);
-      return '<button type="button" class="no-prod-card' + (picked === x ? " is-on" : "") + '" role="option" aria-selected="' + (picked === x) + '" data-pi="' + i + '">' + thumb(p, "no-prod-img") +
-        '<span class="no-prod-name">' + esc(p.name) + '</span><span class="no-prod-meta">' + (isFinite(price) && price > 0 ? money(price) : "") + (p.id ? " · " + esc(p.id) : "") + "</span></button>";
+      return '<button type="button" class="no-prod-card' + (picked === x ? " is-on" : "") + '" role="option" aria-selected="' + (picked === x) + '" data-pi="' + i + '" data-colour="' + esc(card.colour) + '">' + thumb({ image: card.src }, "no-prod-img") +
+        (more > 1 ? '<span class="no-prod-more">' + more + "টি ছবি</span>" : "") + '<span class="no-prod-name">' + esc(p.name) + "</span>" + (card.colour ? '<b class="no-prod-colour">' + esc(card.colour) + "</b>" : "") + '<span class="no-prod-meta">' + (isFinite(price) && price > 0 ? money(price) : "") + (p.id ? " · " + esc(p.id) : "") + "</span></button>";
     }).join("");
   }
   function choose(hit) {
-    picked = hit || null;
+    picked = hit || null; pickedPhoto = null;
     var p = hit && hit.p;
     $("noProdPick").hidden = !p;
     $("noProdGrid").hidden = !!p; $("noProdCount").hidden = !!p;
@@ -273,6 +297,7 @@
     $("noItemPrice").value = types.length ? p.priceByType[$("noType").value] : (p.price || "");
     $("noItemQty").value = 1;
     prefill(p, types, sizes, colours);
+    paintPhotos();
   }
   /** Size, colour, type and pieces the customer wrote, for the product being picked by hand. */
   function prefill(p, types, sizes, colours) {
@@ -290,8 +315,24 @@
   }
   /** The dialog photo follows the chosen colour; a colour without a photo shows none, never another colour. */
   function paintColour() {
-    var c = pickedColour(), src = c ? c.image : photoOf(picked && picked.p);
+    var c = pickedColour(), src = pickedPhoto ? pickedPhoto.src : c ? c.image : photoOf(picked && picked.p);
     $("noProdImg").innerHTML = src ? '<img src="' + esc(src) + '" alt="">' : "";
+    paintPhotos();
+  }
+  /** All photos of the chosen product. A tap picks the colour (or the plain gallery photo) and marks it. */
+  function paintPhotos() {
+    var list = picked ? photosOf(picked.p) : [], colour = $("noColour").value;
+    $("noPhotos").hidden = list.length < 2;
+    $("noPhotos").innerHTML = list.length < 2 ? "" : list.map(function (f, i) {
+      var on = f.colour ? f.colour === colour : !!pickedPhoto && pickedPhoto.n === f.n, label = f.colour || "ছবি " + f.n;
+      return '<button type="button" class="no-photo' + (on ? " is-on" : "") + '" data-photo="' + i + '" aria-pressed="' + on + '">' + thumb({ image: f.src }, "no-prod-img") + "<span>" + (on ? "✓ " : "") + esc(label) + "</span></button>";
+    }).join("");
+  }
+  function takePhoto(i) {
+    var f = picked && photosOf(picked.p)[i]; if (!f) return;
+    if (f.colour) { $("noColour").value = f.colour; pickedPhoto = null; }
+    else pickedPhoto = pickedPhoto && pickedPhoto.n === f.n ? null : f;
+    paintColour();
   }
   function pickProduct() {
     var v = $("noProdSearch").value, hit = catalog.filter(function (x) { return x.label === v; })[0];
@@ -304,7 +345,7 @@
     if (price <= 0) { toast("দাম দিন", true); return; }
     var colour = pickedColour();
     if (!colour && coloursOf(hit.p).length) { toast("পণ্যের রং বাছুন", true); $("noColour").focus(); return; }
-    state.items.push({ name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: colour ? colour.image : photoOf(hit.p), type: $("noTypeWrap").hidden ? "" : $("noType").value, size: $("noSize").value, price: price, qty: qty });
+    state.items.push({ name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: pickedPhoto ? pickedPhoto.src : colour ? colour.image : photoOf(hit.p), photoNo: pickedPhoto ? pickedPhoto.n : 0, type: $("noTypeWrap").hidden ? "" : $("noType").value, size: $("noSize").value, price: price, qty: qty });
     itemAdded();
     $("noAddDialog").close();
     paintItems();
@@ -626,10 +667,11 @@
     $("noCouponBtn").addEventListener("click", applyCoupon);
     $("noCouponRemove").addEventListener("click", function () { state.coupon = null; paintTotals(); });
     $("noRecalc").addEventListener("click", function () { paintItems(); toast("হিসাব আবার করা হয়েছে"); });
-    $("noColour").addEventListener("change", paintColour);
+    $("noColour").addEventListener("change", function () { pickedPhoto = null; paintColour(); });
     $("noProdSearch").addEventListener("change", pickProduct);
     $("noProdSearch").addEventListener("input", function () { if (picked) choose(null); paintGrid(); });
-    $("noProdGrid").addEventListener("click", function (e) { var c = e.target.closest("[data-pi]"); if (c) choose(catalog[+c.getAttribute("data-pi")]); });
+    $("noProdGrid").addEventListener("click", function (e) { var c = e.target.closest("[data-pi]"); if (!c) return; choose(catalog[+c.getAttribute("data-pi")]); if (c.getAttribute("data-colour")) { $("noColour").value = c.getAttribute("data-colour"); paintColour(); } });
+    $("noPhotos").addEventListener("click", function (e) { var c = e.target.closest("[data-photo]"); if (c) takePhoto(+c.getAttribute("data-photo")); });
     $("noProdChange").addEventListener("click", function () { choose(null); paintGrid(); $("noProdSearch").focus(); });
     $("noType").addEventListener("change", function () { if (picked && picked.p.priceByType) $("noItemPrice").value = picked.p.priceByType[this.value]; });
     $("noAddPicked").addEventListener("click", addPicked);

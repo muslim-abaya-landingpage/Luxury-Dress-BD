@@ -261,3 +261,38 @@ test('a message with only a total: the name is read, products at that price are 
   await expect(page.locator('[data-paste=fit]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Add products: a search shows each colour with its photo, and the chosen product shows its whole gallery to pick from', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await stubAdmin(page);
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto('/admin-order-new.html');
+  const p = await page.evaluate(() => { const x = Object.values(window.CATEGORY_PRODUCTS).flat().find((y) => { const f = window.MaNewOrder.photosOf(y); return f.filter((z) => z.colour && z.src).length > 1 && f.some((z) => !z.colour); }); const f = window.MaNewOrder.photosOf(x); return { name: x.name, photos: f, last: f.filter((z) => z.colour && z.src).pop(), extra: f.find((z) => !z.colour) }; });
+  await page.click('#noAddBtn');
+  await page.fill('#noProdSearch', p.name);
+  await expect(page.locator('#noProdGrid [data-colour="' + p.last.colour + '"] img').first()).toHaveAttribute('src', p.last.src);
+  await page.screenshot({ path: 'test-results/order-photos-grid.png' });
+  await page.locator('#noProdGrid [data-colour="' + p.last.colour + '"]').first().click();
+  await expect(page.locator('#noColour')).toHaveValue(p.last.colour);
+  await expect(page.locator('#noPhotos [data-photo]')).toHaveCount(p.photos.length);
+  await expect(page.locator('#noPhotos .is-on')).toContainText(p.last.colour);
+  const first = p.photos[0];
+  await page.locator('#noPhotos [data-photo="0"]').click();
+  await expect(page.locator('#noColour')).toHaveValue(first.colour);
+  await page.screenshot({ path: 'test-results/order-photos-pick.png' });
+  await page.locator('#noPhotos .no-photo', { hasText: 'ছবি 1' }).click(); // a photo without a colour name
+  await expect(page.locator('#noProdImg img')).toHaveAttribute('src', p.extra.src);
+  if (await page.locator('#noSize option').count() > 1) await page.locator('#noSize').selectOption({ index: 1 });
+  await page.click('#noAddPicked');
+  await expect(page.locator('#noItems img')).toHaveAttribute('src', p.extra.src);
+  await expect(page.locator('#noItems')).toContainText('গ্যালারির ছবি 1');
+  await page.fill('#noName', 'Rima'); await page.fill('#noPhone', '01711111111'); await page.fill('#noAddress', 'House 3, Dhanmondi');
+  await page.click('#noCreate');
+  await expect(page.locator('#noStatusMsg')).toContainText('MA-20261021-1234');
+  const create = await page.evaluate(() => window.__calls.find((c) => c[0] === 'AdminOrderCreate')[1]);
+  expect(create.AdminNote).toContain('গ্যালারির ছবি 1');
+  expect(JSON.parse(create.ItemsJSON)[0].name).toContain('[Color: ' + first.colour + ']');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
