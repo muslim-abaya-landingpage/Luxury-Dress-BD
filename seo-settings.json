@@ -26,6 +26,9 @@
     "/borka": {
       "title": "বোরকা ডিজাইন ও দাম – Borka Price in BD | Muslim Abaya",
       "description": "বোরকা সেটের দাম ৳{min} থেকে ৳{max}। দুবাই চেরি বোরকা, সাফা সেট ও হাফেজা সেট। ডিজাইন ও সাইজ দেখে অর্ডার করুন, সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।"
+    },
+    "/wishlist": {
+      "description": "Save your favourite abayas, borkas and modest dresses in one place at Muslim Abaya. Come back any time to compare styles and order easily online."
     }
   },
   "redirects": [
