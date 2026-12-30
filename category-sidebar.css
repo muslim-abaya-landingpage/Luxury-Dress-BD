@@ -652,13 +652,15 @@ button.img-wrap {
 }
 
 /* Small round colour swatches under the name: buttons that change the card photo. The row's padding
-   leaves room for the selected ring and the larger tap area; the negative margin takes it back. */
+   leaves room for the selected ring and the larger tap area; the negative margin takes it back.
+   Not on the left: this card has no side padding and hides its overflow, so the ring of the first
+   colour was cut off there. */
 .premium-card .card-color-dots {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin: -6px -4px -8px;
-  padding: 8px 4px;
+  margin: -6px -4px -8px 0;
+  padding: 8px 4px 8px 3px;
   overflow-x: auto;
   overflow-y: hidden;
   scrollbar-width: none;
