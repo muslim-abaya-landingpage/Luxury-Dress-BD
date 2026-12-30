@@ -89,6 +89,11 @@ test('admin menu: groups open in place, one at a time, and every page is reachab
   await group('Users').locator('.adm-nav-top').click();
   await expect(page).toHaveURL(/admin-orders\.html$/);
   await expect(group('Users').locator('.adm-nav-child').first()).toBeVisible();
+  // Inside the menu itself, under its group: not a flyout that the scrolling menu cuts off.
+  const inside = () => page.evaluate(() => { const side = document.querySelector('.adm-sidebar').getBoundingClientRect(), g = document.querySelector('.adm-nav-group.is-open'), top = g.querySelector('.adm-nav-top').getBoundingClientRect(); return [...g.querySelectorAll('.adm-nav-child')].every((a) => { const r = a.getBoundingClientRect(); return r.width > 80 && r.left >= side.left && r.right <= side.right && r.top >= top.bottom; }); });
+  expect(await inside()).toBe(true);
+  await page.mouse.move(700, 500);
+  expect(await inside()).toBe(true);
   await expect(group('Users').locator('.adm-nav-top')).toHaveAttribute('aria-expanded', 'true');
   await expect(group('Orders').locator('.adm-nav-children')).toBeHidden();
   const top = await page.locator('.adm-sidebar-nav > a, .adm-nav-top').allInnerTexts();
