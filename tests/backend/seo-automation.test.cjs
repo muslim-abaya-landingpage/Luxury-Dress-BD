@@ -61,3 +61,10 @@ test('category pages carry a pre-built product list (links + ItemList) so search
   assert.ok(!prod.includes('ma-static-list'), 'product page has no category list');
   assert.ok(prod.includes('<div id="list"><article>'), 'product page keeps its own article');
 });
+
+test('the abaya and borka pages get their own, different headings', () => {
+  const src = fs.readFileSync(path.join(root, 'scripts/build-product-seo.mjs'), 'utf8');
+  assert.match(src, /'abaya\.html': 'আবায়া কালেকশন বাংলাদেশ'/);
+  assert.match(src, /'borka\.html': 'বোরকা কালেকশন বাংলাদেশ'/);
+  assert.match(src, /staticList\(PAGE_HEADINGS\[file\] \|\| fromTitle \|\| heading/);
+});
