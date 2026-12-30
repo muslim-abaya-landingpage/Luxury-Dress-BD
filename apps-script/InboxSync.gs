@@ -4,15 +4,18 @@
  * so those chats stayed "unread" here. For chats that still wait, this asks Facebook itself:
  *   - Facebook says 0 unread            → the red number goes away here too (chats last answered only by the bot stay);
  *   - a reply is there but missing here → it is added to the conversation.
- * Called by the inbox page (RecordType=InboxSync), at most once per 50 seconds for the whole team. Only reads from Facebook.
+ * Called by the inbox page (RecordType=InboxSync), at most once per 80 seconds for the whole team. Only reads from Facebook.
+ * One request per Page (50 chats), never one per chat: Google limits how fast a script may call Facebook, and the
+ * bot's answers use the same allowance.
  */
-var INBOX_SYNC_MAX_ = 25;
+var INBOX_SYNC_WAIT_ = 80;
+var INBOX_SYNC_CALLS_ = 3; // per Page, only while an unread chat is older than the chats already seen
 var INBOX_SYNC_DAYS_ = 7;
 
 function inboxSyncFacebook_() {
   var cache = CacheService.getScriptCache();
   if (cache.get('inbox_sync_wait')) return { ok: true, skipped: true, changed: 0 };
-  cache.put('inbox_sync_wait', '1', 50);
+  cache.put('inbox_sync_wait', '1', INBOX_SYNC_WAIT_);
 
   var startedMs = Date.now();
   var waiting = [];
@@ -24,35 +27,46 @@ function inboxSyncFacebook_() {
     if (!unread && !(String(r[MC.LAST_DIR - 1]) === 'in' && startedMs - lastMs < INBOX_SYNC_DAYS_ * 86400000)) return;
     waiting.push({ pageId: pageId, psid: String(r[MC.PSID - 1]), unread: unread, lastMs: lastMs });
   });
-  waiting.sort(function (a, b) { return (b.unread ? 1 : 0) - (a.unread ? 1 : 0) || b.lastMs - a.lastMs; });
-  var tokens = {};
-  waiting = waiting.filter(function (w) {
-    if (!(w.pageId in tokens)) tokens[w.pageId] = msgrPageToken_(w.pageId);
-    return !!tokens[w.pageId];
-  }).slice(0, INBOX_SYNC_MAX_);
-  if (!waiting.length) return { ok: true, checked: 0, changed: 0 };
-
-  var fields = 'unread_count,updated_time,messages.limit(10){id,created_time,from,message,attachments{mime_type,image_data,file_url}}';
-  var answers = UrlFetchApp.fetchAll(waiting.map(function (w) {
-    return {
-      url: 'https://graph.facebook.com/v25.0/' + w.pageId + '/conversations?platform=messenger&user_id=' + encodeURIComponent(w.psid) + '&fields=' + encodeURIComponent(fields),
-      headers: { Authorization: 'Bearer ' + tokens[w.pageId] }, muteHttpExceptions: true
-    };
-  }));
-  var problem = '', found = [];
-  answers.forEach(function (res, i) {
-    var body = {};
-    try { body = JSON.parse(res.getContentText()) || {}; } catch (err) {}
-    if (res.getResponseCode() !== 200 || body.error) {
-      if (!problem) problem = String((body.error && body.error.message) || ('HTTP ' + res.getResponseCode())).slice(0, 200);
-      return;
+  var pages = {};
+  waiting.forEach(function (w) { (pages[w.pageId] = pages[w.pageId] || []).push(w); });
+  // A Page is asked only when one of its chats is unread or a reply may be missing.
+  var fields = 'unread_count,updated_time,participants,messages.limit(5){id,created_time,from,message,attachments{mime_type,image_data,file_url}}';
+  var problem = '', found = [], checked = 0;
+  Object.keys(pages).forEach(function (pageId) {
+    var token = msgrPageToken_(pageId);
+    if (!token) return;
+    var open = {}, oldestUnread = Infinity;
+    pages[pageId].forEach(function (w) { open[w.psid] = w; if (w.unread) oldestUnread = Math.min(oldestUnread, w.lastMs); });
+    var after = '';
+    for (var call = 0; call < INBOX_SYNC_CALLS_; call++) {
+      var body = {}, status = 0;
+      try {
+        var res = UrlFetchApp.fetch('https://graph.facebook.com/v25.0/' + pageId + '/conversations?platform=messenger&limit=50&fields=' + encodeURIComponent(fields) + (after ? '&after=' + encodeURIComponent(after) : ''), {
+          headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true
+        });
+        status = res.getResponseCode();
+        body = JSON.parse(res.getContentText()) || {};
+      } catch (err) { body = { error: { message: String(err && err.message || err) } }; }
+      if (status !== 200 || body.error) {
+        if (!problem) problem = String((body.error && body.error.message) || ('HTTP ' + status)).slice(0, 200);
+        break;
+      }
+      var list = body.data || [], reached = Infinity;
+      list.forEach(function (conv) {
+        reached = Math.min(reached, Date.parse(inboxSyncIso_(conv.updated_time)) || Infinity);
+        (((conv.participants || {}).data) || []).forEach(function (who) {
+          var w = open[String(who.id)];
+          if (w) { found.push({ w: w, conv: conv }); checked++; delete open[w.psid]; }
+        });
+      });
+      after = body.paging && body.paging.next && body.paging.cursors ? body.paging.cursors.after : '';
+      if (!after || !Object.keys(open).some(function (id) { return open[id].unread; }) || reached < oldestUnread - 60000) break;
     }
-    if (body.data && body.data[0]) found.push({ w: waiting[i], conv: body.data[0] });
   });
-  if (!found.length) return { ok: true, checked: waiting.length, changed: 0, problem: problem };
+  if (!found.length) return { ok: true, checked: checked, changed: 0, problem: problem };
 
   var lock = LockService.getScriptLock();
-  if (!lock.tryLock(8000)) return { ok: true, checked: waiting.length, changed: 0, problem: 'BUSY' };
+  if (!lock.tryLock(8000)) return { ok: true, checked: checked, changed: 0, problem: 'BUSY' };
   var changed = 0, added = 0;
   try {
     var sh = msgrContactsSheet_(), rows = sh.getDataRange().getValues();
@@ -104,7 +118,7 @@ function inboxSyncFacebook_() {
     });
     SpreadsheetApp.flush();
   } finally { lock.releaseLock(); }
-  return { ok: true, checked: waiting.length, changed: changed + (added && !changed ? 1 : 0), added: added, problem: problem };
+  return { ok: true, checked: checked, changed: changed + (added && !changed ? 1 : 0), added: added, problem: problem };
 }
 
 /** Meta writes 2026-12-29T13:24:00+0000; "+00:00" is read the same way everywhere. */

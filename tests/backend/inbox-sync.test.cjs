@@ -31,12 +31,14 @@ function run(contacts, messages, conv, o = {}) {
     Date: D, CacheService: { getScriptCache: () => ({ get: (k) => cache.get(k) || null, put: (k, v) => cache.set(k, v) }) },
     msgrContactsSheet_: () => C, msgrMessagesSheet_: () => M, msgrPageToken_: () => 'tok',
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) }, SpreadsheetApp: { flush() {} },
-    UrlFetchApp: { fetchAll: (reqs) => reqs.map((q) => {
-      asked.push(q); assert.ok(!q.method, 'only reads');
+    UrlFetchApp: { fetch: (url, q) => {
+      asked.push(url); assert.ok(!q.method, 'only reads');
       if (o.during) o.during(C);
-      const c = conv[new URL(q.url).searchParams.get('user_id')];
-      return { getResponseCode: () => (c && c.error ? 400 : 200), getContentText: () => JSON.stringify(c && c.error ? c : { data: c ? [c] : [] }) };
-    }) },
+      if (o.error) return { getResponseCode: () => 400, getContentText: () => JSON.stringify({ error: { message: o.error } }) };
+      const list = Object.keys(conv).map((id) => ({ updated_time: iso(min(60)), participants: { data: [{ id }, { id: PAGE }] }, ...conv[id] }));
+      const at = Number(new URL(url).searchParams.get('after') || 0), size = o.size || 50;
+      return { getResponseCode: () => 200, getContentText: () => JSON.stringify({ data: list.slice(at, at + size), paging: { cursors: { after: String(at + size) }, ...(at + size < list.length ? { next: 'x' } : {}) } }) };
+    } },
   };
   vm.createContext(ctx);
   vm.runInContext(vars + '\n' + ['msgrCellMs_', 'msgrRowPageId_', 'msgrFindContactRow_', 'msgrAttachments_'].map(fn).join('\n') + '\n' + read('apps-script/InboxSync.gs'), ctx);
@@ -81,15 +83,33 @@ test('a message that arrives while Facebook is being asked is never marked read'
   assert.equal(s.sync().changed, 0);
   assert.equal(s.C.rows[1][10], 2);
 });
-test('no unread_count from Facebook, an error, spam and WhatsApp change nothing', () => {
-  const s = run([contact('1', 'in', 1, min(60)), contact('2', 'in', 1, min(60)), contact('3', 'in', 1, min(60), 'স্প্যাম'), contact('4', 'in', 1, min(60), 'নতুন', 'whatsapp')], [],
-    { 1: { messages: { data: [fb('m1', 'x', min(60), '1')] } }, 2: { error: { message: 'nope' } } });
+test('no unread_count from Facebook, spam and WhatsApp change nothing', () => {
+  const s = run([contact('1', 'in', 1, min(60)), contact('3', 'in', 1, min(60), 'স্প্যাম'), contact('4', 'in', 1, min(60), 'নতুন', 'whatsapp')], [],
+    { 1: { messages: { data: [fb('m1', 'x', min(60), '1')] } }, 3: conv(0) });
+  assert.equal(s.sync().changed, 0);
+  assert.deepEqual(s.C.rows.slice(1).map((r) => r[10]), [1, 1, 1]);
+});
+test('an error from Facebook changes nothing and is reported', () => {
+  const s = run([contact('1', 'in', 1, min(60))], [], {}, { error: 'nope' });
   const r = s.sync();
   assert.equal(r.changed, 0);
   assert.equal(r.problem, 'nope');
-  assert.equal(s.asked.length, 2);
+  assert.equal(s.asked.length, 1);
 });
-test('asked at most once per 50 seconds', () => {
+test('many chats cost one request, further pages only for an older unread chat, never more than three', () => {
+  const people = Array.from({ length: 40 }, (_, i) => contact(String(i + 1), 'in', 1, min(60)));
+  const all = Object.fromEntries(people.map((c) => [c[0], conv(0, fb('m' + c[0], 'Ok', min(60), c[0]))]));
+  const one = run(people, [], all);
+  assert.equal(one.sync().changed, 40);
+  assert.equal(one.asked.length, 1);
+  const deep = run([contact('40', 'in', 1, min(60))], [], all, { size: 5 });
+  deep.sync();
+  assert.equal(deep.asked.length, 3);
+});
+test('nothing waiting: Facebook is not asked, and otherwise at most once per 80 seconds', () => {
+  const idle = run([contact('1', 'out', 0, min(60))], [], {});
+  idle.sync();
+  assert.equal(idle.asked.length, 0);
   const s = run([contact('1', 'in', 1, min(60))], [], {});
   s.sync();
   assert.equal(s.sync().skipped, true);
