@@ -659,7 +659,7 @@ window.CATEGORY_PRODUCTS = {
       colorVariants: [{"color":"blue","colorLabel":"Blue","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1797536128990-0-f1d15a0912727d8e7d4d.webp"},{"color":"teal","colorLabel":"Teal","image":"https://images.muslimabaya.com/images/uploads/dr-9-1793650461587-g1-8c37b4c73ca75c949706.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672664001-1-aca35e4b68e0c1fc2ecf.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"https://images.muslimabaya.com/images/uploads/dr-9-1796672663083-0-26ba6c8bc24f36852081.webp"},{"color":"sky-blue","colorLabel":"Sky Blue","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1798151865420-0-5df3256ba0b88eda60ed.webp"},{"color":"denim-blue","colorLabel":"Denim Blue","image":"https://images.muslimabaya.com/images/uploads/jafran-cuff-sleeve-kameez-1798151908526-0-053ae839aeaabfaa9f5c.webp"}],
       bodySizes: ["48","50","52"],
       sleeveSizes: ["20"],
-      dressLengths: ["44"],
+      dressLengths: ["46"],
       palazzoLengths: ["40"],
       regularPrice: 1050,
       shortDescription: "<p>🌸 প্রিমিয়াম জাফরান কাফ হাতা কামিজ</p><p>📏 বডি: ৪৮ / ৫০ / ৫২ ইঞ্চি<br>📐 কামিজের লম্বা: ৪৬ ইঞ্চি<br>👗 হাতা: ২০ ইঞ্চি<br>✨ ডিজাইন: কাফ হাতা</p><p>💰 মূল্য: ৯৯০ টাকা</p>",
