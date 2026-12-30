@@ -169,7 +169,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminPartialDeliverySave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1033,7 +1033,7 @@ function adminHasPermission_(session, permission) {
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
-  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
+  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminPartialDeliverySave', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice', 'InboxSync'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
@@ -2939,7 +2939,9 @@ function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var s = normalizeSteadfastDeliveryStatus_(courierStatus);
   var cur = String(currentStatus || '').trim();
   if (!s) return cur || 'Pending';
-  if (s === 'delivered' || s === 'partial_delivered') return 'Delivered';
+  if (s === 'delivered') return 'Delivered';
+  // Some items were kept, some come back: not a full sale. It stays Shipped until staff enter what was kept
+  // (PartialDelivery.gs).
   // "hold" is a pause (customer unreachable, asked for another day), not a cancellation: the parcel is still with the courier.
   if (s === 'cancelled' || s === 'returned') return /^fake$/i.test(cur) ? cur : 'Cancelled';
   // An order staff closed (Fake / Cancelled / Returned) stays closed: a passing courier word such as "unknown" or
@@ -5057,15 +5059,18 @@ function sendDailySummaryEmail_() {
     var data = readOnlineOrderRows_(sheet);
     var yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     var yKey = Utilities.formatDate(yesterday, 'GMT+6', 'yyyy-MM-dd');
-    var orders = 0, revenue = 0, pending = 0, delivered = 0;
+    var orders = 0, revenue = 0, pending = 0, delivered = 0, cancelled = 0, fake = 0;
     for (var i = 1; i < data.length; i++) {
       var r = data[i];
       if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk !== yKey) continue;
+      var status = String(r[9] || '').trim().toLowerCase();
+      if (status === 'fake' || status === 'fraud') { fake++; continue; }
       orders++;
+      // The same rule as the dashboard: a cancelled or returned order is an order, not a sale.
+      if (/cancel|return|refund|বাতিল|ফেরত/.test(status)) { cancelled++; continue; }
       revenue += parseSignedOrderAmount_(r[7]);
-      var status = String(r[9] || '').toLowerCase();
       if (!status || status.indexOf('pending') !== -1 || status === 'no response') pending++;
       if (status.indexOf('deliver') !== -1) delivered++;
     }
@@ -5073,7 +5078,9 @@ function sendDailySummaryEmail_() {
       '📦 মোট অর্ডার: ' + orders + '\n' +
       '💰 মোট বিক্রি: ৳' + revenue.toLocaleString('en-US') + '\n' +
       '⏳ Pending অর্ডার: ' + pending + '\n' +
-      '✅ Delivered অর্ডার: ' + delivered + '\n\n' +
+      '✅ Delivered অর্ডার: ' + delivered + '\n' +
+      (cancelled ? '❌ বাতিল/ফেরত: ' + cancelled + ' (বিক্রিতে ধরা হয়নি)\n' : '') +
+      (fake ? '🚫 Fake: ' + fake + ' (অর্ডার ও বিক্রিতে ধরা হয়নি)\n' : '') + '\n' +
       'বিস্তারিত দেখতে Admin Dashboard এ যান।';
     var stuck = [];
     try { stuck = findStuckOrders_(data, Date.now()); } catch (stuckErr) {}
@@ -5130,6 +5137,8 @@ function findStuckOrders_(data, nowMs) {
     var total = parseSignedOrderAmount_(r[7]);
     if ((st === 'pending' || st === 'no response' || st === 'confirmed' || st === 'processing') && !sent && age >= STUCK_UNSENT_DAYS_) {
       out.push({ orderId: id, total: total, age: age, why: age + ' দিন ধরে ' + (st === 'pending' ? 'Pending' : st === 'no response' ? 'No Response' : (st === 'processing' ? 'Processing' : 'Confirmed')) + ', কুরিয়ারে পাঠানো হয়নি' });
+    } else if (/partial/.test(courier) && st === 'shipped') {
+      out.push({ orderId: id, total: total, age: age, why: 'আংশিক ডেলিভারি — কাস্টমার কী রেখেছে ও কত টাকা দিয়েছে তা Courier → Returned parcels-এ বসান' });
     } else if (sent && age >= STUCK_COURIER_DAYS_ && !/^(delivered|partial_delivered|cancelled)$/.test(courier) && st !== 'cancelled' && st !== 'fake') {
       out.push({ orderId: id, total: total, age: age, why: age + ' দিন আগে কুরিয়ারে গেছে, Steadfast স্ট্যাটাস এখনো "' + (courier || 'নেই') + '"' });
     }

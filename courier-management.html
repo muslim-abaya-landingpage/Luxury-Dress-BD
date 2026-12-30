@@ -210,7 +210,7 @@
 
     <section class="cm-panel cm-settlement-panel" id="cmReturnPanel" aria-labelledby="cmReturnTitle" data-view="returns" hidden>
       <div class="cm-panel-head">
-        <div><h2 id="cmReturnTitle">↩ ফেরত পার্সেল · বুঝে পেয়েছেন কি?</h2><p>কুরিয়ার যেসব অর্ডার ফেরত/বাতিল বা আংশিক ডেলিভারি দেখিয়েছে, তার পার্সেল হাতে পেলে এখানে “বুঝে পেয়েছি” চাপুন।</p></div>
+        <div><h2 id="cmReturnTitle">↩ ফেরত পার্সেল · বুঝে পেয়েছেন কি?</h2><p>কুরিয়ার যেসব অর্ডার ফেরত/বাতিল বা আংশিক ডেলিভারি দেখিয়েছে, তার পার্সেল হাতে পেলে এখানে “বুঝে পেয়েছি” চাপুন। আংশিক ডেলিভারি হলে “হিসাব মেলান” চেপে কাস্টমার কী রেখেছে ও কত টাকা দিয়েছে লিখুন, তার আগে সেটা বিক্রিতে ধরা হয় না।</p></div>
         <button class="adm-btn adm-btn-secondary" type="button" id="cmReturnRefresh">আপডেট</button>
       </div>
       <div class="cm-settlement-stats">
@@ -342,6 +342,17 @@
       <div class="cm-dialog-actions"><button type="button" class="adm-btn adm-btn-secondary" id="cmSettlementCancel">বাতিল</button><button type="submit" class="adm-btn adm-btn-primary" id="cmSettlementSave">জমা সংরক্ষণ</button></div>
     </form>
   </dialog>
+  <dialog id="cmPartialDialog" class="cm-dialog">
+    <form id="cmPartialForm">
+      <div class="cm-dialog-head"><div><h2>আংশিক ডেলিভারির হিসাব</h2><p id="cmPartialOrder"></p></div><button type="button" id="cmPartialClose" aria-label="বন্ধ করুন">×</button></div>
+      <div class="cm-settlement-form"><div id="cmPartialLines" class="cm-settlement-form"></div>
+        <label>কাস্টমার মোট কত টাকা দিয়েছে (৳)<input id="cmPartialAmount" type="number" inputmode="decimal" min="0" step="0.01" required></label>
+        <p class="cm-note" id="cmPartialHint"></p>
+      </div>
+      <p id="cmPartialMessage" role="status" class="cm-settlement-message"></p>
+      <div class="cm-dialog-actions"><button type="button" class="adm-btn adm-btn-secondary" id="cmPartialCancel">বাতিল</button><button type="submit" class="adm-btn adm-btn-primary" id="cmPartialSave">হিসাব সংরক্ষণ</button></div>
+    </form>
+  </dialog>
   <dialog id="cmZoneDialog" class="cm-dialog cm-zone-dialog">
     <div class="cm-dialog-head"><div><h2>জেলা বাছাই করুন</h2><p id="cmZoneDialogName"></p></div><button type="button" id="cmZoneDialogClose" aria-label="বন্ধ করুন">×</button></div>
     <input type="search" id="cmZoneDialogSearch" class="cm-zone-search" placeholder="জেলার নাম লিখে খুঁজুন">
@@ -354,7 +365,7 @@
   </dialog>
   <script src="admin-page-shell.js?v=1"></script>
   <script src="admin-courier-invoice.js?v=20261127-zones"></script>
-  <script src="courier-management.js?v=20261205-smartpos1"></script>
+  <script src="courier-management.js?v=20261231-partial"></script>
   <script>MaAdminShell.start(function () {});</script>
   <script src="admin-wp.js?v=20261230-navy1" defer></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>

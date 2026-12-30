@@ -17,7 +17,7 @@ function setup(opts = {}) {
     requireOwnerAdmin_: () => (opts.staff ? { ok: false, error: 'OWNER_ONLY' } : null),
     param_: (e, k) => (e.parameter || {})[k],
     admGetSheet_: () => ({}),
-    admReadHistory_: () => opts.rows || [],
+    readOnlineOrderRows_: () => [['header']].concat(opts.rows || []),
     admNum_: (v) => Number(v) || 0,
     dayKeyFromCell_: (v) => String(v),
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k in props ? props[k] : null) }) },

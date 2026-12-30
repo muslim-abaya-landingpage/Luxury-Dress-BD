@@ -1474,6 +1474,13 @@
    *  renamed colour follow the new name. */
   function applyColorRows(p, rows, renamed) {
     rows = rows.map(function (r, i) { return { color: r.color || colorKeyFromLabel(r.colorLabel, i), colorLabel: r.colorLabel, image: r.image || "" }; });
+    // "Black / White" already uses the key "black": a new "Black" photo gets its own key, else the product cannot be saved.
+    var usedKeys = {};
+    rows.forEach(function (r) {
+      var base = r.color, n = 2;
+      while (usedKeys[r.color.toLowerCase()]) r.color = base + "-" + n++;
+      usedKeys[r.color.toLowerCase()] = true;
+    });
     moveColorKeys(p, renamed);
     p.colorVariants = rows;
     p.colorLabel = rows.map(function (r) { return r.colorLabel; }).join(", ");

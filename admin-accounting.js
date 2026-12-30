@@ -8,8 +8,17 @@
   function renderSummary(res) {
     $('acIncome').textContent = money(res.income);
     $('acExpense').textContent = money(res.expense);
-    $('acNet').textContent = money(res.net);
-    $('acNet').style.color = Number(res.net) < 0 ? '#b91c1c' : '';
+    state.simpleNet = res.net;
+    renderNet();
+  }
+
+  // One "net" on the page: the profit of the daily table. Staff who may not see buying prices get income − expense, named as such.
+  function renderNet() {
+    var pnl = state.pnl && state.pnl.range === state.range ? state.pnl.net : null, net = pnl == null ? state.simpleNet : pnl;
+    if (net == null) return;
+    $('acNet').textContent = money(net);
+    $('acNet').style.color = Number(net) < 0 ? '#b91c1c' : '';
+    $('acNetNote').textContent = pnl == null ? 'কেনা দাম ও কুরিয়ার চার্জ বাদ দেওয়া হয়নি' : 'কেনা দাম, কুরিয়ার ও খরচ বাদ দিয়ে';
   }
 
   var expenses = [];
@@ -33,16 +42,18 @@
     var cell = function (n) { return '<td style="' + (Number(n) < 0 ? 'color:#b91c1c;font-weight:700' : 'font-weight:700') + '">' + money(n) + '</td>'; };
     $('acPnlRows').innerHTML = days.length ? days.map(function (d) {
       return '<tr><td>' + esc(d.date) + '</td><td>' + esc(d.orders) + (d.uncostedOrders ? ' <small title="এই অর্ডারগুলোর কিছু পণ্যের কেনা দাম বসানো নেই">(' + esc(d.uncostedOrders) + 'টির দাম নেই)</small>' : '') + '</td>' +
-        '<td>' + money(d.sales) + '</td><td>' + money(d.productCost) + '</td><td>' + money(d.expense) + '</td>' + cell(d.net) + '</tr>';
-    }).join('') : '<tr><td colspan="6" class="cm-empty">এই সময়সীমায় কোনো Delivered অর্ডার বা খরচ নেই।</td></tr>';
+        '<td>' + money(d.sales) + '</td><td>' + money(d.productCost) + '</td><td>' + money(d.courier) + '</td><td>' + money(d.expense) + '</td>' + cell(d.net) + '</tr>';
+    }).join('') : '<tr><td colspan="7" class="cm-empty">এই সময়সীমায় কোনো Delivered অর্ডার বা খরচ নেই।</td></tr>';
     var t = res.totals || {};
-    $('acPnlTotal').innerHTML = days.length ? '<tr><th>মোট</th><th>' + esc(t.orders || 0) + '</th><th>' + money(t.sales) + '</th><th>' + money(t.productCost) + '</th><th>' + money(t.expense) + '</th>' + cell(t.net).replace(/^<td/, '<th').replace(/td>$/, 'th>') + '</tr>' : '';
+    $('acPnlTotal').innerHTML = days.length ? '<tr><th>মোট</th><th>' + esc(t.orders || 0) + '</th><th>' + money(t.sales) + '</th><th>' + money(t.productCost) + '</th><th>' + money(t.courier) + '</th><th>' + money(t.expense) + '</th>' + cell(t.net).replace(/^<td/, '<th').replace(/td>$/, 'th>') + '</tr>' : '';
+    state.pnl = { range: res.range, net: Number(t.net) || 0 };
+    renderNet();
     if (t.uncostedOrders) $('acPnlNote').setAttribute('data-warn', '1');
   }
   function loadPnl() {
-    $('acPnlRows').innerHTML = '<tr><td colspan="6" class="cm-empty">লোড হচ্ছে…</td></tr>';
+    $('acPnlRows').innerHTML = '<tr><td colspan="7" class="cm-empty">লোড হচ্ছে…</td></tr>';
     return MaAdmin.call('AdminDailyPnl', { Range: state.range }, { timeoutMs: 60000 }).then(renderPnl).catch(function (err) {
-      $('acPnlRows').innerHTML = '<tr><td colspan="6" class="cm-empty">লোড করা যায়নি: ' + esc(err.message) + '</td></tr>';
+      $('acPnlRows').innerHTML = '<tr><td colspan="7" class="cm-empty">লোড করা যায়নি: ' + esc(err.message) + '</td></tr>';
     });
   }
 
@@ -91,8 +102,8 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     bind();
-    var today = new Date();
-    $('acExpDate').value = today.toISOString().slice(0, 10);
+    // Bangladesh date (UTC+6): between midnight and 6 am the UTC date is still yesterday.
+    $('acExpDate').value = new Date(Date.now() + 6 * 3600000).toISOString().slice(0, 10);
     MaAdminGuard.require().then(function (session) {
       if (!session) return;
       load();
