@@ -44,7 +44,7 @@ test('product type, attributes with "Used for variations", generate, edit variat
 
   // Attributes: one box per attribute; Long values edited with "|", Option not used for variations.
   const mount = page.locator('#pmAttrMount');
-  await expect(mount.locator('.pmw-box-head:not(.pmw-global-attributes-head) b')).toHaveText(['Option', 'Color', 'Body', 'Long']);
+  await expect(mount.locator('.pmw-box-head:not(.pmw-global-attributes-head) b')).toHaveText(['Option', 'Color', 'Body', 'Abaya Length']);
   await expect(mount.locator('[data-pa="used"][data-id="body"]')).not.toBeChecked();
   await expect(mount.locator('[data-pa="used"][data-id="length"]')).toBeChecked();
   await mount.locator('[data-pa="values"][data-id="length"]').fill('50 | 52 | 54 | 56');
@@ -55,12 +55,12 @@ test('product type, attributes with "Used for variations", generate, edit variat
   // Variations: generate one per Long value (4), WooCommerce cards.
   await page.click('[data-etab="variations"]');
   const vars = page.locator('[data-epanel="variations"] .pmw-var');
-  await expect(page.locator('.pmw-empty')).toContainText('Long');
+  await expect(page.locator('.pmw-empty')).toContainText('Abaya Length');
   await page.click('[data-pv="generate"]');
   await expect(vars).toHaveCount(4);
   await expect(vars.nth(0).locator('.pmw-id')).toHaveText('#1');
   await expect(vars.nth(0).locator('[data-pv="attr"]')).toHaveValue('Length 50');
-  await expect(vars.nth(0).locator('[data-pv="attr"] option').first()).toHaveText('Any Long…');
+  await expect(vars.nth(0).locator('[data-pv="attr"] option').first()).toHaveText('Any Abaya Length…');
 
   await vars.nth(0).locator('[data-pv="edit"]').click();
   const c1 = vars.nth(0);
@@ -294,7 +294,13 @@ test('Attributes: Bangla names like "কামিজ লং" work, one-click but
   await mount.locator('[data-pa="new-name"]').fill('ওড়না');
   await mount.locator('[data-pa="add-selected"]').click();
   await expect(mount).toContainText('is not an attribute of this product');
-  await expect(mount).toContainText('Long (লং)');
+  await expect(mount).toContainText('Dress Length (জামার লং)');
+  // Dress and pajama lengths have their own, clearly named boxes.
+  await expect(mount.locator('[data-attr="length"] .pmw-box-head b')).toHaveText('Dress Length');
+  await expect(mount.locator('[data-attr="length"] .pmw-hint-what')).toContainText('dress / kameez only');
+  await mount.locator('[data-pa="new-name"]').fill('পায়জামার লং');
+  await mount.locator('[data-pa="add-selected"]').click();
+  await expect(mount.locator('[data-attr="palazzo"] .pmw-box-head b')).toHaveText('Pajama Length');
 });
 
 test('Color attribute: type any colour names; renaming keeps the photo; a colour without a photo can be published', async ({ page }) => {

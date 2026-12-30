@@ -4,7 +4,8 @@
    by "|", "Visible on the product page" and "Used for variations", then "Save attributes". Attribute values
    live in the product's existing fields, so the storefront pickers keep working:
      Option = types (General tab), Color = colour variations, Body = bodySizes,
-     Long = sizes (abaya) / dressLengths (two-piece), Sleeve = sleeveSizes, Palazzo = palazzoLengths,
+     Abaya Length = sizes (abaya) / Dress Length = dressLengths (two-piece), Sleeve = sleeveSizes,
+     Pajama Length = palazzoLengths,
      Size = sizes (other products). "Used for variations" is saved as product.variationAttributes.
 
    Variations (render): Generate variations / Add manually / Bulk actions and one card per variation
@@ -31,16 +32,17 @@
   function norm(v) { return String(v || "").replace(/\s+/g, " ").trim().toLowerCase(); }
   // Attribute names the owner may type, English or Bangla → supported attribute id.
   var ATTR_NAMES = {
-    length: ["long", "length", "dress length", "kameez length", "kamiz length", "kameez long", "kamiz long", "লং", "লম্বা", "দৈর্ঘ্য", "কামিজ লং", "কামিজের লং", "কামিজ লম্বা", "জামার লং", "ড্রেস লং"],
+    length: ["long", "length", "dress length", "kameez length", "kamiz length", "kameez long", "kamiz long", "লং", "লম্বা", "দৈর্ঘ্য", "কামিজ লং", "কামিজের লং", "কামিজ লম্বা", "জামার লং", "ড্রেস লং", "abaya length", "borka length", "abaya long", "borka long", "dress long", "আবায়ার লং", "বোরকার লং", "জামার লম্বা", "আবায়ার লম্বা", "বোরকার লম্বা"],
     body: ["body", "bust", "chest", "বডি", "বুক", "বডি সাইজ"],
     size: ["size", "sizes", "সাইজ"],
     sleeve: ["sleeve", "হাতা", "হাতার লং"],
-    palazzo: ["palazzo", "pajama", "pyjama", "pant", "pant length", "পায়জামা", "পায়জামা", "প্লাজো", "পালাজো", "পায়জামার লং", "প্যান্ট"],
+    palazzo: ["palazzo", "pajama", "pyjama", "pant", "pant length", "পায়জামা", "পায়জামা", "প্লাজো", "পালাজো", "পায়জামার লং", "প্যান্ট", "pajama / palazzo length", "pajama length", "palazzo length", "pajama long", "palazzo long", "পায়জামার লম্বা", "প্লাজোর লং"],
     color: ["color", "colour", "রং", "রঙ", "কালার"],
     type: ["option", "type", "অপশন", "ধরন"]
   };
   // Bangla label shown next to each supported attribute.
   var ATTR_BN = { length: "লং", body: "বডি", size: "সাইজ", sleeve: "হাতা", palazzo: "পায়জামা", color: "রং", type: "অপশন" };
+  function bnOf(d) { var t = d.bn || ATTR_BN[d.id]; return t ? " (" + t + ")" : ""; }
   function attrIdFromName(n) {
     n = norm(n).normalize("NFC");
     var hit = "";
@@ -71,13 +73,13 @@
       var cfg = typeof g.getAbayaSizeConfig === "function" ? g.getAbayaSizeConfig(p) : {};
       var bodies = list(p.bodySizes).length ? list(p.bodySizes) : list(cfg.bodySizes && cfg.bodySizes.length ? cfg.bodySizes : [cfg.bodySizeLabel || "46 [Free size]"]);
       defs.push({ id: "body", name: "Body", field: "bodySizes", prefix: "Body ", values: vals(bodies, "Body ") });
-      defs.push({ id: "length", name: "Long", field: "sizes", prefix: "Length ", values: vals(list(p.lengthSizes).length ? p.lengthSizes : p.sizes, "Length ") });
+      defs.push({ id: "length", name: "Abaya Length", bn: "আবায়ার লং", hint: "Length of the abaya / borka in inches, e.g. 50 | 52 | 54. For a dress + pajama set, tick the Premium Two-Piece category (and untick Abaya): it has separate Dress and Pajama lengths.", field: "sizes", prefix: "Length ", values: vals(list(p.lengthSizes).length ? p.lengthSizes : p.sizes, "Length ") });
     } else if (kind === "two-piece") {
       var tp = typeof g.getTwoPieceSizeConfig === "function" ? g.getTwoPieceSizeConfig(p) : {};
       defs.push({ id: "body", name: "Body", field: "bodySizes", prefix: "Body ", values: vals(list(p.bodySizes).length ? p.bodySizes : tp.bodySizes, "Body ") });
-      defs.push({ id: "length", name: "Long", field: "dressLengths", prefix: "Length ", values: vals(p.dressLengths, "Length ") });
+      defs.push({ id: "length", name: "Dress Length", bn: "জামার লং", hint: "Length of the dress / kameez only, in inches, e.g. 46. The pajama has its own box: Pajama Length.", field: "dressLengths", prefix: "Length ", values: vals(p.dressLengths, "Length ") });
       defs.push({ id: "sleeve", name: "Sleeve", field: "sleeveSizes", prefix: "Sleeve ", values: vals(p.sleeveSizes, "Sleeve ") });
-      defs.push({ id: "palazzo", name: "Palazzo", field: "palazzoLengths", prefix: "Palazzo ", values: vals(p.palazzoLengths, "Palazzo ") });
+      defs.push({ id: "palazzo", name: "Pajama Length", bn: "পায়জামার লং", hint: "Length of the pajama / palazzo only, in inches, e.g. 40.", field: "palazzoLengths", prefix: "Palazzo ", values: vals(p.palazzoLengths, "Palazzo ") });
     } else {
       var panjabi = typeof g.isPanjabiProduct === "function" && g.isPanjabiProduct(p, category);
       var seen = {};
@@ -289,7 +291,7 @@
         globalState.attributes.filter(function (attr) { return attr && attr.id && !globalAssignment(attr.id); }).map(function (attr) { return '<option value="global:' + esc(attr.id) + '">' + esc(attr.name) + "</option>"; }).join("") +
         "</select>" +
         '<span class="pmw-right"><a data-pa="expand">Expand</a> / <a data-pa="close">Close</a></span></div>' +
-        (st.showAdd ? '<div class="pmw-inline-add"><label for="pmw-new-attribute">Name</label><input id="pmw-new-attribute" type="text" data-pa="new-name" list="pmw-supported-attributes" placeholder="e.g. Long, Body, Size, Sleeve, Color or Option" autocomplete="off"><datalist id="pmw-supported-attributes">' + missing.map(function (d) { return '<option value="' + esc(d.name) + '"></option>'; }).join('') + '</datalist><button type="button" class="pmw-btn pmw-btn-primary" data-pa="add-selected">Add attribute</button><button type="button" class="pmw-btn" data-pa="cancel-new">Cancel</button><p class="pmw-hint">Type a name in English or Bangla (e.g. কামিজ লং, বডি, হাতা) — or tap one:</p><div class="pmw-quick">' + missing.map(function (d) { return '<button type="button" class="pmw-btn" data-pa="add-quick" data-id="' + d.id + '">+ ' + esc(d.name) + (ATTR_BN[d.id] ? " (" + ATTR_BN[d.id] + ")" : "") + "</button>"; }).join("") + '</div></div>' : '') +
+        (st.showAdd ? '<div class="pmw-inline-add"><label for="pmw-new-attribute">Name</label><input id="pmw-new-attribute" type="text" data-pa="new-name" list="pmw-supported-attributes" placeholder="e.g. Dress Length, Body, Size, Sleeve, Color or Option" autocomplete="off"><datalist id="pmw-supported-attributes">' + missing.map(function (d) { return '<option value="' + esc(d.name) + '"></option>'; }).join('') + '</datalist><button type="button" class="pmw-btn pmw-btn-primary" data-pa="add-selected">Add attribute</button><button type="button" class="pmw-btn" data-pa="cancel-new">Cancel</button><p class="pmw-hint">Type a name in English or Bangla (e.g. কামিজ লং, বডি, হাতা) — or tap one:</p><div class="pmw-quick">' + missing.map(function (d) { return '<button type="button" class="pmw-btn" data-pa="add-quick" data-id="' + d.id + '">+ ' + esc(d.name) + bnOf(d) + "</button>"; }).join("") + '</div></div>' : '') +
         renderGlobalAttributes() +
         present.map(function (d) {
           var open = st.open[d.id] !== false;
@@ -301,7 +303,7 @@
               '<label><input type="checkbox" data-pa="used" data-id="' + d.id + '"' + (used.indexOf(d.id) !== -1 ? " checked" : "") + (d.values.length ? "" : " disabled") + "> Used for variations</label></div></div>" +
               '<div><label>Value(s):</label><textarea data-pa="values" data-id="' + d.id + '"' + (readonly ? " readonly" : "") + ' placeholder="Enter some descriptive text. Use “|” to separate different values.">' +
               esc(d.values.map(function (v) { return v.label; }).join(" | ")) + "</textarea>" +
-              (readonly ? '<p class="pmw-hint">Edit these in ' + esc(d.editIn) + ".</p>" : d.setter ? '<p class="pmw-hint">Type any colour names, separated by “|”, e.g. Navy Blue | Teal Green | Maroon. A photo for each colour is optional (More details → Color variations).</p>' : '<p class="pmw-hint">Custom values are allowed — numbers, letters, ranges or labels (e.g. XS | 2XL | 3XL | 46–52 | Free Size | Custom 1). Separate each value with |, comma or a new line.</p>') + "</div></div>" : "") +
+              (readonly ? '<p class="pmw-hint">Edit these in ' + esc(d.editIn) + ".</p>" : d.setter ? '<p class="pmw-hint">Type any colour names, separated by “|”, e.g. Navy Blue | Teal Green | Maroon. A photo for each colour is optional (More details → Color variations).</p>' : (d.hint ? '<p class="pmw-hint pmw-hint-what"><b>' + esc(d.hint) + '</b></p>' : '') + '<p class="pmw-hint">Custom values are allowed — numbers, letters, ranges or labels (e.g. XS | 2XL | 3XL | 46–52 | Free Size | Custom 1). Separate each value with |, comma or a new line.</p>') + "</div></div>" : "") +
             "</div>";
         }).join("") +
         (present.length ? "" : '<div class="pmw-empty">No attributes yet. Use Add new or Add global.</div>') +
@@ -375,7 +377,7 @@
           var field = box.querySelector('[data-pa="new-name"]');
           var n = norm(field && field.value);
           var wanted = attrIdFromName(n);
-          if (!wanted || !defById(defs, wanted)) { msg("“" + (field && field.value || "") + "” is not an attribute of this product. Use one of: " + defs.map(function (d) { return d.name + (ATTR_BN[d.id] ? " (" + ATTR_BN[d.id] + ")" : ""); }).join(", ") + " — or tap a button below.", "err"); if (field) field.focus(); return; }
+          if (!wanted || !defById(defs, wanted)) { msg("“" + (field && field.value || "") + "” is not an attribute of this product. Use one of: " + defs.map(function (d) { return d.name + bnOf(d); }).join(", ") + " — or tap a button below.", "err"); if (field) field.focus(); return; }
           if (present.indexOf(defById(defs, wanted)) !== -1) { msg("This attribute is already added.", "err"); if (field) field.focus(); return; }
           addAttr(wanted);
         } else if (k === "add-quick") {
