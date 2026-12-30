@@ -12710,6 +12710,15 @@ var CHAT_ORDER_PLACES_ = {"districts":[{"bn":"ঢাকা","en":"Dhaka"},{"bn":
       });
     }
 
+    // "শ্যামলী / 017… / বাসা ৫…": a first line alone above the number is the name, even when an area has the same name
+    // (শ্যামলী, বনানী), as long as the address itself follows. A district name there stays part of the address.
+    var filled = lines.filter(function (l) { return clean(l.value.replace(/\u0002/g, " ")) || l.value.indexOf("\u0002") !== -1; });
+    if (filled.length > 2 &amp;&amp; !filled[0].kind &amp;&amp; !/[\u0002,;|⟦]/.test(filled[0].value) &amp;&amp; /^\s*\u0002/.test(filled[1].value) &amp;&amp; !lines.some(function (l) { return l.kind === "name"; })) {
+      var top = clean(filled[0].value), rest = filled.slice(2).some(function (l) { return l.kind === "address" || (!l.kind &amp;&amp; (ADDRESS_WORD.test(l.value) || district(l.value, places).district)); });
+      var isDistrict = places.districts.some(function (d) { return d.names.indexOf(norm(top)) !== -1; });
+      if (rest &amp;&amp; !isDistrict &amp;&amp; top.length > 1 &amp;&amp; top.length &lt;= 40 &amp;&amp; top.split(" ").length &lt;= 4 &amp;&amp; !/\d/.test(digits(top)) &amp;&amp; !ADDRESS_WORD.test(top) &amp;&amp; !SENTENCE.test(top) &amp;&amp; !GREETING.test(top) &amp;&amp; !colourWords(top).length) { out.name = top; filled[0].value = ""; }
+    }
+
     lines.forEach(function (l, i) {
       var v = clean(l.value.replace(/\u0002/g, " ")), k = l.kind;
       if (!k &amp;&amp; waiting &amp;&amp; v) { k = waiting; }

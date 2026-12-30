@@ -59,3 +59,10 @@ test('page rule: shipping is free from the set number of pieces, otherwise by di
   const N = m.module.exports, D = [{ bn: 'ঢাকা', en: 'Dhaka', fee: 80 }, { bn: 'ফেনী', en: 'Feni', fee: 150 }], set = { freeQty: 3 };
   assert.deepEqual([N.autoCharge('ঢাকা', '', 1, D, set), N.autoCharge('ফেনী', '', 2, D, set), N.autoCharge('ফেনী', '', 3, D, set), N.autoCharge('', 'dhaka', 1, D, set), N.autoCharge('', '', 1, D, { freeQty: 0 })], [80, 150, 0, 80, 150]);
 });
+test('a name that is also an area (শ্যামলী, বনানী) above the number is the name; a district there is not', () => {
+  const tail = '\n01711111111\nSize- 44\nবাসা ৪/১সি, সেনপাড়া\nমিরপুর ১০\nTotal = 980 taka';
+  const r = go('শ্যামলী' + tail);
+  assert.deepEqual(pick(r), ['শ্যামলী', '01711111111', 'বাসা ৪/১সি, সেনপাড়া, মিরপুর ১০', 'ঢাকা']); assert.equal(r.total, 980);
+  assert.equal(go('ফেনী' + tail).name, '');
+  assert.equal(go('শ্যামলী\n01711111111').name, '');
+});
