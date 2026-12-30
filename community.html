@@ -35,37 +35,82 @@
   <div id="site-header-mount"></div>
 
   <main class="cf" id="maCommunity">
-    <header class="cf-top">
-      <div class="cf-brand">
-        <span class="cf-brand-name">Muslim Abaya</span><span class="cf-brand-sep" aria-hidden="true"></span><span class="cf-brand-kicker">COMMUNITY</span>
-        <p class="cf-brand-sub">ক্রেতাদের আসল স্টাইলিং, রিভিউ ও মডেস্ট লুক</p>
+    <div class="cf-hero">
+      <div class="cf-hero-bar">
+        <a class="cf-pill" href="/"><span aria-hidden="true">‹</span> Shop</a>
+        <span class="cf-hero-tools">
+          <button type="button" class="cf-round" data-cf-notify="1" aria-label="Notifications"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg><i class="cf-dot" hidden></i></button>
+          <button type="button" class="cf-round" data-cf-share-page="1" aria-label="কমিউনিটির লিংক শেয়ার করুন"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 11 7.6-3.8M8.2 13l7.6 3.8"/></svg></button>
+        </span>
       </div>
-      <button type="button" class="cf-plus" data-cf-compose="review" aria-label="নতুন পোস্ট">+</button>
-    </header>
-    <h1 class="cf-sr">কমিউনিটি ফিড</h1>
+      <div class="cf-say" id="cfSay" aria-hidden="true">
+        <p class="is-on"><span>Share your</span><b>modesty</b><span>inside the</span><span><strong>Muslim Abaya</strong> community</span><span>of real customers</span></p>
+        <p><span>Alhamdulillah</span><b>together</b><span>real outfit reviews,</span><span><strong>honest styling</strong> &amp; size advice</span><span>for every sister</span></p>
+      </div>
+      <div class="cf-say-dots"><button type="button" class="is-on" data-cf-say="0" aria-label="লেখা ১"></button><button type="button" data-cf-say="1" aria-label="লেখা ২"></button></div>
+    </div>
+    <div class="cf-group">
+      <div><h1>Muslim Abaya Community</h1><p>Public Group<span id="cfCount"></span></p></div>
+      <button type="button" class="cf-about-btn" id="cfAboutBtn" aria-expanded="false" aria-controls="cfAbout"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8h.01"/></svg> About <span aria-hidden="true">⌄</span></button>
+    </div>
+    <section class="cf-about" id="cfAbout" hidden>
+      <h2>ABOUT THIS COMMUNITY</h2>
+      <p>নিজের আসল লুক, স্টাইলিং আইডিয়া, ফেব্রিক ও সাইজের প্রশ্ন আর সৎ রিভিউ শেয়ার করার জায়গা।</p>
+      <h3>Community Guidelines</h3>
+      <ol><li>সবার সাথে সম্মান ও ভদ্রতা বজায় রাখুন।</li><li>নিজের আসল ছবি ও সৎ মতামত দিন।</li><li>স্প্যাম, বাইরের বিজ্ঞাপনের লিংক বা রিসেলিং পোস্ট দেবেন না।</li><li>প্রতিটি পোস্ট আমরা দেখে নিয়ে তারপর প্রকাশ করি।</li></ol>
+    </section>
 
+    <div class="cf-layout">
+    <aside class="cf-side">
+      <a class="cf-me" href="/account"><span class="cf-avatar" id="cfSideAvatar" aria-hidden="true">?</span><span><strong id="cfSideName">অতিথি</strong><small id="cfSideNote">লগইন করুন</small></span></a>
+      <nav aria-label="কমিউনিটি মেনু">
+        <button type="button" class="cf-nav-item is-active" data-cf-view="feed"><span class="cf-nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg></span><span>Feed</span></button>
+        <button type="button" class="cf-nav-item" data-cf-view="explore"><span class="cf-nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></span><span>Explore</span></button>
+        <button type="button" class="cf-nav-item" data-cf-view="reels"><span class="cf-nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9h17M8 4l2 5M14 4l2 5"/><path d="m10.5 12.5 4 2.3-4 2.3z"/></svg></span><span>Reels</span></button>
+        <hr>
+        <button type="button" class="cf-nav-item" data-cf-view="saved"><span class="cf-nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h12v17l-6-4-6 4z"/></svg></span><span>Saved</span></button>
+        <button type="button" class="cf-nav-item" data-cf-notify="1"><span class="cf-nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/></svg></span><span>Notifications</span><i class="cf-dot" hidden></i></button>
+        <a class="cf-nav-item" href="/"><span class="cf-nav-ico"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"/></svg></span><span>Website / Shop</span><span class="cf-nav-go" aria-hidden="true">›</span></a>
+      </nav>
+      <button type="button" class="cf-create" data-cf-compose="review">+ Create Post</button>
+    </aside>
+
+    <div class="cf-main">
+    <div class="cf-only-feed">
     <div class="cf-stories" id="cfStories" aria-label="সাম্প্রতিক লুক">
       <button type="button" class="cf-story cf-story-me" data-cf-compose="look"><span class="cf-story-ring"><span class="cf-story-plus">+</span></span><span class="cf-story-name">আপনার লুক</span></button>
     </div>
 
-    <button type="button" class="cf-prompt" data-cf-compose="review">
+    <div class="cf-share-box">
       <span class="cf-avatar cf-avatar-me" id="cfMeAvatar" aria-hidden="true">?</span>
-      <span class="cf-prompt-text">আপনার লুক, রিভিউ বা স্টাইলিং প্রশ্ন শেয়ার করুন…</span>
-    </button>
+      <button type="button" class="cf-prompt" data-cf-compose="review"><span class="cf-prompt-text">পোস্ট বা রিভিউ শেয়ার করুন…</span></button>
+      <button type="button" class="cf-round is-plain" data-cf-compose="look" aria-label="ছবি বা ভিডিও দিন"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></button>
+      <button type="button" class="cf-round is-plain" data-cf-compose="poll" aria-label="পোল দিন"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg></button>
+    </div>
 
     <nav class="cf-tabs" role="tablist" aria-label="ফিড বাছাই">
-      <button type="button" class="cf-tab is-active" data-cf-tab="all" role="tab" aria-selected="true">সব পোস্ট</button>
-      <button type="button" class="cf-tab" data-cf-tab="review" role="tab" aria-selected="false">আউটফিট রিভিউ</button>
-      <button type="button" class="cf-tab" data-cf-tab="look" role="tab" aria-selected="false">স্টাইলিং লুক</button>
-      <button type="button" class="cf-tab" data-cf-tab="poll" role="tab" aria-selected="false">পোল</button>
-      <button type="button" class="cf-tab" data-cf-tab="question" role="tab" aria-selected="false">প্রশ্নোত্তর</button>
-      <button type="button" class="cf-tab" data-cf-tab="saved" role="tab" aria-selected="false">সেভ করা লুক</button>
+      <button type="button" class="cf-tab is-active" data-cf-tab="all" role="tab" aria-selected="true">For You</button>
+      <button type="button" class="cf-tab" data-cf-tab="review" role="tab" aria-selected="false">Reviews</button>
+      <button type="button" class="cf-tab" data-cf-tab="look" role="tab" aria-selected="false">Styling</button>
+      <button type="button" class="cf-tab" data-cf-tab="poll" role="tab" aria-selected="false">Polls</button>
+      <button type="button" class="cf-tab" data-cf-tab="question" role="tab" aria-selected="false">Q&amp;A</button>
+      <button type="button" class="cf-tab" data-cf-tab="saved" role="tab" aria-selected="false">Saved</button>
       <button type="button" class="cf-tab cf-tab-search" data-cf-search="1" aria-label="খুঁজুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg></button>
     </nav>
     <form class="cf-search" id="cfSearch" role="search" hidden>
       <input type="search" name="q" placeholder="পোস্টে খুঁজুন (যেমন: সাইজ, নিদা, বিয়ে)" maxlength="60" aria-label="পোস্টে খুঁজুন">
       <button type="submit">খুঁজুন</button>
     </form>
+
+    </div>
+    <div class="cf-only-explore" hidden>
+      <div class="cf-ex-top">
+        <form class="cf-ex-search" id="cfExSearch" role="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input type="search" name="q" maxlength="60" placeholder="লুক, আবায়া, নাম বা #হ্যাশট্যাগ খুঁজুন…" aria-label="Explore-এ খুঁজুন"></form>
+        <span class="cf-ex-mode"><button type="button" class="is-active" data-cf-mode="grid" aria-label="গ্রিড"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"/></svg></button><button type="button" data-cf-mode="list" aria-label="তালিকা"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v6H4zM4 14h16v5H4z"/></svg></button></span>
+      </div>
+      <div class="cf-chips"><button type="button" class="cf-chip is-active" data-cf-media="any">All</button><button type="button" class="cf-chip" data-cf-media="photo">Photos</button><button type="button" class="cf-chip" data-cf-media="video">Videos</button><span id="cfTags"></span></div>
+    </div>
+    <div class="cf-only-reels cf-reel-head" hidden><div><h2>Muslim Abaya Reels</h2><p>ছোট আনবক্সিং ও স্টাইলিং ভিডিও</p></div><button type="button" class="cf-create" data-cf-compose="look">+ Share Reel</button></div>
 
     <section class="cf-mine" id="cfMine" hidden></section>
     <p class="cf-status" id="cfStatus" aria-live="polite">লোড হচ্ছে…</p>
@@ -74,7 +119,31 @@
       <button type="button" class="cf-more" id="cfMore">আরও লুক দেখুন <span aria-hidden="true">⌄</span></button>
       <p class="cf-more-note" id="cfMoreNote"></p>
     </div>
+    </div>
+
+    <aside class="cf-rail">
+      <section class="cf-card"><h2>যাচাইকৃত ব্যাজ নিন</h2><p>ডেলিভারি পাওয়া অর্ডার ট্যাগ করে রিভিউ দিলে আপনার পোস্টে “যাচাইকৃত” ব্যাজ বসে।</p><button type="button" class="cf-create" data-cf-compose="review">রিভিউ দিন</button></section>
+      <section class="cf-card" id="cfMediaCard" hidden><div class="cf-card-head"><h2>RECENT MEDIA</h2><button type="button" data-cf-view="explore">See all</button></div><div class="cf-media" id="cfMedia"></div></section>
+    </aside>
+    </div>
   </main>
+
+  <nav class="cf-bnav" aria-label="কমিউনিটি নিচের মেনু">
+    <button type="button" class="is-active" data-cf-view="feed"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 11 8-7 8 7v9H4z"/><path d="M10 20v-6h4v6"/></svg><span>Feed</span></button>
+    <button type="button" data-cf-view="explore"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span>Explore</span></button>
+    <button type="button" class="cf-bnav-add" data-cf-compose="review" aria-label="নতুন পোস্ট">+</button>
+    <button type="button" data-cf-view="reels"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9h17M8 4l2 5M14 4l2 5"/><path d="m10.5 12.5 4 2.3-4 2.3z"/></svg><span>Reels</span></button>
+    <a href="/account"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c0-3.6 3-5.6 7-5.6s7 2 7 5.6"/></svg><span>Profile</span></a>
+  </nav>
+
+  <div class="cf-drawer" id="cfNotify" role="dialog" aria-modal="true" aria-label="Notifications" hidden>
+    <div class="cf-sheet-back" data-cf-close="notify"></div>
+    <div class="cf-drawer-card">
+      <header class="cf-sheet-head"><h2>Notifications</h2><button type="button" class="cf-x" data-cf-close="notify" aria-label="বন্ধ করুন">×</button></header>
+      <div class="cf-chips"><button type="button" class="cf-chip is-active" data-cf-nf="all">All</button><button type="button" class="cf-chip" data-cf-nf="reply">Replies</button><button type="button" class="cf-chip" data-cf-nf="reaction">Reactions</button><button type="button" class="cf-chip" data-cf-nf="status">My posts</button></div>
+      <div id="cfNotifyList"></div>
+    </div>
+  </div>
 
   <div class="cf-sheet" id="cfComposer" role="dialog" aria-modal="true" aria-labelledby="cfComposeTitle" hidden>
     <div class="cf-sheet-back" data-cf-close="composer"></div>
@@ -99,6 +168,8 @@
           <span class="cf-drop-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg></span>
           <strong>ছবি দিন (সর্বোচ্চ ৫টা)</strong><small>ছবি ছোট করে দ্রুত লোড হওয়ার মতো করে আপলোড হয়</small></label>
         <div class="cf-thumbs" id="cfThumbs"></div>
+        <label class="cf-video-pick"><input type="file" id="cfVideo" accept="video/mp4,video/webm,video/quicktime" hidden>🎬 ভিডিও দিন (৬০ সেকেন্ড, সর্বোচ্চ ৩০ MB)</label>
+        <div class="cf-video-show" id="cfVideoShow" hidden></div>
       </div>
       <div class="cf-tag">
         <div class="cf-tag-row"><span>🛍 পোশাক ট্যাগ করুন (যাচাইকৃত রিভিউ)</span><button type="button" class="cf-link" id="cfPickOrder">+ আমার অর্ডার থেকে বাছুন</button></div>

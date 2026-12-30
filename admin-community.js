@@ -33,6 +33,7 @@
         (p.body ? '<p class="cmx-text">' + esc(p.body) + "</p>" : "") +
         (p.poll && p.poll.length ? '<ol class="cmx-poll">' + p.poll.map(function (o) { return "<li>" + esc(o) + "</li>"; }).join("") + "</ol>" : "") +
         (p.photos && p.photos.length ? '<div class="cmx-photos">' + p.photos.map(function (u) { return '<a href="' + esc(u) + '" target="_blank" rel="noopener"><img src="' + esc(u) + '" alt="পোস্টের ছবি" loading="lazy"></a>'; }).join("") + "</div>" : "") +
+        (p.video ? '<video src="' + esc(p.video) + '" controls preload="metadata" playsinline style="display:block;max-width:220px;max-height:320px;margin:8px 0;background:#000"></video>' : "") +
         (p.product && p.product.id ? '<div>ট্যাগ করা পণ্য: <a href="/product/' + encodeURIComponent(p.product.id) + '" target="_blank" rel="noopener">' + esc(p.product.name || p.product.id) + "</a></div>" : "") +
         '<div class="cmx-actions">' + actions + "</div></li>";
     }).join("");

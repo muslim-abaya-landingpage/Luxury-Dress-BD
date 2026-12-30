@@ -16,11 +16,12 @@
  */
 export const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZv7KU0JMY90576HoRF8wtHmEgW2ggkTxAoQKjO6on1cactlDgJDhoRLndCh3kK_hz/exec';
 export const PHOTO_RE = /^https:\/\/images\.muslimabaya\.com\/reviews\/\d{4}\/[a-f0-9-]{36}\.webp$/;
+export const VIDEO_RE = /^https:\/\/images\.muslimabaya\.com\/reviews\/\d{4}\/[a-f0-9-]{36}\.(?:mp4|webm)$/;
 export const KINDS = ['review', 'look', 'poll', 'question'];
 export const REACTIONS = ['love', 'dua', 'like'];
 const PAGE = 12;
 const AUTH_TTL_MS = 30 * 60 * 1000;
-const LIMITS = { post: { n: 5, ms: 24 * 3600e3 }, comment: { n: 30, ms: 3600e3 } };
+const LIMITS = { post: { n: 5, ms: 24 * 3600e3 }, comment: { n: 30, ms: 3600e3 }, video: { n: 4, ms: 24 * 3600e3 } };
 
 const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS cm_posts (id TEXT PRIMARY KEY, kind TEXT NOT NULL, body TEXT NOT NULL DEFAULT '', photos TEXT NOT NULL DEFAULT '[]',
@@ -43,7 +44,7 @@ export async function ensureSchema(db) {
   if (!schemaReady) schemaReady = (async () => {
     for (const sql of SCHEMA) await db.prepare(sql).run();
     // Columns added later (Dec 2026).
-    for (const col of ['size', 'source']) {
+    for (const col of ['size', 'source', 'video']) {
       try { await db.prepare(`ALTER TABLE cm_posts ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`).run(); } catch (e) { if (!/duplicate column/i.test(String(e && e.message))) throw e; }
     }
   })().catch((e) => { schemaReady = null; throw e; });
@@ -82,15 +83,16 @@ export function validatePost(input) {
   if (!kind) return { error: 'BAD_KIND' };
   const body = cleanText(input.body, 1500);
   const photos = (Array.isArray(input.photos) ? input.photos : []).map((u) => String(u || '')).filter((u, i, a) => PHOTO_RE.test(u) && a.indexOf(u) === i).slice(0, 5);
+  const video = VIDEO_RE.test(String(input.video || '')) ? String(input.video) : '';
   let poll = [];
   if (kind === 'poll') {
     poll = (Array.isArray(input.poll) ? input.poll : []).map((o) => cleanText(o, 80)).filter(Boolean).slice(0, 4);
     if (poll.length < 2) return { error: 'POLL_OPTIONS' };
     if (!body) return { error: 'EMPTY' };
   }
-  if (!body && !photos.length) return { error: 'EMPTY' };
-  if (kind === 'look' && !photos.length) return { error: 'PHOTO_REQUIRED' };
-  return { post: { kind, body, photos, poll, product: cleanProduct(input.product), size: cleanSize(input.size), orderId: cleanText(input.orderId, 60) } };
+  if (!body && !photos.length && !video) return { error: 'EMPTY' };
+  if (kind === 'look' && !photos.length && !video) return { error: 'PHOTO_REQUIRED' };
+  return { post: { kind, body, photos, video, poll, product: cleanProduct(input.product), size: cleanSize(input.size), orderId: cleanText(input.orderId, 60) } };
 }
 
 async function postJson(fetchImpl, url, fields) {
@@ -128,7 +130,7 @@ export async function orderIsDelivered(token, orderId, deps = {}) {
   } catch (e) { return false; }
 }
 
-async function underLimit(db, userKey, kind, now) {
+export async function underLimit(db, userKey, kind, now) {
   const lim = LIMITS[kind];
   const row = await db.prepare('SELECT COUNT(*) AS n FROM cm_rate WHERE user_key = ? AND kind = ? AND at > ?').bind(userKey, kind, now - lim.ms).first();
   if ((row && row.n) >= lim.n) return false;
@@ -143,7 +145,7 @@ export function rowToPost(r) {
   return {
     id: r.id, kind: r.kind, body: r.body, photos: parseJson(r.photos, []), poll: parseJson(r.poll, []),
     product: parseJson(r.product || 'null', null), name: r.author_name, verified: !!r.verified,
-    size: r.size || '', status: r.status, createdAt: r.created_at, legacy: false,
+    size: r.size || '', video: r.video || '', status: r.status, createdAt: r.created_at, legacy: false,
   };
 }
 
@@ -189,7 +191,21 @@ async function decorate(db, posts) {
   return posts;
 }
 
-/** Public feed. tab: all | review | look | poll | question. Returns {posts, next, total, stories?}. */
+/** Hashtags in a post, in the writer's own spelling. */
+export function hashtags(text) { return String(text || '').match(/#[\p{L}\p{M}\p{N}_]{2,40}/gu) || []; }
+
+/** Most used hashtags in the published posts. */
+function topTags(all) {
+  const by = new Map();
+  for (const p of all) for (const k of new Set(hashtags(p.body).map((t) => t.toLowerCase()))) {
+    const hit = by.get(k) || { tag: hashtags(p.body).find((t) => t.toLowerCase() === k), n: 0 };
+    hit.n++; by.set(k, hit);
+  }
+  return [...by.values()].sort((a, b) => b.n - a.n).slice(0, 8).map((x) => x.tag);
+}
+
+/** Public feed. tab: all | review | look | poll | question; media: '' | any | photo | video.
+ *  Returns {posts, next, total} and, on the first page, {stories, tags, media, published}. */
 export async function listFeed(db, request, opts = {}, deps = {}) {
   const tab = ['review', 'look', 'poll', 'question'].includes(opts.tab) ? opts.tab : 'all';
   const q = cleanText(opts.q, 60).toLowerCase();
@@ -198,12 +214,19 @@ export async function listFeed(db, request, opts = {}, deps = {}) {
   let all = (rows.results || []).map(rowToPost).concat(await legacyReviews(request, deps));
   all.sort((a, b) => b.createdAt - a.createdAt);
   const stories = offset === 0 ? storiesFrom(all) : undefined;
+  const first = offset === 0 ? {
+    tags: topTags(all), published: all.length,
+    media: all.flatMap((p) => p.photos.map((photo) => ({ id: p.id, photo }))).slice(0, 9),
+  } : {};
+  if (opts.media === 'any') all = all.filter((p) => p.photos.length || p.video);
+  if (opts.media === 'photo') all = all.filter((p) => p.photos.length);
+  if (opts.media === 'video') all = all.filter((p) => p.video);
   if (opts.photos) all = all.filter((p) => p.photos.length && (p.kind === 'review' || p.kind === 'look'));
   if (tab !== 'all') all = all.filter((p) => p.kind === tab);
   if (q) all = all.filter((p) => (p.body + ' ' + p.name + ' ' + (p.product ? p.product.name : '') + ' ' + p.poll.join(' ')).toLowerCase().includes(q));
   const page = await decorate(db, all.slice(offset, offset + PAGE));
   const next = offset + PAGE < all.length ? String(offset + PAGE) : '';
-  return { posts: page, next, total: all.length, stories };
+  return Object.assign({ posts: page, next, total: all.length, stories }, first);
 }
 
 function storiesFrom(all) {
@@ -278,15 +301,33 @@ export async function customerAction(db, request, body, deps = {}) {
     if (!(await underLimit(db, me.userKey, 'post', now))) return { ok: false, error: 'TOO_MANY', status: 429 };
     const verified = v.post.orderId ? await orderIsDelivered(body.token, v.post.orderId, deps) : false;
     const id = 'p' + uuid().replace(/-/g, '').slice(0, 15);
-    await db.prepare(`INSERT INTO cm_posts (id, kind, body, photos, poll, product, author_key, author_name, verified, order_id, status, created_at, size)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?)`).bind(id, v.post.kind, v.post.body, JSON.stringify(v.post.photos), JSON.stringify(v.post.poll),
-      v.post.product ? JSON.stringify(v.post.product) : '', me.userKey, me.name, verified ? 1 : 0, verified ? v.post.orderId : '', now, v.post.size).run();
+    await db.prepare(`INSERT INTO cm_posts (id, kind, body, photos, poll, product, author_key, author_name, verified, order_id, status, created_at, size, video)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?)`).bind(id, v.post.kind, v.post.body, JSON.stringify(v.post.photos), JSON.stringify(v.post.poll),
+      v.post.product ? JSON.stringify(v.post.product) : '', me.userKey, me.name, verified ? 1 : 0, verified ? v.post.orderId : '', now, v.post.size, v.post.video).run();
     return { ok: true, id, status: 'pending', verified };
   }
 
   if (action === 'mine') {
     const r = await db.prepare("SELECT * FROM cm_posts WHERE author_key = ? AND status != 'removed' ORDER BY created_at DESC LIMIT 30").bind(me.userKey).all();
     return { ok: true, posts: await decorate(db, (r.results || []).map(rowToPost)) };
+  }
+
+  // What happened on this customer's own posts: approval, comments and reactions by other people.
+  if (action === 'notifications') {
+    const own = (await db.prepare("SELECT id, body, status, reviewed_at FROM cm_posts WHERE author_key = ? AND status != 'removed' ORDER BY created_at DESC LIMIT 50").bind(me.userKey).all()).results || [];
+    if (!own.length) return { ok: true, items: [] };
+    const title = {}, items = [];
+    for (const p of own) {
+      title[p.id] = cleanText(p.body, 60);
+      if (p.reviewed_at && (p.status === 'approved' || p.status === 'rejected')) items.push({ type: 'status', status: p.status, postId: p.id, post: title[p.id], at: p.reviewed_at });
+    }
+    const live = own.filter((p) => p.status === 'approved').map((p) => p.id);
+    if (live.length) {
+      const m = live.map(() => '?').join(',');
+      for (const c of (await db.prepare(`SELECT post_id, name, body, created_at FROM cm_comments WHERE status = 'ok' AND user_key != ? AND post_id IN (${m}) ORDER BY created_at DESC LIMIT 40`).bind(me.userKey, ...live).all()).results || []) items.push({ type: 'reply', postId: c.post_id, post: title[c.post_id], name: c.name, text: cleanText(c.body, 120), at: c.created_at });
+      for (const r of (await db.prepare(`SELECT post_id, COUNT(*) AS n, MAX(created_at) AS at FROM cm_reacts WHERE user_key != ? AND post_id IN (${m}) GROUP BY post_id`).bind(me.userKey, ...live).all()).results || []) items.push({ type: 'reaction', postId: r.post_id, post: title[r.post_id], count: r.n, at: r.at });
+    }
+    return { ok: true, items: items.sort((a, b) => b.at - a.at).slice(0, 60) };
   }
 
   if (action === 'state') {

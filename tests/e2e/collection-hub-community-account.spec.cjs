@@ -111,6 +111,34 @@ test.describe('community feed', () => {
     expect(calls.map((c) => c.action)).toEqual(expect.arrayContaining(['react', 'vote', 'save', 'comment', 'create']));
   });
 
+  for (const width of [390, 1280]) {
+    test(`Explore, Reels, About and Notifications @${width}px`, async ({ page }) => {
+      const calls = [], gets = [];
+      await mock(page, calls);
+      page.on('request', (r) => { if (r.method() === 'GET' && /\/api\/community\?/.test(r.url())) gets.push(new URL(r.url()).searchParams.get('media')); });
+      await page.addInitScript(() => localStorage.setItem('ma_auth_session', JSON.stringify({ token: 't1', email: 'a@example.com', name: 'Ayesha', expires: Date.now() + 864e5 })));
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/community.html');
+      const nav = page.locator(width > 768 ? '.cf-side' : '.cf-bnav');
+      await page.locator('#cfAboutBtn').click();
+      await expect(page.locator('#cfAbout')).toBeVisible();
+      await page.locator('#cfAboutBtn').click();
+      await nav.locator('[data-cf-view="explore"]').click();
+      await expect(page.locator('.cf-tile')).toHaveCount(2);
+      await page.locator('[data-cf-mode="list"]').click();
+      await expect(page.locator('.cf-post')).toHaveCount(2);
+      await nav.locator('[data-cf-view="reels"]').click();
+      await expect(page.locator('.cf-reel-head')).toBeVisible();
+      await expect.poll(() => gets.filter(Boolean)).toEqual(['any', 'video']);
+      await page.locator('.cf-hero-tools [data-cf-notify]').click();
+      await expect(page.locator('#cfNotifyList')).toContainText('নতুন কিছু নেই');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#cfNotify')).toBeHidden();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
+
   test('empty feed says so (no sample posts)', async ({ page }) => {
     await page.route('**/api/community**', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"posts":[],"next":"","total":0,"stories":[]}' }));
     await page.goto('/community.html');

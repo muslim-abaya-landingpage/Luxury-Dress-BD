@@ -545,7 +545,7 @@ function buildNavMenuItems() {
     if (desktop) {
       desktop.innerHTML = items.map(function (it) {
         return renderDesktopMenuItem(it, items);
-      }).join("");
+      }).join("") + '<li><a class="nav-link-community" href="' + siteHref("/community") + '">COMMUNITY</a></li>';
     }
     var mobile = document.getElementById("mnpBody");
     if (mobile) {
