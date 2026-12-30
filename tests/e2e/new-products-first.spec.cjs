@@ -118,3 +118,26 @@ test('Quick / bulk upload: a new product goes first, an updated one keeps its pl
   expect(list[2].dateAdded).toBe(old[1].dateAdded);
   expect(list[2].addedAt).toBeUndefined();
 });
+
+test('Sorting → Newest first puts a category in upload-date order; same-day products keep theirs', async ({ page }) => {
+  await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => { window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, { isReady: () => true, publish: (files) => { window.__published = files; return Promise.resolve({ ok: true }); } }); });
+  const read = (text) => { const w = {}; new Function('window', text)(w); return w.CATEGORY_PRODUCTS; };
+  const before = await page.evaluate(() => window.MA_RAW_CATEGORY_PRODUCTS || window.CATEGORY_PRODUCTS);
+  await page.click('#pmSortingLink');
+  // Start from a wrong order, whatever the catalog holds today.
+  await page.selectOption('#pmSortCat', 'tops-kurti');
+  await page.click('[data-sort-down="0"]');
+  await page.click('#pmSortNewest');
+  await expect(page.locator('#pmSortMsg')).toContainText('Order changed');
+  await page.click('#pmSortSave');
+  await expect(page.locator('#pmSortMsg')).toContainText('Order saved');
+  const after = read(await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content));
+  const time = (p) => Number(p.addedAt) || Date.parse(String(p.dateAdded || '').slice(0, 10) + 'T00:00:00+06:00') || 0;
+  const times = after['tops-kurti'].map(time);
+  expect(times).toEqual(times.slice().sort((a, b) => b - a));
+  expect(after['tops-kurti'].map((p) => p.id).sort()).toEqual(before['tops-kurti'].map((p) => p.id).sort());
+  expect(after.abaya.map((p) => p.id)).toEqual(before.abaya.map((p) => p.id));
+});

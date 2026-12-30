@@ -3002,7 +3002,7 @@
       '<p><button type="button" class="pm-wp-back" id="pmSortBack">← All products</button></p>' +
       '<p class="pm-wp-hint">Drag products (or use ↑ ↓) into the order customers should see them in this category, then <b>Save order</b>. Featured products still show first.</p>' +
       '<div class="pm-wp-actions"><select id="pmSortCat" aria-label="Category">' + sections.map(function (sec) { return '<option value="' + escapeAttr(sec.key) + '"' + (sec.key === key ? " selected" : "") + '>' + escapeHtml(enName(sec)) + ' (' + (products[sec.key] || []).filter(function (q) { return q && q.isImageView !== true && productStatus(q) !== "trash"; }).length + ')</option>'; }).join("") + '</select>' +
-      ' <button type="button" class="pm-wp-primary" id="pmSortSave">Save order</button> <span id="pmSortMsg" role="status"></span></div>' +
+      ' <button type="button" class="pm-wp-button" id="pmSortNewest" title="By upload date. Products of the same day keep their order.">Newest first</button> <button type="button" class="pm-wp-primary" id="pmSortSave">Save order</button> <span id="pmSortMsg" role="status"></span></div>' +
       '<ol class="pm-sort-list" id="pmSortList">' + shown.map(function (p, i) {
         var img = resolveImgForPreview(p.imageCard || p.image);
         return '<li draggable="true" data-sort-i="' + i + '"><span class="pm-sort-handle" aria-hidden="true">⋮⋮</span>' +
@@ -3027,6 +3027,12 @@
       order.splice(to, 0, item);
       apply();
     }
+    bindById("pmSortNewest", "click", function () {
+      var time = window.maCatalog.addedTime;
+      order = order.map(function (p, i) { return { p: p, i: i, t: time(p) }; })
+        .sort(function (a, b) { return (b.t - a.t) || (a.i - b.i); }).map(function (x) { return x.p; });
+      apply();
+    });
     bindById("pmSortBack", "click", function () { sortingMode = false; renderMain(); });
     bindById("pmSortCat", "change", function (e) { sortingCat = e.target.value; renderSortingView(); });
     mainEl.querySelectorAll("[data-sort-up]").forEach(function (b) { b.addEventListener("click", function () { var i = +b.getAttribute("data-sort-up"); move(i, i - 1); }); });
