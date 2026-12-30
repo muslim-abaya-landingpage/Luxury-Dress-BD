@@ -192,3 +192,53 @@ test('an older database gets the new columns without losing posts', async () => 
   resetSchemaFlag();
   assert.equal((await s.get('')).posts[0].size, '');
 });
+
+test('Explore, Reels, hashtags and recent media come from published posts only', async () => {
+  const s = setup();
+  const VIDEO = PHOTO.replace('.webp', '.mp4');
+  const a = await s.post({ action: 'create', token: 'tA', post: { kind: 'review', body: 'সুন্দর #নিদা #Eid', photos: [PHOTO] } });
+  const b = await s.post({ action: 'create', token: 'tB', post: { kind: 'look', body: '#eid', video: VIDEO } });
+  await s.post({ action: 'create', token: 'tB', post: { kind: 'look', body: '#hidden', photos: [PHOTO] } });
+  for (const p of [a, b]) await s.post({ action: 'admin_status', adminToken: 'admin', postId: p.id, status: 'approved' });
+  const feed = await s.get('');
+  assert.equal(feed.published, 2);
+  assert.deepEqual(feed.tags.map((x) => x.toLowerCase()), ['#eid', '#নিদা']);
+  assert.deepEqual(feed.media, [{ id: a.id, photo: PHOTO }]);
+  assert.deepEqual((await s.get('?media=video')).posts.map((p) => p.video), [VIDEO]);
+  assert.deepEqual((await s.get('?media=photo')).posts.map((p) => p.id), [a.id]);
+  assert.equal((await s.get('?media=any')).total, 2);
+  assert.equal(validatePost({ kind: 'look', video: 'https://evil.example/a.mp4' }).error, 'EMPTY');
+});
+
+test('notifications: own posts only, never the customer\'s own actions', async () => {
+  const s = setup();
+  const p = await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'কোন সাইজ?' } });
+  assert.equal((await s.post({ action: 'notifications', token: 'bad' })).http, 401);
+  await s.post({ action: 'admin_status', adminToken: 'admin', postId: p.id, status: 'approved' });
+  await s.post({ action: 'comment', token: 'tA', postId: p.id, body: 'নিজের মন্তব্য' });
+  await s.post({ action: 'comment', token: 'tB', postId: p.id, body: '৫৪ নিন' });
+  await s.post({ action: 'react', token: 'tB', postId: p.id, reaction: 'love' });
+  const n = await s.post({ action: 'notifications', token: 'tA' });
+  assert.deepEqual(n.items.map((x) => x.type), ['reaction', 'reply', 'status']);
+  assert.equal(n.items[1].text, '৫৪ নিন');
+  assert.deepEqual((await s.post({ action: 'notifications', token: 'tB' })).items, []);
+});
+
+test('video upload: sign-in, real video bytes and a daily limit', async () => {
+  const { handleCommunityVideo } = await import('../../functions/api/community-video.js');
+  const s = setup();
+  const put = [];
+  const env = Object.assign({}, s.env, { PRODUCT_IMAGES: { put: async (k, v, o) => put.push([k, o.httpMetadata.contentType]) } });
+  const deps = { cache: null, now: () => 1_800_000_000_000, uuid: () => '11111111-2222-3333-4444-555555555555',
+    fetch: async (u, i) => new Response(JSON.stringify(new URLSearchParams(String(i.body)).get('Token') === 'tA' ? { ok: true, email: 'a@x.com', name: 'A' } : { ok: false })) };
+  const send = (token, bytes) => handleCommunityVideo(new Request('https://muslimabaya.com/api/community-video', { method: 'POST', body: bytes, headers: { 'X-Customer-Token': token } }), env, deps);
+  const mp4 = new Uint8Array(32); mp4.set([0, 0, 0, 24, 102, 116, 121, 112]);
+  assert.equal((await send('bad', mp4)).status, 401);
+  assert.equal((await send('tA', new Uint8Array(32))).status, 400);
+  const ok = await (await send('tA', mp4)).json();
+  assert.equal(validatePost({ kind: 'look', video: ok.url }).post.video, ok.url);
+  for (let i = 0; i < 3; i++) assert.equal((await send('tA', mp4)).status, 200);
+  assert.equal((await send('tA', mp4)).status, 429);
+  assert.equal(put.length, 4);
+  assert.equal(put[0][1], 'video/mp4');
+});

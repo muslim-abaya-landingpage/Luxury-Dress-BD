@@ -122,7 +122,7 @@ for (const spec of paths) {
       // branch only. The production scan is intentionally read-only and
       // reports the currently deployed state before the PR is merged.
       if (!process.env.E2E_BASE_URL && width <= 390) {
-        if (!spec.admin) {
+        if (!spec.admin && spec.name !== 'community') { // /community has its own top bar instead of the shop header
           const search = await page.locator('#navSearchOpen').evaluate(el => {
             const r = el.getBoundingClientRect();
             return { width: Math.round(r.width), height: Math.round(r.height) };

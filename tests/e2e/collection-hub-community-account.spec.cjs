@@ -111,6 +111,64 @@ test.describe('community feed', () => {
     expect(calls.map((c) => c.action)).toEqual(expect.arrayContaining(['react', 'vote', 'save', 'comment', 'create']));
   });
 
+  for (const width of [390, 1280]) {
+    test(`Explore, Reels, About and Notifications @${width}px`, async ({ page }) => {
+      const calls = [], gets = [];
+      await mock(page, calls);
+      page.on('request', (r) => { if (r.method() === 'GET' && /\/api\/community\?/.test(r.url())) gets.push(new URL(r.url()).searchParams.get('media')); });
+      await page.addInitScript(() => localStorage.setItem('ma_auth_session', JSON.stringify({ token: 't1', email: 'a@example.com', name: 'Ayesha', expires: Date.now() + 864e5 })));
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/community.html');
+      const nav = page.locator(width > 768 ? '.cf-side' : '.cf-bnav');
+      await page.locator('#cfAboutBtn').click();
+      await expect(page.locator('#cfAbout')).toBeVisible();
+      await page.locator('#cfAboutBtn').click();
+      await nav.locator('[data-cf-view="explore"]').click();
+      await expect(page.locator('.cf-tile')).toHaveCount(2);
+      await page.locator('[data-cf-mode="list"]').click();
+      await expect(page.locator('.cf-post')).toHaveCount(2);
+      await nav.locator('[data-cf-view="reels"]').click();
+      await expect(page.locator('.cf-reel-head')).toBeVisible();
+      await expect.poll(() => gets.filter(Boolean)).toEqual(['any', 'video']);
+      await page.locator('.cf-hero-tools [data-cf-notify]').click();
+      await expect(page.locator('#cfNotifyList')).toContainText('নতুন কিছু নেই');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#cfNotify')).toBeHidden();
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+      expect(overflow).toBeLessThanOrEqual(1);
+    });
+  }
+
+  for (const width of [390, 1280]) {
+    test(`Shop opens exactly the tagged product, in the colour of the photo, and puts it in the bag @${width}px`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await mock(page, []);
+      const tag = { id: 'premium-cy-fabric-burqa-set-stylish-modest-wear', name: 'Old name', image: '', price: 1 };
+      await page.route('**/api/community?**', async (r) => {
+        tag.image = await page.evaluate((id) => Object.values(window.CATEGORY_PRODUCTS).flat().find((p) => p.id === id).colorVariants[2].image, tag.id);
+        await r.fulfill({ json: { ok: true, posts: [Object.assign({}, posts[0], { product: tag })], next: '', total: 1, stories: [] } });
+      });
+      await page.goto('/community.html');
+      const want = await page.evaluate((id) => { const p = Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => x.id === id); return { name: p.name, price: '৳' + Number(p.price).toLocaleString('en-IN'), color: p.colorVariants[2].colorLabel }; }, tag.id);
+      await expect(page.locator('.cf-shop strong')).toHaveText(want.name); // today's name, not the one saved in the post
+      await page.locator('.cf-shop-btn').click();
+      const bar = page.locator('.ma-psheet.is-side');
+      await expect(bar.locator('.ma-psheet-name')).toHaveText(want.name);
+      await expect(bar.locator('.ma-psheet-bag[data-ready="1"]')).toBeVisible({ timeout: 15000 });
+      await expect(bar.locator('.pqv-color-opt.is-active')).toHaveAttribute('data-color-label', want.color);
+      await expect(bar.locator('.ma-psheet-total')).toContainText(want.color);
+      await expect(bar.locator('.ma-psheet-total')).toContainText(want.price);
+      const box = await bar.locator('.ma-psheet-box').boundingBox();
+      expect(Math.round(box.x + box.width)).toBe(width);
+      await bar.locator('.ma-psheet-bag').click();
+      await expect(bar).toHaveCount(0);
+      const lines = await page.evaluate(() => window.loadStoreCart({ readOnly: true }));
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).toMatchObject({ id: tag.id, colorLabel: want.color });
+      expect('৳' + Number(lines[0].price).toLocaleString('en-IN')).toBe(want.price);
+    });
+  }
+
   test('empty feed says so (no sample posts)', async ({ page }) => {
     await page.route('**/api/community**', (r) => r.fulfill({ contentType: 'application/json', body: '{"ok":true,"posts":[],"next":"","total":0,"stories":[]}' }));
     await page.goto('/community.html');

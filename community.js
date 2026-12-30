@@ -12,11 +12,11 @@
   var KIND_LABEL = { review: "আউটফিট রিভিউ", look: "স্টাইলিং লুক", poll: "পোল", question: "প্রশ্ন" };
   var ERR = {
     AUTH_REQUIRED: "আগে লগইন করুন।", EMPTY: "কিছু লিখুন বা ছবি দিন।", POLL_OPTIONS: "পোলে অন্তত ২টা অপশন দিন।",
-    PHOTO_REQUIRED: "স্টাইলিং লুকে অন্তত একটা ছবি দিন।", TOO_MANY: "অনেকবার পোস্ট/মন্তব্য হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।",
+    PHOTO_REQUIRED: "স্টাইলিং লুকে অন্তত একটা ছবি বা ভিডিও দিন।", TOO_MANY: "অনেকবার পোস্ট/মন্তব্য হয়েছে। কিছুক্ষণ পর চেষ্টা করুন।",
     NOT_FOUND: "পোস্টটি পাওয়া যায়নি।"
   };
 
-  var state = { tab: "all", q: "", next: "", total: 0, posts: [], mine: { reactions: {}, votes: {}, saved: {} }, byId: {}, detail: null };
+  var state = { view: "feed", media: "any", mode: "grid", tag: "", notes: [], nf: "all", tab: "all", q: "", next: "", total: 0, posts: [], mine: { reactions: {}, votes: {}, saved: {} }, byId: {}, detail: null };
   function $(id) { return doc.getElementById(id); }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -67,6 +67,21 @@
         '<img src="' + esc(u) + '" alt="' + esc((p.product && p.product.name) || KIND_LABEL[p.kind] || "ক্রেতার ছবি") + " — ছবি " + (i + 1) + '" loading="lazy" decoding="async">' + more + "</button>";
     }).join("") + "</div>";
   }
+  /* Post text with tappable #hashtags. */
+  function textHtml(s) {
+    return esc(s).replace(/(^|[\s(])(#[\p{L}\p{M}\p{N}_]{2,40})/gu, function (m, pre, tag) { return pre + '<button type="button" class="cf-hash" data-cf-tag="' + tag + '">' + tag + "</button>"; });
+  }
+  function videoHtml(p) {
+    return p.video ? '<video class="cf-video" src="' + esc(p.video) + '" controls playsinline preload="metadata"' + (p.photos && p.photos[0] ? ' poster="' + esc(p.photos[0]) + '"' : "") + "></video>" : "";
+  }
+  function tile(p) {
+    state.byId[p.id] = p;
+    var many = (p.photos || []).length > 1;
+    return '<button type="button" class="cf-tile" data-cf-open="' + esc(p.id) + '" aria-label="' + esc((p.name || "ক্রেতা") + "-এর পোস্ট") + '">' +
+      (p.photos && p.photos[0] ? '<img src="' + esc(p.photos[0]) + '" alt="" loading="lazy" decoding="async">' : '<video src="' + esc(p.video) + '#t=0.1" muted playsinline preload="metadata"></video>') +
+      (p.video ? '<i class="cf-tile-mark">▶</i>' : many ? '<i class="cf-tile-mark">❐</i>' : "") +
+      '<span class="cf-tile-n">♥ ' + (p.reactionTotal || 0) + " &nbsp; 💬 " + (p.comments || 0) + "</span></button>";
+  }
   function pollHtml(p) {
     if (p.kind !== "poll") return "";
     var votes = p.votes || [];
@@ -79,15 +94,38 @@
         '<span class="cf-poll-pct">' + (total ? pct + "%" : "") + "</span></button>";
     }).join("") + '<p class="cf-poll-total">' + total + " ভোট</p></div>";
   }
+  function catalogById(id) {
+    var cats = g.CATEGORY_PRODUCTS || {}, hit = null;
+    Object.keys(cats).some(function (k) { return (cats[k] || []).some(function (x) { if (x && String(x.id) === String(id)) hit = x; return !!hit; }); });
+    return hit;
+  }
+  function photoUrl(u) { return u && g.maCatalog && typeof g.maCatalog.resolveImageUrl === "function" ? g.maCatalog.resolveImageUrl(u) || u : u; }
+  /* "Shop": the tagged product opens in a side bar with its own colours and sizes (support-chat.js, the shop's
+     product popup). If that cannot open, the product page opens instead. */
+  function shopLook(btn) {
+    var info = { id: btn.getAttribute("data-cf-shop"), image: btn.getAttribute("data-image") }, tries = 0;
+    btn.setAttribute("aria-busy", "true");
+    if (typeof g.maOpenShopLook !== "function" && g.maLoadSupportChat) g.maLoadSupportChat();
+    (function go() {
+      if (typeof g.maOpenShopLook === "function" || ++tries > 50) {
+        btn.removeAttribute("aria-busy");
+        if (!(g.maOpenShopLook && g.maOpenShopLook(info))) g.location.href = btn.href;
+        return;
+      }
+      setTimeout(go, 100);
+    })();
+  }
   function productHtml(p, big) {
     var pr = p.product;
     if (!pr || !pr.id) return "";
     var link = href("/product/" + encodeURIComponent(pr.id));
-    var img = pr.image || (p.photos && p.photos[0]) || "";
+    var now = catalogById(pr.id); // today's name and price; the post keeps only what they were when it was written
+    var img = photoUrl(pr.image || (now && (now.imageCard || now.image)) || "");
+    if (now) pr = { id: pr.id, name: now.name, price: now.price, image: pr.image };
     return '<div class="cf-shop' + (big ? " is-big" : "") + '">' +
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : "") +
       '<span class="cf-shop-txt"><small>SHOP THE LOOK</small><strong>' + esc(pr.name || "পোশাকটি দেখুন") + "</strong>" + (pr.price ? "<b>" + money(pr.price) + "</b>" : "") + "</span>" +
-      '<a class="cf-shop-btn" href="' + esc(link) + '">দেখুন</a></div>';
+      '<a class="cf-shop-btn" href="' + esc(link) + '" data-cf-shop="' + esc(pr.id) + '" data-image="' + esc(pr.image || "") + '">Shop</a></div>';
   }
   function actionsHtml(p) {
     var mine = state.mine.reactions[p.id] || "";
@@ -110,14 +148,16 @@
   function card(p) {
     state.byId[p.id] = p;
     return '<article class="cf-post" data-id="' + esc(p.id) + '">' + headHtml(p) +
-      (p.body ? '<p class="cf-text" data-cf-open="' + esc(p.id) + '">' + esc(p.body) + "</p>" : "") +
-      photosHtml(p, false) + pollHtml(p) + productHtml(p, false) + actionsHtml(p) + "</article>";
+      (p.body ? '<p class="cf-text" data-cf-open="' + esc(p.id) + '">' + textHtml(p.body) + "</p>" + (p.body.length > 150 ? '<button type="button" class="cf-readmore" data-cf-open="' + esc(p.id) + '">...আরও</button>' : "") : "") +
+      videoHtml(p) + photosHtml(p, false) + pollHtml(p) + productHtml(p, false) + actionsHtml(p) + "</article>";
   }
   function renderFeed() {
-    $("cfGrid").innerHTML = state.posts.map(card).join("");
+    var asGrid = state.view === "explore" && state.mode === "grid";
+    $("cfGrid").className = "cf-feed" + (asGrid ? " is-grid" : state.view === "reels" ? " is-reels" : "");
+    $("cfGrid").innerHTML = state.posts.map(asGrid ? tile : card).join("");
     var empty = !state.posts.length;
     $("cfStatus").textContent = empty
-      ? (state.tab === "saved" ? "এখনো কিছু সেভ করেননি। পোস্টের 🔖 চাপলে এখানে থাকবে।" : state.q ? "এই খোঁজে কোনো পোস্ট নেই।" : "এখনো কোনো পোস্ট প্রকাশ হয়নি। প্রথম পোস্টটা আপনিই দিন!")
+      ? (state.view === "reels" ? "এখনো কোনো রিল নেই। আনবক্সিং বা স্টাইলিংয়ের ছোট ভিডিও দিয়ে প্রথম রিলটা আপনিই দিন!" : state.tab === "saved" ? "এখনো কিছু সেভ করেননি। পোস্টের 🔖 চাপলে এখানে থাকবে।" : state.q ? "এই খোঁজে কোনো পোস্ট নেই।" : "এখনো কোনো পোস্ট প্রকাশ হয়নি। প্রথম পোস্টটা আপনিই দিন!")
       : "";
     $("cfStatus").hidden = !empty;
     $("cfMoreWrap").hidden = !state.next;
@@ -136,6 +176,72 @@
     });
   }
 
+  function renderSide(j) {
+    $("cfCount").textContent = j.published ? " · " + j.published + " posts" : "";
+    $("cfTags").innerHTML = (j.tags || []).map(function (t) { return '<button type="button" class="cf-chip is-tag' + (state.q === t ? " is-active" : "") + '" data-cf-tag="' + esc(t) + '">' + esc(t) + "</button>"; }).join("");
+    var media = j.media || [];
+    $("cfMediaCard").hidden = !media.length;
+    $("cfMedia").innerHTML = media.map(function (m) { return '<button type="button" data-cf-open="' + esc(m.id) + '" aria-label="পোস্ট দেখুন"><img src="' + esc(m.photo) + '" alt="" loading="lazy"></button>'; }).join("");
+  }
+  /* Feed / Explore / Reels / Saved. Saved is the feed with its Saved tab. */
+  function setTab(tab) {
+    state.tab = tab;
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-tab]"), function (b) {
+      var on = b.getAttribute("data-cf-tab") === tab; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on ? "true" : "false");
+    });
+  }
+  function markNav() {
+    var now = state.view === "feed" && state.tab === "saved" ? "saved" : state.view;
+    Array.prototype.forEach.call(doc.querySelectorAll(".cf-side [data-cf-view], .cf-bnav [data-cf-view]"), function (b) { b.classList.toggle("is-active", b.getAttribute("data-cf-view") === now); });
+  }
+  function showView(view, q) {
+    if (view === "saved" && !requireLogin()) return;
+    state.view = view === "saved" ? "feed" : view;
+    setTab(view === "saved" ? "saved" : "all");
+    state.q = q || "";
+    state.media = "any";
+    markMedia();
+    root.setAttribute("data-view", state.view);
+    ["feed", "explore", "reels"].forEach(function (v) { root.querySelector(".cf-only-" + v).hidden = v !== state.view; });
+    $("cfExSearch").elements.q.value = state.q;
+    $("cfSearch").elements.q.value = "";
+    markNav();
+    load(false);
+    var top = root.querySelector(".cf-layout");
+    if (top.getBoundingClientRect().top < 0) top.scrollIntoView();
+  }
+  function markMedia() { Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-media]"), function (b) { b.classList.toggle("is-active", b.getAttribute("data-cf-media") === state.media); }); }
+
+  /* ---------------- notifications ---------------- */
+  function seenAt() { try { return Number(g.localStorage.getItem("ma_cf_seen")) || 0; } catch (e) { return 0; } }
+  function dots(on) { Array.prototype.forEach.call(doc.querySelectorAll(".cf-dot"), function (d) { d.hidden = !on; }); }
+  function loadNotes() {
+    if (!token()) return Promise.resolve();
+    return api({ action: "notifications" }).then(function (j) {
+      state.notes = j.ok && j.items || [];
+      dots(state.notes.some(function (n) { return n.at > seenAt(); }));
+    });
+  }
+  function renderNotes() {
+    var list = state.notes.filter(function (n) { return state.nf === "all" || n.type === state.nf; });
+    $("cfNotifyList").innerHTML = list.length ? list.map(function (n) {
+      var what = n.type === "reply" ? "<b>" + esc(n.name) + "</b> মন্তব্য করেছেন: " + esc(n.text) : n.type === "reaction" ? "আপনার পোস্টে <b>" + n.count + "</b>টি রিঅ্যাকশন" :
+        n.status === "approved" ? "আপনার পোস্ট <b>প্রকাশ হয়েছে</b>" : "আপনার পোস্ট প্রকাশ করা হয়নি";
+      return '<button type="button" class="cf-note" ' + (n.type === "status" && n.status !== "approved" ? "disabled" : 'data-cf-open="' + esc(n.postId) + '"') + "><span>" + what + "</span><small>" + (n.post ? esc(n.post) + " · " : "") + esc(ago(n.at)) + "</small></button>";
+    }).join("") : '<p class="cf-status">এখানে নতুন কিছু নেই।</p>';
+  }
+  function openNotes() {
+    if (!requireLogin()) return;
+    $("cfNotify").hidden = false; doc.body.classList.add("cf-lock");
+    $("cfNotifyList").innerHTML = '<p class="cf-status">লোড হচ্ছে…</p>';
+    loadNotes().then(function () {
+      renderNotes();
+      try { g.localStorage.setItem("ma_cf_seen", String(Date.now())); } catch (e) {}
+      dots(false);
+    }).catch(function () { $("cfNotifyList").innerHTML = '<p class="cf-status">লোড হয়নি। আবার চেষ্টা করুন।</p>'; });
+  }
+  function closeNotes() { $("cfNotify").hidden = true; doc.body.classList.remove("cf-lock"); }
+
   /* ---------------- loading ---------------- */
   function loadState(ids) {
     if (!token() || !ids.length) return Promise.resolve();
@@ -144,26 +250,31 @@
       ["reactions", "votes", "saved"].forEach(function (k) { Object.assign(state.mine[k], j[k] || {}); });
     }).catch(function () {});
   }
+  var loadNo = 0;
   function load(append) {
+    var no = ++loadNo; // a slow answer for an earlier tab is dropped
     if (!append) { state.posts = []; state.next = ""; $("cfStatus").hidden = false; $("cfStatus").textContent = "লোড হচ্ছে…"; }
     if (state.tab === "saved") {
       if (!requireLogin()) return;
       return api({ action: "saved" }).then(function (j) {
+        if (no !== loadNo) return;
         state.posts = j.ok ? j.posts || [] : [];
         state.total = state.posts.length;
         return loadState(state.posts.map(function (p) { return p.id; }));
-      }).then(renderFeed).catch(function () { $("cfStatus").textContent = "লোড হয়নি। আবার চেষ্টা করুন।"; });
+      }).then(function () { if (no === loadNo) renderFeed(); }).catch(function () { $("cfStatus").textContent = "লোড হয়নি। আবার চেষ্টা করুন।"; });
     }
-    var qs = "?tab=" + encodeURIComponent(state.tab) + (state.q ? "&q=" + encodeURIComponent(state.q) : "") + (append && state.next ? "&cursor=" + encodeURIComponent(state.next) : "");
+    var qs = "?tab=" + encodeURIComponent(state.tab) + (state.q ? "&q=" + encodeURIComponent(state.q) : "") + (state.view === "explore" ? "&media=" + state.media : state.view === "reels" ? "&media=video" : "") + (append && state.next ? "&cursor=" + encodeURIComponent(state.next) : "");
     return fetch(API + qs).then(function (r) { return r.json(); }).then(function (j) {
+      if (no !== loadNo) return;
       if (!j || !j.ok) throw new Error("x");
       var page = j.posts || [];
       state.posts = append ? state.posts.concat(page) : page;
       state.next = j.next || "";
       state.total = j.total || 0;
       if (!append && j.stories) renderStories(j.stories);
+      if (!append) renderSide(j);
       return loadState(page.map(function (p) { return p.id; }));
-    }).then(renderFeed).catch(function () { $("cfStatus").hidden = false; $("cfStatus").textContent = "ফিড লোড হয়নি। একটু পরে আবার চেষ্টা করুন।"; });
+    }).then(function () { if (no === loadNo) renderFeed(); }).catch(function () { if (no !== loadNo) return; $("cfStatus").hidden = false; $("cfStatus").textContent = "ফিড লোড হয়নি। একটু পরে আবার চেষ্টা করুন।"; });
   }
   function loadMine() {
     if (!token()) return;
@@ -253,8 +364,8 @@
     $("cfDetailTools").innerHTML = '<button type="button" class="cf-icon-btn" data-cf-save="' + esc(p.id) + '" aria-pressed="' + on + '" aria-label="সেভ"><svg width="18" height="18" viewBox="0 0 24 24" fill="' + (on ? "currentColor" : "none") + '" stroke="currentColor" stroke-width="1.8"><path d="M6 4h12v17l-6-4-6 4z"/></svg></button>' +
       '<button type="button" class="cf-icon-btn" data-cf-share="' + esc(p.id) + '" aria-label="শেয়ার"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="12" r="2.4"/><circle cx="18" cy="6" r="2.4"/><circle cx="18" cy="18" r="2.4"/><path d="m8.2 11 7.6-3.8M8.2 13l7.6 3.8"/></svg></button>';
     var comments = p.commentList || [];
-    $("cfDetailBody").innerHTML = photosHtml(p, true) + '<div class="cf-detail-main">' + headHtml(p) +
-      (p.body ? '<p class="cf-text cf-text-full">' + esc(p.body) + "</p>" : "") + pollHtml(p) + productHtml(p, true) + actionsHtml(p) +
+    $("cfDetailBody").innerHTML = videoHtml(p) + photosHtml(p, true) + '<div class="cf-detail-main">' + headHtml(p) +
+      (p.body ? '<p class="cf-text cf-text-full">' + textHtml(p.body) + "</p>" : "") + pollHtml(p) + productHtml(p, true) + actionsHtml(p) +
       '<h3 class="cf-comments-h">মন্তব্য (' + comments.length + ")</h3>" +
       (comments.length ? '<ul class="cf-comments">' + comments.map(function (c) {
         return '<li><span class="cf-avatar cf-avatar-sm" aria-hidden="true">' + initial(c.name) + '</span><div><strong>' + esc(c.name) + "</strong> <small>" + esc(ago(c.createdAt)) + "</small><p>" + esc(c.body) + "</p></div></li>";
@@ -281,7 +392,7 @@
   });
 
   /* ---------------- composer ---------------- */
-  var compose = { kind: "review", photos: [], uploading: 0, product: null, orderId: "" };
+  var compose = { kind: "review", photos: [], video: "", uploading: 0, product: null, orderId: "" };
   function setKind(kind) {
     compose.kind = kind;
     Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-kind]"), function (b) {
@@ -348,6 +459,34 @@
     });
     renderThumbs();
   });
+  /* A short video: length and size are checked here, the file type again on the server. */
+  function videoOk(file) {
+    return new Promise(function (resolve, reject) {
+      if (file.size > 30 * 1024 * 1024) { reject(new Error("ভিডিওটা ৩০ MB-এর বেশি। ছোট করে আবার দিন।")); return; }
+      var v = doc.createElement("video"), url = URL.createObjectURL(file);
+      function end(err) { URL.revokeObjectURL(url); if (err) reject(new Error(err)); else resolve(); }
+      v.preload = "metadata";
+      v.onloadedmetadata = function () { end(v.duration > 61 ? "ভিডিওটা ৬০ সেকেন্ডের বেশি।" : ""); };
+      v.onerror = function () { end("এই ভিডিও চালানো যাচ্ছে না। MP4 ভিডিও দিন।"); };
+      v.src = encodeURI(url); // a blob: address made just above
+    });
+  }
+  function showVideo(html) { $("cfVideoShow").hidden = !html; $("cfVideoShow").innerHTML = html || ""; }
+  $("cfVideo").addEventListener("change", function (ev) {
+    var file = ev.target.files && ev.target.files[0];
+    ev.target.value = "";
+    if (!file || compose.uploading) return;
+    compose.uploading++; compose.video = ""; $("cfFormMsg").textContent = "";
+    showVideo("ভিডিও আপলোড হচ্ছে…");
+    videoOk(file).then(function () {
+      return fetch("/api/community-video", { method: "POST", headers: { "Content-Type": file.type || "video/mp4", "X-Customer-Token": token() || "" }, body: file }).then(function (r) { return r.json(); });
+    }).then(function (j) {
+      if (!j || !j.ok) throw new Error(j && ERR[j.error] || "ভিডিও আপলোড হয়নি।");
+      compose.video = j.url;
+      showVideo('<span>✓ ' + esc(file.name) + '</span><button type="button" class="cf-link" data-cf-unvideo="1">সরান</button>');
+    }).catch(function (e) { showVideo(""); $("cfFormMsg").textContent = e.message || "ভিডিও আপলোড হয়নি।"; })
+      .then(function () { compose.uploading--; });
+  });
   function catalogMatch(name) {
     var all = [], cats = g.CATEGORY_PRODUCTS || {};
     Object.keys(cats).forEach(function (k) { (cats[k] || []).forEach(function (p) { if (p && p.id && p.name && p.isImageView !== true) all.push(p); }); });
@@ -372,10 +511,16 @@
       box._orders = orders;
     }).catch(function () { box.innerHTML = '<p class="cf-hint">অর্ডার আনা যায়নি।</p>'; });
   });
+  /* Photo of the colour named in the order ("… [Color: Maroon]"), so "Shop" starts with the colour she wears. */
+  function wornImage(p, text) {
+    var hit = (p.colorVariants || []).filter(function (v) { var l = v && String(v.colorLabel || v.color || "").toLowerCase(); return l && String(text).toLowerCase().indexOf(l) !== -1; })
+      .sort(function (a, b) { return String(b.colorLabel || b.color).length - String(a.colorLabel || a.color).length; })[0];
+    return hit && hit.image || "";
+  }
   function setTag(order) {
     compose.orderId = order ? String(order.orderId || "") : "";
     var p = order ? catalogMatch(order.product) : null;
-    compose.product = p ? { id: p.id, name: p.name, image: p.imageCard || p.image || "", price: p.price || 0 } : null;
+    compose.product = p ? { id: p.id, name: p.name, image: wornImage(p, order.product) || p.imageCard || p.image || "", price: p.price || 0 } : null;
     var tagged = $("cfTagged");
     tagged.hidden = !order;
     tagged.innerHTML = order ? "<span>✓ " + esc(order.product) + " · #" + esc(order.orderId) + '</span><button type="button" class="cf-link" data-cf-untag="1">সরান</button>' : "";
@@ -384,16 +529,17 @@
   $("cfComposeForm").addEventListener("submit", function (ev) {
     ev.preventDefault();
     var f = ev.target, msg = $("cfFormMsg");
-    if (compose.uploading) { msg.textContent = "ছবি আপলোড শেষ হওয়া পর্যন্ত একটু অপেক্ষা করুন।"; return; }
+    if (compose.uploading) { msg.textContent = "আপলোড শেষ হওয়া পর্যন্ত একটু অপেক্ষা করুন।"; return; }
     var post = { kind: compose.kind, body: f.elements.body.value.trim(), photos: compose.photos.map(function (p) { return p.url; }).filter(Boolean),
       product: compose.product, orderId: compose.orderId };
+    if (compose.video && (compose.kind === "review" || compose.kind === "look")) post.video = compose.video;
     if (!$("cfSizeEdit").hidden) post.size = f.elements.size.value.trim();
     if (compose.kind === "poll") post.poll = ["opt0", "opt1", "opt2", "opt3"].map(function (k) { return f.elements[k].value.trim(); }).filter(Boolean);
     var btn = $("cfSubmit"); btn.disabled = true; msg.textContent = "পাঠানো হচ্ছে…";
     api({ action: "create", post: post }).then(function (j) {
       btn.disabled = false;
       if (!j.ok) { msg.textContent = ERR[j.error] || "পোস্ট যায়নি। আবার চেষ্টা করুন।"; return; }
-      f.reset(); compose.photos = []; renderThumbs(); setTag(null);
+      f.reset(); compose.photos = []; compose.video = ""; showVideo(""); renderThumbs(); setTag(null);
       closeComposer();
       toast("পোস্ট জমা হয়েছে। অনুমোদনের পর সবাই দেখতে পাবে।");
       loadMine();
@@ -419,37 +565,72 @@
     if (t.hasAttribute("data-cf-vote")) { vote(t.getAttribute("data-id"), parseInt(t.getAttribute("data-cf-vote"), 10)); return; }
     if (t.hasAttribute("data-cf-save")) { save(t.getAttribute("data-cf-save")); return; }
     if (t.hasAttribute("data-cf-share")) { share(t.getAttribute("data-cf-share")); return; }
-    if (t.hasAttribute("data-cf-open")) { openDetail(t.getAttribute("data-cf-open")); return; }
+    if (t.hasAttribute("data-cf-open")) { if (!$("cfNotify").hidden) closeNotes(); openDetail(t.getAttribute("data-cf-open")); return; }
     if (t.hasAttribute("data-cf-zoom")) {
       var src = t.getAttribute("data-cf-zoom");
       if (g.MAReviewPhoto) g.MAReviewPhoto.open(src); else g.open(src, "_blank", "noopener");
       return;
     }
+    if (t.hasAttribute("data-cf-shop")) { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); if (!t.hasAttribute("aria-busy")) shopLook(t); return; }
+    if (t.hasAttribute("data-cf-tag")) { if (!$("cfDetail").hidden) closeDetail(); showView("explore", t.getAttribute("data-cf-tag")); return; }
+    if (t.hasAttribute("data-cf-view")) { showView(t.getAttribute("data-cf-view")); return; }
+    if (t.hasAttribute("data-cf-media")) { state.media = t.getAttribute("data-cf-media"); markMedia(); load(false); return; }
+    if (t.hasAttribute("data-cf-mode")) {
+      state.mode = t.getAttribute("data-cf-mode");
+      Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-mode]"), function (b) { b.classList.toggle("is-active", b === t); });
+      renderFeed(); return;
+    }
+    if (t.hasAttribute("data-cf-notify")) { openNotes(); return; }
+    if (t.hasAttribute("data-cf-nf")) {
+      state.nf = t.getAttribute("data-cf-nf");
+      Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-nf]"), function (b) { b.classList.toggle("is-active", b === t); });
+      renderNotes(); return;
+    }
+    if (t.hasAttribute("data-cf-unvideo")) { compose.video = ""; showVideo(""); return; }
+    if (t.hasAttribute("data-cf-say")) { say(parseInt(t.getAttribute("data-cf-say"), 10)); return; }
+    if (t.hasAttribute("data-cf-share-page")) {
+      var page = g.location.origin + "/community";
+      if (g.navigator.share) g.navigator.share({ title: "Muslim Abaya Community", url: page }).catch(function () {});
+      else if (g.navigator.clipboard) g.navigator.clipboard.writeText(page).then(function () { toast("লিংক কপি হয়েছে"); });
+      return;
+    }
+    if (t.id === "cfAboutBtn") { var ab = $("cfAbout"); ab.hidden = !ab.hidden; t.setAttribute("aria-expanded", ab.hidden ? "false" : "true"); return; }
     if (t.hasAttribute("data-cf-compose")) { openComposer(t.getAttribute("data-cf-compose")); return; }
     if (t.hasAttribute("data-cf-kind")) { setKind(t.getAttribute("data-cf-kind")); return; }
     if (t.hasAttribute("data-cf-unphoto")) { compose.photos.splice(parseInt(t.getAttribute("data-cf-unphoto"), 10), 1); renderThumbs(); return; }
     if (t.hasAttribute("data-cf-order")) { setTag(($("cfOrders")._orders || [])[parseInt(t.getAttribute("data-cf-order"), 10)]); return; }
     if (t.hasAttribute("data-cf-untag")) { setTag(null); return; }
-    if (t.hasAttribute("data-cf-close")) { if (t.getAttribute("data-cf-close") === "composer") closeComposer(); else closeDetail(); return; }
+    if (t.hasAttribute("data-cf-close")) { var c = t.getAttribute("data-cf-close"); if (c === "composer") closeComposer(); else if (c === "notify") closeNotes(); else closeDetail(); return; }
     if (t.hasAttribute("data-cf-search")) { var s = $("cfSearch"); s.hidden = !s.hidden; if (!s.hidden) s.elements.q.focus(); return; }
     if (t.hasAttribute("data-cf-tab")) {
-      state.tab = t.getAttribute("data-cf-tab");
-      Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-tab]"), function (b) {
-        var on = b === t; b.classList.toggle("is-active", on); b.setAttribute("aria-selected", on ? "true" : "false");
-      });
+      setTab(t.getAttribute("data-cf-tab"));
+      markNav();
       load(false);
       return;
     }
     if (t.id === "cfMore") { t.disabled = true; Promise.resolve(load(true)).then(function () { t.disabled = false; }); }
   });
   $("cfSearch").addEventListener("submit", function (ev) { ev.preventDefault(); state.q = ev.target.elements.q.value.trim(); load(false); });
+  $("cfExSearch").addEventListener("submit", function (ev) { ev.preventDefault(); state.q = ev.target.elements.q.value.trim(); load(false); });
   doc.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
-    if (!$("cfComposer").hidden) closeComposer(); else if (!$("cfDetail").hidden) closeDetail();
+    if (!$("cfNotify").hidden) closeNotes(); else if (!$("cfComposer").hidden) closeComposer(); else if (!$("cfDetail").hidden) closeDetail();
   });
 
   var s0 = session();
-  if (s0 && s0.name) $("cfMeAvatar").textContent = String(s0.name).trim().charAt(0).toUpperCase();
+  if (s0 && s0.name) {
+    $("cfMeAvatar").textContent = $("cfSideAvatar").textContent = String(s0.name).trim().charAt(0).toUpperCase();
+    $("cfSideName").textContent = s0.name; $("cfSideNote").textContent = "আমার অ্যাকাউন্ট";
+  }
+  /* The two lines at the top change every 5 seconds, unless the visitor asked for less motion. */
+  var sayNow = 0;
+  function say(i) {
+    sayNow = i;
+    Array.prototype.forEach.call($("cfSay").children, function (p, n) { p.classList.toggle("is-on", n === i); });
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-cf-say]"), function (b, n) { b.classList.toggle("is-on", n === i); });
+  }
+  if (!(g.matchMedia && g.matchMedia("(prefers-reduced-motion: reduce)").matches)) setInterval(function () { if (!doc.hidden) say(1 - sayNow); }, 5000);
+  loadNotes().catch(function () {});
   load(false);
   loadMine();
   var deep = null;

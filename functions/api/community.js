@@ -1,9 +1,9 @@
 /**
  * /api/community — the customer community feed (see functions/_lib/community.js).
  * GET  ?photos=1&cursor=     only posts with a photo (home page strip)
- * GET  ?tab=&q=&cursor=      public feed page {ok, posts, next, total, stories}
+ * GET  ?tab=&q=&media=&cursor=   public feed page; media = any | photo | video (Explore and Reels)
  * GET  ?post=<id>            one post with its comments
- * POST {action, token, ...}  customer actions (create, react, vote, comment, save, unsave, state, saved, mine)
+ * POST {action, token, ...}  customer actions (create, react, vote, comment, save, unsave, state, saved, mine, notifications)
  * POST {action: 'guest_love', postId, visitor, on}  a love without an account
  * POST {action: 'admin_*', adminToken}  owner moderation (Admin → Community)
  */
@@ -25,7 +25,7 @@ export async function handleCommunity(request, env, deps = {}) {
       const post = await getPost(db, request, id, deps);
       return post ? json({ ok: true, post }, 200, 'public, max-age=15') : json({ ok: false, error: 'NOT_FOUND' }, 404);
     }
-    const out = await listFeed(db, request, { tab: url.searchParams.get('tab'), q: url.searchParams.get('q'), cursor: url.searchParams.get('cursor'), photos: url.searchParams.get('photos') === '1' }, deps);
+    const out = await listFeed(db, request, { tab: url.searchParams.get('tab'), q: url.searchParams.get('q'), cursor: url.searchParams.get('cursor'), photos: url.searchParams.get('photos') === '1', media: url.searchParams.get('media') }, deps);
     return json(Object.assign({ ok: true }, out), 200, 'public, max-age=15');
   }
   if (request.method !== 'POST') return json({ ok: false, error: 'METHOD' }, 405);
