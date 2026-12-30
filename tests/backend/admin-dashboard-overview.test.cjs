@@ -37,3 +37,17 @@ test('courier balance is read only and never writes to the order sheet', () => {
   assert.doesNotMatch(code, /setValue|appendRow|create_order|method:\s*['"]post/i);
   new vm.Script(code);
 });
+
+test('top products: short names of old orders find their product, a doubtful one finds none', () => {
+  const find = O.productFinder({
+    a: [{ id: 'DR-02', name: "Baby Pink Floral Print Women's Two-Piece Set" }, { id: 'DR-4', name: "Black White Polka Dot Women's Two-Piece Set" },
+      { id: 'DR-5', name: "Royal Blue Golden Floral Print Women's Two-Piece Set" }, { id: 'new-id', name: 'China Popcorn', formerIds: ['TP-6'] }],
+    b: [{ id: 'X1', name: 'Premium Linen Floral Set' }, { id: 'X2', name: 'Premium Linen Kaftan' }] });
+  const id = (name, productId) => (find({ name, productId: productId || name }) || {}).id;
+  assert.equal(id('Baby Pink · Body 42 · Length 50 × 1 pcs = ৳550'), 'DR-02');
+  assert.equal(id('Black White Polka'), 'DR-4');
+  assert.equal(id('Royal Blue Golden Floral'), 'DR-5');
+  assert.equal(id('Old name', 'TP-6'), 'new-id');
+  assert.equal(id('anything', 'X2'), 'X2');
+  for (const none of ['Black Polka Dot', 'Royal Blue Plain', 'কুর্তি ড্রেস', 'Premium Linen', 'Black', '']) assert.equal(id(none), undefined, none);
+});

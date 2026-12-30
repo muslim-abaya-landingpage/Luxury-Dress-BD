@@ -146,3 +146,65 @@ test('skips WhatsApp, missing token and the off switch; failures are recorded, n
   assert.match(h.props.MSGR_LABEL_LAST_ERROR, /Page Contact Terms/);
   assert.equal(JSON.stringify(h.props).includes('tok'), false);
 });
+
+// Meta's "#100 Unsupported request - method type: post" on one chat.
+const REFUSED = '{"error":{"code":100,"message":"Unsupported request - method type: post"}}';
+function refusing(opts = {}) {
+  const h = setup({
+    props: { MSGR_LABEL_P1_incomplete: 'OLD' },
+    existing: [{ id: opts.freshId || 'OLD', page_label_name: 'অসম্পূর্ণ' }],
+    respond: ({ url, method }) => {
+      if (/\/OLD\/label/.test(url) && method !== 'get') return response(400, REFUSED);
+      if (/\/U\d+\/custom_labels\?/.test(url)) return response(200, JSON.stringify({ data: opts.onChat || [] }));
+      return null;
+    },
+  });
+  h.logs = [];
+  h.ctx.recordAutomationLog_ = (type, ok, a, u, message) => h.logs.push({ type, ok, message });
+  return h;
+}
+
+test('a refusal is a success when the label is on the chat anyway', () => {
+  const h = refusing({ onChat: [{ id: 'OLD', page_label_name: 'অসম্পূর্ণ' }] });
+  assert.equal(h.ctx.msgrLabelIncomplete_('P1', 'U1').ok, true);
+  assert.equal(h.logs.length, 0);
+  assert.equal(h.cache.msgr_lbl_P1_U1_incomplete, '1');
+});
+
+test('a label deleted and remade in Business Suite: finds the new id and retries at once', () => {
+  const h = refusing({ freshId: 'NEW' });
+  assert.equal(h.ctx.msgrLabelIncomplete_('P1', 'U1').ok, true);
+  assert.equal(h.props.MSGR_LABEL_P1_incomplete, 'NEW');
+  assert.match(h.calls[h.calls.length - 1].url, /\/NEW\/label$/);
+  assert.equal(h.logs.length, 0);
+});
+
+test('one refused chat is skipped without an ERROR and not asked again', () => {
+  const h = refusing();
+  assert.equal(h.ctx.msgrLabelIncomplete_('P1', 'U1').ok, false);
+  assert.deepEqual(h.logs.map((l) => l.ok), [true]);
+  assert.match(h.props.MSGR_LABEL_LAST_ERROR, /Unsupported request/);
+  const n = h.calls.length;
+  assert.equal(h.ctx.msgrLabelIncomplete_('P1', 'U1').ok, false);
+  assert.equal(h.calls.length, n);
+});
+
+test('five refused chats in a row is a real fault: ERROR; a success resets the count', () => {
+  const h = refusing();
+  for (let i = 1; i <= 4; i++) h.ctx.msgrLabelIncomplete_('P1', 'U' + i);
+  assert.equal(h.logs.some((l) => !l.ok), false);
+  h.ctx.msgrLabelComplaint_('P1', 'U50');
+  for (let i = 5; i <= 8; i++) h.ctx.msgrLabelIncomplete_('P1', 'U' + i);
+  assert.equal(h.logs.some((l) => !l.ok), false);
+  h.ctx.msgrLabelIncomplete_('P1', 'U9');
+  assert.equal(h.logs.filter((l) => !l.ok).length, 1);
+});
+
+test('permission errors still raise an ERROR at once', () => {
+  const h = setup({ props: { MSGR_LABEL_P1_complaint: 'L' },
+    respond: () => response(400, '{"error":{"code":10,"message":"permission denied"}}') });
+  const logs = [];
+  h.ctx.recordAutomationLog_ = (type, ok) => logs.push(ok);
+  h.ctx.msgrLabelComplaint_('P1', 'U1');
+  assert.deepEqual(logs, [false]);
+});

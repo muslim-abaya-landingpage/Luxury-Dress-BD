@@ -641,6 +641,8 @@ const ORDER_TARGET_RE = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-
 const ORDER_EVENT_ID_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
 const ORDER_TIMEOUT_MS = 90000;
 const ORDER_MAX_ATTEMPTS = 12;
+const QUEUE_CLAIM_MS = 5 * 60 * 1000;
+const QUEUE_LATE_ALERT_AT = 4;
 // How long a website order waits for the Apps Script before the customer is told "Success" (the rest runs in the background).
 const FAST_ORDER_WAIT_MS = 1500;
 const ORDER_MAX_PAYLOAD = 200000;
@@ -1621,6 +1623,11 @@ async function processOrderQueue(env) {
     const pairs = Array.isArray(decoded.pairs) ? refreshSiteTsForRetry(clearTrapField(decoded.pairs), now) : null;
     if (!Array.isArray(pairs)) continue;
     row.pairs = pairs;
+    // Claim the row first: with a full queue one run takes longer than the 2 minutes to the next, and that run
+    // must not send the same order too. If this run dies, the order is due again after the claim.
+    const claimed = await env.DB.prepare("UPDATE order_inbox SET next_at = ? WHERE event_id = ? AND status = 'retry' AND next_at = ? RETURNING event_id")
+      .bind(Date.now() + QUEUE_CLAIM_MS, row.event_id, row.next_at).first();
+    if (!claimed) continue;
     const r = String(row.target || '').indexOf('landing:') === 0 ? await forwardLandingRetry(pairs) : await forwardOrder(row.target, pairs);
     const attempts = (Number(row.attempts) || 0) + 1;
     const t = Date.now();
@@ -1648,6 +1655,10 @@ async function processOrderQueue(env) {
     } else {
       await env.DB.prepare("UPDATE order_inbox SET status = 'retry', attempts = ?, next_at = ?, last_response = ?, updated_at = ? WHERE event_id = ?")
         .bind(attempts, t + backoffMs(attempts), r.text, t, row.event_id).run();
+      // Once, after about a quarter of an hour: the owner can call the customer while the retries go on.
+      if (attempts === QUEUE_LATE_ALERT_AT) {
+        await sendAlert(env, '⏳ একটা অর্ডার শিটে উঠতে দেরি হচ্ছে। অর্ডারটা নিরাপদে আছে, নিজে থেকেই আবার চেষ্টা চলছে।\n' + orderSummary(row) + '\nশেষ উত্তর: ' + r.text, row.pairs);
+      }
     }
   }
   // Recover a review write that failed after the customer order was already saved.
