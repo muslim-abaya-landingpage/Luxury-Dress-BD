@@ -13,7 +13,7 @@ function orderRow(day, name, phone, total, status, courier) {
   return r;
 }
 
-function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports = [], optouts = [], contacts = [] }) {
+function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports = [], optouts = [], contacts = [], messages = [] }) {
   const listSheet = (list) => ({
     getLastRow: () => list.length + 1,
     getRange: (r, c, nr) => ({ getValues: () => list.slice(r - 2, r - 2 + nr), setNumberFormat() {}, setValues: (v) => { list.push(...v); } }),
@@ -31,15 +31,16 @@ function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports
   const ctx = {
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ensureSheet_: (n) => (n === 'AudienceOptOut' ? listSheet(optouts) : importSheet),
-    MSGR_SHEET: 'MessengerContacts', MC_HEADERS: new Array(22), MC: { LAST: 4 }, WA_CHANNEL_ID_: 'whatsapp', WA_STAFF_PHONES_: ['8801971642683'],
+    MSGR_SHEET: 'MessengerContacts', MSGR_MSG_SHEET: 'MessengerMessages', MC_HEADERS: new Array(22), MC: { LAST: 4 }, WA_CHANNEL_ID_: 'whatsapp', WA_STAFF_PHONES_: ['8801971642683'],
     MSGR_CONFIRMED_STATUS: 'won', MSGR_DELIVERED_STATUS: 'done', msgrContactFromRow_: (r) => r[21],
     String, Number, Object, Array, Math, Date, parseInt, isFinite, JSON,
     Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? importSheet : n === 'AudienceOptOut' ? listSheet(optouts) : n === 'MessengerContacts' ? listSheet(contacts) : { getLastRow: () => orders.length + 1 }) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? importSheet : n === 'AudienceOptOut' ? listSheet(optouts) : n === 'MessengerContacts' ? listSheet(contacts) : n === 'MessengerMessages' ? listSheet(messages) : { getLastRow: () => orders.length + 1 }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext(read('AdminOrders.gs'), ctx);
   vm.runInContext(read('AdminAudience.gs'), ctx);
+  vm.runInContext(read('InboxSales.gs').match(/function inboxPhonesIn_[\s\S]*?\n\}/)[0], ctx);
   Object.assign(ctx, {
     verifyAdminSession_: (t) => (t === 'tok' ? { ok: true, role: role === 'owner' ? 'admin' : 'staff' } : { ok: false, error: 'INVALID_TOKEN' }),
     requireOwnerAdmin_: (v) => (v.role === 'admin' ? null : { ok: false, error: 'OWNER_ONLY' }),
@@ -142,11 +143,13 @@ test('message leads: known number, never ordered, not spam, not the shop itself'
     contact({ psid: '8801711111111', name: 'Rina', pageId: 'whatsapp' }),       // already a customer
     contact({ psid: '8801971642683', name: 'Shop', pageId: 'whatsapp' }),       // staff phone
     contact({ psid: '8801799999999', pageId: 'whatsapp', spam: true }),
-    contact({ psid: '555', name: 'Mim', lastMessage: 'amar number 01766666666, dhaka' }),
+    contact({ psid: '555', name: 'Mim', lastMessage: 'ok' }),
     contact({ psid: '556', name: 'NoPhone', lastMessage: 'dam koto?' }),
     contact({ psid: '557', name: 'OutOnly', lastDirection: 'out', lastMessage: 'call 01755555550' }),
   ];
-  const res = run({ RecordType: 'AdminAudiencePeople', List: 'leads' }, { orders: ORDERS, contacts });
+  const say = (psid, dir, text) => ['2026-12-01', 'P', psid, dir, text];
+  const messages = [say('555', 'in', 'আমার নাম্বার ০১৭৬৬-৬৬৬৬৬৬, ঢাকা'), say('555', 'in', 'apnader number 01971642683?'), say('555', 'in', 'ok'), say('556', 'in', 'dam koto?'), say('557', 'out', 'call 01755555550')];
+  const res = run({ RecordType: 'AdminAudiencePeople', List: 'leads' }, { orders: ORDERS, contacts, messages });
   assert.deepEqual(res.people.map((p) => p.phone), ['01788888888', '01766666666']);
   assert.equal(res.people[0].fromAd, true);
 });

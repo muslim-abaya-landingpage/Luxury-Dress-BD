@@ -30,17 +30,22 @@ function audienceImportRows_() { return audienceSheetRows_('AudienceImport', 4);
 function audienceOptOutSheet_() { return ensureSheet_('AudienceOptOut', ['Phone', 'Name', 'AddedAt']); }
 
 /**
- * People who wrote to the shop, never ordered, and whose mobile number is known: a WhatsApp chat's own number, or a number
- * in the customer's latest message. Messenger gives no phone number, so other Messenger chats can not be in this list.
+ * People who wrote to the shop, never ordered, and whose mobile number is known: a WhatsApp chat's own number, or the
+ * number the customer last wrote in the chat. Messenger gives no phone number, so other Messenger chats can not be in this list.
  */
 function audienceLeads_(inRange) {
-  var out = [], own = (typeof WA_STAFF_PHONES_ !== 'undefined' ? WA_STAFF_PHONES_ : []).map(normalizePhone_);
+  var out = [], own = (typeof WA_STAFF_PHONES_ !== 'undefined' ? WA_STAFF_PHONES_ : []).map(normalizePhone_).concat('01947186391'); // the shop's own numbers
+  var written = {}; // chat → the number its customer wrote last (rows are oldest first)
+  audienceSheetRows_(MSGR_MSG_SHEET, 5).forEach(function (r) {
+    if (String(r[3]) !== 'in') return;
+    var found = inboxPhonesIn_(r[4]).filter(function (p) { return own.indexOf(p) === -1; });
+    if (found.length) written[String(r[1]) + '|' + String(r[2])] = found[found.length - 1];
+  });
   audienceSheetRows_(MSGR_SHEET, MC_HEADERS.length).forEach(function (r) {
     var c = msgrContactFromRow_(r);
     if (c.spam || c.orderId || c.status === MSGR_CONFIRMED_STATUS || c.status === MSGR_DELIVERED_STATUS || !inRange(r[MC.LAST - 1])) return;
-    var typed = c.lastDirection === 'in' ? /(?:^|\D)((?:\+?88)?01[3-9]\d{8})(?!\d)/.exec(c.lastMessage) : null;
-    var phone = normalizePhone_(c.pageId === WA_CHANNEL_ID_ ? c.psid : typed ? typed[1] : '');
-    if (!/^01[3-9]\d{8}$/.test(phone) || own.indexOf(phone) !== -1) return;
+    var phone = normalizePhone_(c.pageId === WA_CHANNEL_ID_ ? c.psid : written[c.pageId + '|' + c.psid] || '');
+    if (!/^01[3-9]\d{8}$/.test(phone) || own.indexOf(phone) !== -1 || (typeof isOwnTestPhone_ === 'function' && isOwnTestPhone_(phone))) return;
     out.push({ phone: phone, name: /^[+\d\s]*$/.test(c.name) ? '' : c.name, value: 0, channel: c.pageName, fromAd: c.fromAd });
   });
   return out;
