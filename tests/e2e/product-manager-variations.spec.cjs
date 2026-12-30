@@ -431,3 +431,20 @@ test('variation rows keep Edit and Remove on screen at normal zoom, with five at
     else expect(out, 'cut off at ' + width + 'px').toEqual([]);
   }
 });
+
+test('a product can be moved to every category: its own category data follows and it saves', async ({ page }) => {
+  await openMaroon(page);
+  const keys = await page.$$eval('[data-taxpanel="cat-all"] [data-cat-check]', (els) => els.map((e) => e.getAttribute('data-cat-check')));
+  expect(keys.length).toBeGreaterThan(3);
+  let from = 'abaya';
+  for (const key of keys.filter((k) => k !== 'abaya')) {
+    await page.evaluate(() => { window.__published = null; });
+    await page.locator(`[data-taxpanel="cat-all"] [data-cat-check="${key}"]`).check();
+    await page.locator(`[data-taxpanel="cat-all"] [data-cat-check="${from}"]`).uncheck();
+    await page.locator('.pm-wp-edit button', { hasText: /^Update$/ }).first().click();
+    const block = await publishedBlock(page);
+    expect(block, key).toContain(`category: "${key}"`);
+    await expect(page.locator('.pm-wp-edit')).toContainText(/Saved/);
+    from = key;
+  }
+});

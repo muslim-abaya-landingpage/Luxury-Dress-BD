@@ -8840,18 +8840,21 @@ function commitAdminStockCsvBatch_(e) {
     var reason = String(row.reason || row.Reason || '').trim();
     var productName = String(row.productName || row.ProductName || '').trim();
     var category = String(row.category || row.Category || '').trim();
+    // untrack: stop counting an old row (its colour was renamed in Product Manager); it needs no quantity.
+    var untrack = row.untrack === true;
     var issues = [];
     if (!productId) issues.push('Product ID খালি');
     var qty = parseInt(qtyRaw, 10);
-    if (qtyRaw === '' || typeof qtyRaw === 'undefined' || isNaN(qty) || qty < 0) issues.push('Qty সঠিক নয়');
+    if (untrack) qty = 0;
+    else if (qtyRaw === '' || typeof qtyRaw === 'undefined' || isNaN(qty) || qty < 0) issues.push('Qty সঠিক নয়');
     if (!reason) issues.push('Reason খালি');
-    var key = productId + '||' + variant;
+    var key = productId + '||' + stockVariantCompareKey_(variant);
     if (seen[key]) issues.push('ডুপ্লিকেট সারি (আগেই এই ব্যাচে আছে)');
     seen[key] = true;
     if (productId && !knownIds[productId]) issues.push('অজানা Product ID (StockVariants-এ নেই — নতুন হিসেবে যোগ হবে)');
     var ok = !issues.some(function (m) { return m !== ('অজানা Product ID (StockVariants-এ নেই — নতুন হিসেবে যোগ হবে)'); }) && productId && !isNaN(qty) && qty >= 0 && reason;
     if (ok) validCount++;
-    results.push({ rowIndex: idx, productId: productId, productName: productName, category: category, variant: variant, qty: qtyRaw, reason: reason, ok: !!ok, issues: issues });
+    results.push({ rowIndex: idx, productId: productId, productName: productName, category: category, variant: variant, qty: qtyRaw, untrack: untrack, reason: reason, ok: !!ok, issues: issues });
   });
 
   if (previewOnly) {
@@ -8863,27 +8866,47 @@ function commitAdminStockCsvBatch_(e) {
   var applied = 0;
   var skipped = 0;
   try {
+    // The sheet is read once and written without reads in between: a product with 35 colour/size rows used to
+    // read the whole sheet again for every row and took minutes, so the panel showed REQUEST_TIMEOUT.
+    data = sheet.getDataRange().getValues();
+    var now = new Date();
+    var admin = v.email || 'admin';
+    var added = [];
+    var ledger = [];
     results.forEach(function (res) {
       if (!res.ok) { skipped++; return; }
-      var row = getOrCreateStockVariantRow_(sheet, res.productId, res.productName, res.variant, res.category);
-      var before = readStockVariantRow_(sheet, row);
-      var nextAvailable = parseInt(res.qty, 10);
+      var idx = findStockVariantRowIndex_(data, res.productId, res.variant);
+      if (res.untrack && idx === -1) { skipped++; return; }
+      var old = idx === -1 ? null : data[idx - 1];
+      var before = old ? (Number(old[5]) || 0) : 0;
+      var reserved = old ? (Number(old[6]) || 0) : 0;
+      var next = res.untrack ? before : parseInt(res.qty, 10);
+      var values = old || [res.productId, '', '', res.variant, false, 0, 0, '', now, admin];
       // Optional name/category (sent by the new-product upload form) only fill or refresh those columns.
-      writeStockVariantRow_(sheet, row, { available: nextAvailable, tracked: true, productName: res.productName, category: res.category, updatedBy: v.email || 'admin' });
-      appendStockLedger_({
-        productId: res.productId,
-        variant: res.variant,
-        changeType: 'CSV_IMPORT',
-        qtyBefore: before.available,
-        qtyAfter: nextAvailable,
-        reservedBefore: before.reserved,
-        reservedAfter: before.reserved,
-        reason: res.reason,
-        orderId: '',
-        admin: v.email || 'admin'
-      });
+      if (res.productName) values[1] = res.productName;
+      if (res.category) values[2] = res.category;
+      values[4] = !res.untrack;
+      values[5] = next;
+      values[8] = now;
+      values[9] = admin;
+      if (old) {
+        sheet.getRange(idx, 2, 1, 2).setValues([[values[1], values[2]]]);
+        sheet.getRange(idx, 5, 1, 2).setValues([[values[4], values[5]]]);
+        sheet.getRange(idx, 9, 1, 2).setValues([[values[8], values[9]]]);
+      } else {
+        added.push(values);
+      }
+      ledger.push([now, res.productId, res.variant, res.untrack ? 'UNTRACK' : 'CSV_IMPORT', before, next, reserved, reserved, res.reason, '', admin]);
       applied++;
     });
+    if (added.length) sheet.getRange(sheet.getLastRow() + 1, 1, added.length, 10).setValues(added);
+    if (ledger.length) {
+      try {
+        var ledgerSheet = ensureStockLedgerSheet_();
+        ledgerSheet.getRange(ledgerSheet.getLastRow() + 1, 1, ledger.length, 11).setValues(ledger);
+      } catch (ledgerErr) {}
+    }
+    SpreadsheetApp.flush();
   } finally {
     lock.releaseLock();
   }

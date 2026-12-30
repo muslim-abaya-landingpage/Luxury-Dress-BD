@@ -196,7 +196,35 @@
   }
 
   var shared = { stock: {}, stockLoaded: false, stockEdits: {}, managed: {}, productId: "", admin: null, product: null, category: "" };
+  // Colours renamed since the last save: {product, map: {old key: new key}}. Stock rows carry the colour's name.
+  var renames = null;
+  function movedKey(k, map) {
+    var parts = String(k).split(" · "), to = map[norm(parts[0])];
+    return to ? [to].concat(parts.slice(1)).join(" · ") : k;
+  }
+  /** Product Manager renamed colours of p: quantities typed or already counted follow the new name. */
+  function renameColors(p, map) {
+    var clean = {}, any = false;
+    Object.keys(map || {}).forEach(function (k) { if (k && map[k] && norm(k) !== norm(map[k])) { clean[norm(k)] = map[k]; any = true; } });
+    if (!p || !any) return;
+    if (!renames || renames.product !== p) renames = { product: p, map: {} };
+    var before = Object.keys(renames.map);
+    var next = {};
+    before.forEach(function (k) { next[k] = clean[norm(renames.map[k])] || renames.map[k]; });
+    var reached = before.map(function (k) { return norm(renames.map[k]); });
+    Object.keys(clean).forEach(function (k) { if (!next[k] && reached.indexOf(k) === -1) next[k] = clean[k]; });
+    Object.keys(next).forEach(function (k) { if (norm(next[k]) === k) delete next[k]; });
+    renames.map = next;
+    if (shared.product !== p) return;
+    ["stockEdits", "managed", "stock"].forEach(function (name) {
+      var from = shared[name], out = {};
+      Object.keys(from).forEach(function (k) { var to = movedKey(k, clean); if (to !== k) out[name === "stock" ? norm(to) : to] = from[k]; });
+      Object.keys(from).forEach(function (k) { if (movedKey(k, clean) === k) out[k] = from[k]; });
+      shared[name] = out;
+    });
+  }
   function resetShared(p, ctx) {
+    shared.category = ctx.category || shared.category; // the product may have moved to another category
     if (shared.productId === String(p.id) && shared.product === p) return;
     shared.stock = {}; shared.stockLoaded = false; shared.stockEdits = {}; shared.managed = {};
     shared.productId = String(p.id); shared.product = p; shared.category = ctx.category || ""; shared.admin = ctx.admin || null;
@@ -772,27 +800,56 @@
   /** Saves stock typed in the Variations panel to the stock panel. Called after the product is saved. */
   function flushStock() {
     var keys = Object.keys(shared.stockEdits);
-    if (!keys.length) return Promise.resolve("");
+    var renamed = renames && Object.keys(renames.map).length ? renames : null;
+    if (!keys.length && !renamed) return Promise.resolve("");
     var bad = keys.filter(function (k) { return shared.stockEdits[k] !== "" && !/^\d{1,6}$/.test(String(shared.stockEdits[k])); });
     if (bad.length) return Promise.resolve(" Stock not saved: quantities must be whole numbers.");
     var send = keys.filter(function (k) { return shared.stockEdits[k] !== ""; });
-    if (!send.length) { shared.stockEdits = {}; return Promise.resolve(""); }
-    if (!shared.admin || typeof shared.admin.commitStockCsv !== "function") return Promise.resolve(" Stock not saved: the stock service is not available.");
-    var p = shared.product || {};
-    return shared.admin.commitStockCsv(send.map(function (k) {
+    if (!send.length && !renamed) { shared.stockEdits = {}; return Promise.resolve(""); }
+    var admin = shared.admin || g.MaAdmin;
+    if (!admin || typeof admin.commitStockCsv !== "function") return Promise.resolve(" Stock not saved: the stock service is not available.");
+    var p = keys.length ? shared.product || {} : renamed.product;
+    if (renamed && renamed.product !== p) renamed = null;
+    var rows = send.map(function (k) {
       return { productId: String(p.id), productName: p.name || "", category: shared.category || "", variant: k, qty: parseInt(shared.stockEdits[k], 10), reason: "Product Manager variations" };
-    }), false).then(function (res) {
+    });
+    var ready = !renamed ? Promise.resolve([]) : admin.getStockVariants({ search: String(p.id), maxAgeMs: 0 }).then(function (res) {
+      var live = ((res && res.items) || []).filter(function (it) { return String(it.productId) === String(p.id) && it.tracked && it.variant; });
+      var moving = live.filter(function (it) { return movedKey(it.variant, renamed.map) !== it.variant; });
+      var taken = {}, moved = [];
+      send.forEach(function (k) { taken[norm(k)] = true; });
+      live.forEach(function (it) { if (moving.indexOf(it) === -1) taken[norm(it.variant)] = true; });
+      moving.forEach(function (it) {
+        var to = movedKey(it.variant, renamed.map);
+        if (taken[norm(to)]) return;
+        taken[norm(to)] = true;
+        moved.push({ productId: String(p.id), productName: p.name || "", category: it.category || "", variant: to, qty: Math.max(0, parseInt(it.available, 10) || 0), reason: "Product Manager: colour renamed" });
+      });
+      // The old names stop being counted, unless another colour took that name.
+      moving.forEach(function (it) {
+        if (!taken[norm(it.variant)]) moved.push({ productId: String(p.id), variant: it.variant, untrack: true, reason: "Product Manager: colour renamed" });
+      });
+      return moved;
+    });
+    return ready.then(function (moved) {
+      rows = rows.concat(moved);
+      return rows.length ? admin.commitStockCsv(rows, false) : null;
+    }).then(function (res) {
+      if (renamed && renames === renamed) renames = null;
       send.forEach(function (k) { shared.stock[norm(k)] = parseInt(shared.stockEdits[k], 10); delete shared.stockEdits[k]; });
-      return " Stock saved for " + (res && res.applied != null ? res.applied : send.length) + " variation(s)." + (res && res.skipped ? " " + res.skipped + " skipped: check the stock panel." : "");
-    }).catch(function (err) { return " Stock was NOT saved (" + ((err && err.message) || "error") + "): press Save changes again."; });
+      if (!res) return "";
+      var counted = rows.filter(function (r) { return !r.untrack; }).length;
+      return " Stock saved for " + (res.skipped && res.applied != null ? res.applied : counted) + " variation(s)." + (res.skipped ? " " + res.skipped + " skipped: check the stock panel." : "");
+    }).catch(function (err) { return " Stock was NOT saved (" + ((err && err.message) || "error") + "): press Update again."; });
   }
-  function hasPendingStock() { return Object.keys(shared.stockEdits).length > 0; }
+  function hasPendingStock() { return Object.keys(shared.stockEdits).length > 0 || !!(renames && Object.keys(renames.map).length); }
 
   g.MaVariationsAdmin = {
     render: render,
     renderAttributes: renderAttributes,
     flushStock: flushStock,
     hasPendingStock: hasPendingStock,
+    renameColors: renameColors,
     attributeDefs: attributeDefs,
     parseRow: parseRow,
     stockKey: stockKey,

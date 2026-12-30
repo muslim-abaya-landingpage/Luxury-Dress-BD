@@ -677,9 +677,23 @@
       Token: s.token,
       RowsJSON: JSON.stringify(rows || []),
       PreviewOnly: previewOnly ? "true" : "false"
-    }).then(function (res) {
-      if (!res.ok) throw new Error(res.message || res.error || "STOCK_CSV_FAILED");
-      return res;
+    }, { timeoutMs: 120000 }).then(function (res) {
+      if (res.ok) return res;
+      var failed = new Error(res.message || res.error || "STOCK_CSV_FAILED");
+      if (previewOnly || res.error !== "NETWORK_FAILURE") throw failed;
+      // The answer was lost, but the server may have finished: look at the live rows before saying "not saved".
+      return getStockVariants({ maxAgeMs: 0 }).then(function (live) {
+        var key = function (id, variant) { return String(id) + "|" + String(variant || "").replace(/\s+/g, " ").trim().toLowerCase(); };
+        var now = {};
+        ((live && live.items) || []).forEach(function (it) { now[key(it.productId, it.variant)] = it; });
+        var saved = (rows || []).every(function (row) {
+          var it = now[key(row.productId, row.variant)];
+          if (row.untrack) return !it || it.tracked !== true;
+          return !!it && it.tracked === true && Number(it.available) === Number(row.qty);
+        });
+        if (!saved) throw failed;
+        return { ok: true, applied: rows.length, skipped: 0, confirmed: true };
+      }, function () { throw failed; });
     });
   }
 

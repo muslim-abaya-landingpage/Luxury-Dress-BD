@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
   <link rel="preload" as="script" href="admin-config.js?v=765c69bebedc46a8">
-  <link rel="preload" as="script" href="admin-api.js?v=20261225-callcheck1">
+  <link rel="preload" as="script" href="admin-api.js?v=20261231-stockwait">
   <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -19,7 +19,7 @@
   <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
   <script src="site-header-config.js?v=20261125-brand-logo"></script>
-  <script src="admin-api.js?v=20261225-callcheck1"></script>
+  <script src="admin-api.js?v=20261231-stockwait"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
 <script defer src="config.js?v=00107b4d68a09227"></script>
   <link rel="stylesheet" href="admin-premium.css?v=38d72ac8597f4974">
@@ -205,7 +205,7 @@
   var lazyScripts = Object.create(null);
   var quickUploadOptions = null;
   var quickUploadMounted = false;
-  var VARIATIONS_SRC = "product-variations-admin.js?v=20261230-clear-lengths";
+  var VARIATIONS_SRC = "product-variations-admin.js?v=20261231-stock-batch";
   function loadScriptOnce(src) {
     if (lazyScripts[src]) return lazyScripts[src];
     lazyScripts[src] = new Promise(function (resolve, reject) {
@@ -537,6 +537,12 @@
     });
   }
 
+  /** A moved product carries its new category in its own data too (labels, filters and size rules read it). */
+  function setProductCategory(p, key) {
+    var sec = sections.find(function (x) { return x.key === key; });
+    p.category = key;
+    p.categoryLabel = sec ? sec.menuBn || sec.menu || key : key;
+  }
   function ensureProductPriceByType(p, catKey) {
     var meta = getCategoryTypeMeta(catKey);
     if (!meta) return;
@@ -1451,6 +1457,7 @@
   function moveColorKeys(p, renamed) {
     var map = {};
     (renamed || []).forEach(function (x) { map[colorKeyFromLabel(x.from, 0)] = colorKeyFromLabel(x.to, 0); });
+    if (window.MaVariationsAdmin && window.MaVariationsAdmin.renameColors) window.MaVariationsAdmin.renameColors(p, map);
     (Array.isArray(p.variations) ? p.variations : []).concat(p.defaultAttributes || []).forEach(function (v) {
       var key = v && v.color ? colorKeyFromLabel(v.color, 0) : "";
       if (key && map[key]) v.color = map[key];
@@ -2445,6 +2452,7 @@
             p.color = next.map(function (r) { return r.color; }).join("-");
           } else { delete p.colorVariants; delete p.colorLabel; delete p.color; }
           (Array.isArray(p.variations) ? p.variations : []).forEach(function (v) { if (v && v.color && renamed[v.color]) v.color = renamed[v.color]; });
+          if (window.MaVariationsAdmin && window.MaVariationsAdmin.renameColors) window.MaVariationsAdmin.renameColors(p, renamed);
         },
         // Variation image, like WooCommerce: the Media Library (upload a new photo or choose one). The website shows
         // a variation's photo from the product gallery, so a photo that is not in the gallery yet is added to it.
@@ -2747,6 +2755,7 @@
           list.splice(editTarget.index, 1);
           if (!products[primary]) products[primary] = [];
           products[primary].push(p);
+          setProductCategory(p, primary);
           // Keep "new product" / automatic-link flags when moving between categories.
           editTarget = Object.assign({}, editTarget, { cat: primary, index: products[primary].length - 1 });
           // Option prices (e.g. Full Set / Abaya Only) belong to the old category's options: a category without
@@ -3766,6 +3775,7 @@
         var p = products[ref[0]].splice(ref[1], 1)[0];
         if (Array.isArray(p.extraCategories)) { p.extraCategories = p.extraCategories.filter(function (k) { return k !== target.key; }); if (!p.extraCategories.length) delete p.extraCategories; }
         (products[target.key] = products[target.key] || []).push(p);
+        setProductCategory(p, target.key);
         ensureProductPriceByType(p, target.key);
       });
       setSaveStatus("Saving: " + n + " product(s) " + label + "…");
