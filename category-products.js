@@ -53,9 +53,9 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Abaya","বোরখা","বুরকা","আবায়া","Classic Black","কালো","Premium Chiffon Georgette + Dubai Cherry","Muslim Abaya"],
       brand: "Muslim Abaya",
       dateAdded: "2026-07-06",
-      productUrl: "/",
       seoTitle: "Black 3 Part Abaya Set – কালো আবায়া সেট | Muslim Abaya",
       seoDescription: "৩ পার্ট কালো আবায়া সেট: কোটি, ইনার ও হিজাব। কোটি ও হিজাব Chiffon Georgette, ইনার নরম Dubai Cherry কাপড়ের। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      productUrl: "/",
       seoKeyword: "black abaya set",
       seoKeywords: ["কালো আবায়া","৩ পার্ট আবায়া","koti abaya set","3 part abaya"]
     },
@@ -131,8 +131,8 @@ window.CATEGORY_PRODUCTS = {
       images: ["/images/aby-white-7-1789241666830-g1.webp", "/images/gallery/aby-white-7-1790646669386-g2.webp", "/images/gallery/aby-white-7-1792705249566-g4.webp", "/images/gallery/aby-white-7-1792705394113-g4.webp"],
       price: 2385,
       stock: 100,
-      color: "White",
-      colorLabel: "Classic White",
+      color: "White-black-print-charcoal-black",
+      colorLabel: "Classic White, Black Print, Charcoal, Black",
       fabric: "Dubai Cherry",
       sizes: ["44", "46", "48", "50", "52", "54", "56", "58"],
       types: ["Full Set", "Abaya Only", "Hijab+Niqab"],
@@ -148,7 +148,12 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Abaya","বোরখা","বুরকা","বুরখা","টু-পিস ড্রেস","কাপড়"],
       brand: "Muslim Abaya",
       dateAdded: "2026-09-13",
-      productUrl: "/"
+      productUrl: "/",
+      seoTitle: "Safa Set Borka – সাফা সেট বোরকা | Muslim Abaya",
+      seoDescription: "সাফা সেট বোরকা, Dubai Cherry কাপড়ে তৈরি। Full Set, শুধু আবায়া বা হিজাব ও নিকাব আলাদা নিতে পারবেন। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      seoKeyword: "সাফা সেট বোরকা",
+      seoKeywords: ["safa set borka","safa borka","সাফা বোরকা","dubai cherry borka"],
+      colorVariants: [{"color":"classic-white","colorLabel":"Classic White","image":"/images/aby-versace-7-1789238735544.webp"},{"color":"black-print","colorLabel":"Black Print","image":"/images/gallery/aby-white-7-1790646669386-g2.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"/images/gallery/aby-white-7-1792705249566-g4.webp"},{"color":"black","colorLabel":"Black","image":"/images/gallery/aby-white-7-1792705394113-g4.webp"}]
     },
     {
       id: "premium-black-hafeza-set",
