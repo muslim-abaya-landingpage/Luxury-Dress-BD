@@ -46,6 +46,7 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/elegant-black-white-floral-china-linen-kamiz-set-1796692349266-0-cf2e5ad940c88e36def0.webp",
     "https://images.muslimabaya.com/images/uploads/new-product-1796851073814-0-5d4e8611836e34522fd4.webp",
     "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp",
+    "https://images.muslimabaya.com/images/uploads/kurti-17-1798657516233-0-5aac6e3593a74aa7e0e5.webp",
   ],
   "tops-kurti": [
     "/images/Classic Purple Lace-Work Kurti  MUSLIM ABAYA.WebP",
@@ -58,7 +59,6 @@ window.PRODUCT_LINKS_DATA = {
     "/images/Premium Pink Floral Lace-Work Kurti  MUSLIM ABAYA.WebP",
     "/images/Vibrant Magenta Floral Kurti  MUSLIM ABAYA.WebP",
     "/images/white-cherry-print-cotton-one-piece-dress-for-women.webp",
-    "/images/yellow-striped-cotton-one-piece-dress-for-women.webp",
     "/images/premium-sky-blue-botanical-print-cotton-one-piece-dress-for-women.webp",
     "/images/white-yellow-floral-puff-sleeve-cotton-maxi-dress-premium-lifestyle-muslim-abaya.webp",
     "/images/navy-blue-white-floral-cotton-maxi-dress-premium-lifestyle.webp",
