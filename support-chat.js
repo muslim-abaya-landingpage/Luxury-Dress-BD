@@ -166,6 +166,9 @@
     ".ma-psheet-send{background:#fff;color:#111;border:1px solid #ddd}" +
     ".ma-psheet-full{background:#fff;color:#111;border:1px solid #ddd}" +
     "@media(max-width:560px){.ma-psheet{align-items:flex-end;padding:0}.ma-psheet-box{width:100%;max-height:92vh;border-radius:22px 22px 0 0}.ma-psheet .ma-psheet-main img{max-height:52vh!important}}" +
+    // "Shop the look" (community feed): the same popup as a bar on the right on a computer, from below on a phone.
+    ".ma-psheet-total{grid-column:1 / -1;display:flex;justify-content:space-between;gap:10px;margin:0;font-size:13px;color:#555}.ma-psheet-total b{color:#111;white-space:nowrap}" +
+    "@media(min-width:561px){.ma-psheet.is-side{align-items:stretch;justify-content:flex-end;padding:0;background:rgba(20,20,20,.18);-webkit-backdrop-filter:none;backdrop-filter:none}.ma-psheet.is-side .ma-psheet-box{width:448px;max-height:none;height:100%;border-radius:0}.ma-psheet.is-side .ma-psheet-box .ma-psheet-main img{max-height:240px!important}}@media(max-width:560px){.ma-psheet.is-side .ma-psheet-box .ma-psheet-main img{max-height:30vh!important}}.ma-psheet.is-side .ma-psheet-main{min-height:180px}" +
     ".ma-chat-product-time{font-size:11px;color:#8a8a8a;padding-right:4px}" +
     ".ma-chat-auto-row{align-self:flex-start;display:flex;align-items:flex-end;gap:8px;max-width:92%}.ma-chat-auto-row .ma-chat-message{max-width:100%}" +
     ".ma-chat-auto-avatar{flex:0 0 32px;width:32px;height:32px;border-radius:50%;border:1px solid #e8e3d9;background:#fff center/70% no-repeat}" +
@@ -1471,9 +1474,12 @@
       })();
       global.setTimeout(function () { if (shopEngineWaiters) done(!!shopEngineReady()); }, 12000);
     }
+    // The product's own category first: a product shown in extra categories too must not take their default sizes,
+    // set types and prices.
     function catalogListFor(id) {
       var cats = global.CATEGORY_PRODUCTS || {};
-      var keys = Object.keys(cats);
+      var p = catalogProductById(id), own = p && String(p.category || "");
+      var keys = Object.keys(cats).sort(function (a, b) { return (b === own) - (a === own); });
       for (var i = 0; i < keys.length; i++) {
         var list = Array.isArray(cats[keys[i]]) ? cats[keys[i]] : [];
         for (var j = 0; j < list.length; j++) if (list[j] && String(list[j].id) === id) return { key: keys[i], list: list, idx: j };
@@ -1512,12 +1518,12 @@
       var sizes = (Array.isArray(p.sizes) ? p.sizes : []).map(function (x) { return String(x || "").trim(); }).filter(Boolean);
       var pick = { color: colors.length === 1 ? colors[0].label : "", size: sizes.length === 1 ? sizes[0] : "" };
 
-      var overlay = el("div", "ma-psheet");
+      var overlay = el("div", "ma-psheet" + (pp.look ? " is-side" : ""));
       overlay.setAttribute("role", "dialog"); overlay.setAttribute("aria-modal", "true"); overlay.setAttribute("aria-label", pp.name);
       var box = el("div", "ma-psheet-box");
       var head = el("div", "ma-psheet-head");
       if (pp.cat) head.appendChild(txt("span", "ma-psheet-badge", pp.cat));
-      head.appendChild(txt("span", "", "পণ্যের বিস্তারিত"));
+      head.appendChild(txt("span", "", pp.look ? "Shop The Look" : "পণ্যের বিস্তারিত"));
       var x = txt("button", "ma-psheet-x", "×"); x.type = "button"; x.setAttribute("aria-label", "বন্ধ করুন");
       x.addEventListener("click", closeProductSheet);
       head.appendChild(x);
@@ -1601,7 +1607,7 @@
         try { input.focus(); } catch (_) {}
         send.click();
       });
-      var full = txt("a", "ma-psheet-full", "পুরো পেজ দেখুন ↗"); full.href = pp.link;
+      var full = txt("a", "ma-psheet-full", pp.look ? "অন্য / কাস্টম সাইজ ↗" : "পুরো পেজ দেখুন ↗"); full.href = pp.link;
       // ADD TO BAG, like the reference store: puts the product with the chosen options in the bag and opens the
       // bag drawer (→ checkout). The options and the bag line come from the product page's own code, so the size
       // text in the order is exactly what the product page would send. Products that need typed measurements
@@ -1611,6 +1617,9 @@
       bodyEl.insertBefore(msgEl, opts.nextSibling);
       var bag = txt("button", "ma-psheet-bag", out ? "স্টকে নেই" : "🛍️ ব্যাগে যোগ করুন"); bag.type = "button";
       if (out) bag.disabled = true;
+      // "Full Set / … Only" belongs to products that have their own set prices. For others the row is only a category
+      // default that the product page does not show and the order server does not charge, so it is left out here too.
+      var noSets = !((Array.isArray(p.types) && p.types.length) || (p.priceByType && Object.keys(p.priceByType).length));
       function engineChoice() {
         var where = engine.where, idx = where.idx, scope = engine.scope;
         return withShopContext(where, function () {
@@ -1618,13 +1627,24 @@
           var pal = Array.isArray(p.palazzoLengths) ? p.palazzoLengths : [];
           if (pal.length === 1 && !/\bPalazzo\b/i.test(String(size || ""))) size = (String(size || "").trim() ? String(size).trim() + " \u00b7 " : "") + "Palazzo " + pal[0];
           var body = typeof global.getSelectedBodyValueForIdx === "function" ? global.getSelectedBodyValueForIdx(scope, idx) : "";
-          var type = typeof global.getSelectedTypeForIdx === "function" ? global.getSelectedTypeForIdx(scope, idx) : "";
+          var type = !noSets && typeof global.getSelectedTypeForIdx === "function" ? global.getSelectedTypeForIdx(scope, idx) : "";
           var variant = typeof global.getSelectedColorVariantForIdx === "function" ? global.getSelectedColorVariantForIdx(scope, idx, p) : null;
-          var item = Object.assign({}, p, { _cartType: type, _measureText: "" });
+          var item = Object.assign({}, p, { _cartType: type, _measureText: "" }, noSets ? { types: ["-"] } : null);
           if (variant && typeof global.applySelectedColorToProduct === "function") item = global.applySelectedColorToProduct(item, variant);
           var line = typeof global.buildShopCartLineItem === "function" ? global.buildShopCartLineItem(item, 1, size, where.key, type, body, null) : { size: size };
           return { item: item, size: size, body: body, type: type, line: line || {} };
         });
+      }
+      // Community bar: what is chosen and what it costs, read from the same line the bag will get.
+      var total = null;
+      if (pp.look) { total = el("p", "ma-psheet-total"); total.hidden = true; }
+      function showTotal() {
+        if (!total || !engine || !engine.scope) return;
+        var line = engineChoice().line, price = Number(line.price) || 0;
+        total.textContent = "";
+        total.appendChild(txt("span", "", [line.productType, line.colorLabel || line.color, line.size].filter(Boolean).join(" · ")));
+        if (price > 0) { total.appendChild(txt("b", "", "মোট: ৳" + price.toLocaleString("en-IN"))); priceEl.textContent = "৳" + price.toLocaleString("en-IN"); }
+        total.hidden = false;
       }
       function cartQty() {
         try { return typeof global.cartTotalQty === "function" ? global.cartTotalQty(global.loadStoreCart({ readOnly: true })) : 0; } catch (_) { return 0; }
@@ -1665,7 +1685,7 @@
           // DOMParser: an inert copy (nothing in it runs or loads); only the option rows are taken from it.
           var parsed = new global.DOMParser().parseFromString(String(html || ""), "text/html");
           var fields = Array.prototype.filter.call(parsed.querySelectorAll(".pqv-field"), function (f) {
-            return f.querySelector(".pqv-opt-btn") && !f.parentElement.closest(".pqv-field");
+            return f.querySelector(".pqv-opt-btn") && !f.parentElement.closest(".pqv-field") && !(noSets && f.querySelector(".pqv-type-opt"));
           });
           var holder = el("div", "ma-psheet-opts");
           fields.forEach(function (f) { holder.appendChild(doc.importNode(f, true)); });
@@ -1708,6 +1728,7 @@
               var tp = Number(p.prices[btn.getAttribute("data-type-value") || btn.textContent.trim()]);
               if (tp > 0) priceEl.textContent = "৳" + tp.toLocaleString("en-IN");
             }
+            showTotal();
           });
           if (!fields.length) holder.hidden = true;
           opts.replaceWith(holder);
@@ -1715,10 +1736,17 @@
           engine = { where: where, scope: holder };
           bag.textContent = "🛍️ ব্যাগে যোগ করুন";
           bag.setAttribute("data-ready", "1");
+          // Start with the colour in the customer's photo, when the post says which one it is.
+          if (pp.lookImg) {
+            var worn = Array.prototype.filter.call(holder.querySelectorAll(".pqv-color-opt"), function (b) { return sheetImg(b.getAttribute("data-color-image")) === pp.lookImg; })[0];
+            if (worn && !worn.classList.contains("is-active")) worn.click();
+          }
+          showTotal();
         } catch (err) {
           engineFailed = true; bag.textContent = "🛍️ সাইজ বেছে অর্ডার করুন";
         }
       }); }, 0);
+      if (total) foot.appendChild(total);
       foot.appendChild(sendB); foot.appendChild(full); foot.appendChild(bag);
       box.appendChild(head); box.appendChild(bodyEl); box.appendChild(foot);
       overlay.appendChild(box);
@@ -1729,6 +1757,16 @@
       try { x.focus(); } catch (_) {}
       return true;
     }
+    // Community feed "Shop": the tagged product by its id. Name, price and stock come from today's catalog, never
+    // from the post. info: {id, image}. Returns false when the product is not in the catalog.
+    global.maOpenShopLook = function (info) {
+      var id = String(info && info.id || ""), p = id ? catalogProductById(id) : null;
+      if (!p) return false;
+      var price = Number(p.price) || 0;
+      var inStock = p.soldOut !== true && (typeof global.isInStock !== "function" || global.isInStock(p));
+      return openProductSheet({ look: true, lookImg: sheetImg(info.image), name: String(p.name || ""), link: global.location.origin + "/product/" + encodeURIComponent(id),
+        cat: "", priceText: price ? "৳" + price.toLocaleString("en-IN") : "", stock: inStock ? "in" : "out" });
+    };
     global.maOpenChatProductSheet = function (info) { return !!(pendingProduct && openProductSheet(pendingProduct)); };
     // The customer's first message after the card carries the product, so the team knows which one is meant.
     function productPrefix() {

@@ -616,6 +616,8 @@ esc(SOCIAL.pinterest) +
     (document.head || document.documentElement).appendChild(s);
   }
 
+  window.maLoadSupportChat = loadSupportChat; // the community feed needs its product popup at the first tap
+
   // "💬 চ্যাটে অর্ডার" buttons on product cards and product pages ([data-ma-chat-product]): open the live chat
   // with that product's card (support-chat.js maOpenSupportChatAbout). The chat script loads late, so load it
   // now if needed; if it cannot load (or chat is off on this page), fall back to WhatsApp with the same text.

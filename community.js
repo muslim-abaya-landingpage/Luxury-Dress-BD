@@ -94,15 +94,38 @@
         '<span class="cf-poll-pct">' + (total ? pct + "%" : "") + "</span></button>";
     }).join("") + '<p class="cf-poll-total">' + total + " ভোট</p></div>";
   }
+  function catalogById(id) {
+    var cats = g.CATEGORY_PRODUCTS || {}, hit = null;
+    Object.keys(cats).some(function (k) { return (cats[k] || []).some(function (x) { if (x && String(x.id) === String(id)) hit = x; return !!hit; }); });
+    return hit;
+  }
+  function photoUrl(u) { return u && g.maCatalog && typeof g.maCatalog.resolveImageUrl === "function" ? g.maCatalog.resolveImageUrl(u) || u : u; }
+  /* "Shop": the tagged product opens in a side bar with its own colours and sizes (support-chat.js, the shop's
+     product popup). If that cannot open, the product page opens instead. */
+  function shopLook(btn) {
+    var info = { id: btn.getAttribute("data-cf-shop"), image: btn.getAttribute("data-image") }, tries = 0;
+    btn.setAttribute("aria-busy", "true");
+    if (typeof g.maOpenShopLook !== "function" && g.maLoadSupportChat) g.maLoadSupportChat();
+    (function go() {
+      if (typeof g.maOpenShopLook === "function" || ++tries > 50) {
+        btn.removeAttribute("aria-busy");
+        if (!(g.maOpenShopLook && g.maOpenShopLook(info))) g.location.href = btn.href;
+        return;
+      }
+      setTimeout(go, 100);
+    })();
+  }
   function productHtml(p, big) {
     var pr = p.product;
     if (!pr || !pr.id) return "";
     var link = href("/product/" + encodeURIComponent(pr.id));
-    var img = pr.image || (p.photos && p.photos[0]) || "";
+    var now = catalogById(pr.id); // today's name and price; the post keeps only what they were when it was written
+    var img = photoUrl(pr.image || (now && (now.imageCard || now.image)) || "");
+    if (now) pr = { id: pr.id, name: now.name, price: now.price, image: pr.image };
     return '<div class="cf-shop' + (big ? " is-big" : "") + '">' +
       (img ? '<img src="' + esc(img) + '" alt="" loading="lazy">' : "") +
       '<span class="cf-shop-txt"><small>SHOP THE LOOK</small><strong>' + esc(pr.name || "পোশাকটি দেখুন") + "</strong>" + (pr.price ? "<b>" + money(pr.price) + "</b>" : "") + "</span>" +
-      '<a class="cf-shop-btn" href="' + esc(link) + '">দেখুন</a></div>';
+      '<a class="cf-shop-btn" href="' + esc(link) + '" data-cf-shop="' + esc(pr.id) + '" data-image="' + esc(pr.image || "") + '">Shop</a></div>';
   }
   function actionsHtml(p) {
     var mine = state.mine.reactions[p.id] || "";
@@ -488,10 +511,16 @@
       box._orders = orders;
     }).catch(function () { box.innerHTML = '<p class="cf-hint">অর্ডার আনা যায়নি।</p>'; });
   });
+  /* Photo of the colour named in the order ("… [Color: Maroon]"), so "Shop" starts with the colour she wears. */
+  function wornImage(p, text) {
+    var hit = (p.colorVariants || []).filter(function (v) { var l = v && String(v.colorLabel || v.color || "").toLowerCase(); return l && String(text).toLowerCase().indexOf(l) !== -1; })
+      .sort(function (a, b) { return String(b.colorLabel || b.color).length - String(a.colorLabel || a.color).length; })[0];
+    return hit && hit.image || "";
+  }
   function setTag(order) {
     compose.orderId = order ? String(order.orderId || "") : "";
     var p = order ? catalogMatch(order.product) : null;
-    compose.product = p ? { id: p.id, name: p.name, image: p.imageCard || p.image || "", price: p.price || 0 } : null;
+    compose.product = p ? { id: p.id, name: p.name, image: wornImage(p, order.product) || p.imageCard || p.image || "", price: p.price || 0 } : null;
     var tagged = $("cfTagged");
     tagged.hidden = !order;
     tagged.innerHTML = order ? "<span>✓ " + esc(order.product) + " · #" + esc(order.orderId) + '</span><button type="button" class="cf-link" data-cf-untag="1">সরান</button>' : "";
@@ -542,6 +571,7 @@
       if (g.MAReviewPhoto) g.MAReviewPhoto.open(src); else g.open(src, "_blank", "noopener");
       return;
     }
+    if (t.hasAttribute("data-cf-shop")) { if (ev.ctrlKey || ev.metaKey || ev.shiftKey) return; ev.preventDefault(); if (!t.hasAttribute("aria-busy")) shopLook(t); return; }
     if (t.hasAttribute("data-cf-tag")) { if (!$("cfDetail").hidden) closeDetail(); showView("explore", t.getAttribute("data-cf-tag")); return; }
     if (t.hasAttribute("data-cf-view")) { showView(t.getAttribute("data-cf-view")); return; }
     if (t.hasAttribute("data-cf-media")) { state.media = t.getAttribute("data-cf-media"); markMedia(); load(false); return; }
