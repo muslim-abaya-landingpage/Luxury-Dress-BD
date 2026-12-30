@@ -119,7 +119,7 @@
       <main class="adm-main">
     <p id="acLoadState" class="ms-state" aria-live="polite"></p>
 
-    <section class="ms-kpis is-3" aria-label="Accounting summary"><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l6-6 4 4 6-7M15 7h5v5"/></svg></i><div><span>Total Income</span><strong id="acIncome">—</strong><small>Delivered অর্ডার থেকে</small></div></article><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l6 6 4-4 6 7M15 17h5v-5"/></svg></i><div><span>Total Expense</span><strong id="acExpense">—</strong></div></article><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16v13H3zM3 7l12-4v4M15 13h4"/></svg></i><div><span>Net Balance</span><strong id="acNet">—</strong></div></article></section>
+    <section class="ms-kpis is-3" aria-label="Accounting summary"><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l6-6 4 4 6-7M15 7h5v5"/></svg></i><div><span>Total Income</span><strong id="acIncome">—</strong><small>Delivered অর্ডার থেকে</small></div></article><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l6 6 4-4 6 7M15 17h5v-5"/></svg></i><div><span>Total Expense</span><strong id="acExpense">—</strong></div></article><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16v13H3zM3 7l12-4v4M15 13h4"/></svg></i><div><span>Net Balance</span><strong id="acNet">—</strong><small id="acNetNote"></small></div></article></section>
 
     <section class="cm-panel" id="acExpensePanel" hidden>
       <div class="cm-panel-head"><div><h2>নতুন খরচ যোগ করুন</h2><p>একবার সংরক্ষণ করলে পরে মুছে ফেলা বা বদলানো যাবে না—ভুল হলে নতুন ঋণাত্মক সমন্বয় এন্ট্রি হিসেবে লিখুন।</p></div></div>
@@ -143,15 +143,15 @@
     </section>
 
     <section class="cm-panel" id="acPnlPanel">
-      <div class="cm-panel-head"><div><h2>দিনভিত্তিক লাভ-ক্ষতি</h2><p>প্রতিদিনের Delivered বিক্রি থেকে পণ্যের কেনা দাম ও সেদিনের খরচ বাদ দিয়ে নিট লাভ।</p></div></div>
+      <div class="cm-panel-head"><div><h2>দিনভিত্তিক লাভ-ক্ষতি</h2><p>প্রতিদিনের Delivered বিক্রি থেকে পণ্যের কেনা দাম, কুরিয়ার চার্জ ও সেদিনের খরচ বাদ দিয়ে নিট লাভ।</p></div></div>
       <div class="cm-table-wrap">
         <table class="cm-table">
-          <thead><tr><th>তারিখ</th><th>অর্ডার</th><th>বিক্রি</th><th>পণ্যের কেনা দাম</th><th>খরচ</th><th>নিট লাভ/ক্ষতি</th></tr></thead>
-          <tbody id="acPnlRows"><tr><td colspan="6" class="cm-empty">লোড হচ্ছে…</td></tr></tbody>
+          <thead><tr><th>তারিখ</th><th>অর্ডার</th><th>বিক্রি</th><th>পণ্যের কেনা দাম</th><th>কুরিয়ার (আনুমানিক)</th><th>খরচ</th><th>নিট লাভ/ক্ষতি</th></tr></thead>
+          <tbody id="acPnlRows"><tr><td colspan="7" class="cm-empty">লোড হচ্ছে…</td></tr></tbody>
           <tfoot id="acPnlTotal"></tfoot>
         </table>
       </div>
-      <p class="cm-note" id="acPnlNote">বিক্রি = Delivered অর্ডারের মোট টাকা (অর্ডারের তারিখ অনুযায়ী, ডেলিভারি চার্জসহ)। কুরিয়ার চার্জ বা বিজ্ঞাপন খরচ উপরের ফর্মে খরচ হিসেবে লিখলে নিট লাভ থেকে বাদ যাবে। পণ্যের কেনা দাম “পণ্যভিত্তিক লাভ” পেজে বসানো যায়।</p>
+      <p class="cm-note" id="acPnlNote">বিক্রি = Delivered অর্ডারের মোট টাকা (অর্ডারের তারিখ অনুযায়ী, ডেলিভারি চার্জসহ)। কুরিয়ার চার্জ Courier → Courier fee পেজের রেট থেকে নিজে হিসাব হয় (ফেরত আসা পার্সেলসহ), তাই আনুমানিক। কোনো মাসে “Courier/Shipping” খরচ নিজে লিখলে সেই মাসে আপনার লেখা অঙ্কই ধরা হয়, দুবার বাদ যায় না। বিজ্ঞাপন খরচ উপরের ফর্মে লিখলে বাদ যাবে। পণ্যের কেনা দাম “পণ্যভিত্তিক লাভ” পেজে বসানো যায়।</p>
     </section>
 
     <section class="cm-panel">
@@ -169,7 +169,7 @@
   </div>
   <script src="admin-page-shell.js"></script>
   <script>MaAdminShell.start(function(){});</script>
-  <script src="admin-accounting.js?v=20261212-pnl"></script>
+  <script src="admin-accounting.js?v=20261231-net"></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>
 <script src="admin-search.js" defer></script>
 <script src="admin-wp.js?v=1" defer></script>

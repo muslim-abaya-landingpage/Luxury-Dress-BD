@@ -947,7 +947,7 @@ function admCourierSettlementList_(e) {
   var sheet = admGetSheet_();
   var rows = admReadAll_(sheet);
   var ledger = admCourierSettlementData_();
-  var paid = {}, recent = [], totalDue = 0, totalReceived = 0;
+  var paid = {}, recent = [], totalDue = 0, totalReceived = 0, partialDone = partialSettled_();
   ledger.forEach(function (r) {
     var id = String(r[1] || '').trim();
     var amount = admNum_(r[6]);
@@ -971,6 +971,7 @@ function admCourierSettlementList_(e) {
     var status = String(o.status || '').toLowerCase();
     var courierStatus = String(o.courierStatus || '').toLowerCase();
     var isDelivered = status === 'delivered' || courierStatus === 'delivered';
+    if (partialIsCourier_(o.courierStatus) && !partialDone[o.orderId]) return; // the amount collected is not known yet
     var isClosedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
     var payment = String(o.payment || '').trim();
     // Courier-collected cash: COD orders and partial-advance (bKash/Nagad) orders with a due.
@@ -1083,7 +1084,7 @@ function admReturnList_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
   var rows = admReadAll_(admGetSheet_());
-  var pending = [], received = [];
+  var pending = [], received = [], settled = partialSettled_(), unsettled = 0;
   rows.forEach(function (r, i) {
     if (!r[1] && !r[2]) return;
     var o = admRowToOrder_(r, i + 2);
@@ -1094,11 +1095,17 @@ function admReturnList_(e) {
       tracking: o.tracking, consignmentId: o.consignmentId, status: o.status, courierStatus: o.courierStatus,
       kind: kind, total: o.total, items: o.items.slice(0, 4), adminNote: o.adminNote
     };
-    (admReturnReceived_(o.adminNote) ? received : pending).push(item);
+    item.received = admReturnReceived_(o.adminNote);
+    // Partial: what was kept and paid must also be entered, else sales and stock stay wrong.
+    if (kind === 'partial' && !settled[o.orderId] && !/cancel|return|fake/i.test(o.status)) {
+      item.needsAmount = true; unsettled++;
+      item.lines = partialLines_(r[32]); item.qty = o.qty; item.charge = o.charge; item.advance = o.advance;
+    }
+    (item.received && !item.needsAmount ? received : pending).push(item);
   });
   pending.reverse();
   received.reverse();
-  return { ok: true, pending: pending, received: received.slice(0, 50), summary: { pending: pending.length, received: received.length } };
+  return { ok: true, pending: pending, received: received.slice(0, 50), summary: { pending: pending.length, received: received.length, unsettled: unsettled } };
 }
 
 // ── Staff ──
@@ -1142,6 +1149,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminCourierTracking': return adminCourierTracking_(e);
       case 'AdminCourierSettlementList': return admCourierSettlementList_(e);
       case 'AdminReturnList': return admReturnList_(e);
+      case 'AdminPartialDeliverySave': return adminPartialDeliverySave_(e);
       case 'AdminCourierSettlementSave': return admCourierSettlementSave_(e);
       case 'AdminOrderList': return adminOrderList_(e);
       case 'AdminOrderGet': return adminOrderGet_(e);
