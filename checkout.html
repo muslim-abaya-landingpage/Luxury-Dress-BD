@@ -2548,7 +2548,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 }
                 var msg = text.indexOf('Error|') === 0
                     ? text.slice(6).trim()
-                    : (text ? text.slice(0, 160) : 'Order was not saved to the sheet.');
+                    : (text ? text.replace(/^Busy\|/, '').slice(0, 160) : 'Order was not saved to the sheet.');
                 // The server rejects an order whose prices differ from the catalog. Update the cart if a
                 // price changed; right after a product save the server may still use the previous
                 // catalog for up to a minute, so then wait and send the same order again.
