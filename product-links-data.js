@@ -25,6 +25,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/cover-up/premium-black-butterfly-khimar-abaya-with-niqab-luxury-modest-fashion-bangladesh-1080x1350.webp",
   ],
   "premium-two-piece": [
+    "https://images.muslimabaya.com/images/uploads/premium-black-white-check-pajama-set-1798659601801-0-b10b12658b86ec739e4d.webp",
     "/images/uploads/dr-01-1793126083919.webp",
     "/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg",
     "/images/Black-Base-Rose-Floral-Muslim-Abaya.jpeg",
