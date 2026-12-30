@@ -932,6 +932,8 @@ window.CATEGORY_PRODUCTS = {
       image: "https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-de2c7b80553e563121df.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-card-df80781f5b5555b145a0.webp",
       price: 750,
+      color: "coffee",
+      colorLabel: "Coffee",
       fabric: "লিলেন",
       sizes: ["42 (Free size)"],
       detailNote: "🌸 লেপার্ড প্রিন্ট লিলেন কামিজ ও পায়জামা সেট\n\n✨ আকর্ষণীয় ডিজাইন ও আরামদায়ক লিলেন ফেব্রিক।\n\nপণ্যের বিবরণ:\n\n• ফেব্রিক: লিলেন\n\n• কামিজ লং: ৪৪ ইঞ্চি\n\n• পায়জামা লং: ৪০ ইঞ্চি\n\n• বডি সাইজ: ৪৮, ৫০, ৫২\n\n• হাতার লং: ১৮ ইঞ্চি\n\nমূল্য: ৭৫০ টাকা\n\nঅর্ডার করতে:\nWebsite: https://muslimabaya.com\n\nWhatsApp: 01551642683\n(শুধু মেসেজ, কল নয়)",
@@ -946,7 +948,12 @@ window.CATEGORY_PRODUCTS = {
       descriptionHtml: "<p>🌸 লেপার্ড প্রিন্ট লিলেন কামিজ ও পায়জামা সেট</p><p>✨ আকর্ষণীয় ডিজাইন ও আরামদায়ক লিলেন ফেব্রিক।</p><p><strong>পণ্যের বিবরণ:</strong></p><ul><li><p>ফেব্রিক: লিলেন</p></li><li><p>কামিজ লং: ৪৪ ইঞ্চি</p></li><li><p>পায়জামা লং: ৪০ ইঞ্চি</p></li><li><p>বডি সাইজ: ৪৮, ৫০, ৫২</p></li><li><p>হাতার লং: ১৮ ইঞ্চি</p></li></ul><p><strong>মূল্য: ৭৫০ টাকা</strong></p><p>অর্ডার করতে:<br>Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>WhatsApp: 01551642683<br>(শুধু মেসেজ, কল নয়)</p>",
       tags: ["Two Piece","টু-পিস","Co-ord Set","লিলেন","Muslim Abaya"],
       dateAdded: "2026-11-14",
-      productUrl: "/"
+      productUrl: "/",
+      seoTitle: "লেপার্ড প্রিন্ট লিলেন টু পিস জামা | Muslim Abaya",
+      seoDescription: "লেপার্ড প্রিন্ট লিলেন কামিজ ও পায়জামা সেট। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, কামিজ লম্বা ৪৪ ও পায়জামা ৪০ ইঞ্চি। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      seoKeyword: "লিলেন টু পিস জামা",
+      seoKeywords: ["টু পিস জামা","লেপার্ড প্রিন্ট কামিজ","linen two piece","leopard print dress"],
+      colorVariants: [{"color":"coffee","colorLabel":"Coffee","image":"https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-de2c7b80553e563121df.webp"}]
     },
     {
       id: "premium-linen-floral-two-piece-set",
