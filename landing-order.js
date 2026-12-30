@@ -191,6 +191,18 @@
       return resend().then(function (again) { return withOtp(again, fd, phone, id, resend); });
     });
   }
+  // Unfinished order: the same CartCheckpoint as /checkout and the popup. The order itself marks it converted.
+  var checkpointTimer = 0, checkpointSig = "";
+  function checkpoint() {
+    if (busy || !box.contains(form)) return;
+    var v = read(), c = current(), url = call("getSiteApiUrl");
+    if (!url || !/^01[3-9]\d{8}$/.test(v.phone) || !(c.sub > 0)) return;
+    var summary = (D.name + " x" + qty).slice(0, 200), sig = v.phone + "|" + summary;
+    if (sig === checkpointSig) return;
+    checkpointSig = sig;
+    var q = new URLSearchParams({ RecordType: "CartCheckpoint", Phone: v.phone, Name: v.name, CartSummary: summary, CartValue: String(c.sub) });
+    fetch(url, { method: "POST", body: q, credentials: "omit", cache: "no-store", keepalive: true }).catch(function () { checkpointSig = ""; });
+  }
   function setBusy(on) {
     busy = on;
     $(".of-go").disabled = on;
@@ -306,7 +318,11 @@
     }
     show();
   });
-  form.addEventListener("input", function (e) { bad(e.target.name, false); });
+  form.addEventListener("input", function (e) {
+    bad(e.target.name, false);
+    if (e.target.name === "phone") { clearTimeout(checkpointTimer); checkpointTimer = setTimeout(checkpoint, 1200); }
+  });
+  form.phone.addEventListener("blur", checkpoint);
   form.addEventListener("focusin", function (e) { if (/^(text|tel|textarea|select-one)$/.test(e.target.type)) { loadAreas(); begin(); } });
   [].forEach.call(document.querySelectorAll('a[href="#order"]'), function (a) { a.addEventListener("click", addToCart); });
   // The fixed order bar would cover the form's own button.

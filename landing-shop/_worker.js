@@ -303,6 +303,20 @@ export default {
       }
       return answer;
     }
+    // Unfinished order (a valid phone was typed, no order yet): Admin → Growth and Ad audiences. Only these fields pass.
+    if (url.pathname === '/api/checkout-started') {
+      if (request.method !== 'POST') return reply('Method Not Allowed', 405);
+      if (request.headers.get('Origin') !== url.origin) return reply('Forbidden', 403);
+      const raw = await request.text();
+      if (raw.length > 3000) return reply('Request Too Large', 413);
+      const f = new URLSearchParams(raw), phone = normalizedPhone(f.get('Phone')), value = Number(f.get('CartValue'));
+      const summary = String(f.get('CartSummary') || '').trim().slice(0, 200);
+      const endpoint = env.ORDER_API_URL || ORDER_FALLBACK;
+      if (!phone || !summary || !(value > 0) || !/^https:\/\/script\.google\.com\/macros\/s\/[^/]+\/exec$/.test(endpoint)) return reply('Invalid request', 400);
+      const body = new URLSearchParams({ RecordType: 'CartCheckpoint', Phone: phone.slice(3), Name: String(f.get('Name') || '').trim().slice(0, 80), CartSummary: summary, CartValue: String(value) }).toString();
+      ctx.waitUntil(fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' }, body, redirect: 'follow' }).catch(() => {}));
+      return reply('ok');
+    }
     if (url.pathname.startsWith('/api/')) return reply('Not Found', 404);
     // The saved content is written into the page, so the file's own "not modified" answer must not be used for it.
     const isPage = request.method === 'GET' && /^\/(?:thank-you(?:\.html)?)?$/.test(url.pathname);

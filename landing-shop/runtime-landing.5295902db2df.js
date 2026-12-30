@@ -537,6 +537,16 @@ if (typeof window !== 'undefined' && window.LANDING_CONFIG) maApplyDiscount(wind
   for (const id of ['name','address']) $(id).addEventListener('input',()=>{saveDraft();update();});
   $('phone').addEventListener('input',()=>{ const n=normalizePhone($('phone').value); if(n!==$('phone').value)$('phone').value=n; saveDraft();update(); });
   $('phone').addEventListener('blur',()=>{ $('phone').value=normalizePhone($('phone').value); saveDraft();update(); });
+  // Unfinished order: once a valid number is typed, the page's own Worker notes it for the admin. Never blocks the form.
+  let startedTimer=0, startedSig='';
+  function checkoutStarted(){
+    if(submitting || c.order.mode!=='apps-script' || c.order.apiUrl!=='/api/order' || new URLSearchParams(location.search).get('builderPreview')==='1')return;
+    const phone=normalizePhone($('phone').value), v=update(); if(!/^01[3-9]\d{8}$/.test(phone) || !v.picked.length || !(v.subtotal>0))return;
+    const summary=v.picked.map(p=>`${p.name} x${selected[p.id].qty}`).join(', ').slice(0,200), sig=phone+'|'+summary; if(sig===startedSig)return; startedSig=sig;
+    fetch('/api/checkout-started',{method:'POST',body:new URLSearchParams({Phone:phone,Name:$('name').value.trim(),CartSummary:summary,CartValue:String(v.subtotal)}),keepalive:true}).catch(()=>{startedSig='';});
+  }
+  $('phone').addEventListener('input',()=>{clearTimeout(startedTimer);startedTimer=setTimeout(checkoutStarted,1200);});
+  $('phone').addEventListener('blur',checkoutStarted);
   let checkoutTracked=false;
   $('order').addEventListener('focusin',()=>{if(checkoutTracked || !products.some(p=>selected[p.id].active))return;checkoutTracked=true;const v=update();track('begin_checkout',{value:v.total,items:trackingItems()});});
   function update() {

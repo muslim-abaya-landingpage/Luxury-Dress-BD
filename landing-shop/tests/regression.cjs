@@ -31,6 +31,11 @@ let count=0;const ok=name=>{console.log('PASS '+name);count++};
  assert.equal(await (await handler(request({...order,_hp:'test'}),env,ctx)).text(),'Success|TEST-124');assert.equal(trapSent.get('_hp'),'');assert(!String(trapSent.get('SpecialNotes')||'').includes('যাচাই করুন'));
  assert.equal(await (await handler(request({...order,_hp:'http://x.example'}),env,ctx)).text(),'Success|TEST-124');assert.equal(trapSent.get('_hp'),'');assert(trapSent.get('SpecialNotes').includes('যাচাই করুন'));sandbox.fetch=plainFetch;
  ok('A filled trap field (phone autofill) never loses an order');
+ {const started=(data,origin='https://muslimabaya.co')=>new Request('https://muslimabaya.co/api/checkout-started',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Origin':origin},body:new URLSearchParams(data)});
+ const good={Phone:'01912345678',Name:'Test',CartSummary:'Borka x1',CartValue:'2400',RecordType:'Order'};let sent=[];sandbox.fetch=async(u,o)=>{sent.push(new URLSearchParams(o.body));return new Response('{}')};
+ assert.equal((await handler(started(good),env,ctx)).status,200);assert.equal(sent.length,1);assert.equal(sent[0].get('RecordType'),'CartCheckpoint');assert.equal(sent[0].get('Phone'),'01912345678');
+ assert.equal((await handler(started({...good,Phone:'123'}),env,ctx)).status,400);assert.equal((await handler(started({...good,CartValue:'0'}),env,ctx)).status,400);assert.equal((await handler(started(good,'https://other.example'),env,ctx)).status,403);assert.equal(sent.length,1);sandbox.fetch=plainFetch;}
+ ok('Unfinished orders: only a valid phone and cart from this page are passed on, never as an order');
  sandbox.fetch=async()=>new Response('<html>Error</html>',{status:500});assert.equal((await handler(request(order),env,ctx)).status,502);ok('Upstream failure never returns order success');
  for(const file of ['robots.txt','sitemap.xml']){const response=await handler(new Request('https://offer01.muslimabaya.co/'+file),env,ctx);assert((await response.text()).includes('https://offer01.muslimabaya.co/'))}ok('Robots and sitemap use the requested subdomain');
  const rewritten={};sandbox.HTMLRewriter=class {on(selector,handler){rewritten[selector]=handler;return this}transform(response){return response}};
