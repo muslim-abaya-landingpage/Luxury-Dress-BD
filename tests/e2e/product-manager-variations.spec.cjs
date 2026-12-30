@@ -451,9 +451,10 @@ test('a product can be moved to every category: its own category data follows an
     // First in its new category.
     const first = await page.evaluate((k) => {
       const w = {}; new Function('window', window.__published.find((f) => f.path === 'category-products.js').content)(w);
-      return w.CATEGORY_PRODUCTS[k][0].id;
+      const p = w.CATEGORY_PRODUCTS[k][0];
+      return [p.id, p.dateAdded, Date.now() - p.addedAt < 60000];
     }, key);
-    expect(first, key).toBe('ABY-MAROON-1');
+    expect(first, key).toEqual(['ABY-MAROON-1', '2026-05-28', true]);
     await expect(page.locator('.pm-wp-edit')).toContainText(/Saved/);
     from = key;
   }

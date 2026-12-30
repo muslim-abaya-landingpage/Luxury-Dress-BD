@@ -360,6 +360,11 @@
     if (target.livePool) return false; // a product counted on the order server follows its quantity
     return managerOutOfStock(p);
   }
+  /** The open product got a main photo it never had before (not one moved up from its own gallery). */
+  function hasNewMainPhoto(p, target) {
+    var img = String((p && p.image) || "");
+    return !!(img && target && !target.isNew && target.origPhotos && target.origPhotos.length && target.origPhotos.indexOf(img) === -1);
+  }
   // Inventory → Quantity is the product's stock count on the order server (the StockVariants row with an empty
   // variant). Orders take from it and cancelled orders give back; at 0 the website shows Out of stock.
   // Sent only when the box was changed, so an older number in the catalog never overwrites the live count.
@@ -537,8 +542,10 @@
     });
   }
 
-  /** A moved product carries its new category in its own data too (labels, filters and size rules read it). */
-  function setProductCategory(p, key) {
+  /** A moved product carries its new category in its own data too (labels, filters and size rules read it). It counts
+   *  as new from now on (addedAt; its publish date stays), so every list that shows the newest first agrees. */
+  function setProductCategory(p, key, now) {
+    p.addedAt = now || Date.now();
     var sec = sections.find(function (x) { return x.key === key; });
     p.category = key;
     p.categoryLabel = sec ? sec.menuBn || sec.menu || key : key;
@@ -1169,7 +1176,7 @@
       if (np && !String(np.name || "").trim() && !np.image && editTarget.cat === cat && editTarget.index < index) index--;
       dropUnsavedNewProduct();
     }
-    editTarget = { cat: cat, index: index, origImage: String(((products[cat] || [])[index] || {}).image || "") };
+    editTarget = { cat: cat, index: index, origImage: String(((products[cat] || [])[index] || {}).image || ""), origPhotos: productPhotos((products[cat] || [])[index] || {}) };
     editTab = "general";
     activeKey = EDIT_KEY;
     renderCatList();
@@ -2064,7 +2071,7 @@
           return result;
         });
       }).then(function (result) {
-        if (editTarget) { editTarget.isNew = false; editTarget.autoId = false; editTarget.origImage = String(p.image || ""); }
+        if (editTarget) { editTarget.isNew = false; editTarget.autoId = false; editTarget.origImage = String(p.image || ""); editTarget.origPhotos = productPhotos(p); }
         var flush = window.MaVariationsAdmin && window.MaVariationsAdmin.hasPendingStock() ? window.MaVariationsAdmin.flushStock() : Promise.resolve("");
         // Typed variation quantities turn a switched-off product back on, like the Quantity box does (syncStockCount).
         // The switch may still be under the product's earlier ID when the link was changed in this session.
@@ -3788,11 +3795,12 @@
         } else if (action === "category" && ref[0] !== target.key) moving.push(ref);
       });
       // Move from the end of each list so the other indexes stay valid.
+      var movedAt = Date.now();
       moving.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[1] - a[1]; }).forEach(function (ref) {
         var p = products[ref[0]].splice(ref[1], 1)[0];
         if (Array.isArray(p.extraCategories)) { p.extraCategories = p.extraCategories.filter(function (k) { return k !== target.key; }); if (!p.extraCategories.length) delete p.extraCategories; }
         (products[target.key] = products[target.key] || []).unshift(p); // first in its new category, in their old order
-        setProductCategory(p, target.key);
+        setProductCategory(p, target.key, movedAt);
         ensureProductPriceByType(p, target.key);
       });
       setSaveStatus("Saving: " + n + " product(s) " + label + "…");
@@ -5175,23 +5183,25 @@
   }
 
   // A product published for the first time goes to the top of its category, however it was added (+ Add product,
-  // copy, CSV). Later edits never move it, so the order set in "Sort products" stays. Several at once keep their own
+  // copy, CSV). So does the open product when it gets a new main photo (another dress in its place). Other edits
+  // never move a product, so the order set in "Sort products" stays. Several at once keep their own
   // order. Returns a function that undoes it when the save fails.
   function newProductsFirst() {
     var now = Date.now(), n = 0, undo = [];
     var open = editTarget && (products[editTarget.cat] || [])[editTarget.index];
+    var renewed = open && open.neverPublished !== true && hasNewMainPhoto(open, editTarget) ? open : null;
     Object.keys(products).forEach(function (key) {
       var list = products[key] || [];
-      var fresh = list.filter(function (p) { return p && p.neverPublished === true && productStatus(p) === "publish" && p.visibility !== "private"; }); // a private product counts from the day it becomes public
+      var fresh = list.filter(function (p) { return p && (p.neverPublished === true || p === renewed) && productStatus(p) === "publish" && p.visibility !== "private"; }); // a private product counts from the day it becomes public
       if (!fresh.length) return;
       var before = list.slice();
       fresh.forEach(function (p) {
         var old = { addedAt: p.addedAt, dateAdded: p.dateAdded };
-        undo.push(function () { p.neverPublished = true; if (old.addedAt) p.addedAt = old.addedAt; else delete p.addedAt; p.dateAdded = old.dateAdded; });
+        undo.push(function () { if (p !== renewed) p.neverPublished = true; if (old.addedAt) p.addedAt = old.addedAt; else delete p.addedAt; p.dateAdded = old.dateAdded; });
         // Scheduled products count from the time they appear on the website.
         var due = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(String(p.publishDate || "")) ? Date.parse(p.publishDate + ":00+06:00") : 0;
         p.addedAt = Math.max(now, due || 0) - n++;
-        p.dateAdded = new Date(p.addedAt + 216e5).toISOString().slice(0, 10);
+        if (p !== renewed) p.dateAdded = new Date(p.addedAt + 216e5).toISOString().slice(0, 10);
         delete p.neverPublished;
       });
       var next = fresh.concat(list.filter(function (p) { return fresh.indexOf(p) === -1; }));
@@ -5607,6 +5617,7 @@
     if (!matches.length) product.addedAt = Date.now();
     // An update is not a new upload: the product keeps the day and time it was first added.
     else ["dateAdded", "addedAt"].forEach(function (k) { if (matches[0].product[k]) product[k] = matches[0].product[k]; else delete product[k]; });
+    if (matches.length && stays < 0) product.addedAt = Date.now(); // moved to another category: new there
     Object.keys(products).forEach(function(k){products[k]=products[k].filter(function(p){return String(p.id || "")!==String(product.id || "");});});
     product.category = category;
     var targetSection = sections.find(function (sec) { return sec.key === category; });

@@ -141,3 +141,36 @@ test('Sorting → Newest first puts a category in upload-date order; same-day pr
   expect(after['tops-kurti'].map((p) => p.id).sort()).toEqual(before['tops-kurti'].map((p) => p.id).sort());
   expect(after.abaya.map((p) => p.id)).toEqual(before.abaya.map((p) => p.id));
 });
+
+test('a new main photo puts an older product first; a failed save undoes it; reordering its own photos does not', async ({ page }) => {
+  await stub(page);
+  page.on('dialog', (d) => d.accept());
+  await page.goto('/product-manager.html');
+  await page.waitForTimeout(500);
+  const all = page_eval(real), at = all['premium-two-piece'].findIndex((p, i) => i > 1 && (p.images || []).length);
+  const old = all['premium-two-piece'][at];
+  await page.evaluate(() => { window.openMediaLibrary = function (cb) { cb(window.__nextPhoto, {}); }; });
+  const save = async (photo, fail) => {
+    await withPublisher(page, fail);
+    await page.evaluate((u) => { window.__nextPhoto = u; }, photo);
+    await page.locator('#pmImgEdit').evaluate((b) => b.click()); // its remote photo may not load in tests
+    await page.locator('#pmEditUpdate').click();
+    await expect(page.locator('#pmEditNote')).toContainText(fail ? 'Not saved' : /Saved/, { timeout: 15000 });
+  };
+  await page.locator('#pmAllSearch').fill(old.id);
+  await expect(async () => {
+    await page.locator('#pmAllRows tr .pm-row-title').first().click();
+    await expect(page.locator('#pmWooTitle')).toHaveValue(old.name, { timeout: 1500 });
+  }).toPass();
+  // One of its own gallery photos as the main photo: same product, same place.
+  await save(old.images[0], false);
+  let list = page_eval(await file(page, 'category-products.js'))['premium-two-piece'];
+  expect(list[at].id).toBe(old.id);
+  await save('/images/e2e-new-dress.webp', true);
+  await save('/images/e2e-new-dress.webp', false);
+  list = page_eval(await file(page, 'category-products.js'))['premium-two-piece'];
+  expect(list[0].id).toBe(old.id);
+  expect(list[0].dateAdded).toBe(old.dateAdded);
+  expect(Date.now() - list[0].addedAt).toBeLessThan(60000);
+  expect(list.length).toBe(all['premium-two-piece'].length);
+});
