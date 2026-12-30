@@ -246,7 +246,7 @@ test('a message with only a total: the name is read, products at that price are 
   await expect(page.locator('#noPasteBox')).toContainText('পণ্যের দাম ৳' + p.price);
   await page.screenshot({ path: 'test-results/order-paste-total.png' });
   await page.locator('[data-paste=offer]', { hasText: p.name }).first().click();
-  await expect(page.locator('#noItems')).toContainText('Size 44');
+  await expect(page.locator('#noItems [data-k=size]')).toHaveValue('44');
   await expect(page.locator('#noTotal')).toHaveText('৳' + (p.price + 80).toLocaleString('en-US'));
   await expect(page.locator('[data-paste=fit], [data-paste=offer], [data-paste=pick]')).toHaveCount(0);
   // the same product sold at another price: one tap makes the total match
@@ -294,5 +294,37 @@ test('Add products: a search shows each colour with its photo, and the chosen pr
   expect(JSON.parse(create.ItemsJSON)[0].name).toContain('[Color: ' + first.colour + ']');
   await page.setViewportSize({ width: 390, height: 844 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  expect(errors).toEqual([]);
+});
+
+test('any size: typed in the window, changed later in the list, and an uncounted size asks before the order is made', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  let asked = ''; page.on('dialog', (d) => { asked = d.message(); d.accept(); });
+  await stubAdmin(page);
+  await page.goto('/admin-order-new.html');
+  const p = await page.evaluate(() => Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => !(x.colorVariants || []).length && !x.priceByType && (x.sizes || []).includes('40') && !(x.sizes || []).includes('42')));
+  await pasteInto(page, 'নাম: রিমা\nমোবাইল: 01711111111\nঠিকানা: বাসা ৫, মিরপুর ১০, ঢাকা\nসাইজ: ৪২');
+  await page.click('[data-paste=pick]');
+  await page.fill('#noProdSearch', p.name + ' · ' + p.id); await page.locator('#noProdSearch').dispatchEvent('change');
+  await expect(page.locator('#noSizeOwn')).toHaveValue('42'); // the size the customer wrote, though not in the list
+  await page.click('#noAddPicked');
+  await expect(page.locator('#noItems [data-k=size]')).toHaveValue('42');
+  await page.fill('#noItems [data-k=size]', '44');
+  await page.setViewportSize({ width: 390, height: 844 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await page.locator('#noItems').scrollIntoViewIfNeeded(); await page.screenshot({ path: 'test-results/order-own-size.png' });
+  await page.click('#noCreate');
+  await expect(page.locator('#noStatusMsg')).toContainText('MA-20261021-1234');
+  const sent = await page.evaluate(() => window.__calls.find((c) => c[0] === 'AdminOrderCreate')[1]);
+  expect(sent.AllowUntracked).toBe('1'); expect(JSON.parse(sent.ItemsJSON)[0].size).toBe('44'); expect(asked).toBe('');
+  // a listed size without a stock row: the page asks once, then makes the order
+  await page.goto('/admin-order-new.html');
+  await page.evaluate(() => { const old = window.MaAdmin.call; window.MaAdmin.call = (t, f) => (t === 'AdminOrderCreate' && f.AllowUntracked !== '1') ? (window.__calls.push([t, f]), Promise.reject(Object.assign(new Error('স্টক নেই'), { code: 'VARIANT_NOT_TRACKED' }))) : old(t, f); });
+  await pasteInto(page, 'নাম: রিমা\nমোবাইল: 01711111111\nঠিকানা: বাসা ৫, মিরপুর ১০, ঢাকা\n' + p.id + ' সাইজ ৪০');
+  await page.click('#noCreate');
+  await expect(page.locator('#noStatusMsg')).toContainText('MA-20261021-1234');
+  expect(asked).toContain('স্টক');
+  expect(await page.evaluate(() => window.__calls.filter((c) => c[0] === 'AdminOrderCreate').map((c) => c[1].AllowUntracked))).toEqual(['', '1']);
   expect(errors).toEqual([]);
 });

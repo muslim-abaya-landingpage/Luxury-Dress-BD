@@ -8079,6 +8079,7 @@ function stockRequirementsForCart_(cartItems) {
     var productId = String((item &amp;&amp; item.id) || '').trim();
     var qty = parseInt(item &amp;&amp; item.qty, 10) || 0;
     if (!productId || qty &lt;= 0) return;
+    if (item.noStock === true) return; // an admin order for a size that is not counted in stock (admOrderCreate_)
     var variant = normStockVariant_(cartItemVariantKey_(item));
     var candidates = cartItemStockCandidates_(item);
     var key = productId + '\u001f' + candidates.map(stockVariantCompareKey_).join('\u001e');
@@ -10971,7 +10972,8 @@ function admParseCreateItems_(raw) {
       qty: qty,
       price: Math.round(price * 100) / 100,
       size: String(it &amp;&amp; it.size || '').trim().slice(0, 160),
-      color: '',
+      // The page writes the colour in the name, as website orders do; stock rows such as "BLACK · 48" need it by itself.
+      color: ((/\[Color:\s*([^\]]+)\]/.exec(name) || [])[1] || '').trim().slice(0, 80),
       productType: String(it &amp;&amp; it.type || '').trim().slice(0, 80),
       category: String(it &amp;&amp; it.category || '').trim().slice(0, 80)
     };
@@ -11051,6 +11053,16 @@ function admOrderCreate_(e, by) {
   } catch (inputErr) {
     return admCreateError_(String(inputErr &amp;&amp; inputErr.message || inputErr));
   }
+  // A size typed by hand, or one with no stock row: the admin may still sell it. Such a line is marked so that no stock
+  // is reserved now nor when the order is confirmed, delivered or cancelled. Counted sizes always use the stock.
+  var uncounted = [];
+  if (String(param_(e, 'AllowUntracked') || '') === '1') {
+    var stockRows = ensureStockVariantsSheet_().getDataRange().getValues();
+    items.forEach(function (it) {
+      if (!untrackedStockVariantLabels_([it], stockRows).length) return;
+      it.noStock = true; uncounted.push(it.name.slice(0, 50) + (it.size ? ' · ' + it.size : ''));
+    });
+  }
   var qty = items.reduce(function (s, it) { return s + it.qty; }, 0);
   var subtotal = items.reduce(function (s, it) { return s + it.price * it.qty; }, 0);
   var couponCode = String(param_(e, 'CouponCode') || '').trim().toUpperCase();
@@ -11067,7 +11079,7 @@ function admOrderCreate_(e, by) {
   var payment = admCellText_(String(param_(e, 'Payment') || 'Cash On Delivery').trim() || 'Cash On Delivery', 60);
   var txn = admCellText_(param_(e, 'Txn'), 80);
   var customerNote = admCellText_(param_(e, 'CustomerNote'), 300);
-  var adminNote = admCellText_([String(param_(e, 'AdminNote') || '').trim(), 'যোগ করেছেন: ' + by].filter(Boolean).join(' | '), 500);
+  var adminNote = admCellText_([String(param_(e, 'AdminNote') || '').trim(), uncounted.length ? 'স্টক থেকে কমেনি: ' + uncounted.join('; ') : '', 'যোগ করেছেন: ' + by].filter(Boolean).join(' | '), 500);
   var courierNote = admCellText_(param_(e, 'CourierNote'), 300);
   var email = String(param_(e, 'Email') || '').trim().toLowerCase().slice(0, 120);
   if (email &amp;&amp; !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) email = '';

@@ -131,6 +131,9 @@
     return out;
   }
 
+  /** True when the size was typed by the admin and is not one of the product's own sizes. */
+  function sizeByHand(it) { return !!(it && it.sku && clean(it.size) && it.sizes && it.sizes.length && it.sizes.map(clean).indexOf(clean(it.size)) === -1); }
+
   /** The single AdminOrderCreate payload. The server recomputes totals and the coupon itself. */
   function payloads(state) {
     var t = totals(state.items, state.shippingCharge, state.discount, state.coupon && state.coupon.amount, state.advance);
@@ -140,7 +143,7 @@
         price: num(it.price), qty: Math.max(1, Math.round(num(it.qty)) || 1) };
     });
     var create = {
-      Name: clean(state.billing.name), Phone: String(state.billing.phone).replace(/\D/g, ""), Email: clean(state.billing.email),
+      AllowUntracked: state.items.some(sizeByHand) ? "1" : "", Name: clean(state.billing.name), Phone: String(state.billing.phone).replace(/\D/g, ""), Email: clean(state.billing.email),
       District: clean(state.shipping.district), Address: clean(state.shipping.address), CourierNote: clean(state.shipping.courierNote),
       ItemsJSON: JSON.stringify(items), Charge: t.shipping, Discount: t.discount, Advance: t.advance,
       CouponCode: state.coupon && state.coupon.code ? state.coupon.code : "",
@@ -153,7 +156,7 @@
     return { create: create, totals: t };
   }
 
-  var api = { STATUSES: STATUSES, itemLine: itemLine, totals: totals, chargeFor: chargeFor, autoCharge: autoCharge, impliedPrice: impliedPrice, atPrice: atPrice, customers: customers, validate: validate, payloads: payloads, coloursOf: coloursOf, photosOf: photosOf };
+  var api = { STATUSES: STATUSES, itemLine: itemLine, totals: totals, chargeFor: chargeFor, autoCharge: autoCharge, impliedPrice: impliedPrice, atPrice: atPrice, customers: customers, validate: validate, payloads: payloads, sizeByHand: sizeByHand, coloursOf: coloursOf, photosOf: photosOf };
   root.MaNewOrder = api;
   if (typeof module !== "undefined" && module.exports) { module.exports = api; return; }
   if (typeof document === "undefined") return;
@@ -203,7 +206,8 @@
       body.innerHTML = '<tr class="no-empty"><td colspan="5">কোনো পণ্য যোগ করা হয়নি। নিচে "Add item(s)" চাপুন।</td></tr>';
     } else {
       body.innerHTML = state.items.map(function (it, i) {
-        return '<tr><td class="no-item">' + (it.image ? '<span class="no-item-img"><img src="' + esc(it.image) + '" alt="" loading="lazy"></span>' : "") + '<b>' + esc(it.name) + "</b>" + (it.color || it.type || it.size || it.photoNo ? '<small>' + esc([it.color ? "Color: " + it.color : "", it.photoNo ? "গ্যালারির ছবি " + it.photoNo : "", it.type, it.size ? "Size " + it.size : ""].filter(Boolean).join(" · ")) + "</small>" : "") + (it.sku ? '<small class="no-sku">SKU: ' + esc(it.sku) + "</small>" : "") + "</td>" +
+        return '<tr><td class="no-item">' + (it.image ? '<span class="no-item-img"><img src="' + esc(it.image) + '" alt="" loading="lazy"></span>' : "") + '<b>' + esc(it.name) + "</b>" + (it.color || it.type || it.photoNo ? '<small>' + esc([it.color ? "Color: " + it.color : "", it.photoNo ? "গ্যালারির ছবি " + it.photoNo : "", it.type].filter(Boolean).join(" · ")) + "</small>" : "") + (it.sku ? '<small class="no-sku">SKU: ' + esc(it.sku) + "</small>" : "") +
+          '<label class="no-item-size">Size <input class="no-in" data-i="' + i + '" data-k="size" maxlength="40" list="noSizes' + i + '" value="' + esc(it.size) + '" placeholder="সাইজ লিখুন"></label><datalist id="noSizes' + i + '">' + (it.sizes || []).map(function (s) { return '<option value="' + esc(s) + '">'; }).join("") + "</datalist></td>" +
           '<td><input class="no-mini" type="number" min="1" step="1" data-i="' + i + '" data-k="price" value="' + esc(it.price) + '" aria-label="দাম"></td>' +
           '<td><input class="no-mini no-qty" type="number" min="1" step="1" data-i="' + i + '" data-k="qty" value="' + esc(it.qty) + '" aria-label="পরিমাণ"></td>' +
           "<td>" + money(num(it.price) * Math.max(1, num(it.qty))) + "</td>" +
@@ -293,7 +297,8 @@
     $("noType").innerHTML = types.map(function (t) { return '<option value="' + esc(t) + '">' + esc(t) + " — " + money(p.priceByType[t]) + "</option>"; }).join("");
     if (types.indexOf("Full Set") !== -1) $("noType").value = "Full Set";
     var sizes = p.lengthSizes || p.sizes || [];
-    $("noSize").innerHTML = '<option value="">— সাইজ —</option>' + sizes.map(function (s) { return '<option>' + esc(s) + "</option>"; }).join("");
+    $("noSize").innerHTML = '<option value="">— সাইজ —</option>' + sizes.map(function (s) { return '<option>' + esc(s) + "</option>"; }).join("") + '<option value="__own">✏️ অন্য সাইজ লিখুন…</option>';
+    $("noSizeOwn").value = ""; paintSizeOwn();
     $("noItemPrice").value = types.length ? p.priceByType[$("noType").value] : (p.price || "");
     $("noItemQty").value = 1;
     prefill(p, types, sizes, colours);
@@ -305,10 +310,14 @@
     if (!w || !P) return;
     var size = P.matchSize(w.size, sizes), type = P.matchType(w.text, types), colour = P.matchColour(w.text, colours.map(function (c) { return c.label; }));
     if (size) $("noSize").value = size;
+    else if (w.size) { $("noSize").value = "__own"; $("noSizeOwn").value = w.size; } // written by the customer, not in this product's list
+    paintSizeOwn();
     if (type) { $("noType").value = type; $("noItemPrice").value = p.priceByType[type]; }
     if (colour) { $("noColour").value = colour; paintColour(); }
     if (w.qty) $("noItemQty").value = w.qty;
   }
+  function paintSizeOwn() { $("noSizeOwn").hidden = $("noSize").value !== "__own"; }
+  function pickedSize() { return $("noSize").value === "__own" ? clean($("noSizeOwn").value) : $("noSize").value; }
   function pickedColour() {
     var label = $("noColour").value;
     return (picked && coloursOf(picked.p).filter(function (c) { return c.label === label; })[0]) || null;
@@ -345,7 +354,8 @@
     if (price <= 0) { toast("দাম দিন", true); return; }
     var colour = pickedColour();
     if (!colour && coloursOf(hit.p).length) { toast("পণ্যের রং বাছুন", true); $("noColour").focus(); return; }
-    state.items.push({ name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: pickedPhoto ? pickedPhoto.src : colour ? colour.image : photoOf(hit.p), photoNo: pickedPhoto ? pickedPhoto.n : 0, type: $("noTypeWrap").hidden ? "" : $("noType").value, size: $("noSize").value, price: price, qty: qty });
+    if ($("noSize").value === "__own" && !pickedSize()) { toast("সাইজ লিখুন", true); $("noSizeOwn").focus(); return; }
+    state.items.push({ sizes: (hit.p.lengthSizes || hit.p.sizes || []).map(String), name: hit.p.name, sku: hit.p.id || "", category: hit.cat || "", color: colour ? colour.label : "", image: pickedPhoto ? pickedPhoto.src : colour ? colour.image : photoOf(hit.p), photoNo: pickedPhoto ? pickedPhoto.n : 0, type: $("noTypeWrap").hidden ? "" : $("noType").value, size: pickedSize(), price: price, qty: qty });
     itemAdded();
     $("noAddDialog").close();
     paintItems();
@@ -397,7 +407,7 @@
       var hit = catalog[it.index], p = hit.p, name = p.name;
       if (it.needColour || !(it.price > 0)) { open = open || { hit: hit, it: it }; check.push("“" + name + "”: " + (it.needColour ? "রং বেছে দিন" : "দাম দিন")); return; }
       var c = coloursOf(p).filter(function (x) { return x.label === it.colour; })[0];
-      state.items.push({ name: name, sku: p.id || "", category: hit.cat || "", color: c ? c.label : "", image: c ? c.image : photoOf(p), type: it.type, size: it.size, price: it.price, qty: it.qty, pasted: true });
+      state.items.push({ sizes: (p.lengthSizes || p.sizes || []).map(String), name: name, sku: p.id || "", category: hit.cat || "", color: c ? c.label : "", image: c ? c.image : photoOf(p), type: it.type, size: it.size, price: it.price, qty: it.qty, pasted: true });
       got.push("পণ্য: " + name + " (" + money(it.price) + " × " + it.qty + ")");
       it.doubts.forEach(function (d) { check.push("“" + name + "”: " + d); });
     });
@@ -463,7 +473,7 @@
     if (type) { $("noType").value = type; $("noItemPrice").value = hit.p.priceByType[type]; }
     var sizes = hit.p.lengthSizes || hit.p.sizes || [];
     if (sizes.length === 1 && !(pasted.want && pasted.want.size)) $("noSize").value = sizes[0];
-    if ((!coloursOf(hit.p).length || pickedColour()) && (!sizes.length || $("noSize").value)) addPicked();
+    if ((!coloursOf(hit.p).length || pickedColour()) && (!sizes.length || ($("noSize").value && $("noSize").value !== "__own"))) addPicked();
   }
   /** Makes the sum here equal the total written in the message. */
   function fitTotal() {
@@ -577,9 +587,13 @@
     busy = true; $("noCreate").disabled = true; $("noCreate").textContent = "তৈরি হচ্ছে…";
     var msg = $("noStatusMsg"); msg.className = "no-msg"; msg.textContent = "অর্ডার তৈরি হচ্ছে…";
     var orderId = "";
-    function doCreate(extra) { return root.MaAdmin.call("AdminOrderCreate", Object.assign({}, p.create, extra || {})); }
+    var agreed = {}; // what the admin has said yes to so far
+    function doCreate(extra) { Object.assign(agreed, extra || {}); return root.MaAdmin.call("AdminOrderCreate", Object.assign({}, p.create, agreed)); }
     doCreate().catch(function (err) {
       if (err && err.code === "PHONE_BLOCKED" && confirm("এই নম্বরটি Blocked তালিকায় আছে। তবুও অর্ডার তৈরি করবেন?")) return doCreate({ AllowBlocked: "1" });
+      throw err;
+    }).catch(function (err) {
+      if (err && err.code === "VARIANT_NOT_TRACKED" && confirm("এই পণ্যের বাছা রং বা সাইজের স্টক সেট করা নেই।\n\nস্টক থেকে পিস না কমিয়ে অর্ডারটি তৈরি করবেন?")) return doCreate({ AllowUntracked: "1" });
       throw err;
     }).then(function (res) {
       orderId = res.orderId;
@@ -673,6 +687,7 @@
     $("noProdGrid").addEventListener("click", function (e) { var c = e.target.closest("[data-pi]"); if (!c) return; choose(catalog[+c.getAttribute("data-pi")]); if (c.getAttribute("data-colour")) { $("noColour").value = c.getAttribute("data-colour"); paintColour(); } });
     $("noPhotos").addEventListener("click", function (e) { var c = e.target.closest("[data-photo]"); if (c) takePhoto(+c.getAttribute("data-photo")); });
     $("noProdChange").addEventListener("click", function () { choose(null); paintGrid(); $("noProdSearch").focus(); });
+    $("noSize").addEventListener("change", function () { paintSizeOwn(); if (!$("noSizeOwn").hidden) $("noSizeOwn").focus(); });
     $("noType").addEventListener("change", function () { if (picked && picked.p.priceByType) $("noItemPrice").value = picked.p.priceByType[this.value]; });
     $("noAddPicked").addEventListener("click", addPicked);
     $("noAddCustom").addEventListener("click", addCustom);

@@ -22,7 +22,7 @@
 <link rel="manifest" href="/admin-manifest.webmanifest">
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
-  <link rel="stylesheet" href="admin-order-new.css?v=20261230-photos1">
+  <link rel="stylesheet" href="admin-order-new.css?v=20261230-size1">
   <link rel="stylesheet" href="admin-suite.css?v=1">
 </head>
 <body class="pn-body no-page">
@@ -222,7 +222,7 @@
           <div class="no-pick-grid">
             <label id="noTypeWrap">Type<select class="no-in" id="noType"></select></label>
             <label id="noColourWrap" hidden>Colour<select class="no-in" id="noColour"></select></label>
-            <label>Size<select class="no-in" id="noSize"></select></label>
+            <label>Size<select class="no-in" id="noSize"></select><input class="no-in" id="noSizeOwn" maxlength="40" placeholder="যেমন 42, 44, XL" aria-label="নিজের সাইজ লিখুন" hidden></label>
             <label>Price (৳)<input class="no-in" type="number" id="noItemPrice" min="1"></label>
             <label>Qty<input class="no-in" type="number" id="noItemQty" min="1" value="1"></label>
           </div>
@@ -255,7 +255,7 @@
   <script src="checkout-locations-data.js"></script>
   <script src="checkout-location-labels.js"></script>
   <script src="admin-order-paste.js?v=20261230-2"></script>
-  <script src="admin-order-new.js?v=20261230-photos1"></script>
+  <script src="admin-order-new.js?v=20261230-size1"></script>
 
 <script src="admin-search.js?v=1" defer></script>
 <script src="admin-app.js?v=1" defer></script>

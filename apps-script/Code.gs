@@ -8078,6 +8078,7 @@ function stockRequirementsForCart_(cartItems) {
     var productId = String((item && item.id) || '').trim();
     var qty = parseInt(item && item.qty, 10) || 0;
     if (!productId || qty <= 0) return;
+    if (item.noStock === true) return; // an admin order for a size that is not counted in stock (admOrderCreate_)
     var variant = normStockVariant_(cartItemVariantKey_(item));
     var candidates = cartItemStockCandidates_(item);
     var key = productId + '\u001f' + candidates.map(stockVariantCompareKey_).join('\u001e');
