@@ -69,7 +69,7 @@
 </style>
   <link rel="stylesheet" href="admin-suite.css?v=1">
 </head>
-<body class="adm-body">
+<body class="adm-body ms-page px-page">
   <div class="adm-shell">
     <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div>
     <aside class="adm-sidebar" id="admSidebar">
@@ -123,7 +123,11 @@
 <a class="adm-sidebar-item adm-nav-child" href="courier-management.html#returns"><span>Returned parcels</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="courier-management.html#invoice"><span>Courier invoice</span></a>
 </div></div>
-<a class="adm-sidebar-item" href="admin-sms-settings.html" style="--nav-tone:#e2e8f0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-sms-settings.html#send" style="--nav-tone:#e2e8f0" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a><div class="adm-nav-children" role="group" aria-label="SMS">
+<a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html#send"><span>Send SMS</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html#settings"><span>Gateway settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html#log"><span>SMS log</span></a>
+</div></div>
 <a class="adm-sidebar-item" href="admin-accounting.html" style="--nav-tone:#a3e635"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Accounting</span></a>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-inbox.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Messages</span></a><div class="adm-nav-children" role="group" aria-label="Messages">
 <a class="adm-sidebar-item adm-nav-child" href="admin-inbox.html"><span>Inbox</span></a>
@@ -158,14 +162,41 @@
         <div>
           <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="মেনু খুলুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
           <div>
-            <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / সেটিংস ও অন্যান্য</span><h1>ট্র্যাকিং পিক্সেল (Meta / TikTok)</h1></div>
+            <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / সেটিংস ও অন্যান্য</span><h1>Pixel Settings</h1></div>
             <div class="adm-topbar-user" id="admUserLabel">—</div>
           </div>
         </div>
+        <div class="adm-topbar-actions"></div>
       </header>
 
       <main class="adm-main">
         <nav class="ms-tabs" aria-label="Settings"><a href="product-manager.html#store-settings">Web Settings</a><a href="admin-order-settings.html">Order Settings</a><a href="admin-coupons.html">Coupons</a><a href="admin-seo.html">Page Settings</a><a href="admin-tracking-settings.html" class="is-active" aria-current="page">Pixel Settings</a></nav>
+        <form id="trkForm"></form>
+        <section class="px-card" aria-labelledby="pxFb"><h2 id="pxFb"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#1877f2"/><path fill="#fff" d="M13.400 20v-7h2.300l.4-2.800h-2.700V8.500c0-.8.3-1.400 1.400-1.400h1.400V4.600c-.3 0-1.100-.1-2-.1-2.100 0-3.500 1.200-3.500 3.500v2.200H8.400V13h2.300v7z"/></svg> Facebook</h2>
+          <div class="px-grid">
+            <div class="trk-field"><label for="trkMeta">Pixel ID <span id="metaBadge"></span></label>
+              <input type="text" id="trkMeta" form="trkForm" inputmode="numeric" autocomplete="off" placeholder="যেমনঃ 1141629002088045">
+              <small>Meta Events Manager → Data sources → আপনার Pixel খুলে ID কপি করুন।</small></div>
+            <form class="trk-field" id="trkTokenForm"><label for="trkToken">Conversion API Access Token</label>
+              <span class="px-row"><input type="password" id="trkToken" autocomplete="off" spellcheck="false" maxlength="1200" placeholder="নতুন টোকেন (EAAG…)">
+              <button type="submit" class="adm-btn adm-btn-secondary" id="trkTokenSave">যাচাই করে সেভ</button></span>
+              <small id="trkCapi">লোড হচ্ছে…</small>
+              <small>Events Manager → আপনার Pixel → Settings → Conversions API → Generate access token। Meta মেনে নিলে তবেই সেভ হয়, পরে আর কোথাও দেখানো হয় না।</small>
+              <span class="trk-msg" id="trkTokenMsg" role="status"></span></form>
+          </div></section>
+        <section class="px-card" aria-labelledby="pxTt"><h2 id="pxTt"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M16.500 2h-3.300v13.300a2.700 2.700 0 1 1-2.700-2.700l.8.1V9.300a6 6 0 1 0 5.200 6V8.600A7.300 7.300 0 0 0 20.700 10V6.700a4.200 4.200 0 0 1-4.200-4.200z"/></svg> TikTok</h2>
+          <div class="px-grid">
+            <div class="trk-field"><label for="trkTiktok">Pixel ID <span id="tiktokBadge"></span></label>
+              <input type="text" id="trkTiktok" form="trkForm" autocomplete="off" placeholder="যেমনঃ D6FK9GBC77UC649NNCP0">
+              <small>TikTok Events Manager → আপনার Pixel খুলে ID কপি করুন।</small></div>
+            <form class="trk-field" id="trkTtForm"><label for="trkTtToken">Events API Access Token</label>
+              <span class="px-row"><input type="password" id="trkTtToken" autocomplete="off" spellcheck="false" maxlength="1000" placeholder="নতুন টোকেন">
+              <button type="submit" class="adm-btn adm-btn-secondary" id="trkTtSave">সেভ করুন</button></span>
+              <small id="trkTtState">লোড হচ্ছে…</small>
+              <small>TikTok Events Manager → আপনার Pixel → Settings → Events API → Generate Access Token।</small>
+              <span class="trk-msg" id="trkTtMsg" role="status"></span></form>
+          </div></section>
+        <div class="px-save"><span class="trk-msg" id="trkMsg" role="status"></span><button type="submit" form="trkForm" class="adm-btn adm-btn-primary" id="trkSaveBtn">Save Pixel IDs</button></div>
         <section class="adm-panel">
           <h2>Meta ট্র্যাকিং চালু / বন্ধ</h2>
           <div class="trk-own" id="trkMetaBox">
@@ -200,35 +231,7 @@
           </div>
           <div class="trk-alert warn" id="trkPixelMismatch" hidden></div>
           <a class="adm-btn adm-btn-secondary" href="admin-tracking-erp.html" style="margin:0 0 16px;display:inline-flex">Open Tracking Management ERP →</a>
-          <h2>Meta (Facebook) Pixel ও TikTok Pixel</h2>
-          <form class="trk-form" id="trkForm">
-            <div class="trk-field">
-              <label for="trkMeta">Meta Pixel ID <span id="metaBadge"></span></label>
-              <input type="text" id="trkMeta" inputmode="numeric" autocomplete="off" placeholder="যেমনঃ 1141629002088045">
-              <small>Meta Events Manager → Data sources → আপনার Pixel/Dataset খুলে ID কপি করুন।</small>
-            </div>
-            <div class="trk-field">
-              <label for="trkTiktok">TikTok Pixel ID <span id="tiktokBadge"></span></label>
-              <input type="text" id="trkTiktok" autocomplete="off" placeholder="যেমনঃ D6FK9GBC77UC649NNCP0">
-              <small>TikTok Events Manager → আপনার Pixel খুলে ID কপি করুন। (ঐচ্ছিক — খালি রাখলে আগেরটাই থাকবে)</small>
-            </div>
-            <div class="trk-actions">
-              <button type="submit" class="adm-btn adm-btn-primary" id="trkSaveBtn">Save — ওয়েবসাইটে বসিয়ে দিন</button>
-              <span class="trk-msg" id="trkMsg"></span>
-            </div>
-          </form>
 
-          <section class="trk-health" style="margin-top:24px" id="trkTokenBox">
-            <h2>Conversions API token</h2>
-            <p class="lead" id="trkCapi">লোড হচ্ছে…</p>
-            <p class="lead">নতুন টোকেন লাগলে Meta Events Manager → আপনার Pixel → <b>Settings</b> → Conversions API → <b>Generate access token</b> থেকে কপি করে এখানে বসান।
-              Meta টোকেনটা মেনে নিলে তবেই সেভ হবে। সেভ করার পর এটি আর কোথাও দেখানো হয় না।</p>
-            <form class="trk-phones" id="trkTokenForm">
-              <input type="password" id="trkToken" autocomplete="off" spellcheck="false" maxlength="1200" placeholder="নতুন টোকেন" aria-label="নতুন Conversions API token">
-              <button type="submit" class="adm-btn adm-btn-secondary" id="trkTokenSave">যাচাই করে সেভ করুন</button>
-            </form>
-            <p class="trk-msg" id="trkTokenMsg" role="status" style="margin-top:8px"></p>
-          </section>
 
           <section class="trk-health" style="margin-top:24px">
             <h2>নিজের নম্বর (টেস্ট অর্ডার)</h2>
@@ -322,6 +325,7 @@
               : "ওয়েবসাইটের টোকেন সেট করা নেই, তাই সার্ভার থেকে Meta-তে ইভেন্ট যাচ্ছে না।";
             if (typeof res.meta_tracking_on === "boolean") { webOn = res.meta_tracking_on; renderMeta(); }
             badge(tiktokBadge, !!res.tiktok_pixel_is_default);
+            document.getElementById("trkTtState").textContent = res.tiktok_token_set ? "টোকেন সার্ভারে গোপনে সেভ আছে।" : "টোকেন সেট করা নেই, তাই সার্ভার থেকে TikTok-এ ইভেন্ট যাচ্ছে না।";
           })
           .catch(function () { showMsg("বর্তমান মান লোড করা যায়নি, তবুও নতুন মান Save করা যাবে।", false); metaUnknown(); });
       }
@@ -344,6 +348,7 @@
             if (res.body && res.body.ok) {
               showMsg("✅ ওয়েবসাইটে সেভ হয়েছে (cache 5 মিনিট)। অর্ডারের Purchase-এও বসানো হচ্ছে…", true);
               loadCurrent();
+              if (tiktokVal) MaAdmin.call("AdminTrackingConfigSave", { TiktokPixel: tiktokVal }).catch(function () {});
               if (metaVal) syncSheetPixel(metaVal, function (ok, text) {
                 showMsg(ok ? "✅ সেভ হয়েছে — ওয়েবসাইট আর অর্ডারের Purchase দুটোই এখন " + metaVal + " Pixel-এ যাবে।" : "⚠️ ওয়েবসাইটে সেভ হয়েছে, কিন্তু অর্ডারের Purchase-এ বসানো যায়নি: " + text, ok);
               });
@@ -406,6 +411,21 @@
           if (res[0].ok && res[1].ok) { input.value = ""; note(m, "✅ Meta টোকেনটা মেনে নিয়েছে। ওয়েবসাইট ও অর্ডারের Purchase দুটোতেই সেভ হয়েছে।", true); }
           else note(m, "❌ " + ["ওয়েবসাইট: " + (res[0].ok ? "সেভ হয়েছে" : res[0].text), "অর্ডারের Purchase: " + (res[1].ok ? "সেভ হয়েছে" : res[1].text)].join(" · "), false);
           loadCurrent(); loadHealth();
+        });
+      });
+
+      document.getElementById("trkTtForm").addEventListener("submit", function (ev) {
+        ev.preventDefault();
+        var input = document.getElementById("trkTtToken"), btn = document.getElementById("trkTtSave"), m = document.getElementById("trkTtMsg"), token = input.value.replace(/\s+/g, "");
+        if (token.length < 20) { note(m, "❌ " + ERR.INVALID_TOKEN_FORMAT + "।", false); return; }
+        btn.disabled = true; note(m, "সেভ হচ্ছে…", true);
+        Promise.all([part(postSettings({ tiktok_token: token })), part(MaAdmin.call("AdminTrackingConfigSave", { TiktokToken: token }).then(function (r) {
+          if (!r.tiktokTokenSaved) throw new Error("অর্ডার শিটের কোড এখনো পুরোনো");
+        }))]).then(function (res) {
+          btn.disabled = false;
+          if (res[0].ok && res[1].ok) { input.value = ""; note(m, "✅ সেভ হয়েছে। TikTok টোকেনটা মেনে নিয়েছে কি না, Events Manager-এ ইভেন্ট এলে নিশ্চিত হবেন।", true); }
+          else note(m, "❌ " + ["ওয়েবসাইট: " + (res[0].ok ? "সেভ হয়েছে" : res[0].text), "অর্ডারের Purchase: " + (res[1].ok ? "সেভ হয়েছে" : res[1].text)].join(" · "), false);
+          loadCurrent();
         });
       });
 

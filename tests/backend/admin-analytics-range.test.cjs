@@ -119,6 +119,11 @@ test('lifetime analytics includes all dated and undated orders and groups valid 
   const day = testSandbox.runAnalytics({ Token: 'valid', Range: 'today' });
   assert.deepEqual([day.summary.totalOrders, day.summary.pendingCount, day.summary.itemCount, day.summary.fakeCount], [1, 1, 2, 1]);
   assert.deepEqual(JSON.parse(JSON.stringify(day.previous)), { from: '2026-10-17', to: '2026-10-17', totalOrders: 2, netOrderValue: 1200, itemCount: 0, customerCount: 2 });
+  // The shop's own test orders are in no total.
+  testSandbox.admIsTestOrderDataRow_ = (r) => String(r[2]).endsWith('01000000006');
+  const noTest = testSandbox.runAnalytics({ Token: 'valid', Range: 'today' });
+  delete testSandbox.admIsTestOrderDataRow_;
+  assert.deepEqual([noTest.summary.totalOrders, noTest.summary.customerCount, noTest.activity[29].orders], [0, 0, 0]);
   const month = testSandbox.runAnalytics({ Token: 'valid', Range: 'month' });
   assert.deepEqual([month.previous.from, month.previous.to], ['2026-09-01', '2026-09-18']);
   const week = testSandbox.runAnalytics({ Token: 'valid', Range: '7d' });

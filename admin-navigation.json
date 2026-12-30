@@ -167,8 +167,21 @@
   {
     "label": "SMS",
     "tone": "#e2e8f0",
-    "href": "admin-sms-settings.html",
-    "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7\"/></svg>"
+    "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7\"/></svg>",
+    "links": [
+      {
+        "href": "admin-sms-settings.html#send",
+        "label": "Send SMS"
+      },
+      {
+        "href": "admin-sms-settings.html#settings",
+        "label": "Gateway settings"
+      },
+      {
+        "href": "admin-sms-settings.html#log",
+        "label": "SMS log"
+      }
+    ]
   },
   {
     "label": "Accounting",

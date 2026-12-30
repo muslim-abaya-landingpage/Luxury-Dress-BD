@@ -96,6 +96,16 @@ async function metaCapiToken(env) {
   }
   return env.META_CAPI_TOKEN || '';
 }
+async function tiktokToken(env) {
+  const saved = await getSiteSetting(env, 'tiktok_eapi_token');
+  if (saved) {
+    try {
+      const token = await decryptTrackingToken(saved, env);
+      if (token) return token;
+    } catch (e) { console.log('tiktok_token_unreadable', String(e && e.message).slice(0, 80)); }
+  }
+  return env.TIKTOK_EAPI_TOKEN || '';
+}
 // Same check as metaCapiTokenCheck_ in Code.gs: one event marked as a test, so it never counts as real data.
 async function checkMetaToken(token, pixelId) {
   let data = {};
@@ -187,6 +197,10 @@ function isLikelyPixelId(v) {
   // wrong input (HTML, scripts, empty) out of a value that gets spliced into served JavaScript.
   return typeof v === 'string' && /^\d{6,40}$/.test(v);
 }
+// TikTok pixel IDs mix capital letters and digits (D6FK9GBC77UC649NNCP0).
+function isLikelyTikTokPixelId(v) {
+  return typeof v === 'string' && /^[A-Za-z0-9]{10,40}$/.test(v);
+}
 const PAYMENT_PLAN_CHANGED_MESSAGE = 'পেমেন্টের এই অপশনটি এখন বন্ধ আছে। পেজটি রিফ্রেশ করে অন্য অপশন বেছে অর্ডার করুন।';
 const ORDER_SETTINGS_DEFAULTS = Object.freeze({
   // mobileVerification = paid WhatsApp OTP for risky orders. Off (default) = free: the owner checks them by WhatsApp or phone.
@@ -272,18 +286,19 @@ async function handleAdminSettingsGet(request, env, url) {
   const token = url.searchParams.get('token') || '';
   const admin = await verifyAdminToken(env, token);
   { const denied = adminDenied(admin); if (denied) return denied; }
-  const [meta, tiktok, testRaw, off, savedToken, capiToken] = await Promise.all([
+  const [meta, tiktok, testRaw, off, savedToken, capiToken, ttToken] = await Promise.all([
     getSiteSetting(env, 'meta_pixel_id'),
     getSiteSetting(env, 'tiktok_pixel_id'),
     getSiteSetting(env, 'meta_test_event_code'),
     metaTrackingOff(env),
     getSiteSetting(env, 'meta_capi_token'),
-    metaCapiToken(env)
+    metaCapiToken(env),
+    tiktokToken(env)
   ]);
   const test = parseMetaTestCode(testRaw);
   return json({ ok: true, meta_pixel_id: meta || META_PIXEL_ID, tiktok_pixel_id: tiktok || TIKTOK_PIXEL_ID, meta_pixel_is_default: !meta, tiktok_pixel_is_default: !tiktok,
     // Only whether the server token is set. The token itself is never sent to a browser.
-    meta_tracking_on: !off, meta_capi_token_set: !!capiToken, meta_capi_token_from_admin: !!savedToken, meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
+    meta_tracking_on: !off, meta_capi_token_set: !!capiToken, tiktok_token_set: !!ttToken, meta_capi_token_from_admin: !!savedToken, meta_test_event_code: test ? test.code : '', meta_test_event_until: test ? test.until : 0 });
 }
 async function handleAdminSettingsPost(request, env) {
   let body;
@@ -299,7 +314,7 @@ async function handleAdminSettingsPost(request, env) {
   }
   if (body.tiktok_pixel_id != null && String(body.tiktok_pixel_id).trim() !== '') {
     const v = String(body.tiktok_pixel_id).trim();
-    if (!isLikelyPixelId(v)) return json({ ok: false, error: 'INVALID_TIKTOK_PIXEL_ID' }, 400);
+    if (!isLikelyTikTokPixelId(v)) return json({ ok: false, error: 'INVALID_TIKTOK_PIXEL_ID' }, 400);
     updates.tiktok_pixel_id = v;
   }
   if (body.meta_test_event_code != null) {
@@ -308,7 +323,7 @@ async function handleAdminSettingsPost(request, env) {
     updates.meta_test_event_code = v ? JSON.stringify({ code: v, until: Date.now() + META_TEST_CODE_MS }) : '';
   }
   // The switch and the token stop or redirect the shop's sales data, so only the owner may change them.
-  if ((body.meta_tracking != null || body.meta_capi_token != null) && admin.role !== 'admin') return json({ ok: false, error: 'OWNER_ONLY' }, 403);
+  if ((body.meta_tracking != null || body.meta_capi_token != null || body.tiktok_token != null) && admin.role !== 'admin') return json({ ok: false, error: 'OWNER_ONLY' }, 403);
   if (body.meta_tracking != null) {
     if (body.meta_tracking !== 'on' && body.meta_tracking !== 'off') return json({ ok: false, error: 'INVALID_META_TRACKING' }, 400);
     updates.meta_tracking = body.meta_tracking;
@@ -322,9 +337,16 @@ async function handleAdminSettingsPost(request, env) {
     try { updates.meta_capi_token = await encryptToken(token, env); }
     catch (e) { return json({ ok: false, error: 'TOKEN_ENCRYPTION_UNAVAILABLE' }, 503); }
   }
+  if (body.tiktok_token != null) {
+    const token = String(body.tiktok_token).replace(/\s+/g, '');
+    if (!/^[A-Za-z0-9_|.-]{20,1000}$/.test(token)) return json({ ok: false, error: 'INVALID_TOKEN_FORMAT' }, 400);
+    try { updates.tiktok_eapi_token = await encryptToken(token, env); }
+    catch (e) { return json({ ok: false, error: 'TOKEN_ENCRYPTION_UNAVAILABLE' }, 503); }
+  }
   if (!Object.keys(updates).length) return json({ ok: false, error: 'NOTHING_TO_SAVE' }, 400);
   try { for (const k of Object.keys(updates)) await setSiteSetting(env, k, updates[k], who); }
   catch (e) { return json({ ok: false, error: 'SAVE_FAILED' }, 503); }
+  if (updates.tiktok_eapi_token) updates.tiktok_eapi_token = 'saved';
   if (updates.meta_capi_token) updates.meta_capi_token = 'saved'; // the token never goes back to the browser
   const test = parseMetaTestCode(updates.meta_test_event_code);
   return json({ ok: true, saved: updates, meta_test_event_until: test ? test.until : 0 });
@@ -464,6 +486,12 @@ export default {
     }
     if (path === '/_ma/view') {
       return handleLiveView(request, env, url);
+    }
+    if (path === '/_ma/count') {
+      return handleProductCount(request, env);
+    }
+    if (path === '/_ma/admin/product-stats' && request.method === 'GET') {
+      return handleProductStats(request, env, url);
     }
     if (path === '/_ma/payment-settings' && request.method === 'GET') {
       return handlePaymentSettingsGet(env);
@@ -1014,6 +1042,47 @@ async function handleLiveView(request, env, url) {
     console.log('live_view_error', String(e).slice(0, 150));
     return jsonText({ ok: true, viewing: 0 });
   }
+}
+
+// ---------------- Product views and cart adds (Admin → Reports → Product) ----------------
+// One number per product per Bangladesh day. No visitor, IP or session is stored.
+const PRODUCT_DAILY_SQL = 'CREATE TABLE IF NOT EXISTS product_daily (day TEXT NOT NULL, product_id TEXT NOT NULL, views INTEGER NOT NULL DEFAULT 0, carts INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (day, product_id))';
+const dhakaDay = (ms) => new Date(ms + 6 * 3600000).toISOString().slice(0, 10);
+async function handleProductCount(request, env) {
+  if (request.method !== 'POST') return textOut('Method not allowed', 405, { Allow: 'POST' });
+  const srcHost = hostOf(request.headers.get('Origin') || '') || hostOf(request.headers.get('Referer') || '');
+  if (!ORDER_HOSTS.includes(srcHost) && srcHost !== 'shop.muslimabaya.com') return textOut('Forbidden', 403);
+  if (!env.DB || /bot|crawl|spider|headless|lighthouse/i.test(request.headers.get('User-Agent') || '')) return noContent();
+  let body;
+  try { body = JSON.parse((await request.text()).slice(0, 2000)); } catch (e) { return textOut('Bad request', 400); }
+  const id = String((body && body.id) || '');
+  const kind = body && body.kind;
+  if (!VIEW_ID_RE.test(id) || (kind !== 'view' && kind !== 'cart')) return textOut('Bad request', 400);
+  const add = () => env.DB.prepare(
+    'INSERT INTO product_daily (day, product_id, views, carts) VALUES (?, ?, ?, ?) ' +
+    'ON CONFLICT(day, product_id) DO UPDATE SET views = views + excluded.views, carts = carts + excluded.carts'
+  ).bind(dhakaDay(Date.now()), id, kind === 'view' ? 1 : 0, kind === 'cart' ? 1 : 0).run();
+  try { await add(); }
+  catch (e) {
+    // First use: the table does not exist yet.
+    try { await env.DB.prepare(PRODUCT_DAILY_SQL).run(); await add(); }
+    catch (e2) { console.log('product_count_error', String(e2).slice(0, 150)); }
+  }
+  return noContent();
+}
+async function handleProductStats(request, env, url) {
+  const admin = await verifyAdminToken(env, url.searchParams.get('token') || '', { permission: 'reports.view' });
+  { const denied = adminDenied(admin); if (denied) return denied; }
+  const from = url.searchParams.get('from') || '';
+  if (from && !/^\d{4}-\d{2}-\d{2}$/.test(from)) return json({ ok: false, error: 'INVALID_DATE' }, 400);
+  try {
+    await env.DB.prepare(PRODUCT_DAILY_SQL).run();
+    const first = await env.DB.prepare('SELECT MIN(day) AS d FROM product_daily').first();
+    const rows = await env.DB.prepare('SELECT product_id, SUM(views) AS views, SUM(carts) AS carts FROM product_daily WHERE day >= ? GROUP BY product_id ORDER BY views DESC LIMIT 1000').bind(from).all();
+    const products = {};
+    for (const r of rows.results || []) products[r.product_id] = { views: r.views, carts: r.carts };
+    return json({ ok: true, since: (first && first.d) || '', products });
+  } catch (e) { return json({ ok: false, error: 'STATS_UNAVAILABLE' }, 503); }
 }
 
 async function handleOrder(request, env, ctx) {
@@ -2511,7 +2580,9 @@ function normalizePhoneE164(v) {
 }
 
 async function buildTikTok(request, env, body, u, cookies, customData, sourceUrl, trackingProfile) {
-  if (!env.TIKTOK_EAPI_TOKEN) return null;
+  // A mapped profile brings its own token in env; the shop's own can also be saved from the admin panel.
+  const accessToken = trackingProfile ? env.TIKTOK_EAPI_TOKEN : await tiktokToken(env);
+  if (!accessToken) return null;
   const ttEvent = TIKTOK_EVENT_MAP[body.event_name];
   const ttEventId = cleanStr(body.tt_event_id, 120);
   if (!ttEvent || !ttEventId) return null;
@@ -2559,7 +2630,7 @@ async function buildTikTok(request, env, body, u, cookies, customData, sourceUrl
     data: [{ event: ttEvent, event_time: Math.floor(Date.now() / 1000), event_id: ttEventId, user, page, properties }]
   };
   if (env.TIKTOK_TEST_EVENT_CODE) payload.test_event_code = env.TIKTOK_TEST_EVENT_CODE;
-  return { method: 'POST', headers: { 'Content-Type': 'application/json', 'Access-Token': env.TIKTOK_EAPI_TOKEN }, body: JSON.stringify(payload) };
+  return { method: 'POST', headers: { 'Content-Type': 'application/json', 'Access-Token': accessToken }, body: JSON.stringify(payload) };
 }
 
 

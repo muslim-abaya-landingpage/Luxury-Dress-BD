@@ -109,7 +109,7 @@
   function nameKey(v) { return String(v || '').toLowerCase().replace(/\s*\[color:.*?\]/g, '').replace(/\s+/g, ' ').trim(); }
 
   /** Per product: ordered, sold (delivered), money, and how far its orders got. */
-  function productReport(orders, range, catalog, now) {
+  function productReport(orders, range, catalog, now, stats) {
     var byId = {}, byName = {}, map = {};
     (catalog || []).forEach(function (p) { if (p.id) byId[p.id] = byId[p.id] || p; var n = nameKey(p.name); if (n) byName[n] = byName[n] || p; });
     within(real(orders), range, now).forEach(function (o) {
@@ -127,8 +127,14 @@
         if (/^(shipped|delivered)$/.test(st)) x.shipped++;
       });
     });
-    return Object.keys(map).map(function (k) { var x = map[k], end = x.soldOrders + x.failed; x.success = end ? Math.round(x.soldOrders / end * 100) : null; return x; })
-      .sort(function (a, b) { return b.items - a.items || b.orders - a.orders || a.name.localeCompare(b.name); });
+    Object.keys(stats || {}).forEach(function (id) {
+      var p = byId[id], key = p ? p.id : '';
+      if (!p) return;
+      var x = map[key] || (map[key] = { key: key, name: p.name, image: p.image || (p.images || [])[0] || '', price: Number(p.price) || 0, orders: 0, items: 0, value: 0, unpriced: 0, sold: 0, revenue: 0, soldOrders: 0, failed: 0, confirmed: 0, shipped: 0 });
+      x.views = (x.views || 0) + stats[id].views; x.carts = (x.carts || 0) + stats[id].carts;
+    });
+    return Object.keys(map).map(function (k) { var x = map[k]; x.views = x.views || 0; x.carts = x.carts || 0; var end = x.soldOrders + x.failed; x.success = end ? Math.round(x.soldOrders / end * 100) : null; return x; })
+      .sort(function (a, b) { return b.items - a.items || b.orders - a.orders || b.views - a.views || a.name.localeCompare(b.name); });
   }
 
   var api = { customerReport: customerReport, productReport: productReport, linesOf: linesOf, firstDay: firstDay };
@@ -152,21 +158,36 @@
   function renderProducts() {
     var cat = [], all = window.CATEGORY_PRODUCTS || {};
     Object.keys(all).forEach(function (k) { if (Array.isArray(all[k])) cat = cat.concat(all[k]); });
-    products = productReport(state.orders, state.range, cat);
+    products = productReport(state.orders, state.range, cat, 0, state.stats);
     $('rpProductRows').innerHTML = products.map(function (x, i) {
-      return '<tr><td><button type="button" class="ms-prod" data-product="' + i + '">' + photo(x) + '<span>' + esc(x.name) + '</span></button></td><td>' + x.orders + '</td><td>' + x.items + '</td><td>' + x.sold + '</td><td>' + money(x.revenue) + '</td><td>' + x.failed + '</td><td>' + (x.success == null ? '—' : x.success + '%') + '</td></tr>';
-    }).join('') || '<tr><td colspan="7" class="cm-empty">এই সময়ে কোনো অর্ডার নেই।</td></tr>';
+      return '<tr><td><button type="button" class="ms-prod" data-product="' + i + '">' + photo(x) + '<span>' + esc(x.name) + '</span></button></td><td>' + x.views + '</td><td>' + x.carts + '</td><td>' + x.orders + '</td><td>' + x.items + '</td><td>' + x.sold + '</td><td>' + money(x.revenue) + '</td><td>' + x.failed + '</td><td>' + (x.success == null ? '—' : x.success + '%') + '</td></tr>';
+    }).join('') || '<tr><td colspan="9" class="cm-empty">এই সময়ে কোনো অর্ডার নেই।</td></tr>';
+    $('rpViewNote').textContent = state.statsError ? 'Views ও Cart Adds আনা যায়নি।' : state.statsSince ? 'Views ও Cart Adds গোনা শুরু হয়েছে ' + state.statsSince + ' থেকে; তার আগের সংখ্যা নেই।' : 'Views ও Cart Adds এখনো জমা হয়নি।';
     renderDetail();
   }
   function renderDetail() {
     var box = $('rpProductDetail'), x = products.filter(function (p) { return p.key === chosen; })[0];
     box.hidden = !x; if (!x) return;
     var tile = function (l, v, s) { return '<div><small>' + l + '</small><b>' + v + '</b>' + (s ? '<em>' + s + '</em>' : '') + '</div>'; };
-    var steps = [['Orders', x.orders], ['Confirmed', x.confirmed], ['Shipped', x.shipped], ['Delivered', x.soldOrders]];
+    // Views → orders is honest only when views were counted for the whole period.
+    var from = firstDay(state.range), whole = state.statsSince && from && from >= state.statsSince;
+    var steps = [['Views', x.views], ['Cart Adds', x.carts], ['Orders', x.orders], ['Confirmed', x.confirmed], ['Shipped', x.shipped], ['Delivered', x.soldOrders]];
+    var top = Math.max.apply(null, steps.map(function (s) { return s[1]; }));
     box.innerHTML = '<div class="ms-detail-head">' + photo(x) + '<div><h2>' + esc(x.name) + '</h2><p>' + (x.price ? money(x.price) : 'বর্তমান ক্যাটালগে নেই') + '</p></div><button type="button" class="adm-btn" data-close>Close</button></div>' +
       '<div class="ms-detail"><div class="ms-tiles is-3">' + tile('Total Order', x.items + ' items', x.orders + ' orders') + tile('Order Value', money(x.value), x.unpriced ? x.unpriced + 'টি পুরোনো লাইনের দাম সেভ নেই' : x.orders + ' orders') + tile('Success Rate', x.success == null ? '—' : x.success + '%', 'Delivered ÷ finished') +
-      tile('Total Sold', x.sold + ' items', x.soldOrders + ' orders') + tile('Revenue', money(x.revenue), 'Delivered only') + tile('Cancelled / Returned', x.failed, 'orders') + '</div>' +
-      '<ol class="ms-funnel" aria-label="অর্ডার কত দূর গেছে">' + steps.map(function (s, i) { return '<li class="is-' + i + '" style="--w:' + (x.orders ? Math.max(24, s[1] / x.orders * 100) : 24) + '%"><span>' + s[0] + ' · <b>' + s[1] + '</b></span></li>'; }).join('') + '</ol></div>';
+      tile('Total Sold', x.sold + ' items', x.soldOrders + ' orders') + tile('Revenue', money(x.revenue), 'Delivered only') + tile('Cancelled / Returned', x.failed, 'orders') + tile('Conversion Rate', whole && x.views ? Math.round(x.orders / x.views * 1000) / 10 + '%' : '—', whole ? 'Views → Orders' : 'পুরো সময়ের Views এখনো নেই') + '</div>' +
+      '<ol class="ms-funnel" aria-label="অর্ডার কত দূর গেছে">' + steps.map(function (s, i) { return '<li class="is-' + i + '" style="--w:' + (top ? Math.max(30, s[1] / top * 100) : 30) + '%"><span>' + s[0] + ' · <b>' + s[1] + '</b></span></li>'; }).join('') + '</ol></div>';
+  }
+
+  // Views and cart adds are counted by the shop's Cloudflare Worker.
+  function loadStats() {
+    var s = MaAdmin.getSession && MaAdmin.getSession(), mine = state.range;
+    if (!s || !s.token) return Promise.resolve();
+    return fetch('/_ma/admin/product-stats?from=' + firstDay(mine) + '&token=' + encodeURIComponent(s.token), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+      if (!r.ok) throw new Error(r.error);
+      if (mine !== state.range) return;
+      state.stats = r.products || {}; state.statsSince = r.since || ''; state.statsError = false;
+    }).catch(function () { if (mine === state.range) { state.stats = {}; state.statsError = true; } }).then(function () { if (state.orders.length) renderProducts(); });
   }
 
   function renderEmployees() {
@@ -228,7 +249,7 @@
     state.loading = true;
     $('rpLoadState').textContent = 'লোড হচ্ছে…';
     $('rpRefresh').disabled = true;
-    Promise.all([loadAnalytics(), loadOrdersForAggregates()]).then(function () {
+    Promise.all([loadAnalytics(), loadOrdersForAggregates(), loadStats()]).then(function () {
       $('rpLoadState').textContent = state.cut ? 'অর্ডার অনেক বেশি, তাই Product, Customer ও Employee রিপোর্ট শুধু সাম্প্রতিক অর্ডার থেকে।' : '';
     }).catch(function (err) {
       $('rpLoadState').textContent = 'লোড করা যায়নি: ' + err.message;
@@ -248,7 +269,7 @@
       $('rpProductDetail').scrollIntoView({ block: 'start', behavior: 'smooth' });
     });
     $('rpProductDetail').addEventListener('click', function (e) { if (e.target.closest('[data-close]')) { chosen = ''; renderDetail(); } });
-    $('rpRange').addEventListener('change', function (e) { state.range = e.target.value; if (state.orders.length) renderLists(); loadAnalytics().catch(function (err) { $('rpLoadState').textContent = 'লোড করা যায়নি: ' + err.message; }); });
+    $('rpRange').addEventListener('change', function (e) { state.range = e.target.value; state.stats = {}; if (state.orders.length) renderLists(); loadStats(); loadAnalytics().catch(function (err) { $('rpLoadState').textContent = 'লোড করা যায়নি: ' + err.message; }); });
     $('rpRefresh').addEventListener('click', load);
   }
 

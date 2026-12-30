@@ -39,6 +39,12 @@ test('product report: sold and revenue count delivered orders only, and lines ma
     { name: 'Maroon Abaya Set', orders: 3, items: 4, sold: 1, revenue: 1250, value: 5000, failed: 1, confirmed: 2, shipped: 2, soldOrders: 1, success: 50 });
 });
 
+test('product report: views and cart adds join by product ID, also for a product nobody ordered', () => {
+  const catalog = [{ id: 'ABY-1', name: 'Maroon Abaya Set', price: 1250 }, { id: 'ABY-2', name: 'Other', price: 900 }];
+  const r = plain(R.productReport([order({})], '30d', catalog, NOW, { 'ABY-1': { views: 9, carts: 3 }, 'ABY-2': { views: 4, carts: 0 }, GONE: { views: 5, carts: 5 } }));
+  assert.deepEqual(r.map((x) => [x.name, x.views, x.carts, x.orders]), [['Maroon Abaya Set', 9, 3, 1], ['Other', 4, 0, 0]]);
+});
+
 test('invoice barcode is valid Code 128 and reads back as the order number', () => {
   const win = {};
   vm.runInNewContext(read('admin-invoice.js'), { window: win, document: {} });

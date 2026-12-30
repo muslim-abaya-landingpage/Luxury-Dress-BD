@@ -70,7 +70,11 @@
 <a class="adm-sidebar-item adm-nav-child" href="courier-management.html#returns"><span>Returned parcels</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="courier-management.html#invoice"><span>Courier invoice</span></a>
 </div></div>
-<a class="adm-sidebar-item is-current" href="admin-sms-settings.html" style="--nav-tone:#e2e8f0" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a>
+<div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="admin-sms-settings.html#send" style="--nav-tone:#e2e8f0" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a><div class="adm-nav-children" role="group" aria-label="SMS">
+<a class="adm-sidebar-item adm-nav-child is-current" href="admin-sms-settings.html#send" aria-current="page"><span>Send SMS</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html#settings"><span>Gateway settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sms-settings.html#log"><span>SMS log</span></a>
+</div></div>
 <a class="adm-sidebar-item" href="admin-accounting.html" style="--nav-tone:#a3e635"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Accounting</span></a>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-inbox.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Messages</span></a><div class="adm-nav-children" role="group" aria-label="Messages">
 <a class="adm-sidebar-item adm-nav-child" href="admin-inbox.html"><span>Inbox</span></a>
@@ -112,48 +116,33 @@
         <div class="adm-topbar-actions"><a class="adm-btn" href="admin-order-settings.html">Order settings</a></div>
       </header>
       <main class="adm-main">
-
-    <section class="cm-panel">
-      <div class="cm-panel-head"><div><h2>গেটওয়ে কনফিগারেশন</h2><p>সব ফিল্ড ঐচ্ছিক — যখন গেটওয়ে হাতে পাবেন তখন এখানে বসিয়ে দিলেই হবে।</p></div></div>
-      <form id="smsForm" class="cm-settlement-form">
-        <label class="cm-toggle-row">
-          <input type="checkbox" id="smsEnabled">
-          <span>SMS পাঠানো সক্রিয় করুন <small class="cm-muted">(API যুক্ত না হওয়া পর্যন্ত এটি চালু করলেও কোনো SMS পাঠাবে না — শুধু সুইচ সংরক্ষণ হয়)</small></span>
-        </label>
-        <label>গেটওয়ে প্রোভাইডার
-          <input type="text" id="smsProvider" maxlength="40" placeholder="যেমন: বাল্কএসএমএসবিডি, গ্রিনওয়েব, ইত্যাদি">
-        </label>
-        <label>Sender ID
-          <input type="text" id="smsSenderId" maxlength="20" placeholder="যেমন: 8809xxxxxxx বা অনুমোদিত নাম">
-        </label>
-        <label>API URL <small class="cm-muted">(ঐচ্ছিক — প্রোভাইডার দিলে)</small>
-          <input type="text" id="smsApiUrl" maxlength="200" placeholder="https://...">
-        </label>
-        <label>API Key
-          <input type="password" id="smsApiKey" maxlength="200" placeholder="নতুন Key লিখুন (আগেরটা রাখতে খালি রাখুন)" autocomplete="off">
-          <small id="smsKeyHint" class="cm-muted"></small>
-        </label>
-        <div class="cm-rate-actions">
-          <button class="adm-btn adm-btn-primary" type="submit" id="smsSave">সংরক্ষণ করুন</button>
-          <span id="smsMessage" role="status"></span>
-        </div>
-      </form>
-    </section>
-
-    <section class="cm-panel">
-      <div class="cm-panel-head"><div><h2>পরে কী করতে হবে</h2></div></div>
-      <ul class="cm-note-list">
-        <li>এখানে শুধু সেটিংস সংরক্ষিত হয় — কোনো SMS API-তে এখনও কল হয় না।</li>
-        <li>আপনার গেটওয়ে (পেইড সার্ভিস) চালু হলে, Order confirmation/status change হলে SMS পাঠানোর কোড Apps Script-এ যোগ করে এই সংরক্ষিত Provider/API Key/Sender ID/API URL ব্যবহার করা হবে।</li>
-        <li>API Key এখানে এনক্রিপ্ট করে না রাখা হলেও, শুধু owner লগইন করা অবস্থায় দেখা/বদলানো যায়; রেসপন্সে Key-এর শেষ ৪ ডিজিট ছাড়া বাকিটা দেখানো হয় না।</li>
-      </ul>
-    </section>
+        <nav class="ms-tabs" id="smsTabs" aria-label="SMS"><a href="#send" class="is-active">Send SMS</a><a href="#settings">Gateway settings</a><a href="#log">SMS log</a></nav>
+        <p class="ms-note" id="smsNow" role="status">লোড হচ্ছে…</p>
+        <section class="cm-panel" data-part="send"><div class="cm-panel-head"><div><h2>Send SMS</h2><p>প্রতিটি SMS-এ আপনার গেটওয়ে টাকা কাটে। পাঠানোর আগে মোট সংখ্যা দেখিয়ে জিজ্ঞেস করা হবে।</p></div></div>
+          <form id="smsSendForm" class="ms-form">
+            <label class="is-wide">Mobile numbers<textarea id="smsTo" rows="3" placeholder="01XXXXXXXXX, 01XXXXXXXXX" required></textarea><small class="cm-muted" id="smsToHint"></small></label>
+            <label class="is-wide">Message<textarea id="smsText" rows="4" maxlength="600" required placeholder="আপনার অর্ডার {order} …"></textarea><small class="cm-muted" id="smsTextHint"></small></label>
+            <div class="ms-form-foot"><button class="adm-btn adm-btn-primary" type="submit" id="smsSend" disabled>Send SMS</button><span id="smsSendMsg" role="status"></span></div>
+          </form></section>
+        <section class="cm-panel" data-part="settings" hidden><div class="cm-panel-head"><div><h2>Gateway settings</h2><p>Alpha SMS: শুধু API Key লাগে (Sender ID ঐচ্ছিক)। BulkSMSBD: API Key ও Sender ID দুটোই লাগে, আর তাদের প্যানেলে IP White List বন্ধ রাখতে হয়।</p></div></div>
+          <form id="smsForm" class="ms-form">
+            <label>Gateway<select id="smsProvider"><option value="">— বাছুন —</option><option value="Alpha SMS">Alpha SMS (sms.net.bd)</option><option value="BulkSMSBD">BulkSMSBD (bulksmsbd.net)</option></select></label>
+            <label>API Key<input type="password" id="smsApiKey" maxlength="200" autocomplete="new-password" placeholder="নতুন Key (আগেরটা রাখতে খালি রাখুন)"><small id="smsKeyHint" class="cm-muted"></small></label>
+            <label>Sender ID<input type="text" id="smsSenderId" maxlength="20" autocomplete="off" placeholder="8809XXXXXXXXX"></label>
+            <label>Daily limit<input type="number" id="smsLimit" min="1" max="5000" step="1" required><small class="cm-muted">দিনে এর বেশি SMS যাবে না।</small></label>
+            <label class="ms-check"><input type="checkbox" id="smsEnabled" data-switch> SMS পাঠানো চালু</label>
+            <label class="ms-check"><input type="checkbox" id="smsConfirm" data-switch> Order confirmation SMS</label>
+            <label class="is-wide">Order confirmation text<textarea id="smsOrderText" rows="3" maxlength="400"></textarea><small class="cm-muted" id="smsOrderHint"></small></label>
+            <div class="ms-form-foot"><button class="adm-btn adm-btn-primary" type="submit" id="smsSave">Save settings</button><span id="smsMessage" role="status"></span></div>
+          </form></section>
+        <section class="cm-panel" data-part="log" hidden><div class="cm-panel-head"><div><h2>SMS log</h2><p>শেষ ২০টি। পুরো তালিকা Google Sheet-এর "SMS Log" ট্যাবে।</p></div></div>
+          <div class="cm-table-wrap"><table class="cm-table"><thead><tr><th>Time</th><th>Phone</th><th>Order</th><th>Status</th><th>Text</th></tr></thead><tbody id="smsLog"></tbody></table></div></section>
       </main>
     </div>
   </div>
   <script src="admin-page-shell.js"></script>
   <script>MaAdminShell.start(function(){});</script>
-  <script src="admin-sms-settings.js?v=20261127-sms-scaffold"></script>
+  <script src="admin-sms-settings.js?v=source"></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>
 <script src="admin-search.js" defer></script>
 <script src="admin-wp.js?v=1" defer></script>

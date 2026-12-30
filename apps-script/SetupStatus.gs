@@ -721,30 +721,156 @@ function getAdminAccountingSummary_(e) {
   };
 }
 
-// ================= SMS gateway settings (scaffold — no sending) =================
-// This only stores the provider/API key/sender ID/toggle the owner will need
-// once they wire up a real SMS gateway themselves. It never sends an SMS and
-// never calls any outside SMS API — that integration is deliberately left for
-// the owner to add later, since every real SMS gateway in Bangladesh is paid.
+// ================= SMS gateway =================
+// Off until the owner saves a gateway, its API key and turns the switch on: every SMS costs money.
+// Two gateways are known: Alpha SMS (sms.net.bd) and BulkSMSBD. The key never goes back to a browser.
 var SMS_SETTINGS_PROP_ = 'SMS_GATEWAY_SETTINGS_JSON';
-var SMS_SETTINGS_DEFAULT_ = { enabled: false, provider: '', apiKey: '', senderId: '', apiUrl: '' };
+var SMS_ORDER_TEXT_ = 'Muslim Abaya: We received your order {order}. Total Tk {total}. We will call you to confirm. Thank you.';
+var SMS_SETTINGS_DEFAULT_ = { enabled: false, provider: '', apiKey: '', senderId: '', apiUrl: '', confirmOrders: false, orderText: SMS_ORDER_TEXT_, dailyLimit: 100 };
+
+function smsSettings_() {
+  var raw = PropertiesService.getScriptProperties().getProperty(SMS_SETTINGS_PROP_);
+  if (raw) {
+    try { return Object.assign({}, SMS_SETTINGS_DEFAULT_, JSON.parse(raw)); } catch (err) {}
+  }
+  return Object.assign({}, SMS_SETTINGS_DEFAULT_);
+}
+
+function smsGateway_(s) {
+  if (/alpha|sms\.net\.bd/i.test(s.provider)) return 'alpha';
+  return /bulk\s*sms\s*bd/i.test(s.provider) ? 'bulksmsbd' : '';
+}
+
+/** Why nothing can be sent now, or '' when the gateway is ready. */
+function smsProblem_(s) {
+  if (!smsGateway_(s)) return 'গেটওয়ে বাছুন (Alpha SMS বা BulkSMSBD)।';
+  if (!s.apiKey) return 'API Key বসানো নেই।';
+  if (smsGateway_(s) === 'bulksmsbd' && !s.senderId) return 'BulkSMSBD-তে Sender ID লাগে।';
+  return s.enabled ? '' : 'SMS পাঠানো বন্ধ আছে।';
+}
+
+function smsMasked_(s) {
+  var masked = Object.assign({}, s, { gateway: smsGateway_(s) });
+  if (masked.apiKey) masked.apiKeyHint = '•••' + String(masked.apiKey).slice(-4);
+  delete masked.apiKey;
+  return masked;
+}
+
+function smsDay_() { return Utilities.formatDate(new Date(), 'GMT+6', 'yyyy-MM-dd'); }
+function smsSentToday_() {
+  var saved = String(PropertiesService.getScriptProperties().getProperty('SMS_SENT_TODAY') || '').split('|');
+  return saved[0] === smsDay_() ? Number(saved[1]) || 0 : 0;
+}
+
+function smsPhone_(phone) {
+  var d = String(phone || '').replace(/\D/g, '').replace(/^88/, '');
+  return /^01[3-9]\d{8}$/.test(d) ? '88' + d : '';
+}
+
+function smsText_(text, o) {
+  return String(text || '').replace(/\{name\}/g, String(o.name || '')).replace(/\{order\}/g, String(o.orderId || '')).replace(/\{total\}/g, String(o.total == null ? '' : o.total)).trim().slice(0, 600);
+}
+
+function smsFetch_(url, payload) {
+  var res = UrlFetchApp.fetch(url, { method: 'post', payload: payload, muteHttpExceptions: true });
+  try { return JSON.parse(res.getContentText()); } catch (err) { return { bad: true, http: res.getResponseCode() }; }
+}
+
+function smsBalance_(s) {
+  try {
+    if (smsGateway_(s) === 'alpha') {
+      var a = smsFetch_('https://api.sms.net.bd/user/balance/', { api_key: s.apiKey });
+      return Number(a.error) === 0 && a.data ? { ok: true, balance: Number(a.data.balance) } : { ok: false, message: String(a.msg || 'ব্যালেন্স আনা যায়নি').slice(0, 160) };
+    }
+    var b = smsFetch_('http://bulksmsbd.net/api/getBalanceApi', { api_key: s.apiKey });
+    return isFinite(Number(b.balance)) && b.balance != null ? { ok: true, balance: Number(b.balance) } : { ok: false, message: String(b.error_message || b.message || 'ব্যালেন্স আনা যায়নি').slice(0, 160) };
+  } catch (err) { return { ok: false, message: 'গেটওয়ে সাড়া দেয়নি।' }; }
+}
+
+/** Sends one SMS and writes it to the "SMS Log" tab. Never throws. */
+function smsSend_(phone, text, kind, orderId) {
+  var s = smsSettings_(), to = smsPhone_(phone), problem = smsProblem_(s);
+  if (problem) return { ok: false, error: 'SMS_NOT_READY', message: problem };
+  if (!to) return { ok: false, error: 'INVALID_PHONE', message: 'মোবাইল নম্বর সঠিক নয়।' };
+  if (!text) return { ok: false, error: 'EMPTY', message: 'মেসেজ খালি।' };
+  var used = smsSentToday_();
+  if (used >= s.dailyLimit) return { ok: false, error: 'DAILY_LIMIT', message: 'আজকের সীমা (' + s.dailyLimit + 'টি) শেষ।' };
+  // Counted before sending, so a slow or unclear answer can never let the limit be passed.
+  PropertiesService.getScriptProperties().setProperty('SMS_SENT_TODAY', smsDay_() + '|' + (used + 1));
+  var out;
+  try {
+    if (smsGateway_(s) === 'alpha') {
+      var pay = { api_key: s.apiKey, msg: text, to: to };
+      if (s.senderId) pay.sender_id = s.senderId;
+      var a = smsFetch_('https://api.sms.net.bd/sendsms', pay);
+      out = Number(a.error) === 0 && !a.bad ? { ok: true } : { ok: false, error: 'GATEWAY_' + (a.error == null ? 'HTTP_' + a.http : a.error), message: String(a.msg || 'গেটওয়ে গ্রহণ করেনি') };
+    } else {
+      var b = smsFetch_('http://bulksmsbd.net/api/smsapi', { api_key: s.apiKey, type: /[^\x00-\x7f]/.test(text) ? 'unicode' : 'text', number: to, senderid: s.senderId, message: text });
+      out = Number(b.response_code) === 202 ? { ok: true } : { ok: false, error: 'GATEWAY_' + (b.response_code || 'HTTP_' + b.http), message: String(b.error_message || 'গেটওয়ে গ্রহণ করেনি') };
+    }
+  } catch (err) { out = { ok: false, error: 'GATEWAY_UNREACHABLE', message: 'গেটওয়ে সাড়া দেয়নি। SMS গেছে কি না নিশ্চিত নয়।' }; }
+  if (out.message) out.message = out.message.split(s.apiKey).join('•••').slice(0, 200);
+  try {
+    appendRow_(ensureSheet_('SMS Log', ['Time', 'Phone', 'Kind', 'OrderId', 'Status', 'Text']),
+      [Utilities.formatDate(new Date(), 'GMT+6', 'dd-MM-yyyy HH:mm:ss'), to.slice(2), kind, orderId || '', out.ok ? 'Sent' : 'Failed: ' + out.error, text]);
+  } catch (logErr) {}
+  return out;
+}
+
+/** After a website order, when the owner has turned it on: at most one SMS per number in 6 hours. */
+function smsOrderReceived_(o) {
+  var s = smsSettings_();
+  if (!s.confirmOrders || smsProblem_(s)) return;
+  var cache = CacheService.getScriptCache(), key = 'sms_order_' + smsPhone_(o.phone);
+  if (cache.get(key)) return;
+  cache.put(key, '1', 21600);
+  smsSend_(o.phone, smsText_(s.orderText, o), 'order', o.orderId);
+}
+
+/** Send SMS page and the Orders page: up to 25 people a call, each request ID only once. */
+function adminSmsSend_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var problem = smsProblem_(smsSettings_());
+  if (problem) return { ok: false, error: 'SMS_NOT_READY', message: problem };
+  var people;
+  try { people = JSON.parse(String(param_(e, 'People') || '[]')); } catch (err) { people = null; }
+  if (!Array.isArray(people) || !people.length || people.length > 25) return { ok: false, error: 'INVALID_PEOPLE', message: 'একবারে ১–২৫টি নম্বর দিন।' };
+  var text = String(param_(e, 'Text') || '').trim();
+  if (!text) return { ok: false, error: 'EMPTY', message: 'মেসেজ লিখুন।' };
+  var id = String(param_(e, 'RequestId') || '');
+  if (!/^[A-Za-z0-9-]{8,60}$/.test(id)) return { ok: false, error: 'NO_REQUEST_ID', message: 'পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var cache = CacheService.getScriptCache();
+    if (cache.get('sms_req_' + id)) return { ok: false, error: 'ALREADY_SENT', message: 'এই SMS একবার পাঠানো হয়েছে।' };
+    cache.put('sms_req_' + id, '1', 21600);
+    var results = people.map(function (p) {
+      p = p || {};
+      var r = smsSend_(p.phone, smsText_(text, p), 'manual', String(p.orderId || '').slice(0, 40));
+      return { phone: String(p.phone || '').slice(0, 20), ok: r.ok, message: r.message || '' };
+    });
+    return { ok: true, sent: results.filter(function (r) { return r.ok; }).length, results: results, today: smsSentToday_() };
+  } finally { lock.releaseLock(); }
+}
 
 function getAdminSmsSettings_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
   var owner = requireOwnerAdmin_(v);
   if (owner) return owner;
-  var raw = PropertiesService.getScriptProperties().getProperty(SMS_SETTINGS_PROP_);
-  var settings = SMS_SETTINGS_DEFAULT_;
-  if (raw) {
-    try { settings = Object.assign({}, SMS_SETTINGS_DEFAULT_, JSON.parse(raw)); } catch (err) {}
-  }
-  // Mask the API key in responses — only a short hint is returned, never the
-  // full value, so it doesn't sit in network logs or screenshots.
-  var masked = Object.assign({}, settings);
-  if (masked.apiKey) masked.apiKeyHint = '•••' + String(masked.apiKey).slice(-4);
-  delete masked.apiKey;
-  return { ok: true, settings: masked, hasKey: !!settings.apiKey };
+  var settings = smsSettings_(), problem = smsProblem_(settings);
+  var out = { ok: true, settings: smsMasked_(settings), hasKey: !!settings.apiKey, ready: !problem, problem: problem };
+  if (String(param_(e, 'Details') || '') !== '1') return out;
+  out.today = smsSentToday_();
+  if (settings.apiKey && smsGateway_(settings)) out.balance = smsBalance_(settings);
+  var sheet = ensureSheet_('SMS Log', ['Time', 'Phone', 'Kind', 'OrderId', 'Status', 'Text']), last = sheet.getLastRow();
+  out.log = last < 2 ? [] : sheet.getRange(Math.max(2, last - 19), 1, Math.min(20, last - 1), 6).getDisplayValues().reverse()
+    .map(function (r) { return { time: r[0], phone: r[1], kind: r[2], orderId: r[3], status: r[4], text: r[5] }; });
+  return out;
 }
 
 function saveAdminSmsSettings_(e) {
@@ -752,23 +878,23 @@ function saveAdminSmsSettings_(e) {
   if (!v.ok) return v;
   var owner = requireOwnerAdmin_(v);
   if (owner) return owner;
-  var raw = PropertiesService.getScriptProperties().getProperty(SMS_SETTINGS_PROP_);
-  var current = SMS_SETTINGS_DEFAULT_;
-  if (raw) {
-    try { current = Object.assign({}, SMS_SETTINGS_DEFAULT_, JSON.parse(raw)); } catch (err) {}
-  }
-  var provider = admCellText_(param_(e, 'Provider'), 40).trim();
-  var senderId = admCellText_(param_(e, 'SenderId'), 20).trim();
-  var apiUrl = admCellText_(param_(e, 'ApiUrl'), 200).trim();
-  var enabled = String(param_(e, 'Enabled') || '').trim() === '1';
+  var current = smsSettings_();
+  // A field that is not sent keeps its saved value; a blank ApiKey means "leave the stored key unchanged".
+  var given = function (key) { var x = param_(e, key); return x != null; };
   var apiKeyRaw = param_(e, 'ApiKey');
-  // Blank ApiKey field on save means "leave the stored key unchanged" (so the
-  // owner can update the sender ID without having to re-paste the key).
-  var apiKey = (apiKeyRaw == null || String(apiKeyRaw).trim() === '') ? current.apiKey : admCellText_(apiKeyRaw, 200).trim();
-  var settings = { enabled: enabled, provider: provider, apiKey: apiKey, senderId: senderId, apiUrl: apiUrl };
+  var limit = given('DailyLimit') ? Math.round(Number(param_(e, 'DailyLimit'))) : current.dailyLimit;
+  if (!(limit >= 1 && limit <= 5000)) return { ok: false, error: 'INVALID_LIMIT', message: 'দিনের সীমা ১ থেকে ৫০০০-এর মধ্যে দিন।' };
+  var settings = {
+    enabled: String(param_(e, 'Enabled') || '').trim() === '1',
+    provider: admCellText_(param_(e, 'Provider'), 40).trim(),
+    apiKey: (apiKeyRaw == null || String(apiKeyRaw).trim() === '') ? current.apiKey : admCellText_(apiKeyRaw, 200).trim(),
+    senderId: admCellText_(param_(e, 'SenderId'), 20).trim(),
+    apiUrl: given('ApiUrl') ? admCellText_(param_(e, 'ApiUrl'), 200).trim() : current.apiUrl,
+    confirmOrders: given('ConfirmOrders') ? String(param_(e, 'ConfirmOrders')) === '1' : current.confirmOrders,
+    orderText: given('OrderText') ? (admCellText_(param_(e, 'OrderText'), 400).trim() || SMS_ORDER_TEXT_) : current.orderText,
+    dailyLimit: limit
+  };
   PropertiesService.getScriptProperties().setProperty(SMS_SETTINGS_PROP_, JSON.stringify(settings));
-  var masked = Object.assign({}, settings);
-  if (masked.apiKey) masked.apiKeyHint = '•••' + String(masked.apiKey).slice(-4);
-  delete masked.apiKey;
-  return { ok: true, settings: masked, hasKey: !!settings.apiKey };
+  var problem = smsProblem_(settings);
+  return { ok: true, settings: smsMasked_(settings), hasKey: !!settings.apiKey, ready: !problem, problem: problem };
 }

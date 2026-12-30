@@ -182,8 +182,18 @@ function adminTrackingConfigSave_(e) {
     props.setProperty('FB_ACCESS_TOKEN', token);
     if (!metaTrackingOff_()) { try { retryRefusedMetaPurchases_(); } catch (retryErr) {} }
   }
+  var ttPixel = String(param_(e, 'TiktokPixel') || '').trim();
+  if (ttPixel) {
+    if (!/^[A-Za-z0-9]{10,40}$/.test(ttPixel)) return { ok: false, error: 'INVALID_PIXEL', message: 'TikTok Pixel ID ঠিক নয়।' };
+    props.setProperty('TIKTOK_PIXEL_ID', ttPixel);
+  }
+  var ttToken = String(param_(e, 'TiktokToken') || '').replace(/\s+/g, '');
+  if (ttToken) {
+    if (!/^[A-Za-z0-9_|.-]{20,1000}$/.test(ttToken)) return { ok: false, error: 'INVALID_TOKEN_FORMAT', message: 'টোকেনটা পুরো আসেনি। আবার কপি করে চেষ্টা করুন।' };
+    props.setProperty('TIKTOK_ACCESS_TOKEN', ttToken);
+  }
   var test = trackingTestCode_();
-  return { ok: true, pixelId: getFacebookCapiConfig_().pixelId, metaOn: !metaTrackingOff_(), tokenSaved: !!token, test: test ? { code: test.code, until: test.until } : null };
+  return { ok: true, tiktokTokenSaved: !!ttToken, pixelId: getFacebookCapiConfig_().pixelId, metaOn: !metaTrackingOff_(), tokenSaved: !!token, test: test ? { code: test.code, until: test.until } : null };
 }
 
 // ---------------- Automatic alert when sales stop reaching Meta ----------------

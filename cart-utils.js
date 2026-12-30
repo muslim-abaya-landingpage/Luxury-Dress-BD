@@ -1482,6 +1482,23 @@
     tikTokIdentify(applyMetaTrackingFields(raw));
   }
 
+  // Product views and cart adds for the shop's own report (Admin → Reports → Product): only the product ID is
+  // sent. The home page's automatic hero event is not someone opening a product, so it is left out.
+  var countedViews = {};
+  function countProduct(eventName, data) {
+    var kind = eventName === "ViewContent" ? "view" : eventName === "AddToCart" ? "cart" : "";
+    if (!kind || (kind === "view" && /^\/(index(\.html)?)?$/.test(location.pathname))) return;
+    var ids = [].concat((data && data.content_ids) || []);
+    ids.slice(0, 10).forEach(function (id) {
+      id = String(id || "");
+      if (!id || (kind === "view" && countedViews[id])) return;
+      if (kind === "view") countedViews[id] = true;
+      var text = JSON.stringify({ kind: kind, id: id });
+      try { if (navigator.sendBeacon && navigator.sendBeacon("/_ma/count", text)) return; } catch (e) {}
+      try { fetch("/_ma/count", { method: "POST", body: text, keepalive: true }).catch(function () {}); } catch (e2) {}
+    });
+  }
+
   function pushTrackingEvent(eventName, data) {
     if (!eventName) return;
     var base = { event: eventName };
@@ -1504,6 +1521,7 @@
     }
     var payload = applyMetaTrackingFields(base);
     if (trackingOff()) return payload;
+    countProduct(eventName, payload);
     window.dataLayer = window.dataLayer || [];
     window.dataLayer.push(payload);
     pushToTikTok(eventName, payload);

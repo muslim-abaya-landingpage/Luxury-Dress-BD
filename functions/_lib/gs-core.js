@@ -360,6 +360,9 @@ function doPost(e) {
     if (type === 'AdminSmsSettingsGet') {
       return jsonOut_(getAdminSmsSettings_(e));
     }
+    if (type === 'AdminSmsSend') {
+      return jsonOut_(adminSmsSend_(e));
+    }
     if (type === 'AdminSmsSettingsSave') {
       return jsonOut_(saveAdminSmsSettings_(e));
     }
@@ -2439,6 +2442,7 @@ function handleOnlineOrderPost_(e) {
   appendAutoCourierNote_(sheet, newRow, 'META_PURCHASE_WAIT: set Status=Confirmed');
 
   if (!testOrder) { try { markCartConverted_(validated.phone); } catch (mccErr) {} }
+  if (!testOrder) { try { smsOrderReceived_({ orderId: orderId, name: validated.name, phone: validated.phone, total: totalStr }); } catch (smsErr) {} }
 
   return ContentService.createTextOutput('Success|' + orderId).setMimeType(ContentService.MimeType.TEXT);
 }
@@ -9008,6 +9012,8 @@ function getAdminAnalyticsV2_(e) {
     if (before) previous = { from: before.from, to: before.to, totalOrders: 0, netOrderValue: 0, itemCount: 0, customerCount: 0 };
     for (i = 1; i < data.length; i++) {
       var r = data[i];
+      // The shop's own test orders are not business: no total, chart or best-seller counts them.
+      if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk && !bdIsValidDateKey_(dk)) dk = '';
       if (dk && (r[1] || r[2]) && String(r[9] || '').trim().toLowerCase() !== 'fake') {

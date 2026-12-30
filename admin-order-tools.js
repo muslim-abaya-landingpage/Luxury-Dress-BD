@@ -574,8 +574,11 @@
       function () { renderStaffPicker([]); });
   }
 
+  /** The SMS page sends it: people and order details travel in this tab's session storage. */
   function askBulkSms() {
-    toast("SMS পাঠাতে একটি SMS গেটওয়ে (যেমন Bulk SMS BD, Alpha SMS ইত্যাদি) সংযুক্ত করতে হবে — এতে টাকা লাগে, তাই এখন বাকি আছে। অন্য ফিচারগুলো (Status/Source/অ্যাসাইন/কুরিয়ার) এখনই কাজ করছে।", true);
+    var people = selectedOrders().map(function (o) { return { phone: o.phone, name: o.name, orderId: o.orderId, total: o.total }; });
+    try { sessionStorage.setItem("ma_sms_people", JSON.stringify(people)); } catch (e) { toast("এই ব্রাউজারে SMS পেজ খোলা যাচ্ছে না।", true); return; }
+    location.href = "admin-sms-settings.html#send";
   }
 
   function applyBulkField(field, value, btn, idleLabel) {
@@ -742,7 +745,7 @@
       '<button type="button" class="pn-btn pn-btn-sm" id="otSourceSel">🔖 Source আপডেট</button>' +
       '<button type="button" class="pn-btn pn-btn-sm" id="otAssignSel">🙍 কর্মী অ্যাসাইন</button>' +
       '<button type="button" class="pn-btn pn-btn-sm" id="otCourierTagSel">🏷️ কুরিয়ার সেট করুন</button>' +
-      '<button type="button" class="pn-btn pn-btn-sm" id="otSmsSel" title="SMS গেটওয়ে প্রয়োজন (পরে যুক্ত হবে)">✉️ SMS পাঠান</button>' +
+      '<button type="button" class="pn-btn pn-btn-sm" id="otSmsSel" title="বাছাই করা অর্ডারে SMS">✉️ SMS পাঠান</button>' +
       '<button type="button" class="pn-btn pn-btn-sm" id="otClearSel">বাছাই মুছুন</button>';
     tableWrap.parentNode.insertBefore(bar, tableWrap);
     var rep = document.createElement("details");
