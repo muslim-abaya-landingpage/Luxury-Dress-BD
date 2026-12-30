@@ -50,7 +50,7 @@
   }
 
   /* ---------- product photo: the ordered colour, never another one ---------- */
-  function nameKey(s) { return String(s || "").replace(/^\s*\d+\.\s*/, "").replace(/(\s*\[[^\]]*\])+\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  function nameKey(s) { return String(s || "").replace(/^\s*\d+\.\s*/, "").replace(/(\s*\[[^\]]*\])+\s*(\(.*\))?\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase(); }
   function colourKey(s) { return String(s || "").toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9\u0980-\u09ff]+/g, "-").replace(/^-+|-+$/g, ""); }
   function findProduct(item, catalog) {
     var id = String(item.id || "").split(/::|\||#/)[0], name = nameKey(item.name), byName = null;
