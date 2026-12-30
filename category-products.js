@@ -78,7 +78,11 @@ window.CATEGORY_PRODUCTS = {
       categoryLabel: "আবায়া · বোরকা",
       tags: ["Abaya","বোরখা","বুরকা","আবায়া","Stone Work","Gold Stone Work","Classic Black","কালো","Original Cherry Clothing","Muslim Abaya"],
       dateAdded: "2026-05-28",
-      productUrl: "/"
+      productUrl: "/",
+      seoTitle: "Black Abaya Gold Stone Work – কালো আবায়া | Muslim Abaya",
+      seoDescription: "গোল্ডেন স্টোন ওয়ার্ক করা কালো আবায়া সেট, Original Cherry কাপড়ে তৈরি। Full Set বা শুধু আবায়া নিতে পারবেন। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      seoKeyword: "stone work abaya",
+      seoKeywords: ["স্টোন ওয়ার্ক বোরকা","কালো আবায়া","black gold stone abaya"]
     },
     {
       id: "ABY-BLACK-4",
@@ -941,6 +945,7 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
+      colorVariants: [{"color":"coffee","colorLabel":"Coffee","image":"https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-de2c7b80553e563121df.webp"}],
       bodySizes: ["48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["44"],
@@ -948,12 +953,11 @@ window.CATEGORY_PRODUCTS = {
       descriptionHtml: "<p>🌸 লেপার্ড প্রিন্ট লিলেন কামিজ ও পায়জামা সেট</p><p>✨ আকর্ষণীয় ডিজাইন ও আরামদায়ক লিলেন ফেব্রিক।</p><p><strong>পণ্যের বিবরণ:</strong></p><ul><li><p>ফেব্রিক: লিলেন</p></li><li><p>কামিজ লং: ৪৪ ইঞ্চি</p></li><li><p>পায়জামা লং: ৪০ ইঞ্চি</p></li><li><p>বডি সাইজ: ৪৮, ৫০, ৫২</p></li><li><p>হাতার লং: ১৮ ইঞ্চি</p></li></ul><p><strong>মূল্য: ৭৫০ টাকা</strong></p><p>অর্ডার করতে:<br>Website: <a href=\"https://muslimabaya.com\" target=\"_blank\" rel=\"noopener\">https://muslimabaya.com</a></p><p>WhatsApp: 01551642683<br>(শুধু মেসেজ, কল নয়)</p>",
       tags: ["Two Piece","টু-পিস","Co-ord Set","লিলেন","Muslim Abaya"],
       dateAdded: "2026-11-14",
-      productUrl: "/",
       seoTitle: "লেপার্ড প্রিন্ট লিলেন টু পিস জামা | Muslim Abaya",
       seoDescription: "লেপার্ড প্রিন্ট লিলেন কামিজ ও পায়জামা সেট। বডি ৪৮, ৫০ ও ৫২ ইঞ্চি, কামিজ লম্বা ৪৪ ও পায়জামা ৪০ ইঞ্চি। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      productUrl: "/",
       seoKeyword: "লিলেন টু পিস জামা",
-      seoKeywords: ["টু পিস জামা","লেপার্ড প্রিন্ট কামিজ","linen two piece","leopard print dress"],
-      colorVariants: [{"color":"coffee","colorLabel":"Coffee","image":"https://images.muslimabaya.com/images/uploads/new-product-1794616761310-0-de2c7b80553e563121df.webp"}]
+      seoKeywords: ["টু পিস জামা","লেপার্ড প্রিন্ট কামিজ","linen two piece","leopard print dress"]
     },
     {
       id: "premium-linen-floral-two-piece-set",
