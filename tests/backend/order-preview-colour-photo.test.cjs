@@ -21,6 +21,11 @@ test('the ordered colour decides the photo, by ID, by slug and by the name in th
   assert.equal(find('set-1', 'Linen Set', 'navy-blue-white'), 'navy.webp');
   assert.equal(find('', '1. Linen Set [Color: Navy Blue & White]', ''), 'navy.webp');
   assert.equal(find('set-1', 'Linen Set', 'Navy Blue & White'), 'navy.webp');
+  // Orders made in the admin panel write the size after the colour, the type before or after it.
+  assert.equal(find('', '1. Linen Set [Color: Navy Blue & White] (44) × 1 = ৳900', ''), 'navy.webp');
+  assert.equal(find('', '1. Linen Set [Color: Navy Blue & White] (Full Set · 42 (Free size)) × 2 = ৳1,800', ''), 'navy.webp');
+  assert.equal(find('', 'Linen Set (Full Set) [Color: Navy Blue & White]', ''), 'navy.webp', 'the ordered colour, not the main photo');
+  assert.equal(find('', '1. Plain (42 (Free size)) × 1 = ৳900', ''), 'plain.webp');
   assert.equal(find('set-1', 'Linen Set', 'red'), '', 'unknown colour: no photo rather than a wrong one');
   assert.equal(find('set-1', 'Linen Set', ''), 'multi.webp');
   assert.equal(find('plain', 'Plain', 'black'), 'plain.webp');

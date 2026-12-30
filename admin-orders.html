@@ -847,7 +847,7 @@
         });
         return qpCatalog;
       }
-      function qpNameKey(name){return String(name||"").replace(/^\s*\d+\.\s*/,"").replace(/\s*[×x]\s*\d+.*$/i,"").replace(/(\s*\[[^\]]*\])+\s*$/,"").replace(/\s+/g," ").trim().toLowerCase();}
+      function qpNameKey(name){return String(name||"").replace(/^\s*\d+\.\s*/,"").replace(/\s*[×x]\s*\d+.*$/i,"").replace(/(\s*\[[^\]]*\])+\s*(\(.*\))?\s*$/,"").replace(/\s+/g," ").trim().toLowerCase();}
       function qpColourKey(c){return String(c||"").toLowerCase().replace(/&/g," ").replace(/[^a-z0-9\u0980-\u09ff]+/g,"-").replace(/^-+|-+$/g,"");}
       // The photo must be of the ordered colour. When the colour is known but the product has no photo of it, no photo
       // is shown: the main photo is another colour and makes staff pack the wrong one.
@@ -855,11 +855,11 @@
         id=String(id||"");
         var inName=/\[\s*(?:color|colour|কালার|রং)\s*:\s*([^\]]+)\]/i.exec(String(name||""));
         var want=qpColourKey(inName?inName[1]:colour), base0=id.split(/::|\||#/)[0], nk=qpNameKey(name), sets=idx.colours||{};
-        var set=(id&&(sets["id:"+id]||sets["id:"+base0]))||(nk&&sets["name:"+nk]);
+        var set=(id&&(sets["id:"+id]||sets["id:"+base0]))||(nk&&(sets["name:"+nk]||sets["name:"+nk.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/,"")]));
         if(want&&set)return set[want]||"";
         if(id){if(idx.byId[id])return idx.byId[id];var base=id.split(/::|\||#/)[0];if(idx.byId[base])return idx.byId[base];}
         var n=qpNameKey(name);if(!n)return "";
-        return idx.byName[n]||idx.byName[n.replace(/\s*\([^)]*\)\s*$/,"")]||"";
+        return idx.byName[n]||idx.byName[n.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/,"")]||"";
       }
       function qpFillPhotos(root){
         var thumbs=root.querySelectorAll(".qp-item-thumb");if(!thumbs.length)return;

@@ -16,7 +16,7 @@
 
   function nameKey(name) {
     // NFC: "য়" is stored as one character or two, depending on who typed it
-    return String(name || "").normalize("NFC").replace(/^\s*\d+\.\s*/, "").replace(/\s*[×x]\s*\d+.*$/i, "").replace(/(\s*\[[^\]]*\])+\s*$/, "")
+    return String(name || "").normalize("NFC").replace(/^\s*\d+\.\s*/, "").replace(/\s*[×x]\s*\d+.*$/i, "").replace(/(\s*\[[^\]]*\])+\s*(\(.*\))?\s*$/, "")
       .replace(/\s+/g, " ").trim().toLowerCase();
   }
   function colourKey(c) { return String(c || "").normalize("NFC").toLowerCase().replace(/&/g, " ").replace(/[^a-z0-9\u0980-\u09ff]+/g, "-").replace(/^-+|-+$/g, ""); }
@@ -49,7 +49,7 @@
     id = String(id || "");
     var inName = /\[\s*(?:color|colour|কালার|রং)\s*:\s*([^\]]+)\]/i.exec(String(name || ""));
     var want = colourKey(inName ? inName[1] : colour), base = id.split(/::|\||#/)[0], n = nameKey(name), sets = idx.colours;
-    var bare = n.replace(/\s*\([^)]*\)\s*$/, ""); // orders add the chosen type: "Name (Full Set …) [Color: …]"
+    var bare = n.replace(/\s*\((?:[^()]|\([^()]*\))*\)\s*$/, ""); // orders add the chosen type: "Name (Full Set …) [Color: …]"
     var set = (id && (sets["id:" + id] || sets["id:" + base])) || (n && (sets["name:" + n] || sets["name:" + bare]));
     if (want && set) return set[want] || "";
     if (id && (idx.byId[id] || idx.byId[base])) return idx.byId[id] || idx.byId[base];

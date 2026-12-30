@@ -63,7 +63,7 @@
   // Old orders kept the size, count and price inside the name: "Baby Pink · Body 42 · Length 50 × 1 pcs = ৳550".
   function shortName(name) { return String(name || "").replace(/\s*(?:\(Body\b|·\s*Body\b|×\s*\d).*$/i, "").trim() || String(name || ""); }
   function nameKey(name) {
-    return String(name || "").replace(/^\s*\d+\.\s*/, "").replace(/\s*[×x]\s*\d+.*$/i, "").replace(/(\s*\[[^\]]*\])+\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase();
+    return String(name || "").replace(/^\s*\d+\.\s*/, "").replace(/\s*[×x]\s*\d+.*$/i, "").replace(/(\s*\[[^\]]*\])+\s*(\(.*\))?\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase();
   }
 
   var api = { compare: compare, statusRows: statusRows, axis: axis };
