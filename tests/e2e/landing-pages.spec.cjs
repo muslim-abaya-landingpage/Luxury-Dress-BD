@@ -204,7 +204,7 @@ for (const [name, viewport] of [['phone', { width: 375, height: 812 }], ['deskto
     await expect(page.locator('#lpRate')).toHaveText('25.0%');
     await expect(page.locator('.lp-row')).toContainText('ভিজিটর 4 · অর্ডার 1');
     await page.goto('/admin-landing-analytics.html');
-    await expect(page.locator('.adm-sidebar-nav a[aria-current=page]')).toHaveText('Landing Page Analytics');
+    await expect(page.locator('.adm-sidebar-nav a[aria-current=page]')).toHaveText('Analytics');
     await expect(page.locator('#laVisitors')).toHaveText('4');
     await expect(page.locator('#laPages tr')).toContainText('25.0%');
     await expect(page.locator('#laAds tr')).toContainText('Eid <b>');

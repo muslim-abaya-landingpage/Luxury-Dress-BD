@@ -917,7 +917,7 @@ html.wp-admin-shell body.wo-orders-page .wc-list .wc-paging .pn-note-muted{color
   html.wp-admin-shell body.wo-orders-page .wc-list .od-bulk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
   html.wp-admin-shell body.wo-orders-page .wc-list .od-bulk>*{width:100%!important;box-sizing:border-box;justify-content:center}
   html.wp-admin-shell body.wo-orders-page .wc-list :is(.od-selected,.od-apply){grid-column:1/-1}
-  html.wp-admin-shell body.wo-orders-page .wc-list :is(.pn-in,.pn-sel){font-size:16px!important;height:44px!important;min-height:44px!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list :is(.od-filters,.od-bulk,.wo-advanced-filters) :is(.pn-in,.pn-sel){font-size:16px!important;height:44px!important;min-height:44px!important}
   html.wp-admin-shell body.wo-orders-page .wc-list .wc-table-wrap{border:0!important;background:none!important}
   html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table{table-layout:auto}
   html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody tr{padding:14px!important;border-color:var(--od-line)!important;background:var(--od-card)!important}
