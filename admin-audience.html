@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
   <link rel="preload" as="script" href="admin-config.js?v=765c69bebedc46a8">
-  <link rel="preload" as="script" href="admin-api.js?v=20261225-callcheck1">
+  <link rel="preload" as="script" href="admin-api.js?v=20261230-audience1">
   <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -131,7 +131,31 @@
 .au-use{background:#f0f6fc;border-radius:6px;padding:8px 10px;font-size:13px}
 .au-card.is-exclude{border-color:#f0b8b8;background:#fff8f8}
 .au-card.is-exclude .au-use{background:#fde8e8}
-.au-card button{margin-top:auto}
+.au-actions{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.au-btn{min-height:40px;padding:8px 10px;border:1px solid #8b2331;background:#8b2331;color:#fff;font:600 14px/1.3 inherit;font-family:inherit;cursor:pointer}
+.au-btn:hover{background:#6f1a26}
+.au-btn.is-plain{background:#fff;color:#8b2331}
+.au-btn.is-plain:hover{background:#fbf1f2}
+.au-btn:focus-visible{outline:3px solid #f0b8b8;outline-offset:2px}
+.au-btn:disabled{opacity:.55;cursor:default}
+.au-goal{font-size:13px;color:#3c434a}
+.au-goal i{display:block;height:8px;background:#e6e8ec;margin-top:6px;overflow:hidden}
+.au-goal i b{display:block;height:100%;width:0;background:#1f7a4d}
+.au-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+html body dialog.au-dialog{position:fixed;inset:0;margin:auto!important;width:min(860px,calc(100vw - 24px))!important;max-width:none;height:fit-content;max-height:86vh;overflow:auto;padding:0;border:1px solid #cfd3da;background:#fff;color:#1d2327}
+.au-dialog::backdrop{background:rgba(15,23,42,.55)}
+.au-dialog header{position:sticky;top:0;z-index:1;background:inherit;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #dcdcde}
+.au-dialog h2{margin:0;font-size:18px;color:inherit}
+.au-list{overflow-x:auto;padding:0 18px 18px}
+.au-list table{width:100%;border-collapse:collapse;font-size:14px}
+.au-list th,.au-list td{text-align:left;padding:10px 8px;border-bottom:1px solid #eceef1;vertical-align:top;color:inherit}
+.au-list th{font-size:12.5px;color:#646970}
+.au-list td:nth-child(2){white-space:nowrap}
+.au-preview{border:1px solid #dcdcde;padding:12px;margin-top:12px;font-size:14px}
+html[data-admin-theme="dark"] .au-dialog{background:#14271f;color:#e7efea;border-color:#2b4a3d}
+html[data-admin-theme="dark"] .au-list th,html[data-admin-theme="dark"] .au-goal{color:#a9bdb2}
+html[data-admin-theme="dark"] .au-list th,html[data-admin-theme="dark"] .au-list td,html[data-admin-theme="dark"] .au-dialog header,html[data-admin-theme="dark"] .au-preview{border-color:#2b4a3d}
+html[data-admin-theme="dark"] .au-btn.is-plain{background:transparent;color:#f3c4ca;border-color:#b9606d}
 .au-steps{margin:0;padding-left:20px;line-height:1.75;font-size:14px}
 .au-steps li{margin-bottom:4px}
 .au-note{font-size:13px;color:#646970}
@@ -168,37 +192,54 @@ html[data-admin-theme="dark"] .au-card.is-exclude .au-use{background:rgba(230,11
     <h3>১. আসল ক্রেতা</h3>
     <div class="au-count" data-count>…</div>
     <p>যারা অন্তত একবার পণ্য হাতে পেয়েছেন (ডেলিভারি সম্পন্ন)। প্রত্যেকের মোট কেনাকাটার টাকাও ফাইলে থাকে।</p>
-    <div class="au-use"><b>কখন ব্যবহার করবেন:</b> নতুন কাস্টমার খুঁজতে — এই তালিকা দিয়ে <b>Lookalike</b> বানান। Meta এদের মতো নতুন মানুষকে বিজ্ঞাপন দেখাবে।</div>
-    <button type="button" class="button button-primary" data-download>CSV ডাউনলোড</button>
+    <div class="au-use"><b>কখন ব্যবহার করবেন:</b> নতুন কাস্টমার খুঁজতে। <b>১০০ জন</b> হলে এই তালিকা দিয়ে <b>Lookalike</b> বানান, Meta এদের মতো নতুন মানুষকে বিজ্ঞাপন দেখাবে।</div>
+    <div class="au-goal" id="auGoal" hidden><span id="auGoalText"></span><i aria-hidden="true"><b id="auGoalBar"></b></i></div>
+    <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
   <article class="au-card" data-list="repeat">
     <h3>২. বারবার কেনা কাস্টমার</h3>
     <div class="au-count" data-count>…</div>
     <p>যারা ২ বা তার বেশিবার ডেলিভারি নিয়েছেন — আপনার সবচেয়ে বিশ্বস্ত কাস্টমার।</p>
     <div class="au-use"><b>কখন ব্যবহার করবেন:</b> নতুন কালেকশন বা অফার এলে সরাসরি এদের দেখান। খরচ কম, অর্ডার বেশি আসে।</div>
-    <button type="button" class="button button-primary" data-download>CSV ডাউনলোড</button>
+    <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
   <article class="au-card" data-list="all">
     <h3>৩. সব কাস্টমার</h3>
     <div class="au-count" data-count>…</div>
     <p>যারা কখনো অর্ডার করেছেন (Fake ও সমস্যাজনক নম্বর বাদে)।</p>
     <div class="au-use"><b>কখন ব্যবহার করবেন:</b> ঈদ/সেল-এর মতো বড় অফারে সবাইকে মনে করিয়ে দিতে।</div>
-    <button type="button" class="button button-primary" data-download>CSV ডাউনলোড</button>
+    <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
   <article class="au-card" data-list="abandoned">
     <h3>৪. চেকআউট শুরু করে থেমে গেছে</h3>
     <div class="au-count" data-count>…</div>
     <p>যারা চেকআউটে নম্বর দিয়েছিলেন কিন্তু পরে আর অর্ডার করেননি।</p>
     <div class="au-use"><b>কখন ব্যবহার করবেন:</b> "আপনার পছন্দের পণ্যটি এখনো আছে" ধরনের বিজ্ঞাপনে — কেনার খুব কাছে ছিলেন।</div>
-    <button type="button" class="button button-primary" data-download>CSV ডাউনলোড</button>
+    <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
   <article class="au-card is-exclude" data-list="exclude">
     <h3>৫. বাদ দেওয়ার তালিকা</h3>
     <div class="au-count" data-count>…</div>
     <p>Fake অর্ডার করা নম্বর, ব্লক করা নম্বর, আর যারা ২+ বার বাতিল/ফেরত দিয়েছেন কিন্তু কখনো নেননি। (Fake নম্বর সময়সীমা যা-ই হোক বাদ যায়।)</p>
-    <div class="au-use"><b>কখন ব্যবহার করবেন:</b> প্রতিটি বিজ্ঞাপনে <b>Exclude</b> হিসেবে দিন — এদের পেছনে বিজ্ঞাপনের টাকা নষ্ট হবে না।</div>
-    <button type="button" class="button" data-download>CSV ডাউনলোড</button>
+    <div class="au-use"><b>কখন ব্যবহার করবেন:</b> প্রতিটি বিজ্ঞাপনে <b>Exclude</b> হিসেবে দিন — চেনা fake বা ফেরত দেওয়া নম্বরে বিজ্ঞাপন কম যাবে। নতুন fake ক্রেতাকে এটা আটকায় না।</div>
+    <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
+</section>
+<section class="adm-panel au-panel" id="auImport">
+  <h2 style="margin-top:0">পুরোনো কাস্টমার যোগ করুন</h2>
+  <p class="au-note" style="margin-top:0">ওয়েবসাইটের আগে যারা আপনার দোকান থেকে কিনে <b>পণ্য হাতে পেয়েছেন</b> (Facebook, Marketplace, কুরিয়ারের তালিকা), তাদের CSV ফাইল দিন। তারা "আসল ক্রেতা"-তে গোনা হবে। ফাইলের প্রথম লাইনে কলামের নাম থাকবে: <b>phone</b>, আর চাইলে <b>name</b> ও <b>amount</b>। অন্যের কাছ থেকে কেনা বা সংগ্রহ করা নম্বর দেবেন না।</p>
+  <div class="au-row">
+    <input type="file" id="auFile" accept=".csv,text/csv" hidden>
+    <button type="button" class="au-btn" id="auPick">CSV ফাইল বাছুন</button>
+    <button type="button" class="au-btn is-plain" id="auSample">নমুনা ফাইল</button>
+    <span class="au-note" id="auImported"></span>
+    <button type="button" class="au-btn is-plain" id="auClear" hidden>যোগ করা সবাইকে মুছুন</button>
+  </div>
+  <div class="au-preview" id="auPreview" hidden>
+    <div id="auPreviewText"></div>
+    <div class="au-row"><button type="button" class="au-btn" id="auImportGo">যোগ করুন</button><button type="button" class="au-btn is-plain" id="auImportNo">বাতিল</button></div>
+  </div>
+  <p class="au-note" id="auImportMsg" role="status" style="margin-bottom:0"></p>
 </section>
 <section class="adm-panel au-panel" id="auSync">
   <h2 style="margin-top:0">Meta-তে নিজে থেকে হালনাগাদ (প্রতি শনিবার)</h2>
@@ -230,7 +271,7 @@ html[data-admin-theme="dark"] .au-card.is-exclude .au-use{background:rgba(230,11
     <li>Meta <b>Ads Manager → Audiences</b> খুলুন → <b>Create audience → Custom audience → Customer list</b>।</li>
     <li>ডাউনলোড করা ফাইলটি আপলোড করুন। কলামগুলো Meta নিজেই চিনে নেবে (phone, fn, ln, country)। "আসল ক্রেতা" ফাইলে <b>value</b> কলামও আছে — Meta জিজ্ঞেস করলে "হ্যাঁ, customer value আছে" বেছে নিন।</li>
     <li>অডিয়েন্সের নাম দিন, যেমন: <i>MA – আসল ক্রেতা – নভেম্বর ২০২৬</i>। Meta মেলাতে কয়েক ঘণ্টা সময় নিতে পারে।</li>
-    <li><b>Lookalike:</b> Audiences-এ "আসল ক্রেতা" অডিয়েন্সে টিক দিন → <b>Create Lookalike</b> → দেশ Bangladesh → ১%। নতুন কাস্টমারের বিজ্ঞাপনে এটাই দিন।</li>
+    <li><b>Lookalike (আসল ক্রেতা ১০০ জন হলে):</b> Audiences-এ "আসল ক্রেতা" অডিয়েন্সে টিক দিন → <b>Create Lookalike</b> → দেশ Bangladesh → ১%। নতুন কাস্টমারের বিজ্ঞাপনে এটাই দিন।</li>
     <li><b>বাদ দেওয়া:</b> বিজ্ঞাপন বানানোর সময় Audience অংশে <b>Exclude</b>-এ "বাদ দেওয়ার তালিকা" দিন।</li>
     <li>মাসে একবার নতুন করে ডাউনলোড করে একই অডিয়েন্সে আপলোড করুন (Audience → Edit → Add customers), যাতে তালিকা হালনাগাদ থাকে।</li>
   </ol>
@@ -241,13 +282,17 @@ html[data-admin-theme="dark"] .au-card.is-exclude .au-use{background:rgba(230,11
     </div>
   </div>
 
+<dialog class="au-dialog" id="auDialog" aria-labelledby="auDialogTitle">
+  <header><h2 id="auDialogTitle"></h2><button type="button" class="au-btn is-plain" id="auDialogClose">বন্ধ করুন</button></header>
+  <div class="au-list" id="auDialogBody"></div>
+</dialog>
   <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
-  <script src="admin-api.js?v=20261225-callcheck1"></script>
+  <script src="admin-api.js?v=20261230-audience1"></script>
 <script src="admin-app.js?v=1" defer></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-page-shell.js?v=1"></script>
-  <script src="admin-audience.js?v=1"></script>
+  <script src="admin-audience.js?v=20261230-people1"></script>
 <script src="admin-wp.js?v=20261230-navy1" defer></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>
 </body>

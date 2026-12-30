@@ -53,7 +53,7 @@ function setup({ scopes = ['ads_management', 'pages_messaging'], accounts = [{ a
         return reply(404, { error: { message: 'unexpected ' + p } });
       },
     },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => ({ getLastRow: () => 4 }) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? null : { getLastRow: () => 4 }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext(read('AdminOrders.gs'), ctx);

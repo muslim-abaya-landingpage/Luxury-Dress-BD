@@ -13,11 +13,22 @@ function orderRow(day, name, phone, total, status, courier) {
   return r;
 }
 
-function run(params, { orders, carts = [], blocked = {}, role = 'owner' }) {
+function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports = [] }) {
+  const importSheet = {
+    getLastRow: () => imports.length + 1,
+    getRange: (r, c, nr) => ({
+      getValues: () => imports.slice(r - 2, r - 2 + nr),
+      setNumberFormat() {},
+      setValues: (v) => { v.forEach((x) => imports.push(x)); },
+      clearContent: () => { imports.length = 0; },
+    }),
+  };
   const ctx = {
+    LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
+    ensureSheet_: () => importSheet,
     String, Number, Object, Array, Math, Date, parseInt, isFinite, JSON,
     Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: () => ({ getLastRow: () => orders.length + 1 }) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? importSheet : { getLastRow: () => orders.length + 1 }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext(read('AdminOrders.gs'), ctx);
@@ -32,7 +43,8 @@ function run(params, { orders, carts = [], blocked = {}, role = 'owner' }) {
     admBlockedMap_: () => blocked,
     ensureAbandonedCartsSheet_: () => ({ getDataRange: () => ({ getValues: () => [['Phone'], ...carts] }) }),
   });
-  return JSON.parse(JSON.stringify(ctx.adminAudienceExport_({ parameter: Object.assign({ Token: 'tok' }, params) })));
+  const handler = /^AdminAudienceImport/.test(params.RecordType) ? ctx.adminAudienceImport_ : ctx.adminAudienceExport_;
+  return JSON.parse(JSON.stringify(handler({ parameter: Object.assign({ Token: 'tok' }, params) })));
 }
 
 const ORDERS = [
@@ -84,4 +96,33 @@ test('abandoned checkout only when no order came from that phone afterwards', ()
   ];
   const res = run({ RecordType: 'AdminAudienceExport', List: 'abandoned' }, { orders: ORDERS, carts });
   assert.deepEqual(res.rows.map((r) => r.phone), ['8801799999999']);
+});
+
+test('a contacted unfinished checkout still counts; names list says who and why', () => {
+  const carts = [['01799999999', 'New Visitor', 'Abaya x1', 1500, '2026-11-20', '2026-11-20', 'contacted'], ['01788888888', 'X', 'Abaya', 900, '2026-11-20', '2026-11-20', 'dismissed']];
+  const a = run({ RecordType: 'AdminAudiencePeople', List: 'abandoned' }, { orders: ORDERS, carts });
+  assert.equal(a.total, 1);
+  assert.equal(a.people[0].contacted, true);
+  assert.equal(a.people[0].cart, 'Abaya x1');
+  const ex = run({ RecordType: 'AdminAudiencePeople', List: 'exclude' }, { orders: ORDERS });
+  assert.deepEqual(ex.people.map((p) => p.reason).sort(), ['failed', 'fake']);
+  assert.equal(run({ RecordType: 'AdminAudiencePeople', List: 'all' }, { orders: ORDERS, role: 'staff' }).error, 'OWNER_ONLY');
+});
+
+test('earlier customers: import cleans, counts as buyers without doubling, keeps Fake out, and can be cleared', () => {
+  const imports = [];
+  const rows = [{ phone: '8801788888888', name: '=Salma', value: 1800 }, { phone: '01711111111', name: 'Rina', value: 900 },
+    { phone: '01733333333', name: 'Fake Guy' }, { phone: '01788888888' }, { phone: '123' }];
+  const send = (type, more) => run(Object.assign({ RecordType: type }, more), { orders: ORDERS, imports });
+  assert.deepEqual(send('AdminAudienceImport', { Rows: JSON.stringify(rows) }), { ok: true, added: 3, invalid: 1, duplicate: 1 });
+  assert.equal(imports[0][1], 'Salma');
+  const buyers = send('AdminAudienceExport', { List: 'buyers' });
+  assert.equal(buyers.rows.find((r) => r.phone === '8801711111111').value, 3500); // own orders win, not doubled
+  assert.equal(buyers.rows.find((r) => r.phone === '8801788888888').value, 1800);
+  assert.equal(buyers.counts.buyers, 3);
+  assert.equal(buyers.counts.repeat, 1);
+  assert.ok(!buyers.rows.some((r) => r.phone === '8801733333333'));
+  assert.deepEqual(send('AdminAudienceImportClear'), { ok: true, removed: 3 });
+  assert.equal(send('AdminAudienceCounts').counts.buyers, 2);
+  assert.equal(run({ RecordType: 'AdminAudienceImport', Rows: JSON.stringify(rows) }, { orders: ORDERS, role: 'staff' }).error, 'OWNER_ONLY');
 });

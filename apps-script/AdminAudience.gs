@@ -8,12 +8,22 @@
  *   buyers     at least one delivered order            → Lookalike source (value = delivered ৳)
  *   repeat     two or more delivered orders            → new-collection ads to loyal customers
  *   all        every customer except the exclude list  → general retargeting
- *   abandoned  started checkout (AbandonedCarts open), no order from that phone afterwards
+ *   abandoned  started checkout (AbandonedCarts open or already contacted), no order from that phone afterwards
  *   exclude    any Fake order, a blocked phone, or 2+ cancelled/returned with nothing delivered
  * Months: 0 = all time, otherwise only orders/carts from the last N months count.
  * AdminAudienceCounts returns only the numbers (not logged); AdminAudienceExport returns one list's rows and is
  * recorded in the Activity log (who downloaded which list).
  */
+// AdminAudiencePeople: one list with names, order counts and the reason each person is in it (owner only).
+// AdminAudienceImport / AdminAudienceImportClear: earlier customers who received a parcel (sheet AudienceImport). They
+// count as one delivery in every period, unless the order sheet already has a delivered order from that phone.
+var AUDIENCE_IMPORT_MAX_ = 1000;
+function audienceImportSheet_() { return ensureSheet_('AudienceImport', ['Phone', 'Name', 'Value', 'AddedAt']); }
+function audienceImportRows_() {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('AudienceImport');
+  return sheet && sheet.getLastRow() > 1 ? sheet.getRange(2, 1, sheet.getLastRow() - 1, 4).getValues() : [];
+}
+
 var AUDIENCE_LISTS_ = ['buyers', 'repeat', 'all', 'abandoned', 'exclude'];
 
 function audiencePhone880_(phone) {
@@ -59,15 +69,33 @@ function audienceBuildLists_(months) {
     else if (bucket === 'fake') p.fake++;
     else if (bucket === 'cancelled' || bucket === 'returned') p.failed++;
   }
-  var isExcluded = function (p) {
-    return p.everFake || Object.prototype.hasOwnProperty.call(blocked, p.phone) || (p.failed >= 2 && p.delivered === 0);
+  var deliveredEver = {};
+  for (var d = 0; d < rows.length; d++) if (admHistoryBucket_(rows[d][9], rows[d][12]) === 'delivered') deliveredEver[normalizePhone_(rows[d][2])] = true;
+  var imported = 0;
+  audienceImportRows_().forEach(function (ir) {
+    var ip = normalizePhone_(ir[0]);
+    if (!ip) return;
+    imported++;
+    if (deliveredEver[ip]) return;
+    var q = people[ip] || (people[ip] = { phone: ip, name: '', orders: 0, delivered: 0, failed: 0, fake: 0, value: 0, everFake: false });
+    if (q.imported) return;
+    q.imported = true;
+    if (!q.name) q.name = String(ir[1] || '').trim();
+    q.orders++; q.delivered++; q.value += Math.max(0, Number(ir[2]) || 0);
+  });
+
+  var excludeReason = function (p) {
+    if (p.everFake) return 'fake';
+    if (Object.prototype.hasOwnProperty.call(blocked, p.phone)) return 'blocked';
+    return p.failed >= 2 && p.delivered === 0 ? 'failed' : '';
   };
+  var isExcluded = function (p) { return !!excludeReason(p); };
 
   var counts = { buyers: 0, repeat: 0, all: 0, abandoned: 0, exclude: 0 };
   var picked = { buyers: [], repeat: [], all: [], abandoned: [], exclude: [] };
   Object.keys(people).forEach(function (ph) {
     var p = people[ph];
-    if (isExcluded(p)) { counts.exclude++; picked.exclude.push(p); return; }
+    if (isExcluded(p)) { p.reason = excludeReason(p); counts.exclude++; picked.exclude.push(p); return; }
     if (!p.orders) return;
     counts.all++; picked.all.push(p);
     if (p.delivered >= 1) { counts.buyers++; picked.buyers.push(p); }
@@ -81,7 +109,7 @@ function audienceBuildLists_(months) {
     for (var j = 1; j < cData.length; j++) {
       var cr = cData[j];
       var cp = normalizePhone_(cr[0]);
-      if (!cp || seen[cp] || String(cr[6] || '') !== 'open' || !inRange(cr[5] || cr[4])) continue;
+      if (!cp || seen[cp] || ['open', 'contacted'].indexOf(String(cr[6] || '')) === -1 || !inRange(cr[5] || cr[4])) continue;
       var cartKey = dayKeyFromCell_(cr[5] || cr[4]) || '';
       if (lastOrderKey[cp] && lastOrderKey[cp] >= cartKey) continue;
       var known = people[cp];
@@ -89,11 +117,11 @@ function audienceBuildLists_(months) {
       if (Object.prototype.hasOwnProperty.call(blocked, cp)) continue;
       seen[cp] = true;
       counts.abandoned++;
-      picked.abandoned.push({ phone: cp, name: String(cr[1] || '').trim(), value: 0 });
+      picked.abandoned.push({ phone: cp, name: String(cr[1] || '').trim(), value: 0, cart: String(cr[2] || '').slice(0, 200), cartValue: Number(cr[3]) || 0, contacted: String(cr[6]) === 'contacted' });
     }
-  } catch (err) {}
+  } catch (err) { counts.abandoned = null; } // unreadable is not the same as nobody
 
-  return { counts: counts, picked: picked };
+  return { counts: counts, picked: picked, imported: imported };
 }
 
 function adminAudienceExport_(e) {
@@ -101,16 +129,63 @@ function adminAudienceExport_(e) {
   if (!v.ok) return v;
   var owner = requireOwnerAdmin_(v);
   if (owner) return owner;
-  var list = String(param_(e, 'RecordType')) === 'AdminAudienceExport' ? String(param_(e, 'List') || '').trim() : '';
+  var type = String(param_(e, 'RecordType'));
+  var list = type === 'AdminAudienceExport' || type === 'AdminAudiencePeople' ? String(param_(e, 'List') || '').trim() : '';
   var months = Math.max(0, Math.min(60, parseInt(param_(e, 'Months'), 10) || 0));
   var built = audienceBuildLists_(months);
   var counts = built.counts, picked = built.picked;
-  var out = { ok: true, months: months, counts: counts };
+  var out = { ok: true, months: months, counts: counts, imported: built.imported };
   if (AUDIENCE_LISTS_.indexOf(list) === -1) return out; // counts only
   out.list = list;
+  if (type === 'AdminAudiencePeople') {
+    out.total = picked[list].length;
+    out.people = picked[list].slice(0, 500).map(function (p) {
+      return { phone: p.phone, name: p.name, orders: p.orders || 0, delivered: p.delivered || 0, failed: p.failed || 0, value: Math.round(p.value || 0),
+        reason: p.reason || '', imported: !!p.imported, cart: p.cart || '', cartValue: p.cartValue || 0, contacted: !!p.contacted };
+    });
+    return out;
+  }
   out.rows = picked[list].map(function (p) {
     var n = audienceSplitName_(p.name);
     return { phone: audiencePhone880_(p.phone), fn: n.fn, ln: n.ln, country: 'bd', value: list === 'buyers' ? Math.round(p.value) : '' };
   }).filter(function (x) { return x.phone; });
   return out;
+}
+
+/** Rows: JSON [{phone, name, value}]. Bad numbers and phones already imported are skipped and counted. */
+function adminAudienceImport_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { ok: false, error: 'BUSY', message: 'আরেকটি কাজ চলছে। একটু পরে আবার চেষ্টা করুন।' };
+  try {
+    var sheet = audienceImportSheet_();
+    if (String(param_(e, 'RecordType')) === 'AdminAudienceImportClear') {
+      var old = Math.max(0, sheet.getLastRow() - 1);
+      if (old) sheet.getRange(2, 1, old, 4).clearContent();
+      return { ok: true, removed: old };
+    }
+    var rows;
+    try { rows = JSON.parse(String(param_(e, 'Rows') || '')); } catch (err) { rows = null; }
+    if (!Array.isArray(rows) || !rows.length) return { ok: false, error: 'EMPTY', message: 'ফাইলে কোনো নম্বর পাওয়া যায়নি।' };
+    if (rows.length > AUDIENCE_IMPORT_MAX_) return { ok: false, error: 'TOO_MANY', message: 'একবারে সর্বোচ্চ ১০০০ জন দিন।' };
+    var seen = {}, add = [], invalid = 0, duplicate = 0, now = new Date();
+    audienceImportRows_().forEach(function (r) { seen[normalizePhone_(r[0])] = true; });
+    rows.forEach(function (r) {
+      var phone = normalizePhone_(r && r.phone);
+      if (!/^01[3-9]\d{8}$/.test(phone)) { invalid++; return; }
+      if (seen[phone]) { duplicate++; return; }
+      seen[phone] = true;
+      // A leading = + - @ would run as a formula in the sheet.
+      add.push([phone, String(r.name || '').replace(/\s+/g, ' ').trim().replace(/^[=+\-@]+/, '').slice(0, 80), Math.max(0, Number(r.value) || 0), now]);
+    });
+    if (add.length) {
+      var at = sheet.getLastRow() + 1;
+      sheet.getRange(at, 1, add.length, 1).setNumberFormat('@');
+      sheet.getRange(at, 1, add.length, 4).setValues(add);
+    }
+    return { ok: true, added: add.length, invalid: invalid, duplicate: duplicate };
+  } finally { lock.releaseLock(); }
 }

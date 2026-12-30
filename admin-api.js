@@ -565,6 +565,11 @@
     });
   }
 
+  // One list with names and reasons; earlier customers added from a CSV (owner only).
+  function audiencePeople(list, months) { return audienceSync("AdminAudiencePeople", { List: String(list || ""), Months: String(months || 0) }); }
+  function audienceImport(rows) { return audienceSync("AdminAudienceImport", { Rows: JSON.stringify(rows) }, { timeoutMs: 60000 }); }
+  function audienceImportClear() { return audienceSync("AdminAudienceImportClear"); }
+
   // Weekly Meta audience sync (owner only).
   function audienceSync(recordType, fields, options) {
     var s = getSession();
@@ -862,6 +867,9 @@
     dismissGrowthItem: dismissGrowthItem,
     getAudienceCounts: getAudienceCounts,
     exportAudience: exportAudience,
+    audiencePeople: audiencePeople,
+    audienceImport: audienceImport,
+    audienceImportClear: audienceImportClear,
     audienceSyncStatus: function () { return audienceSync("AdminAudienceSyncStatus"); },
     audienceSyncSave: function (account, weekly, excludeFake) { return audienceSync("AdminAudienceSyncSave", { Account: String(account || ""), Weekly: weekly ? "1" : "0", ExcludeFake: excludeFake ? "1" : "0" }); },
     audienceSyncRun: function () { return audienceSync("AdminAudienceSyncRun", {}, { timeoutMs: 180000 }); },

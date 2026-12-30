@@ -61,6 +61,26 @@
       .catch(function () {});
   }
 
+  // Unfinished checkout: once a valid phone is typed, tell the order server (same CartCheckpoint as /checkout), so
+  // someone who stops here still shows in Admin → Growth and Ad audiences. An order marks it converted. Never blocks the form.
+  var checkpointTimer = null, checkpointSig = "";
+  function sendCheckpoint() {
+    if (!state || state.done || state.busy || !state.line || !state.root) return;
+    var phone = normalizeBdPhone($("#ma-cop-phone", state.root).value), url = apiUrl(), value = totals().subtotal;
+    if (!isValidBdPhone(phone) || !url || !(value > 0)) return;
+    var name = $("#ma-cop-name", state.root).value.replace(/\s+/g, " ").trim();
+    var summary = (lineBaseName(state.line) + " x" + state.qty).slice(0, 200);
+    var sig = phone + "|" + summary;
+    if (sig === checkpointSig) return;
+    checkpointSig = sig;
+    var q = new URLSearchParams({ RecordType: "CartCheckpoint", Phone: phone, Name: name, CartSummary: summary, CartValue: String(value) });
+    fetch(url, { method: "POST", mode: "cors", cache: "no-store", credentials: "omit", keepalive: true, body: q }).catch(function () { checkpointSig = ""; });
+  }
+  function scheduleCheckpoint() {
+    clearTimeout(checkpointTimer);
+    checkpointTimer = setTimeout(sendCheckpoint, 1200);
+  }
+
   function lineBaseName(line) {
     if (typeof window.getCartLineBaseName === "function") return window.getCartLineBaseName(line);
     return String(line.name || "").replace(/\s*\((Size|Body|Length)[^)]*\)\s*$/i, "");
@@ -769,10 +789,12 @@
       if (p && isValidBdPhone(p)) this.value = p;
       if (this.value) setBad("phone", !isValidBdPhone(p));
       checkRepeatCustomer(p, root);
+      sendCheckpoint();
     });
     $("#ma-cop-phone", root).addEventListener("input", function () {
       var note = $("#ma-cop-repeat", root);
       if (note) note.style.display = "none";
+      scheduleCheckpoint();
     });
     renderTotals();
     // Next frame: start the open animation.

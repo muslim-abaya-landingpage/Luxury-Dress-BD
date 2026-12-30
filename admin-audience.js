@@ -16,11 +16,131 @@
     document.querySelectorAll("[data-count]").forEach(function (el) { el.textContent = "…"; });
     MaAdmin.getAudienceCounts(months()).then(function (res) {
       document.querySelectorAll(".au-card").forEach(function (card) {
-        var n = (res.counts || {})[card.getAttribute("data-list")] || 0;
-        card.querySelector("[data-count]").innerHTML = bn(n) + " <small>জন</small>";
+        var n = (res.counts || {})[card.getAttribute("data-list")];
+        card.querySelector("[data-count]").innerHTML = n === null ? "— <small>তালিকা পড়া যায়নি</small>" : bn(n || 0) + " <small>জন</small>";
       });
+      showGoal((res.counts || {}).buyers || 0);
+      byId("auImported").textContent = res.imported ? "এখন পর্যন্ত " + bn(res.imported) + " জন যোগ করা আছে।" : "";
+      byId("auClear").hidden = !res.imported;
     }).catch(showError);
   }
+  // Meta needs at least 100 people from one country in a Lookalike source.
+  var GOAL = 100;
+  function showGoal(n) {
+    byId("auGoal").hidden = false;
+    byId("auGoalText").textContent = n >= GOAL ? "Lookalike বানানোর মতো মানুষ হয়েছে।" : "Lookalike-এর জন্য আরও " + bn(GOAL - n) + " জন লাগবে (" + bn(n) + "/১০০)";
+    byId("auGoalBar").style.width = Math.min(100, n) + "%";
+  }
+
+  // ---- Names in one list ----
+  var REASON = { fake: "Fake অর্ডার আছে", blocked: "নম্বর ব্লক করা", failed: "বারবার বাতিল বা ফেরত, একবারও নেননি" };
+  function taka(n) { return "৳" + bn(Number(n || 0).toLocaleString("en-IN")); }
+  function why(list, p) {
+    if (list === "exclude") return REASON[p.reason] || "";
+    if (list === "abandoned") return (p.cart || "") + (p.cartValue ? " · " + taka(p.cartValue) : "") + (p.contacted ? " · যোগাযোগ হয়েছে" : "");
+    return bn(p.delivered) + " বার নিয়েছেন" + (p.value ? " · " + taka(p.value) : "") + (p.imported ? " · পুরোনো কাস্টমার" : "") + (p.failed ? " · " + bn(p.failed) + " বার বাতিল/ফেরত" : "");
+  }
+  function showPeople(list, btn) {
+    btn.disabled = true;
+    byId("auError").hidden = true;
+    MaAdmin.audiencePeople(list, months()).then(function (res) {
+      var people = res.people || [];
+      byId("auDialogTitle").textContent = LIST_BN[list] + " (" + bn(res.total || 0) + " জন)";
+      byId("auDialogBody").innerHTML = people.length
+        ? "<table><thead><tr><th>নাম</th><th>ফোন</th><th>" + (list === "exclude" ? "কেন বাদ" : "বিবরণ") + "</th></tr></thead><tbody>" + people.map(function (p) {
+          return "<tr><td>" + esc(p.name || "—") + "</td><td>" + esc(p.phone) + "</td><td>" + esc(why(list, p)) + "</td></tr>";
+        }).join("") + "</tbody></table>" + (res.total > people.length ? "<p>প্রথম " + bn(people.length) + " জন দেখানো হচ্ছে। সবাইকে পেতে CSV ডাউনলোড করুন।</p>" : "")
+        : "<p>এই সময়সীমায় এই তালিকায় কেউ নেই।</p>";
+      byId("auDialog").showModal();
+    }).catch(showError).finally(function () { btn.disabled = false; });
+  }
+
+  // ---- Earlier customers from a CSV ----
+  var pending = [];
+  function parseCsv(text) {
+    var rows = [], row = [], cell = "", quoted = false;
+    text = String(text).replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+    var first = text.split("\n")[0], sep = first.indexOf("\t") !== -1 ? "\t" : first.indexOf(",") === -1 && first.indexOf(";") !== -1 ? ";" : ",";
+    for (var i = 0; i < text.length; i++) {
+      var ch = text[i];
+      if (quoted) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += ch; }
+      else if (ch === '"') quoted = true;
+      else if (ch === sep) { row.push(cell); cell = ""; }
+      else if (ch === "\n") { row.push(cell); rows.push(row); row = []; cell = ""; }
+      else cell += ch;
+    }
+    row.push(cell); rows.push(row);
+    return rows.filter(function (r) { return r.some(function (c) { return c.trim(); }); });
+  }
+  function ascii(s) { return String(s == null ? "" : s).replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 0x09E6); }); }
+  function cleanPhone(s) {
+    var d = ascii(s).replace(/\D/g, "").replace(/^00/, "");
+    if (/^880\d{10}$/.test(d)) d = "0" + d.slice(3);
+    if (/^1\d{9}$/.test(d)) d = "0" + d; // Excel drops the leading 0
+    return /^01[3-9]\d{8}$/.test(d) ? d : "";
+  }
+  function readImport(text) {
+    var rows = parseCsv(text), head = (rows.shift() || []).map(function (h) { return h.trim().toLowerCase(); });
+    function col(re) { for (var i = 0; i < head.length; i++) if (re.test(head[i])) return i; return -1; }
+    var ph = col(/phone|mobile|ফোন|মোবাইল|নম্বর/), nm = col(/name|নাম/), am = col(/amount|total|value|cod|টাকা/);
+    if (ph === -1) throw new Error("প্রথম লাইনে phone নামের কলাম পাওয়া যায়নি। নমুনা ফাইলটি দেখুন।");
+    var seen = {}, out = { rows: [], bad: 0, repeat: 0 };
+    rows.forEach(function (r) {
+      var p = cleanPhone(r[ph]);
+      if (!p) { out.bad++; return; }
+      if (seen[p]) { out.repeat++; return; }
+      seen[p] = true;
+      out.rows.push({ phone: p, name: nm === -1 ? "" : String(r[nm] || "").trim(), value: am === -1 ? 0 : Number(ascii(r[am]).replace(/[^\d.]/g, "")) || 0 });
+    });
+    return out;
+  }
+  function closePreview() { pending = []; byId("auPreview").hidden = true; byId("auFile").value = ""; }
+  byId("auPick").addEventListener("click", function () { byId("auFile").click(); });
+  byId("auFile").addEventListener("change", function () {
+    var file = this.files[0];
+    if (!file) return;
+    byId("auImportMsg").textContent = "";
+    file.text().then(function (text) {
+      var got = readImport(text);
+      if (!got.rows.length) throw new Error("ফাইলে সঠিক কোনো মোবাইল নম্বর নেই।");
+      if (got.rows.length > 1000) throw new Error("একবারে সর্বোচ্চ ১০০০ জন দিন। ফাইলটি ভাগ করে নিন।");
+      pending = got.rows;
+      byId("auPreviewText").innerHTML = "<b>" + bn(got.rows.length) + " জনের সঠিক নম্বর পাওয়া গেছে।</b>"
+        + (got.bad ? " " + bn(got.bad) + "টি ভুল নম্বর বাদ যাবে।" : "") + (got.repeat ? " " + bn(got.repeat) + "টি একই নম্বর বাদ যাবে।" : "")
+        + "<br>যেমন: " + got.rows.slice(0, 3).map(function (r) { return esc((r.name || "নাম নেই") + " " + r.phone); }).join(", ");
+      byId("auPreview").hidden = false;
+    }).catch(function (err) { closePreview(); byId("auImportMsg").textContent = err.message; });
+  });
+  byId("auImportNo").addEventListener("click", closePreview);
+  byId("auImportGo").addEventListener("click", function () {
+    var btn = this;
+    busy(btn, true, "যোগ হচ্ছে…");
+    MaAdmin.audienceImport(pending).then(function (res) {
+      closePreview();
+      byId("auImportMsg").textContent = bn(res.added) + " জন যোগ হয়েছে।" + (res.duplicate ? " " + bn(res.duplicate) + " জন আগে থেকেই ছিলেন।" : "") + (res.invalid ? " " + bn(res.invalid) + "টি ভুল নম্বর বাদ গেছে।" : "");
+      loadCounts();
+    }).catch(function (err) { byId("auImportMsg").textContent = "যোগ হয়নি: " + (err && err.message || err); })
+      .finally(function () { busy(btn, false, "যোগ করুন"); });
+  });
+  byId("auClear").addEventListener("click", function () {
+    var btn = this;
+    if (btn.getAttribute("data-sure") !== "1") { btn.setAttribute("data-sure", "1"); btn.textContent = "নিশ্চিত? আবার চাপুন"; setTimeout(function () { btn.removeAttribute("data-sure"); btn.textContent = "যোগ করা সবাইকে মুছুন"; }, 5000); return; }
+    btn.disabled = true;
+    MaAdmin.audienceImportClear().then(function (res) { byId("auImportMsg").textContent = bn(res.removed) + " জন মুছে গেছে।"; loadCounts(); })
+      .catch(showError).finally(function () { btn.disabled = false; });
+  });
+  byId("auSample").addEventListener("click", function () {
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\uFEFFphone,name,amount\n01700000000,Example Name,1500\n"], { type: "text/csv;charset=utf-8" }));
+    a.download = "purono-customer-nomuna.csv";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 2000);
+  });
+  byId("auDialogClose").addEventListener("click", function () { byId("auDialog").close(); });
+  document.querySelectorAll(".au-card [data-people]").forEach(function (btn) {
+    btn.addEventListener("click", function () { showPeople(btn.closest(".au-card").getAttribute("data-list"), btn); });
+  });
+
   function csvCell(v) {
     var s = String(v == null ? "" : v);
     return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;

@@ -19,7 +19,8 @@ var ADMIN_ACTIVITY_LABELS_ = {
   AdminStaffSave: 'স্টাফ যোগ/বদল', AdminStaffDelete: 'স্টাফ মুছে ফেলা', AdminGrowthDismiss: 'গ্রোথ আইটেম মুছে ফেলা',
   AdminSetupAction: 'সেটআপ কাজ', AdminOperationsSave: 'হিসাব/রিটার্ন সেভ', AdminProductCostsSave: 'পণ্যের কেনা দাম সেভ',
   AdminCourierRatesSave: 'কুরিয়ার রেট সেভ', AdminCourierZonesSave: 'কুরিয়ার জোন সেভ', AdminCourierSettlementSave: 'COD সেটেলমেন্ট সেভ',
-  AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড',
+  AdminAudienceExport: 'অডিয়েন্স তালিকা ডাউনলোড', AdminAudiencePeople: 'অডিয়েন্স তালিকার নাম দেখা',
+  AdminAudienceImport: 'পুরোনো কাস্টমার যোগ', AdminAudienceImportClear: 'যোগ করা পুরোনো কাস্টমার মুছা',
   AdminRoleSave: 'স্টাফ রোল সেভ', AdminRoleDelete: 'স্টাফ রোল মুছে ফেলা', AdminStaffRoleSet: 'স্টাফকে রোল দেওয়া', AdminStockRenameProducts: 'প্রোডাক্ট লিংক বদল—স্টক নতুন ID-তে',
   AdminAudienceSyncSave: 'Meta অডিয়েন্স সিঙ্ক সেটিং', AdminAudienceSyncRun: 'Meta অডিয়েন্স সিঙ্ক চালানো'
 };
