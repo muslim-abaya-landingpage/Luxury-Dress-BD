@@ -255,5 +255,5 @@ body.cf-lock { overflow: hidden; }
   .cf-bnav .cf-bnav-add { width: 44px; height: 44px; margin: 0 auto; border-radius: 14px; background: #1c1b1a; color: #fff; font-size: 24px; }
 }
 .community-page { padding-top: 0 !important; margin: 0; }
-.community-page main.cf { margin-top: 0; padding-top: 0; }
+body.community-page main#maCommunity { margin-top: 0 !important; } /* site-footer.css adds 20px above main */
 @media (max-width: 768px) { .cf-ex-search input, .cf-search input, .cf-comment-bar input, .cf-sheet-card textarea, .cf-poll-edit input { font-size: 16px; } } /* smaller text makes iPhone zoom in */
