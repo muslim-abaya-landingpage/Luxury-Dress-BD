@@ -78,7 +78,8 @@ test('order intake checks the saved attempt first and remembers it after the row
   assert.ok(check < body.indexOf('checkDuplicateOrder_'));
   const unique = body.indexOf('generateUniqueOrderId_');
   assert.ok(unique > body.indexOf('orderLock.waitLock') && unique < body.indexOf('reserveStockForOrderItems_'), 'unique ID picked inside the order lock');
-  assert.ok(body.indexOf('rememberSavedOrderForEvent_') > body.indexOf('orderLock.releaseLock'));
+  const row = body.indexOf('appendOnlineOrderRowLocked_'), flush = body.indexOf('SpreadsheetApp.flush()', row), remember = body.indexOf('rememberSavedOrderForEvent_', row);
+  assert.ok(row < flush && flush < remember && remember < body.indexOf('orderLock.releaseLock'), 'row really written, then remembered, before the next order gets the lock');
   assert.match(body, /sanitizeCellText_\(param_\(e, 'SpecialNotes'\) \|\| '', 1000\)/);
 });
 

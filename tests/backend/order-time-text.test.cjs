@@ -24,6 +24,7 @@ test('order time cell is set to text before the row is written', () => {
     onlineOrderHasSizeColumn_: () => false,
     formatOnlineOrderSizes_: () => '',
     lastOnlineOrderDataRow_: () => 9,
+    SpreadsheetApp: { flush: () => {} },
     formatOnlineOrderDisplay_: () => {},
     writeRowAt_: (sheet, row, values) => log.push(['write', row, values[0]]),
   };

@@ -445,6 +445,12 @@ function doPost(e) {
     var isOrderReq = orderType === 'Order' || (!orderType &amp;&amp; param_(e, 'Name') &amp;&amp; param_(e, 'Phone'));
     if (isOrderReq) {
       setOrderWorking_(e, false);
+      // Not the customer's fault (sheet busy, Google error, a bug here): never "Error|", which refuses the order for
+      // good. The Worker keeps any other answer in its queue and sends the order again by itself.
+      if (isOrderRetryableError_(errCode)) {
+        return ContentService.createTextOutput('Busy|সার্ভার এই মুহূর্তে ব্যস্ত। একটু পরে আবার চেষ্টা করুন।')
+          .setMimeType(ContentService.MimeType.TEXT);
+      }
       var friendly = orderErrorMessage_(errCode);
       var isOutOfStockMsg = errCode &amp;&amp; errCode.indexOf('OUT_OF_STOCK:') === 0;
       var isKnownStockMsg = isOutOfStockMsg || errCode.indexOf('VARIANT_NOT_TRACKED:') === 0 || errCode === 'STOCK_CHECK_UNAVAILABLE';
@@ -608,6 +614,9 @@ function appendOnlineOrderRowLocked_(sheet, values, sizeText) {
   // Append right after the last real order (name/phone), not after
   // getLastRow(): formulas or formatting further down (e.g. a QA/helper
   // column) would otherwise push new orders hundreds of rows below the rest.
+  // flush() before and after: every way of adding an order (website, admin, WhatsApp form) must see the rows the
+  // others added, and have its own really written before it lets go of the lock.
+  SpreadsheetApp.flush();
   var row = lastOnlineOrderDataRow_(sheet) + 1;
   // The order time is written as "dd-MM-yyyy HH:mm:ss" text. Without a text format, Google Sheets
   // reads it with the spreadsheet's locale and, on a month-first locale, turns 06-12-2026 (6 Dec)
@@ -618,6 +627,7 @@ function appendOnlineOrderRowLocked_(sheet, values, sizeText) {
     sheet.getRange(row, 8).clearDataValidations().setWrap(true).setVerticalAlignment('top');
   }
   try { formatOnlineOrderDisplay_(sheet, row); } catch (displayErr) {}
+  SpreadsheetApp.flush();
   return row;
 }
 
@@ -638,6 +648,16 @@ function syncOnlineOrderSizesNow() {
     .clearDataValidations().setWrap(true).setVerticalAlignment('top');
   sheet.setColumnWidth(8, 235);
   return { ok: true, orders: sizes.length };
+}
+
+/**
+ * true = the order itself may be fine and must be tried again; false = a real refusal (sold out, wrong price...).
+ * Refusals are thrown as CAPITAL_CODES; anything else is Google or our own code failing.
+ */
+function isOrderRetryableError_(code) {
+  code = String(code || '');
+  if (/^(CATALOG_(UNAVAILABLE|INVALID|OUTDATED|FETCH)|STOCK_CHECK_UNAVAILABLE)/.test(code)) return true;
+  return !/^[A-Z][A-Z0-9]*(_[A-Z0-9]+)*(:|$)/.test(code);
 }
 
 function orderErrorMessage_(code) {
@@ -1929,7 +1949,13 @@ function setupOrderStatusDropdownFromMenu() {
   );
 }
 
-function rateLimitOrder_(phone) {
+function rateLimitOrder_(phone, eventId) {
+  // The Worker sending the same order again is not a new order.
+  var attemptKey = eventId ? orderIdempotencyKey_(eventId, phone) : '';
+  if (attemptKey) {
+    var attempts = CacheService.getScriptCache();
+    if (attempts.get('r' + attemptKey)) return;
+  }
   var normalized = normalizePhone_(phone);
   var bypassRaw = String(PropertiesService.getScriptProperties().getProperty('ORDER_RATE_LIMIT_BYPASS') || '').trim();
   if (bypassRaw) {
@@ -1945,15 +1971,21 @@ function rateLimitOrder_(phone) {
   var maxOrders = parseInt(PropertiesService.getScriptProperties().getProperty('ORDER_RATE_LIMIT_MAX') || '6', 10);
   if (n >= maxOrders) throw new Error('ORDER_RATE_LIMIT');
   cache.put(k, String(n + 1), 1800);
+  if (attemptKey) cache.put('r' + attemptKey, '1', 21600);
 }
 
-function checkDuplicateOrder_(phone, total, design, enabled, windowMinutes) {
+function checkDuplicateOrder_(phone, total, design, enabled, windowMinutes, eventId) {
   if (enabled === false) return;
   var cache = CacheService.getScriptCache();
   var sig = Utilities.base64EncodeWebSafe(String(phone) + '|' + String(total) + '|' + String(design).slice(0, 48));
-  if (cache.get('dup_' + sig)) throw new Error('DUPLICATE_ORDER');
+  // The flag is set before the row is written, so it names its order: an order that failed half-way must not be
+  // refused as a duplicate of itself when it is sent again.
+  var own = eventId ? orderIdempotencyKey_(eventId, phone) : '';
+  var seen = cache.get('dup_' + sig);
+  if (seen &amp;&amp; (!own || seen !== own)) throw new Error('DUPLICATE_ORDER');
+  if (seen) return;
   var minutes = Math.max(1, Math.min(1440, parseInt(windowMinutes, 10) || 10));
-  cache.put('dup_' + sig, '1', minutes * 60);
+  cache.put('dup_' + sig, own || '1', minutes * 60);
 }
 
 /**
@@ -2128,6 +2160,27 @@ function findSavedOrderForEvent_(eventId, phone) {
   try { return String(CacheService.getScriptCache().get(key) || ''); } catch (cacheErr) { return ''; }
 }
 
+/**
+ * The same, from the sheet itself: the cache can be emptied by Google at any time, the row cannot.
+ * Call while holding the order lock. A failed read throws, so the order is tried again, never doubled.
+ */
+function findSavedOrderInSheet_(sheet, eventId, phone) {
+  var ev = String(eventId || '').trim();
+  if (!orderIdempotencyKey_(ev, phone)) return '';
+  var last = lastOnlineOrderDataRow_(sheet);
+  if (last &lt; 2) return '';
+  var n = Math.min(1500, last - 1), first = last - n + 1;
+  var events = sheet.getRange(first, onlineOrderColumn_(sheet, 38), n, 1).getValues();
+  for (var i = n - 1; i >= 0; i--) {
+    if (String(events[i][0] || '').trim() !== ev) continue;
+    var row = first + i;
+    if (normalizePhone_(sheet.getRange(row, 3).getValue()) !== normalizePhone_(phone)) continue;
+    var id = String(sheet.getRange(row, onlineOrderColumn_(sheet, 9)).getValue() || '').trim();
+    if (id) return id;
+  }
+  return '';
+}
+
 function rememberSavedOrderForEvent_(eventId, phone, orderId) {
   var key = orderIdempotencyKey_(eventId, phone);
   if (!key || !orderId) return;
@@ -2239,8 +2292,8 @@ function handleOnlineOrderPost_(e) {
   validated.address = appendOrderThanaToAddress_(validated.address, param_(e, 'Thana'));
   assertLiveStockAvailable_(validated.cartItems);
   if (isPhoneBlocked_(validated.phone)) throw new Error('ORDER_BLOCKED');
-  rateLimitOrder_(validated.phone);
-  checkDuplicateOrder_(validated.phone, validated.total, validated.design, String(param_(e, 'DuplicateBlock') || 'true') !== 'false', param_(e, 'DuplicateWindowMinutes'));
+  rateLimitOrder_(validated.phone, param_(e, 'EventID'));
+  checkDuplicateOrder_(validated.phone, validated.total, validated.design, String(param_(e, 'DuplicateBlock') || 'true') !== 'false', param_(e, 'DuplicateWindowMinutes'), param_(e, 'EventID'));
 
   var SHEET_NAME = 'Online Order';
   var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -2313,10 +2366,19 @@ function handleOnlineOrderPost_(e) {
   // Hold tracked units before another order can pass the same availability check.
   // Persist the cart and RESERVED stage together so later cancel/delivery can release it.
   var orderLock = LockService.getScriptLock();
-  orderLock.waitLock(20000);
+  // Many orders at once wait here for their turn; an order that still gets none is queued by the Worker.
+  orderLock.waitLock(60000);
   var newRow = 0;
   var reservedVariantCount = 0;
   try {
+    SpreadsheetApp.flush(); // read the sheet as the previous order left it
+    // The same order may have been sent twice and the other copy finished while this one waited.
+    var savedMeanwhile = findSavedOrderForEvent_(param_(e, 'EventID'), validated.phone) ||
+      findSavedOrderInSheet_(sheet, param_(e, 'EventID'), validated.phone);
+    if (savedMeanwhile) {
+      rememberSavedOrderForEvent_(param_(e, 'EventID'), validated.phone, savedMeanwhile);
+      return ContentService.createTextOutput('Success|' + savedMeanwhile).setMimeType(ContentService.MimeType.TEXT);
+    }
     var uniqueOrderId = generateUniqueOrderId_(sheet, orderId);
     if (uniqueOrderId !== orderId) {
       if (trackingId === 'order_' + orderId) trackingId = 'order_' + uniqueOrderId;
@@ -2360,6 +2422,9 @@ function handleOnlineOrderPost_(e) {
     ]]);
     if (payPlan.advance > 0) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_ADVANCE)).setValue(payPlan.advance);
     if (testOrder) sheet.getRange(newRow, onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER)).setValue('TEST');
+    // Really write the row before the next order may look for a free one; otherwise both could take the same row.
+    SpreadsheetApp.flush();
+    rememberSavedOrderForEvent_(param_(e, 'EventID'), validated.phone, orderId);
   } catch (orderCreateErr) {
     if (newRow) {
       try { sheet.getRange(newRow, 1, 1, sheet.getLastColumn()).clearContent(); } catch (clearErr) {}
@@ -2371,7 +2436,6 @@ function handleOnlineOrderPost_(e) {
   } finally {
     orderLock.releaseLock();
   }
-  rememberSavedOrderForEvent_(param_(e, 'EventID'), validated.phone, orderId);
 
   // Server-side tracking: keep the shopper's IP + browser for the Purchase event that is
   // sent later, when the order is Confirmed. Never blocks the order.
