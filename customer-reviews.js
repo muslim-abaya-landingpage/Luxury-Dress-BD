@@ -4,7 +4,7 @@
 (function (global) {
   var VERSION = "20261003tt";
   var SKIP_PATH =
-    /^\/(checkout|signin|signup|thank-you|success|privacy|terms|refund)(\/|$)/i;
+    /^\/(checkout|signin|signup|thank-you|success|privacy|terms|refund|reviews)(\/|$)/i;
 
   // Real chat screenshots. Customer names, photos, numbers and parcel labels are left out or blurred before the
   // picture is added here; `text` is the customer's own message (spelled in Bangla), nothing added to it.
@@ -18,6 +18,8 @@
     { platform: "Messenger", image: "assets/reviews/chat-4.webp", w: 720, h: 1092,
       text: "আপু ড্রেস পেয়ে গেছি আপু ❤️" }
   ];
+
+  global.MA_CHAT_REVIEWS = REVIEWS; // the /reviews page shows the same chats
 
   var ICON_MESSENGER =
     '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.145 2 11.243c0 2.906 1.447 5.492 3.708 7.17V22l3.405-1.87c.907.25 1.867.385 2.887.385 5.523 0 10-4.145 10-9.243S17.523 2 12 2zm1.043 12.414-2.564-2.736-5.012 2.736L10.9 8.586l2.628 2.736 4.957-2.736-6.442 6.828z"/></svg>';
@@ -85,7 +87,7 @@
       "</div>" +
       '<div class="ma-reviews-dots" id="maReviewsDots"></div>' +
       "</div>" +
-      '<div class="ma-reviews-cta"><a href="/community" class="ma-reviews-more">See customer looks <span aria-hidden="true">&rarr;</span></a></div>' +
+      '<div class="ma-reviews-cta"><a href="/reviews" class="ma-reviews-more">All reviews <span aria-hidden="true">&rarr;</span></a></div>' +
       "</div>"
     );
   }

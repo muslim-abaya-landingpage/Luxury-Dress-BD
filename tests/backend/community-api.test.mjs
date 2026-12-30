@@ -242,3 +242,15 @@ test('video upload: sign-in, real video bytes and a daily limit', async () => {
   assert.equal(put.length, 4);
   assert.equal(put[0][1], 'video/mp4');
 });
+
+test('/reviews: reviews and looks only, totals counted from them', async () => {
+  const legacy = [{ productId: 'ABY-1', productName: 'Abaya', name: 'Rima', rating: 5, comment: 'ভালো', date: '2026-12-01', verifiedPurchase: true }, { productId: 'ABY-1', productName: 'Abaya', name: 'Mitu', rating: 4, comment: 'মোটামুটি', date: '2026-12-02' }];
+  const s = setup({ legacy });
+  const look = await s.post({ action: 'create', token: 'tA', post: { kind: 'look', body: '', photos: [PHOTO] } });
+  const ask = await s.post({ action: 'create', token: 'tA', post: { kind: 'question', body: 'কোন সাইজ?' } });
+  for (const p of [look, ask]) await s.post({ action: 'admin_status', adminToken: 'admin', postId: p.id, status: 'approved' });
+  const r = await s.get('?reviews=1');
+  assert.deepEqual(r.stats, { total: 3, photos: 1, verified: 1, rated: 2, average: 4.5 });
+  assert.equal(r.posts.length, 3);
+  assert.equal((await s.get('')).stats, undefined);
+});
