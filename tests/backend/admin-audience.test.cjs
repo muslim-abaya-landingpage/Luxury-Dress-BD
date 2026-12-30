@@ -13,7 +13,12 @@ function orderRow(day, name, phone, total, status, courier) {
   return r;
 }
 
-function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports = [] }) {
+function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports = [], optouts = [], contacts = [] }) {
+  const listSheet = (list) => ({
+    getLastRow: () => list.length + 1,
+    getRange: (r, c, nr) => ({ getValues: () => list.slice(r - 2, r - 2 + nr), setNumberFormat() {}, setValues: (v) => { list.push(...v); } }),
+    deleteRow: (r) => { list.splice(r - 2, 1); },
+  });
   const importSheet = {
     getLastRow: () => imports.length + 1,
     getRange: (r, c, nr) => ({
@@ -25,10 +30,12 @@ function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports
   };
   const ctx = {
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
-    ensureSheet_: () => importSheet,
+    ensureSheet_: (n) => (n === 'AudienceOptOut' ? listSheet(optouts) : importSheet),
+    MSGR_SHEET: 'MessengerContacts', MC_HEADERS: new Array(22), MC: { LAST: 4 }, WA_CHANNEL_ID_: 'whatsapp', WA_STAFF_PHONES_: ['8801971642683'],
+    MSGR_CONFIRMED_STATUS: 'won', MSGR_DELIVERED_STATUS: 'done', msgrContactFromRow_: (r) => r[21],
     String, Number, Object, Array, Math, Date, parseInt, isFinite, JSON,
     Utilities: { formatDate: (d) => d.toISOString().slice(0, 10) },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? importSheet : { getLastRow: () => orders.length + 1 }) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? importSheet : n === 'AudienceOptOut' ? listSheet(optouts) : n === 'MessengerContacts' ? listSheet(contacts) : { getLastRow: () => orders.length + 1 }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext(read('AdminOrders.gs'), ctx);
@@ -43,7 +50,7 @@ function run(params, { orders, carts = [], blocked = {}, role = 'owner', imports
     admBlockedMap_: () => blocked,
     ensureAbandonedCartsSheet_: () => ({ getDataRange: () => ({ getValues: () => [['Phone'], ...carts] }) }),
   });
-  const handler = /^AdminAudienceImport/.test(params.RecordType) ? ctx.adminAudienceImport_ : ctx.adminAudienceExport_;
+  const handler = params.RecordType === 'AdminAudienceOptOut' ? ctx.adminAudienceOptOut_ : /^AdminAudienceImport/.test(params.RecordType) ? ctx.adminAudienceImport_ : ctx.adminAudienceExport_;
   return JSON.parse(JSON.stringify(handler({ parameter: Object.assign({ Token: 'tok' }, params) })));
 }
 
@@ -61,7 +68,7 @@ test('counts only (no rows) for the page load, and it is owner only', () => {
   const res = run({ RecordType: 'AdminAudienceCounts', List: 'buyers' }, { orders: ORDERS });
   assert.equal(res.ok, true);
   assert.equal(res.rows, undefined);
-  assert.deepEqual(res.counts, { buyers: 2, repeat: 1, all: 3, abandoned: 0, exclude: 2 });
+  assert.deepEqual(res.counts, { buyers: 2, repeat: 1, all: 3, abandoned: 0, leads: 0, exclude: 2, optout: 0 });
   assert.equal(run({ RecordType: 'AdminAudienceCounts' }, { orders: ORDERS, role: 'staff' }).error, 'OWNER_ONLY');
 });
 
@@ -125,4 +132,36 @@ test('earlier customers: import cleans, counts as buyers without doubling, keeps
   assert.deepEqual(send('AdminAudienceImportClear'), { ok: true, removed: 3 });
   assert.equal(send('AdminAudienceCounts').counts.buyers, 2);
   assert.equal(run({ RecordType: 'AdminAudienceImport', Rows: JSON.stringify(rows) }, { orders: ORDERS, role: 'staff' }).error, 'OWNER_ONLY');
+});
+
+const contact = (o) => { const r = new Array(22).fill(''); r[3] = '2026-12-01'; r[21] = Object.assign({ psid: '', name: '', pageId: 'P', pageName: 'Page', status: 'new', orderId: '', lastDirection: 'in', lastMessage: '', spam: false, fromAd: false }, o); return r; };
+
+test('message leads: known number, never ordered, not spam, not the shop itself', () => {
+  const contacts = [
+    contact({ psid: '8801788888888', name: 'Lamia', pageId: 'whatsapp', pageName: 'WhatsApp Business', fromAd: true }),
+    contact({ psid: '8801711111111', name: 'Rina', pageId: 'whatsapp' }),       // already a customer
+    contact({ psid: '8801971642683', name: 'Shop', pageId: 'whatsapp' }),       // staff phone
+    contact({ psid: '8801799999999', pageId: 'whatsapp', spam: true }),
+    contact({ psid: '555', name: 'Mim', lastMessage: 'amar number 01766666666, dhaka' }),
+    contact({ psid: '556', name: 'NoPhone', lastMessage: 'dam koto?' }),
+    contact({ psid: '557', name: 'OutOnly', lastDirection: 'out', lastMessage: 'call 01755555550' }),
+  ];
+  const res = run({ RecordType: 'AdminAudiencePeople', List: 'leads' }, { orders: ORDERS, contacts });
+  assert.deepEqual(res.people.map((p) => p.phone), ['01788888888', '01766666666']);
+  assert.equal(res.people[0].fromAd, true);
+});
+
+test('a customer who wants no ads leaves every list and can come back', () => {
+  const optouts = [];
+  const send = (type, more) => run(Object.assign({ RecordType: type }, more), { orders: ORDERS, optouts });
+  assert.equal(send('AdminAudienceOptOut', { Phone: '+880 1711-111111', Name: 'Rina' }).ok, true);
+  send('AdminAudienceOptOut', { Phone: '01711111111' });
+  assert.equal(optouts.length, 1);
+  const c = send('AdminAudienceCounts').counts;
+  assert.deepEqual([c.buyers, c.repeat, c.all, c.optout], [1, 0, 2, 1]);
+  assert.equal(send('AdminAudiencePeople', { List: 'optout' }).people[0].name, 'Rina');
+  assert.equal(send('AdminAudienceExport', { List: 'optout' }).rows, undefined);
+  send('AdminAudienceOptOut', { Phone: '01711111111', Off: '1' });
+  assert.equal(send('AdminAudienceCounts').counts.buyers, 2);
+  assert.equal(send('AdminAudienceOptOut', { Phone: '12' }).error, 'INVALID_PHONE');
 });

@@ -291,6 +291,7 @@ function doPost(e) {
     if (type === 'AdminAudienceSyncStatus') return jsonOut_(adminAudienceSyncStatus_(e));
     if (type === 'AdminAudienceSyncSave') return jsonOut_(adminAudienceSyncSave_(e));
     if (type === 'AdminAudienceSyncRun') return jsonOut_(adminAudienceSyncRun_(e));
+    if (type === 'AdminAudienceOptOut') return jsonOut_(adminAudienceOptOut_(e));
     if (type === 'AdminAudienceImport' || type === 'AdminAudienceImportClear') return jsonOut_(adminAudienceImport_(e));
     if (type === 'AdminAudienceCounts' || type === 'AdminAudienceExport' || type === 'AdminAudiencePeople') {
       return jsonOut_(adminAudienceExport_(e));

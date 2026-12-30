@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   function byId(id) { return document.getElementById(id); }
-  var NAMES = { buyers: "asol-kreta", repeat: "barbar-kena", all: "sob-customer", abandoned: "checkout-theme-geche", exclude: "baad-deoar-talika" };
+  var NAMES = { buyers: "asol-kreta", repeat: "barbar-kena", all: "sob-customer", abandoned: "checkout-theme-geche", leads: "message-diyechen", exclude: "baad-deoar-talika" };
   function months() { return Number(byId("auMonths").value) || 0; }
   function bn(n) { return String(n).replace(/\d/g, function (d) { return "০১২৩৪৫৬৭৮৯"[d]; }); }
   function showError(err) {
@@ -37,9 +37,45 @@
   function taka(n) { return "৳" + bn(Number(n || 0).toLocaleString("en-IN")); }
   function why(list, p) {
     if (list === "exclude") return REASON[p.reason] || "";
+    if (list === "optout") return "সব তালিকা থেকে বাদ";
+    if (list === "leads") return p.channel + (p.fromAd ? " · বিজ্ঞাপন থেকে" : "");
     if (list === "abandoned") return (p.cart || "") + (p.cartValue ? " · " + taka(p.cartValue) : "") + (p.contacted ? " · যোগাযোগ হয়েছে" : "");
     return bn(p.delivered) + " বার নিয়েছেন" + (p.value ? " · " + taka(p.value) : "") + (p.imported ? " · পুরোনো কাস্টমার" : "") + (p.failed ? " · " + bn(p.failed) + " বার বাতিল/ফেরত" : "");
   }
+  // WhatsApp opens with the message ready; the owner reads it and presses send.
+  function waLink(list, p) {
+    var text = "আসসালামু আলাইকুম" + (p.name ? " " + p.name : "") + ",\nMuslim Abaya থেকে বলছি। "
+      + (list === "abandoned" ? "আপনি " + (p.cart || "একটি পণ্য") + " অর্ডার করতে শুরু করেছিলেন। কোনো সমস্যা হয়েছে কি? চাইলে আমি অর্ডারটি সম্পন্ন করতে সাহায্য করতে পারি।"
+        : "আপনি আমাদের মেসেজ দিয়েছিলেন। কোনো পণ্য নিয়ে জানতে চাইলে বলুন, আমি সাহায্য করছি।");
+    return "https://wa.me/88" + String(p.phone).replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
+  }
+  function actions(list, p) {
+    var data = ' data-phone="' + esc(p.phone) + '" data-name="' + esc(p.name || "") + '"';
+    if (list === "optout") return '<button type="button" class="au-btn is-plain" data-opt="off"' + data + ">ফিরিয়ে আনুন</button>";
+    return (list === "abandoned" || list === "leads" ? '<a class="au-btn" target="_blank" rel="noopener" data-wa="' + list + '"' + data + ' href="' + esc(waLink(list, p)) + '">WhatsApp</a> ' : "")
+      + (list === "exclude" ? "" : '<button type="button" class="au-btn is-plain" data-opt="on"' + data + ">বিজ্ঞাপন চান না</button>");
+  }
+  byId("auDialogBody").addEventListener("click", function (e) {
+    var wa = e.target.closest("[data-wa]"), opt = e.target.closest("[data-opt]");
+    if (wa && wa.getAttribute("data-wa") === "abandoned") { // the same "contacted" mark as Admin → Growth
+      MaAdmin.dismissGrowthItem("cartContacted", wa.getAttribute("data-phone")).catch(function () {});
+    }
+    if (!opt) return;
+    opt.disabled = true;
+    MaAdmin.audienceOptOut(opt.getAttribute("data-phone"), opt.getAttribute("data-name"), opt.getAttribute("data-opt") === "off").then(function () {
+      opt.textContent = opt.getAttribute("data-opt") === "off" ? "ফিরেছেন" : "বাদ দেওয়া হয়েছে";
+      loadCounts();
+    }).catch(function (err) { opt.disabled = false; opt.textContent = "হয়নি, আবার চাপুন"; opt.title = String(err && err.message || err); });
+  });
+  byId("auOptAdd").addEventListener("click", function () {
+    var btn = this, phone = cleanPhone(byId("auOptPhone").value);
+    if (!phone) { byId("auOptMsg").textContent = "সঠিক ১১ সংখ্যার মোবাইল নম্বর দিন।"; return; }
+    btn.disabled = true;
+    MaAdmin.audienceOptOut(phone, "", false).then(function () { byId("auOptPhone").value = ""; byId("auOptMsg").textContent = phone + " সব তালিকা থেকে বাদ দেওয়া হয়েছে।"; loadCounts(); })
+      .catch(function (err) { byId("auOptMsg").textContent = "হয়নি: " + (err && err.message || err); }).finally(function () { btn.disabled = false; });
+  });
+  byId("auOptShow").addEventListener("click", function () { showPeople("optout", this); });
+
   function showPeople(list, btn) {
     btn.disabled = true;
     byId("auError").hidden = true;
@@ -47,8 +83,8 @@
       var people = res.people || [];
       byId("auDialogTitle").textContent = LIST_BN[list] + " (" + bn(res.total || 0) + " জন)";
       byId("auDialogBody").innerHTML = people.length
-        ? "<table><thead><tr><th>নাম</th><th>ফোন</th><th>" + (list === "exclude" ? "কেন বাদ" : "বিবরণ") + "</th></tr></thead><tbody>" + people.map(function (p) {
-          return "<tr><td>" + esc(p.name || "—") + "</td><td>" + esc(p.phone) + "</td><td>" + esc(why(list, p)) + "</td></tr>";
+        ? "<table><thead><tr><th>নাম</th><th>ফোন</th><th>" + (list === "exclude" ? "কেন বাদ" : "বিবরণ") + "</th>" + (list === "exclude" ? "" : "<th>কাজ</th>") + "</tr></thead><tbody>" + people.map(function (p) {
+          return "<tr><td>" + esc(p.name || "—") + "</td><td>" + esc(p.phone) + "</td><td>" + esc(why(list, p)) + "</td>" + (list === "exclude" ? "" : "<td>" + actions(list, p) + "</td>") + "</tr>";
         }).join("") + "</tbody></table>" + (res.total > people.length ? "<p>প্রথম " + bn(people.length) + " জন দেখানো হচ্ছে। সবাইকে পেতে CSV ডাউনলোড করুন।</p>" : "")
         : "<p>এই সময়সীমায় এই তালিকায় কেউ নেই।</p>";
       byId("auDialog").showModal();
@@ -163,7 +199,7 @@
     }).catch(showError).finally(function () { btn.disabled = false; btn.textContent = old; });
   }
   // ---- Weekly Meta sync ----
-  var LIST_BN = { buyers: "আসল ক্রেতা", repeat: "বারবার কেনা", all: "সব কাস্টমার", abandoned: "চেকআউট থেমে গেছে", exclude: "বাদ দেওয়ার তালিকা" };
+  var LIST_BN = { buyers: "আসল ক্রেতা", repeat: "বারবার কেনা", all: "সব কাস্টমার", abandoned: "চেকআউট থেমে গেছে", leads: "মেসেজ দিয়েছেন, অর্ডার করেননি", optout: "বিজ্ঞাপন চান না", exclude: "বাদ দেওয়ার তালিকা" };
   function esc(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
   function showLast(last) {
     if (!last || !last.at) { byId("auSyncLast").textContent = "এখনো একবারও সিঙ্ক হয়নি।"; return; }

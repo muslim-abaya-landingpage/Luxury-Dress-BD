@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <link rel="preload" as="script" href="site-api-config.js?v=b4eb7cb7438aad24">
   <link rel="preload" as="script" href="admin-config.js?v=765c69bebedc46a8">
-  <link rel="preload" as="script" href="admin-api.js?v=20261230-audience1">
+  <link rel="preload" as="script" href="admin-api.js?v=20261230-audience2">
   <link rel="preload" as="script" href="admin-guard.js?v=42341dd9adc288ea">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -133,6 +133,8 @@
 .au-card.is-exclude .au-use{background:#fde8e8}
 .au-actions{margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .au-btn{min-height:40px;padding:8px 10px;border:1px solid #8b2331;background:#8b2331;color:#fff;font:600 14px/1.3 inherit;font-family:inherit;cursor:pointer}
+a.au-btn{display:inline-block;text-decoration:none}
+.au-list td .au-btn{min-height:36px;padding:6px 10px;margin:2px 0}
 .au-btn:hover{background:#6f1a26}
 .au-btn.is-plain{background:#fff;color:#8b2331}
 .au-btn.is-plain:hover{background:#fbf1f2}
@@ -217,13 +219,31 @@ html[data-admin-theme="dark"] .au-card.is-exclude .au-use{background:rgba(230,11
     <div class="au-use"><b>কখন ব্যবহার করবেন:</b> "আপনার পছন্দের পণ্যটি এখনো আছে" ধরনের বিজ্ঞাপনে — কেনার খুব কাছে ছিলেন।</div>
     <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
+  <article class="au-card" data-list="leads">
+    <h3>৫. মেসেজ দিয়েছেন, অর্ডার করেননি</h3>
+    <div class="au-count" data-count>…</div>
+    <p>WhatsApp-এ মেসেজ দিয়েছেন, অথবা Messenger-এ নিজের নম্বর লিখেছেন, কিন্তু কখনো অর্ডার করেননি। Messenger ফোন নম্বর দেয় না, তাই নম্বর ছাড়া চ্যাট এখানে আসে না।</p>
+    <div class="au-use"><b>কখন ব্যবহার করবেন:</b> যারা আগ্রহ দেখিয়েছেন তাদের আবার প্রোডাক্ট দেখাতে।</div>
+    <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
+  </article>
   <article class="au-card is-exclude" data-list="exclude">
-    <h3>৫. বাদ দেওয়ার তালিকা</h3>
+    <h3>৬. বাদ দেওয়ার তালিকা</h3>
     <div class="au-count" data-count>…</div>
     <p>Fake অর্ডার করা নম্বর, ব্লক করা নম্বর, আর যারা ২+ বার বাতিল/ফেরত দিয়েছেন কিন্তু কখনো নেননি। (Fake নম্বর সময়সীমা যা-ই হোক বাদ যায়।)</p>
     <div class="au-use"><b>কখন ব্যবহার করবেন:</b> প্রতিটি বিজ্ঞাপনে <b>Exclude</b> হিসেবে দিন — চেনা fake বা ফেরত দেওয়া নম্বরে বিজ্ঞাপন কম যাবে। নতুন fake ক্রেতাকে এটা আটকায় না।</div>
     <div class="au-actions"><button type="button" class="au-btn is-plain" data-people>নাম দেখুন</button><button type="button" class="au-btn" data-download>CSV ডাউনলোড</button></div>
   </article>
+</section>
+<section class="adm-panel au-panel" id="auOptOut">
+  <h2 style="margin-top:0">বিজ্ঞাপন চান না</h2>
+  <p class="au-note" style="margin-top:0">কোনো কাস্টমার বিজ্ঞাপন দেখতে মানা করলে তার নম্বর দিন। তিনি উপরের সব তালিকা থেকে বাদ যাবেন। আগে Meta-তে আপলোড করা ফাইলে থাকলে পরের আপলোড বা সিঙ্কের পর বাদ যাবেন।</p>
+  <div class="au-row">
+    <label for="auOptPhone">মোবাইল নম্বর</label>
+    <input type="tel" id="auOptPhone" inputmode="numeric" maxlength="17" placeholder="01XXXXXXXXX" style="min-height:40px;padding:8px 10px;border:1px solid #b9bec7;font-size:16px;max-width:200px">
+    <button type="button" class="au-btn" id="auOptAdd">তালিকায় দিন</button>
+    <button type="button" class="au-btn is-plain" id="auOptShow">তালিকা দেখুন</button>
+  </div>
+  <p class="au-note" id="auOptMsg" role="status" style="margin-bottom:0"></p>
 </section>
 <section class="adm-panel au-panel" id="auImport">
   <h2 style="margin-top:0">পুরোনো কাস্টমার যোগ করুন</h2>
@@ -243,7 +263,7 @@ html[data-admin-theme="dark"] .au-card.is-exclude .au-use{background:rgba(230,11
 </section>
 <section class="adm-panel au-panel" id="auSync">
   <h2 style="margin-top:0">Meta-তে নিজে থেকে হালনাগাদ (প্রতি শনিবার)</h2>
-  <p class="au-note" style="margin-top:0">চালু করলে উপরের ৫টি তালিকা (গত ৬ মাস) প্রতি সপ্তাহে নিজে থেকে আপনার Ad account-এর অডিয়েন্সে বসে যাবে — "MA auto · …" নামে। ফাইল ডাউনলোড/আপলোড লাগবে না। Meta-তে শুধু ফোন, নামের প্রথম অংশ ও দেশের এনক্রিপ্ট করা (hash) রূপ যায়।</p>
+  <p class="au-note" style="margin-top:0">চালু করলে উপরের ৬টি তালিকা (গত ৬ মাস) প্রতি সপ্তাহে নিজে থেকে আপনার Ad account-এর অডিয়েন্সে বসে যাবে — "MA auto · …" নামে। ফাইল ডাউনলোড/আপলোড লাগবে না। Meta-তে শুধু ফোন, নামের প্রথম অংশ ও দেশের এনক্রিপ্ট করা (hash) রূপ যায়। সাপ্তাহিক সিঙ্ক ব্যর্থ হলে Telegram-এ জানানো হবে।</p>
   <div id="auSyncState" class="au-note">লোড হচ্ছে…</div>
   <div id="auSyncSetup" hidden>
     <p><b>চালু করতে একবার যা করতে হবে</b> (Meta Business Settings-এ):</p>
@@ -288,11 +308,11 @@ html[data-admin-theme="dark"] .au-card.is-exclude .au-use{background:rgba(230,11
 </dialog>
   <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
-  <script src="admin-api.js?v=20261230-audience1"></script>
+  <script src="admin-api.js?v=20261230-audience2"></script>
 <script src="admin-app.js?v=1" defer></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
   <script src="admin-page-shell.js?v=1"></script>
-  <script src="admin-audience.js?v=20261230-people1"></script>
+  <script src="admin-audience.js?v=20261230-leads1"></script>
 <script src="admin-wp.js?v=20261230-navy1" defer></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>
 </body>

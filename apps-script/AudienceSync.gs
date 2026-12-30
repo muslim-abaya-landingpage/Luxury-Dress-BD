@@ -21,6 +21,7 @@ var AUDIENCE_SYNC_LISTS_ = {
   repeat: 'MA auto · বারবার কেনা',
   all: 'MA auto · সব কাস্টমার',
   abandoned: 'MA auto · চেকআউট থেমে গেছে',
+  leads: 'MA auto · মেসেজ দিয়েছেন, অর্ডার করেননি',
   exclude: 'MA auto · বাদ দেওয়ার তালিকা'
 };
 var AUDIENCE_SYNC_MONTHS_ = 6; // the same default period as the page
@@ -212,8 +213,14 @@ function audienceSyncExcludeFromAds_(account, excludeId, token) {
     message: 'Fake তালিকা বাদ দেওয়া আছে ' + (done + already) + 'টি চালু Muslim Abaya Ad set-এ (নতুন ' + done + 'টি)।' + (errors.length ? ' হয়নি — ' + errors.join(' · ').slice(0, 300) : '') };
 }
 
-/** Time trigger (weekly). */
-function audienceSyncWeekly() { audienceSyncRun_(); }
+/** Time trigger (weekly). Nobody is watching then, so a failure goes to the owner's Telegram. */
+function audienceSyncWeekly() {
+  var r = audienceSyncRun_();
+  if (!r.ok) {
+    var why = [r.message, r.lookalike && r.lookalike.state === 'failed' ? r.lookalike.message : '', r.exclusion && !r.exclusion.ok ? r.exclusion.message : ''].filter(Boolean).join('\n');
+    try { sendTelegramText_('⚠️ Meta অডিয়েন্সের সাপ্তাহিক সিঙ্ক হয়নি:\n' + why + '\n\nঅ্যাডমিন → Users → Ad audiences পেজে দেখুন।'); } catch (err) {}
+  }
+}
 
 function audienceSyncRun_() {
   var props = PropertiesService.getScriptProperties();

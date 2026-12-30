@@ -53,7 +53,7 @@ function setup({ scopes = ['ads_management', 'pages_messaging'], accounts = [{ a
         return reply(404, { error: { message: 'unexpected ' + p } });
       },
     },
-    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n === 'AudienceImport' ? null : { getLastRow: () => 4 }) }) },
+    SpreadsheetApp: { getActiveSpreadsheet: () => ({ getSheetByName: (n) => (n !== 'Online Order' ? null : { getLastRow: () => 4 }) }) },
   };
   vm.createContext(ctx);
   vm.runInContext(read('AdminOrders.gs'), ctx);
@@ -103,8 +103,8 @@ test('run creates the audiences once and replaces members with hashed phone, nam
   const s = setup({ props: { AUDIENCE_SYNC_ACCOUNT: '111' } });
   const r = s.call('adminAudienceSyncRun_');
   assert.equal(r.ok, true, JSON.stringify(r));
-  assert.deepEqual(r.last.counts, { buyers: 1, repeat: 0, all: 2, abandoned: 0, exclude: 1 });
-  assert.equal(Object.keys(s.audiences).length, 5);
+  assert.deepEqual(r.last.counts, { buyers: 1, repeat: 0, all: 2, abandoned: 0, leads: 0, exclude: 1 });
+  assert.equal(Object.keys(s.audiences).length, 6);
   const buyers = s.calls.find((c) => c.path.endsWith('/usersreplace') && c.body.payload.data.length === 1 && c.body.payload.data[0][0] === sha('8801711111111'));
   assert.ok(buyers, 'buyers upload');
   assert.deepEqual(buyers.body.payload.schema, ['PHONE', 'FN', 'COUNTRY']);
@@ -113,7 +113,7 @@ test('run creates the audiences once and replaces members with hashed phone, nam
   assert.ok(!s.calls.some((c) => JSON.stringify(c.body || {}).includes('01711111111')), 'no plain phone sent');
   // Second run reuses the same audiences; empty lists are not uploaded.
   s.call('adminAudienceSyncRun_');
-  assert.equal(s.calls.filter((c) => /customaudiences$/.test(c.path)).length, 5);
+  assert.equal(s.calls.filter((c) => /customaudiences$/.test(c.path)).length, 6);
 });
 
 test('an audience deleted in Ads Manager is made again on the next run', () => {
@@ -182,4 +182,12 @@ test('a System User token that debug_token refuses is checked with me/permission
   assert.equal(declined.hasAdsPermission, false);
   const unknown = setup({ debugRefused: true }).call('adminAudienceSyncStatus_');
   assert.equal(unknown.ready, true, 'when Meta will not list permissions, the run reports the real error instead');
+});
+
+test('the weekly run tells the owner on Telegram only when it fails', () => {
+  const ok = setup({ props: { AUDIENCE_SYNC_ACCOUNT: '111' } }), bad = setup({ scopes: ['pages_messaging'], props: { AUDIENCE_SYNC_ACCOUNT: '111' } });
+  for (const s of [ok, bad]) { s.sent = []; s.ctx.sendTelegramText_ = (t) => s.sent.push(t); s.ctx.audienceSyncWeekly(); }
+  assert.equal(ok.sent.length, 0);
+  assert.equal(bad.sent.length, 1);
+  assert.match(bad.sent[0], /ads_management/);
 });
