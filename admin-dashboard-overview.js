@@ -60,6 +60,8 @@
     for (var v = 0; v <= top; v += step) out.push(v);
     return out;
   }
+  // Old orders kept the size, count and price inside the name: "Baby Pink · Body 42 · Length 50 × 1 pcs = ৳550".
+  function shortName(name) { return String(name || "").replace(/\s*(?:\(Body\b|·\s*Body\b|×\s*\d).*$/i, "").trim() || String(name || ""); }
   function nameKey(name) {
     return String(name || "").replace(/^\s*\d+\.\s*/, "").replace(/\s*[×x]\s*\d+.*$/i, "").replace(/(\s*\[[^\]]*\])+\s*$/, "").replace(/\s+/g, " ").trim().toLowerCase();
   }
@@ -167,7 +169,7 @@
         if (p.id && !ids[p.id]) ids[p.id] = p;
         var n = nameKey(p.name); if (n && !names[n]) names[n] = p;
       }); });
-      return function (row) { return ids[String(row.productId || "").split(/::|\||#/)[0]] || names[nameKey(row.name)] || null; };
+      return function (row) { return ids[String(row.productId || "").split(/::|\||#/)[0]] || names[nameKey(row.name)] || names[nameKey(shortName(row.name))] || null; };
     });
     return catalog;
   }
@@ -186,7 +188,7 @@
         var src = p && (p.image || (Array.isArray(p.images) && p.images[0]));
         if (src) { var im = new Image(); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.onerror = function () { im.remove(); }; im.src = src; thumb.appendChild(im); }
         pic.appendChild(thumb);
-        name.appendChild(el("span", "", (p && p.name) || row.name || "—"));
+        name.appendChild(el("span", "", (p && p.name) || shortName(row.name) || "—"));
         line.append(pic, name, el("td", "dv-n", group(row.qty)), el("td", "dv-n", p && num(p.price) ? "৳" + group(p.price) : "—"));
         body.appendChild(line);
       });
@@ -228,7 +230,7 @@
     balance.disabled = true; balance.textContent = "Checking…"; balance.classList.remove("is-bad");
     root.MaAdmin.call("AdminCourierBalance", {}, { timeoutMs: 20000 }).then(function (r) {
       if (!r || !r.ok || !Number.isFinite(Number(r.balance))) throw new Error((r && r.message) || "");
-      balance.textContent = "Steadfast ৳" + group(r.balance); balance.title = "Balance held by Steadfast. Press to check again.";
+      balance.textContent = "Steadfast " + (num(r.balance) < 0 ? "−" : "") + "৳" + group(Math.abs(num(r.balance))); balance.title = "Balance held by Steadfast. Press to check again.";
     }).catch(function (err) {
       balance.textContent = "Balance unavailable"; balance.classList.add("is-bad"); balance.title = String(err && err.message || "") || "Try again later.";
     }).then(function () { balance.disabled = false; });

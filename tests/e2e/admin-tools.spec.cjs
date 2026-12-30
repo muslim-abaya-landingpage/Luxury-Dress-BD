@@ -28,7 +28,7 @@ test('dashboard range picker fills the top cards from the server report for that
 test('dashboard: totals compare with the period before, 30-day chart, best sellers fall back to all time, courier balance', async ({ page }) => {
   await stub(page, `{getAnalyticsV2:function(o){
       var all=o.range==='all';var act=[];for(var i=0;i<30;i++)act.push({day:new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10),orders:i===27?4:i%3,sales:i*100});
-      return Promise.resolve({ok:true,range:o.range,from:'2026-11-30',to:'2026-11-30',undatedOrderCount:0,salesByMonth:[],sourceBreakdown:[],topProducts:all?[{productId:'zz',name:'Old Winner',qty:9}]:[],
+      return Promise.resolve({ok:true,range:o.range,from:'2026-11-30',to:'2026-11-30',undatedOrderCount:0,salesByMonth:[],sourceBreakdown:[],topProducts:all?[{productId:'zz',name:'Old Winner · Body 42 (Free size) × 1 pcs = ৳550',qty:9}]:[],
         activity:act,statusCounts:{pending:1,'no response':2,shipped:1,fake:1},previous:all?null:{totalOrders:8,netOrderValue:2000,itemCount:0,customerCount:4},
         summary:{totalOrders:4,totalOrderValue:3000,netOrderValue:3000,itemCount:5,pendingCount:3,customerCount:4,deliveredCount:0,cancelledCount:0,returnedCount:0}});},
     call:function(t){window.__calls.push(t);return Promise.resolve(t==='AdminCourierBalance'?{ok:true,courier:'Steadfast',balance:1250}:{ok:true,orders:[],items:[]});}}`);
@@ -46,7 +46,7 @@ test('dashboard: totals compare with the period before, 30-day chart, best selle
   await expect(page.locator('#dvStatus .dv-legend li')).toHaveCount(4);
   await expect(page.locator('#dvStatus .dv-legend li').nth(1)).toContainText('No Response');
   await expect(page.locator('#dvTopScope')).toHaveText('All time');
-  await expect(page.locator('#admOverviewTopProducts')).toContainText('Old Winner');
+  await expect(page.locator('#admOverviewTopProducts .dv-name')).toHaveText('Old Winner');
   expect(await page.evaluate(() => window.__calls.includes('AdminCourierBalance'))).toBe(false);
   await page.locator('#dvBalance').click();
   await expect(page.locator('#dvBalance')).toHaveText('Steadfast ৳1,250');
