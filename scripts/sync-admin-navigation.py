@@ -16,7 +16,7 @@ PAGES = ['admin-dashboard', 'admin-orders', 'admin-order', 'admin-operations',
          'admin-support-inbox', 'admin-setup', 'admin-profit',
          'admin-customers', 'admin-activity', 'admin-order-new', 'admin-seo', 'admin-reviews', 'admin-community',
          'admin-fraud', 'admin-order-settings', 'admin-tracking-settings', 'admin-audience', 'admin-ads', 'admin-landing-pages', 'admin-shop-landing', 'admin-landing-analytics', 'admin-landing-templates',
-         'courier-management', 'admin-whatsapp-assistant', 'admin-tracking-erp']
+         'courier-management', 'admin-reports', 'admin-accounting', 'admin-sms-settings', 'admin-coupons', 'admin-whatsapp-assistant', 'admin-tracking-erp']
 GROUPS = json.loads((ROOT / 'admin-navigation.json').read_text())
 
 def navigation(active):
@@ -30,14 +30,18 @@ def navigation(active):
                        '" href="' + group['href'] + '"' + tone + (' aria-current="page"' if current else '') +
                        '>' + group['icon'] + '<span>' + label + '</span></a>')
         else:
-            current = any(link['href'] == active for link in group['links'])
+            # Links such as page.html#part belong to page.html; the first of them is marked here and
+            # admin-wp.js then marks the one that matches the address.
+            exact = any(link['href'] == active for link in group['links'])
+            chosen = active if exact else next((link['href'] for link in group['links'] if link['href'].split('#')[0] == active), None)
+            current = chosen is not None
             first = html.escape(group['links'][0]['href'])
             out.append('<div class="adm-nav-group' + (' has-current' if current else '') + '">'
                        '<a class="adm-sidebar-item adm-nav-top' + (' is-current' if current else '') +
                        '" href="' + first + '"' + tone + ' aria-expanded="' + ('true' if current else 'false') + '">' + group['icon'] + '<span>' + label +
                        '</span></a><div class="adm-nav-children" role="group" aria-label="' + label + '">')
             for link in group['links']:
-                selected = link['href'] == active
+                selected = link['href'] == chosen
                 out.append('<a class="adm-sidebar-item adm-nav-child' + (' is-current' if selected else '') +
                            '" href="' + html.escape(link['href']) + '"' + (' aria-current="page"' if selected else '') +
                            '><span>' + html.escape(link['label']) + '</span></a>')

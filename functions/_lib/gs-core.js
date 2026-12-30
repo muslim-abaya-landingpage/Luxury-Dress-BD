@@ -361,6 +361,12 @@ function doPost(e) {
     if (type === 'AdminSmsSettingsSave') {
       return jsonOut_(saveAdminSmsSettings_(e));
     }
+    if (type === 'AdminCouponList') {
+      return jsonOut_(adminCouponList_(e));
+    }
+    if (type === 'AdminCouponSave') {
+      return jsonOut_(adminCouponSave_(e));
+    }
     if (type === 'AdminExpenseList') {
       return jsonOut_(listAdminExpenses_(e));
     }
@@ -5547,6 +5553,71 @@ function validateCouponCode_(code, subtotal) {
     return { ok: false, error: 'NOT_FOUND', message: 'এই কুপন কোডটি সঠিক নয়।' };
   } catch (err) {
     return { ok: false, error: 'COUPON_CHECK_FAILED', message: String(err.message || err) };
+  }
+}
+
+/** Coupons page: every coupon with the state checkout would give it now. */
+function adminCouponList_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var data = getCouponsSheet_().getDataRange().getValues(), coupons = [], seen = {};
+  for (var i = 1; i < data.length; i++) {
+    var r = data[i], code = String(r[0] || '').trim().toUpperCase();
+    // Checkout uses the first row of a code, so a repeated one is not shown.
+    if (!code || seen[code]) continue;
+    seen[code] = true;
+    var exp = r[4] ? new Date(r[4]) : null;
+    if (exp && isNaN(exp.getTime())) exp = null;
+    var limit = Number(r[5]) || 0, used = Number(r[6]) || 0;
+    var active = !(r[7] === false || String(r[7]).trim().toUpperCase() === 'FALSE');
+    coupons.push({
+      code: code, type: String(r[1] || 'percent').trim().toLowerCase() === 'percent' ? 'percent' : 'fixed', value: Number(r[2]) || 0,
+      minOrder: Number(r[3]) || 0, expiry: exp ? Utilities.formatDate(exp, 'GMT+6', 'yyyy-MM-dd') : '', limit: limit, used: used, active: active,
+      state: !active ? 'off' : exp && exp.getTime() < Date.now() ? 'expired' : limit > 0 && used >= limit ? 'used' : 'active'
+    });
+  }
+  return { ok: true, coupons: coupons.reverse() };
+}
+
+/** Add a coupon (New=1) or change one by its code. The used count is never written here. */
+function adminCouponSave_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var owner = requireOwnerAdmin_(v);
+  if (owner) return owner;
+  var code = String(param_(e, 'Code') || '').trim().toUpperCase();
+  if (!/^[A-Z0-9_-]{3,24}$/.test(code)) return { ok: false, error: 'INVALID_CODE', message: 'কোডে ৩–২৪টি ইংরেজি অক্ষর বা সংখ্যা দিন।' };
+  var type = String(param_(e, 'CouponType') || '') === 'fixed' ? 'fixed' : 'percent';
+  var value = Number(param_(e, 'Value')), minOrder = Number(param_(e, 'MinOrder') || 0), limit = Number(param_(e, 'Limit') || 0);
+  if (!(value > 0) || value > (type === 'percent' ? 100 : 100000)) return { ok: false, error: 'INVALID_VALUE', message: 'ছাড়ের পরিমাণ ঠিক নয়।' };
+  if (!(minOrder >= 0) || !isFinite(minOrder) || !(limit >= 0) || limit !== Math.floor(limit)) return { ok: false, error: 'INVALID_LIMIT', message: 'সর্বনিম্ন অর্ডার বা ব্যবহারসীমা ঠিক নয়।' };
+  var expiry = String(param_(e, 'Expiry') || '').trim(), expDate = '';
+  if (expiry) {
+    // The chosen day itself still counts (Bangladesh time).
+    expDate = /^\d{4}-\d{2}-\d{2}$/.test(expiry) ? new Date(expiry + 'T23:59:59+06:00') : null;
+    if (!expDate || isNaN(expDate.getTime())) return { ok: false, error: 'INVALID_DATE', message: 'তারিখ ঠিক নয়।' };
+  }
+  var active = String(param_(e, 'Active')) === '1', isNew = String(param_(e, 'New')) === '1';
+  var lock = LockService.getScriptLock();
+  lock.waitLock(15000);
+  try {
+    var sheet = getCouponsSheet_(), data = sheet.getDataRange().getValues(), row = 0;
+    for (var i = 1; i < data.length && !row; i++) if (String(data[i][0] || '').trim().toUpperCase() === code) row = i + 1;
+    if (isNew && row) return { ok: false, error: 'EXISTS', message: 'এই কোডের কুপন আগে থেকেই আছে। তালিকা থেকে Edit করুন।' };
+    if (!isNew && !row) return { ok: false, error: 'NOT_FOUND', message: 'কুপনটি পাওয়া যায়নি।' };
+    if (row) {
+      sheet.getRange(row, 2, 1, 5).setValues([[type, value, minOrder, expDate, limit]]);
+      sheet.getRange(row, 8).setValue(active);
+    } else {
+      // Text format first, so a code such as 007 or MAY-5 is not turned into a number or a date.
+      sheet.getRange(sheet.getLastRow() + 1, 1).setNumberFormat('@');
+      appendRow_(sheet, [code, type, value, minOrder, expDate, limit, 0, active]);
+    }
+    return { ok: true, code: code };
+  } finally {
+    lock.releaseLock();
   }
 }
 

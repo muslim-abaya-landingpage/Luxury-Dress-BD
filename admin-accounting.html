@@ -14,42 +14,110 @@
   <script src="admin-api.js?v=20261225-callcheck1"></script>
 <script src="admin-app.js?v=1" defer></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
+  <link rel="stylesheet" href="admin-suite.css?v=1">
+<script src="admin-dashboard-design.js?v=389d008aafabe1a6"></script>
 </head>
-<body class="adm-body">
-  <main class="cm-wrap">
-    <header class="cm-head">
-      <div>
-        <div class="adm-page-kicker">MUSLIM ABAYA / OPERATIONS</div>
-        <h1>হিসাব (Accounting)</h1>
-        <p>আয় (Delivered বিক্রয়), খরচ ও নিট ব্যালেন্স—এক জায়গায়।</p>
+<body class="adm-body ms-page">
+  <div class="adm-shell">
+    <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div>
+    <aside class="adm-sidebar" id="admSidebar">
+      <div class="adm-sidebar-brand">
+        <div class="adm-sidebar-crest"></div>
+        <div class="adm-sidebar-brand-text"><div class="t1">Muslim Abaya</div><div class="t2">Admin Panel</div></div>
+        <button type="button" class="adm-collapse-btn" id="admCollapse" aria-controls="admSidebar" aria-expanded="true" aria-label="সাইডবার ছোট করুন"><svg viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.6"/><path d="M9 4v16" stroke="currentColor" stroke-width="1.6"/></svg></button>
+        <button type="button" class="adm-sidebar-close" id="admSbClose" aria-label="মেনু বন্ধ করুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M18 6 6 18M6 6l12 12" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
       </div>
-      <div class="cm-head-actions">
-        <a class="adm-btn adm-btn-secondary" href="admin-dashboard.html">ড্যাশবোর্ড</a>
-        <a class="adm-btn adm-btn-secondary" href="admin-reports.html">রিপোর্ট</a>
-        <button class="adm-btn adm-btn-primary" id="acRefresh" type="button">↻ রিফ্রেশ</button>
+      
+      <nav class="adm-sidebar-nav" aria-label="Admin menu">
+<a class="adm-sidebar-item" href="admin-dashboard.html" style="--nav-tone:#38bdf8"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 11l9-8 9 8v10h-6v-6H9v6H3z"/></svg><span>Dashboard</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-orders.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 4h12v17H6zM9 2h6v4H9zM9 11h6M9 15h6"/></svg><span>Orders</span></a><div class="adm-nav-children" role="group" aria-label="Orders">
+<a class="adm-sidebar-item adm-nav-child" href="admin-orders.html"><span>All orders</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-order-new.html"><span>Add order</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-fraud.html"><span>Fraud review</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="product-manager.html" style="--nav-tone:#34d399" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 8h14v13H5zM8 8V7a4 4 0 0 1 8 0v1M9 12a3 3 0 0 0 6 0"/></svg><span>Product</span></a><div class="adm-nav-children" role="group" aria-label="Product">
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html"><span>All Products</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html?action=new"><span>Add new product</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#categories"><span>Categories</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#brands"><span>Brands</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-attributes.html"><span>Attributes</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-sizes.html"><span>Sizes</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reviews.html"><span>Reviews</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-community.html"><span>Community</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="stock-analytics.html"><span>Stock &amp; Analytics</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-links.html"><span>Product links</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="product-manager.html#store-settings"><span>Store settings</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-customers.html" style="--nav-tone:#a78bfa" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 7M18 14a7 7 0 0 1 4 7"/></svg><span>Users</span></a><div class="adm-nav-children" role="group" aria-label="Users">
+<a class="adm-sidebar-item adm-nav-child" href="admin-customers.html"><span>Customers</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-audience.html"><span>Ad audiences</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-staff.html"><span>Staff</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-activity.html"><span>Activity log</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html#sales" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#sales"><span>Sales report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#product"><span>Product report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#customer"><span>Customer report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#employee"><span>Employee report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-profit.html"><span>Product profit</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-operations.html"><span>Finance &amp; Returns</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-ads.html"><span>Meta Ads ROAS</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="courier-management.html" style="--nav-tone:#fb923c" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a><div class="adm-nav-children" role="group" aria-label="Courier">
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html"><span>Parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#fee"><span>Courier fee</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#scan"><span>Scan to update</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#payment"><span>Courier payment</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#returns"><span>Returned parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#invoice"><span>Courier invoice</span></a>
+</div></div>
+<a class="adm-sidebar-item" href="admin-sms-settings.html" style="--nav-tone:#e2e8f0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a>
+<a class="adm-sidebar-item is-current" href="admin-accounting.html" style="--nav-tone:#a3e635" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Accounting</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-inbox.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Messages</span></a><div class="adm-nav-children" role="group" aria-label="Messages">
+<a class="adm-sidebar-item adm-nav-child" href="admin-inbox.html"><span>Inbox</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-support-inbox.html"><span>Live support</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="support-agent-telegram.html"><span>Telegram support</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-whatsapp-assistant.html"><span>WhatsApp assistant</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-landing-pages.html" style="--nav-tone:#fb7185" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/></svg><span>Landing Pages</span></a><div class="adm-nav-children" role="group" aria-label="Landing Pages">
+<a class="adm-sidebar-item adm-nav-child" href="admin-landing-pages.html"><span>Landing Pages</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-shop-landing.html"><span>shop.muslimabaya.com</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-landing-templates.html"><span>Templates</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-landing-analytics.html"><span>Analytics</span></a>
+</div></div>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-setup.html" style="--nav-tone:#cbd5e1" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
+<a class="adm-sidebar-item adm-nav-child" href="admin-setup.html"><span>Setup &amp; Status</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-order-settings.html"><span>Order settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-coupons.html"><span>Coupons</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-seo.html"><span>SEO Manager</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-tracking-settings.html"><span>Meta Pixel Settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-growth.html"><span>Growth tools</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-links.html"><span>Links</span></a>
+</div></div>
+</nav>
+      <div class="adm-sidebar-foot">
+        <button type="button" id="admThemeToggle" class="adm-theme-toggle" role="switch" aria-checked="false" aria-label="ডার্ক মোড"><svg viewBox="0 0 24 24" fill="none"><path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="adm-theme-label">ডার্ক মোড</span><span class="adm-theme-track" aria-hidden="true"></span></button>
+        <button type="button" class="adm-btn adm-btn-secondary" id="admLogout">লগআউট</button>
       </div>
-    </header>
+    </aside>
 
-    <section class="cm-panel rp-controls">
-      <div class="cm-tools">
-        <select id="acRange" aria-label="সময়সীমা">
-          <option value="today">আজ</option>
-          <option value="7d">৭ দিন</option>
-          <option value="30d" selected>৩০ দিন</option>
-          <option value="month">এই মাস</option>
-          <option value="all">সব সময়</option>
-        </select>
-        <span id="acLoadState" class="cm-muted" aria-live="polite"></span>
-      </div>
-    </section>
+    <div class="adm-content">
+      <header class="adm-topbar">
+        <div>
+          <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="মেনু খুলুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          <div>
+            <div class="adm-heading"><h1>Accounting</h1></div>
+            <div class="adm-topbar-user" id="admUserLabel">—</div>
+          </div>
+        </div>
+        <div class="adm-topbar-actions"><button class="adm-btn adm-btn-primary" id="acAddExpense" type="button">+ Add Expense</button><select id="acCatFilter" aria-label="খরচের ধরন"><option value="">All expenses</option></select><select id="acRange" aria-label="সময়সীমা"><option value="today">Today</option><option value="7d">Last 7 days</option><option value="30d" selected>Last 30 days</option><option value="month">This month</option><option value="all">All time</option></select><button class="adm-btn" id="acRefresh" type="button">Refresh</button></div>
+      </header>
+      <main class="adm-main">
+    <p id="acLoadState" class="ms-state" aria-live="polite"></p>
 
-    <section class="cm-stats" aria-label="Accounting summary">
-      <article class="cm-stat"><span>আয় (Delivered বিক্রয়)</span><strong id="acIncome">—</strong></article>
-      <article class="cm-stat"><span>খরচ</span><strong id="acExpense">—</strong></article>
-      <article class="cm-stat"><span>নিট ব্যালেন্স</span><strong id="acNet">—</strong></article>
-    </section>
+    <section class="ms-kpis is-3" aria-label="Accounting summary"><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16l6-6 4 4 6-7M15 7h5v5"/></svg></i><div><span>Total Income</span><strong id="acIncome">—</strong><small>Delivered অর্ডার থেকে</small></div></article><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8l6 6 4-4 6 7M15 17h5v-5"/></svg></i><div><span>Total Expense</span><strong id="acExpense">—</strong></div></article><article class="ms-kpi"><i class="ms-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h16v13H3zM3 7l12-4v4M15 13h4"/></svg></i><div><span>Net Balance</span><strong id="acNet">—</strong></div></article></section>
 
-    <section class="cm-panel">
+    <section class="cm-panel" id="acExpensePanel" hidden>
       <div class="cm-panel-head"><div><h2>নতুন খরচ যোগ করুন</h2><p>একবার সংরক্ষণ করলে পরে মুছে ফেলা বা বদলানো যাবে না—ভুল হলে নতুন ঋণাত্মক সমন্বয় এন্ট্রি হিসেবে লিখুন।</p></div></div>
       <form id="acExpenseForm" class="cm-settlement-form" style="padding:0 0 14px">
         <label>তারিখ<input type="date" id="acExpDate" required></label>
@@ -92,8 +160,14 @@
       </div>
     </section>
     <p class="cm-footer-note">আয় Admin → Analytics v2-এর "Delivered বিক্রয়" অঙ্ক থেকে—অর্থাৎ শুধু Delivered অর্ডারের বিক্রয়কে প্রকৃত আয় ধরা হয়েছে, Pending/Confirmed/Shipped অর্ডারকে নয়। খরচের হিসাব এখানে যোগ করা এন্ট্রি থেকে।</p>
-  </main>
+      </main>
+    </div>
+  </div>
+  <script src="admin-page-shell.js"></script>
+  <script>MaAdminShell.start(function(){});</script>
   <script src="admin-accounting.js?v=20261212-pnl"></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>
+<script src="admin-search.js" defer></script>
+<script src="admin-wp.js?v=1" defer></script>
 </body>
 </html>

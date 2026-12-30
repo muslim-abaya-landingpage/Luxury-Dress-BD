@@ -20,8 +20,9 @@
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
   <link rel="stylesheet" href="admin-order-settings.css?v=20261211-page1">
+  <link rel="stylesheet" href="admin-suite.css?v=1">
 </head>
-<body class="adm-body">
+<body class="adm-body ms-page os-page">
   <div class="adm-shell">
     <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div>
     <aside class="adm-sidebar" id="admSidebar">
@@ -58,13 +59,23 @@
 <a class="adm-sidebar-item adm-nav-child" href="admin-staff.html"><span>Staff</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-activity.html"><span>Activity log</span></a>
 </div></div>
-<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
-<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html"><span>Sales reports</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html#sales" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#sales"><span>Sales report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#product"><span>Product report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#customer"><span>Customer report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#employee"><span>Employee report</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-profit.html"><span>Product profit</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-operations.html"><span>Finance &amp; Returns</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-ads.html"><span>Meta Ads ROAS</span></a>
 </div></div>
-<a class="adm-sidebar-item" href="courier-management.html" style="--nav-tone:#fb923c"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="courier-management.html" style="--nav-tone:#fb923c" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a><div class="adm-nav-children" role="group" aria-label="Courier">
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html"><span>Parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#fee"><span>Courier fee</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#scan"><span>Scan to update</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#payment"><span>Courier payment</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#returns"><span>Returned parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#invoice"><span>Courier invoice</span></a>
+</div></div>
 <a class="adm-sidebar-item" href="admin-sms-settings.html" style="--nav-tone:#e2e8f0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a>
 <a class="adm-sidebar-item" href="admin-accounting.html" style="--nav-tone:#a3e635"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Accounting</span></a>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-inbox.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Messages</span></a><div class="adm-nav-children" role="group" aria-label="Messages">
@@ -79,8 +90,10 @@
 <a class="adm-sidebar-item adm-nav-child" href="admin-landing-templates.html"><span>Templates</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-landing-analytics.html"><span>Analytics</span></a>
 </div></div>
-<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-setup.html" style="--nav-tone:#cbd5e1" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
+<div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="admin-setup.html" style="--nav-tone:#cbd5e1" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
 <a class="adm-sidebar-item adm-nav-child" href="admin-setup.html"><span>Setup &amp; Status</span></a>
+<a class="adm-sidebar-item adm-nav-child is-current" href="admin-order-settings.html" aria-current="page"><span>Order settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-coupons.html"><span>Coupons</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-seo.html"><span>SEO Manager</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-tracking-settings.html"><span>Meta Pixel Settings</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-growth.html"><span>Growth tools</span></a>
@@ -99,43 +112,38 @@
           <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="মেনু খুলুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
           <div>
             <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / সেটিংস ও অন্যান্য</span><h1>Order Settings</h1></div>
-            <div class="adm-topbar-user" id="admUserLabel">—</div>
+            <div class="adm-topbar-user"><span id="admUserLabel">—</span> · <span id="osConnection">সেটিংস লোড হচ্ছে</span></div>
           </div>
         </div>
+        <div class="adm-topbar-actions"></div>
       </header>
 
       <main class="adm-main">
-        <section class="os-intro adm-panel">
-          <div><span class="os-eyebrow">ORDER EXPERIENCE CONTROL</span><h2>অর্ডার সেটিংস</h2><p>Checkout, verification, duplicate protection এবং courier risk control এক জায়গা থেকে পরিচালনা করুন।</p></div>
-          <div class="os-live"><i></i><span id="osConnection">সেটিংস লোড হচ্ছে</span></div>
-        </section>
-        <nav class="os-tabs" aria-label="Order settings sections">
-          <a class="is-active" href="#verification">Verification</a><a href="#checkout">Checkout</a><a href="#protection">Protection</a><a href="#courier">Courier</a><a href="#advance-payment">Advance payment</a>
-        </nav>
+        <nav class="ms-tabs" aria-label="Settings"><a href="product-manager.html#store-settings">Web Settings</a><a href="admin-order-settings.html" class="is-active" aria-current="page">Order Settings</a><a href="admin-coupons.html">Coupons</a><a href="admin-seo.html">Page Settings</a><a href="admin-tracking-settings.html">Pixel Settings</a></nav>
         <form id="orderSettingsForm">
-          <section id="verification" class="os-section"><div class="os-section-head"><div><span>01 / VERIFICATION</span><h2>Customer verification</h2><p>অর্ডার কনফার্ম করার আগে কাস্টমার যাচাই</p></div></div>
+          <section id="verification" class="os-section">
             <div class="os-grid">
               <article class="os-card"><div class="os-card-top"><div><h3>Paid WhatsApp OTP</h3><p>বন্ধ = ফ্রি: ঝুঁকিপূর্ণ অর্ডার আপনি নিজে কল/WhatsApp-এ যাচাই করবেন। চালু = কাস্টমারের WhatsApp-এ কোড যাবে, প্রতি মেসেজে Meta চার্জ করে।</p></div><label class="os-switch"><input type="checkbox" name="mobileVerification"><span></span></label></div><div class="os-foot" id="otpStatus">অবস্থা দেখা হচ্ছে…</div></article>
               <article class="os-card"><div class="os-card-top"><div><h3>Order confirmation SMS</h3><p>অর্ডার গ্রহণের পর SMS পাঠানো</p></div><label class="os-switch"><input type="checkbox" name="confirmationSms" disabled><span></span></label></div><div class="os-foot os-warning">SMS Gateway sender এখনো সংযুক্ত নয়; সংযোগ না হওয়া পর্যন্ত এই ফিচার বন্ধ</div></article>
             </div>
           </section>
-          <section id="checkout" class="os-section"><div class="os-section-head"><div><span>02 / CHECKOUT</span><h2>Checkout fields</h2><p>কাস্টমারের কাছ থেকে প্রয়োজনীয় তথ্য সংগ্রহ</p></div></div>
+          <section id="checkout" class="os-section">
             <div class="os-grid">
               <article class="os-card"><div class="os-card-top"><div><h3>Location fields</h3><p>জেলা, উপজেলা/থানা ও ঠিকানা সংগ্রহ</p></div><label class="os-switch"><input type="checkbox" name="locationFields" checked disabled><span></span></label></div><div class="os-foot">জেলা/থানা ডেলিভারি চার্জ ও কুরিয়ার রুটের জন্য বাধ্যতামূলক; তাই বন্ধ করা যাবে না</div></article>
             </div>
           </section>
-          <section id="protection" class="os-section"><div class="os-section-head"><div><span>03 / ORDER PROTECTION</span><h2>Fraud & duplicate protection</h2><p>একই অর্ডার বারবার আসা এবং সন্দেহজনক নেটওয়ার্ক শনাক্ত</p></div></div>
+          <section id="protection" class="os-section">
             <div class="os-grid">
               <article class="os-card"><div class="os-card-top"><div><h3>VPN / Proxy protection</h3><p>Cloudflare network signals দিয়ে risk score</p></div><label class="os-switch"><input type="checkbox" name="vpnProtection"><span></span></label></div><div class="os-foot">সন্দেহজনক অর্ডার review-তে যাবে; শুধু VPN হলেই অটো ব্লক নয়</div></article>
               <article class="os-card"><div class="os-card-top"><div><h3>Duplicate order block</h3><p>একই ফোন, মোট ও পণ্য দিয়ে পুনরাবৃত্তি আটকানো</p></div><label class="os-switch"><input type="checkbox" name="duplicateBlock"><span></span></label></div><div class="os-field"><label for="duplicateWindow">Duplicate block time (minutes)</label><input id="duplicateWindow" name="duplicateWindowMinutes" type="number" min="1" max="1440" value="10" required></div></article>
             </div>
           </section>
-          <section id="courier" class="os-section"><div class="os-section-head"><div><span>04 / COURIER SAFETY</span><h2>Courier protection</h2><p>আগের ডেলিভারি রেকর্ডের ভিত্তিতে অটো-কুরিয়ার নিয়ন্ত্রণ</p></div></div>
+          <section id="courier" class="os-section">
             <div class="os-grid">
               <article class="os-card"><div class="os-card-top"><div><h3>Courier protection</h3><p>ঝুঁকিপূর্ণ কাস্টমারের অর্ডার ম্যানুয়াল যাচাইয়ে রাখা</p></div><label class="os-switch"><input type="checkbox" name="courierProtection"><span></span></label></div><div class="os-field"><label for="courierSuccessRatio">Minimum delivery success ratio (%)</label><input id="courierSuccessRatio" name="courierSuccessRatio" type="number" min="0" max="100" value="50" required></div></article>
             </div>
           </section>
-          <section id="advance-payment" class="os-section"><div class="os-section-head"><div><span>05 / ADVANCE PAYMENT</span><h2>Advance payment</h2><p>চেকআউটে কাস্টমার এখন কত টাকা দেবে — যেগুলো চালু থাকবে শুধু সেগুলোই দেখাবে</p></div></div> <div class="os-grid"> <article class="os-card"><div class="os-card-top"><div><h3>Cash on delivery (0%)</h3><p>অগ্রিম ছাড়া, পুরো টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="codAllowed" checked><span></span></label></div><div class="os-foot">কুইক-অর্ডার পপআপ ও ল্যান্ডিং পেজ সবসময় COD-ই থাকবে</div></article> <article class="os-card"><div class="os-card-top"><div><h3>Delivery charge in advance</h3><p>শুধু ডেলিভারি চার্জ আগে, বাকি টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="advanceDelivery" checked><span></span></label></div><div class="os-foot">ফ্রি ডেলিভারির অর্ডারে এই অপশন দেখাবে না</div></article> <article class="os-card"><div class="os-card-top"><div><h3>% in advance</h3><p>মোট টাকার একটি অংশ আগে</p></div><label class="os-switch"><input type="checkbox" name="advancePercentEnabled" checked><span></span></label></div><div class="os-field"><label for="advancePercent">Advance percent (5–90%)</label><input id="advancePercent" name="advancePercent" type="number" min="5" max="90" step="1" value="30" required></div></article> <article class="os-card"><div class="os-card-top"><div><h3>Full payment in advance</h3><p>পুরো টাকা আগে (100%)</p></div><label class="os-switch"><input type="checkbox" name="advanceFull" checked><span></span></label></div><div class="os-foot">অগ্রিম পেমেন্ট bKash / Nagad / ব্যাংকে, Transaction ID দিয়ে — অর্ডারে "অগ্রিম" ও "বাকি" নিজে থেকে লেখা হয়; কুরিয়ার শুধু বাকি টাকা নেবে</div></article> </div> </section> <div class="os-savebar"><span id="osMessage" role="status" aria-live="polite">পরিবর্তনগুলো Save করুন</span><button class="adm-btn adm-btn-primary" type="submit" id="osSave">Save settings</button></div>
+          <section id="advance-payment" class="os-section"><div class="os-section-head"><div><h2>Advance payment</h2><p>চেকআউটে কাস্টমার এখন কত টাকা দেবে — যেগুলো চালু থাকবে শুধু সেগুলোই দেখাবে</p></div></div> <div class="os-grid"> <article class="os-card"><div class="os-card-top"><div><h3>Cash on delivery (0%)</h3><p>অগ্রিম ছাড়া, পুরো টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="codAllowed" checked><span></span></label></div><div class="os-foot">কুইক-অর্ডার পপআপ ও ল্যান্ডিং পেজ সবসময় COD-ই থাকবে</div></article> <article class="os-card"><div class="os-card-top"><div><h3>Delivery charge in advance</h3><p>শুধু ডেলিভারি চার্জ আগে, বাকি টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="advanceDelivery" checked><span></span></label></div><div class="os-foot">ফ্রি ডেলিভারির অর্ডারে এই অপশন দেখাবে না</div></article> <article class="os-card"><div class="os-card-top"><div><h3>% in advance</h3><p>মোট টাকার একটি অংশ আগে</p></div><label class="os-switch"><input type="checkbox" name="advancePercentEnabled" checked><span></span></label></div><div class="os-field"><label for="advancePercent">Advance percent (5–90%)</label><input id="advancePercent" name="advancePercent" type="number" min="5" max="90" step="1" value="30" required></div></article> <article class="os-card"><div class="os-card-top"><div><h3>Full payment in advance</h3><p>পুরো টাকা আগে (100%)</p></div><label class="os-switch"><input type="checkbox" name="advanceFull" checked><span></span></label></div><div class="os-foot">অগ্রিম পেমেন্ট bKash / Nagad / ব্যাংকে, Transaction ID দিয়ে — অর্ডারে "অগ্রিম" ও "বাকি" নিজে থেকে লেখা হয়; কুরিয়ার শুধু বাকি টাকা নেবে</div></article> </div> </section> <div class="os-savebar"><span id="osMessage" role="status" aria-live="polite">পরিবর্তনগুলো Save করুন</span><button class="adm-btn adm-btn-primary" type="submit" id="osSave">Save settings</button></div>
         </form>
       </main>
     </div>

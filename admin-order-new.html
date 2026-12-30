@@ -23,8 +23,9 @@
 <meta name="theme-color" content="#1b2a41">
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
   <link rel="stylesheet" href="admin-order-new.css?v=20261211-page1">
+  <link rel="stylesheet" href="admin-suite.css?v=1">
 </head>
-<body class="pn-body">
+<body class="pn-body no-page">
   <div class="pn-app adm-shell">
     <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div><aside class="adm-sidebar" id="pnSide" data-shared-design="1">
       <div class="adm-sidebar-brand">
@@ -60,13 +61,23 @@
 <a class="adm-sidebar-item adm-nav-child" href="admin-staff.html"><span>Staff</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-activity.html"><span>Activity log</span></a>
 </div></div>
-<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
-<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html"><span>Sales reports</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html#sales" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#sales"><span>Sales report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#product"><span>Product report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#customer"><span>Customer report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#employee"><span>Employee report</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-profit.html"><span>Product profit</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-operations.html"><span>Finance &amp; Returns</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-ads.html"><span>Meta Ads ROAS</span></a>
 </div></div>
-<a class="adm-sidebar-item" href="courier-management.html" style="--nav-tone:#fb923c"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="courier-management.html" style="--nav-tone:#fb923c" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a><div class="adm-nav-children" role="group" aria-label="Courier">
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html"><span>Parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#fee"><span>Courier fee</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#scan"><span>Scan to update</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#payment"><span>Courier payment</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#returns"><span>Returned parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#invoice"><span>Courier invoice</span></a>
+</div></div>
 <a class="adm-sidebar-item" href="admin-sms-settings.html" style="--nav-tone:#e2e8f0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a>
 <a class="adm-sidebar-item" href="admin-accounting.html" style="--nav-tone:#a3e635"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Accounting</span></a>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-inbox.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Messages</span></a><div class="adm-nav-children" role="group" aria-label="Messages">
@@ -83,6 +94,8 @@
 </div></div>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-setup.html" style="--nav-tone:#cbd5e1" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
 <a class="adm-sidebar-item adm-nav-child" href="admin-setup.html"><span>Setup &amp; Status</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-order-settings.html"><span>Order settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-coupons.html"><span>Coupons</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-seo.html"><span>SEO Manager</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-tracking-settings.html"><span>Meta Pixel Settings</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-growth.html"><span>Growth tools</span></a>
@@ -97,43 +110,44 @@
     <main class="pn-main">
       <div class="pn-head">
         <button type="button" class="pn-btn pn-menu-btn" id="pnMenuBtn" aria-label="Menu">☰</button>
-        <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / অর্ডার ও হিসাব</span><h1>Add new order</h1></div>
+        <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / অর্ডার ও হিসাব</span><h1>Create Order</h1></div>
         <a class="pn-btn pn-btn-sm" href="admin-orders.html">← সব অর্ডার</a>
       </div>
       <form id="noForm" class="no-layout" novalidate autocomplete="off">
         <div class="no-main">
           <section class="no-card">
-            <h2 class="no-order-title">Order #<span id="noNextId">নতুন</span> <small id="noTitleTotal"></small></h2>
-            <div class="no-cols">
-              <div class="no-col">
-                <h3>General</h3>
-                <label class="no-label" for="noDate">Date created</label>
-                <div class="no-date"><input class="no-in" type="date" id="noDate"><input class="no-in" type="number" id="noHour" min="0" max="23" aria-label="ঘণ্টা"><span>:</span><input class="no-in" type="number" id="noMin" min="0" max="59" aria-label="মিনিট"></div>
-                <label class="no-label" for="noStatus">Status</label>
-                <select class="no-in" id="noStatus"></select>
-                <label class="no-label" for="noCustomer">Customer</label>
-                <input class="no-in" id="noCustomer" list="noCustList" placeholder="Guest — নাম বা ফোন লিখে আগের ক্রেতা খুঁজুন">
-                <datalist id="noCustList"></datalist>
-                <small class="no-hint" id="noCustHint"></small>
-              </div>
-              <div class="no-col">
-                <h3>Billing <button type="button" class="no-pencil" id="noBillToggle" aria-expanded="false" aria-label="Billing এডিট করুন">✎</button></h3>
-                <div class="no-view" id="noBillView"></div>
-                <div id="noBillEdit" hidden>
-                  <label class="no-label" for="noName">নাম *</label><input class="no-in" id="noName" maxlength="80">
-                  <label class="no-label" for="noPhone">মোবাইল *</label><input class="no-in" id="noPhone" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX">
-                  <label class="no-label" for="noEmail">Email address</label><input class="no-in" id="noEmail" type="email" maxlength="120">
-                </div>
-              </div>
-              <div class="no-col">
-                <h3>Shipping <button type="button" class="no-pencil" id="noShipToggle" aria-expanded="false" aria-label="Shipping এডিট করুন">✎</button></h3>
-                <div class="no-view" id="noShipView"></div>
-                <div id="noShipEdit" hidden>
-                  <label class="no-label" for="noAddress">পূর্ণ ঠিকানা *</label><textarea class="no-in" id="noAddress" rows="2" maxlength="400"></textarea>
-                  <label class="no-label" for="noDistrict">জেলা</label><select class="no-in" id="noDistrict"><option value="">— জেলা বাছুন —</option></select>
-                  <label class="no-label" for="noCourierNote">Courier note</label><input class="no-in" id="noCourierNote" maxlength="300" placeholder="কুরিয়ারের জন্য নির্দেশনা">
-                </div>
-              </div>
+            <h2 class="no-order-title">Customer Information <span hidden id="noNextId">নতুন</span><small id="noTitleTotal"></small></h2>
+            <div class="no-col no-fields">
+              <div class="is-wide"><label class="no-label" for="noCustomer">Find an earlier customer</label><input class="no-in" id="noCustomer" list="noCustList" placeholder="নাম বা ফোন লিখে আগের ক্রেতা খুঁজুন (ঐচ্ছিক)"><datalist id="noCustList"></datalist><small class="no-hint" id="noCustHint"></small></div>
+              <div><label class="no-label" for="noName">Name *</label><input class="no-in" id="noName" maxlength="80" placeholder="Customer name"></div>
+              <div><label class="no-label" for="noPhone">Phone *</label><input class="no-in" id="noPhone" inputmode="numeric" maxlength="14" placeholder="01XXXXXXXXX"></div>
+              <div class="is-wide"><label class="no-label" for="noAddress">Address *</label><textarea class="no-in" id="noAddress" rows="2" maxlength="400" placeholder="House, road, area"></textarea></div>
+              <div><label class="no-label" for="noDistrict">District</label><select class="no-in" id="noDistrict"><option value="">— জেলা বাছুন —</option></select></div>
+              <div><label class="no-label" for="noEmail">Email</label><input class="no-in" id="noEmail" type="email" maxlength="120"></div>
+              <div class="is-wide no-cust-actions"><button type="button" class="no-btn is-history" id="noHistory" disabled>Order History</button><button type="button" class="no-btn is-fraud" id="noFraud" disabled>Fraud Check</button></div>
+              <div hidden><div id="noBillView"></div><div id="noShipView"></div></div>
+            </div>
+          </section>
+
+          <section class="no-card no-items-card">
+            <h2 class="no-order-title">Order Items</h2>
+            <table class="no-table">
+              <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr></thead>
+              <tbody id="noItems"></tbody>
+            </table>
+            <div class="no-item-actions">
+              <button type="button" class="no-btn no-btn-dark" id="noAddBtn">Add item(s)</button>
+              <button type="button" class="no-btn" id="noCouponBtn">Apply coupon</button>
+              <span class="no-spacer"></span>
+              <button type="button" class="no-btn" id="noRecalc">Recalculate</button>
+            </div>
+          </section>
+
+          <section class="no-card">
+            <h2 class="no-order-title">Notes</h2>
+            <div class="no-fields">
+              <div><label class="no-label" for="noNote">Admin Note</label><textarea class="no-in" id="noNote" rows="3" maxlength="300" placeholder="Internal note for the team"></textarea></div>
+              <div><label class="no-label" for="noCourierNote">Courier Note</label><textarea class="no-in" id="noCourierNote" rows="3" maxlength="300" placeholder="Note for the courier"></textarea></div>
             </div>
           </section>
 
@@ -151,60 +165,42 @@
             </div>
             <p class="cc-note" id="ccNote"></p>
           </section>
-
-          <section class="no-card no-items-card">
-            <table class="no-table">
-              <thead><tr><th>Item</th><th>Price</th><th>Qty</th><th>Total</th><th></th></tr></thead>
-              <tbody id="noItems"></tbody>
-            </table>
-            <div class="no-totals">
-              <div><span>Items Subtotal:</span><b id="noSub">৳0</b></div>
-              <div><label for="noShipping">Shipping:</label><span class="no-num"><input class="no-in no-mini" type="number" id="noShipping" min="0" step="1" value="150"><b id="noShipLine">৳150</b></span></div>
-              <div><label for="noDiscount">Discount:</label><span class="no-num"><input class="no-in no-mini" type="number" id="noDiscount" min="0" step="1" value="0"><b id="noDiscLine">−৳0</b></span></div>
-              <div id="noCouponRow" hidden><span id="noCouponLbl">Coupon:</span><span class="no-num"><button type="button" class="no-link" id="noCouponRemove">সরান</button><b id="noCouponLine"></b></span></div>
-              <div class="no-grand"><span>Order Total:</span><b id="noTotal">৳0</b></div>
-              <div><label for="noAdvance">Paid (অগ্রিম):</label><span class="no-num"><input class="no-in no-mini" type="number" id="noAdvance" min="0" step="1" value="0"></span></div>
-              <div class="no-due"><span>Due on delivery (COD):</span><b id="noDue">৳0</b></div>
-            </div>
-            <div class="no-item-actions">
-              <button type="button" class="no-btn" id="noAddBtn">Add item(s)</button>
-              <button type="button" class="no-btn" id="noCouponBtn">Apply coupon</button>
-              <span class="no-spacer"></span>
-              <button type="button" class="no-btn no-btn-dark" id="noRecalc">Recalculate</button>
-            </div>
-          </section>
         </div>
 
         <aside class="no-side">
           <section class="no-box">
-            <div class="no-box-head"><h3>Order actions</h3><button type="button" class="no-box-toggle" aria-expanded="true" aria-label="ছোট/বড় করুন">▴</button></div>
+            <div class="no-box-head"><h3>Pricing</h3></div>
             <div class="no-box-body">
-              <div class="no-action-row"><select class="no-in" id="noAction" aria-label="তৈরির পর কী হবে"><option value="">Choose an action...</option><option value="print">তৈরির পর ইনভয়েস প্রিন্ট</option><option value="courier">তৈরির পর Steadfast-এ পাঠান</option></select></div>
-              <div class="no-box-foot"><button type="button" class="no-trash" id="noTrash">Move to trash</button><button type="submit" class="no-btn no-btn-dark" id="noCreate">Create</button></div>
-              <p class="no-msg" id="noStatusMsg" role="status" aria-live="polite"></p>
+              <label class="no-label" for="noShipping">Shipping Charge (৳)</label><input class="no-in" type="number" id="noShipping" min="0" step="1" value="150">
+              <label class="no-label" for="noAdvance">Advance (৳)</label><input class="no-in" type="number" id="noAdvance" min="0" step="1" value="0">
+              <label class="no-label" for="noDiscount">Discount (৳)</label><input class="no-in" type="number" id="noDiscount" min="0" step="1" value="0">
+              <div class="no-totals">
+                <div><span>Subtotal</span><b id="noSub">৳0</b></div>
+                <div><span>Shipping</span><b id="noShipLine">৳150</b></div>
+                <div><span>Discount</span><b id="noDiscLine">−৳0</b></div>
+                <div id="noCouponRow" hidden><span><span id="noCouponLbl">Coupon:</span> <button type="button" class="no-link" id="noCouponRemove">সরান</button></span><b id="noCouponLine"></b></div>
+                <div class="no-grand"><span>Total</span><b id="noTotal">৳0</b></div>
+                <div class="no-due"><span>Due on delivery (COD)</span><b id="noDue">৳0</b></div>
+              </div>
             </div>
           </section>
           <section class="no-box">
-            <div class="no-box-head"><h3>Payment</h3><button type="button" class="no-box-toggle" aria-expanded="true" aria-label="ছোট/বড় করুন">▴</button></div>
+            <div class="no-box-head"><h3>Order Details</h3></div>
             <div class="no-box-body">
+              <label class="no-label" for="noStatus">Status</label>
+              <select class="no-in" id="noStatus"></select>
+              <label class="no-label" for="noSource">Source</label>
+              <select class="no-in" id="noSource"><option value="Other">Unknown</option><option>Facebook</option><option>WhatsApp</option><option value="Phone">Phone call</option><option>Instagram</option><option>TikTok</option><option value="Walk-in">Shop / Walk-in</option><option>Other</option></select>
               <label class="no-label" for="noPayment">Payment method</label>
               <select class="no-in" id="noPayment"><option>Cash On Delivery</option><option>bKash</option><option>Nagad</option><option>Rocket</option><option>Bank</option></select>
               <label class="no-label" for="noTxn">Transaction ID / Sender</label><input class="no-in" id="noTxn" maxlength="80">
-            </div>
-          </section>
-          <section class="no-box">
-            <div class="no-box-head"><h3>Order attribution</h3><button type="button" class="no-box-toggle" aria-expanded="true" aria-label="ছোট/বড় করুন">▴</button></div>
-            <div class="no-box-body">
-              <label class="no-label" for="noSource">Origin</label>
-              <select class="no-in" id="noSource"><option value="Other">Unknown</option><option>Facebook</option><option>WhatsApp</option><option value="Phone">Phone call</option><option>Instagram</option><option>TikTok</option><option value="Walk-in">Shop / Walk-in</option><option>Other</option></select>
-            </div>
-          </section>
-          <section class="no-box">
-            <div class="no-box-head"><h3>Order notes</h3><button type="button" class="no-box-toggle" aria-expanded="true" aria-label="ছোট/বড় করুন">▴</button></div>
-            <div class="no-box-body">
-              <label class="no-label" for="noNote">Add note</label>
-              <textarea class="no-in" id="noNote" rows="3" maxlength="300"></textarea>
-              <small class="no-hint">Private note — শুধু অ্যাডমিনরা দেখবেন (Admin Note)।</small>
+              <label class="no-label" for="noDate">Date created</label>
+              <div class="no-date"><input class="no-in" type="date" id="noDate"><input class="no-in" type="number" id="noHour" min="0" max="23" aria-label="ঘণ্টা"><span>:</span><input class="no-in" type="number" id="noMin" min="0" max="59" aria-label="মিনিট"></div>
+              <label class="no-label" for="noAction">After creating</label>
+              <select class="no-in" id="noAction" aria-label="তৈরির পর কী হবে"><option value="">Choose an action...</option><option value="print">তৈরির পর ইনভয়েস প্রিন্ট</option><option value="courier">তৈরির পর Steadfast-এ পাঠান</option></select>
+              <p class="no-msg" id="noStatusMsg" role="status" aria-live="polite"></p>
+              <button type="submit" class="no-btn no-btn-dark no-create" id="noCreate">Create Order</button>
+              <button type="button" class="no-trash" id="noTrash">Clear this form</button>
             </div>
           </section>
         </aside>
@@ -250,6 +246,7 @@
   <script src="category-products.js?v=e12061816c7e9d6f"></script>
   <script src="admin-invoice.js?v=dcfc20ad99180e46"></script>
   <script src="admin-order-courier-check.js"></script>
+  <script src="admin-fraud-modal.js?v=source"></script>
   <script src="admin-order-new.js?v=916820ad95cb42f2"></script>
 
 <script src="admin-search.js?v=1" defer></script>

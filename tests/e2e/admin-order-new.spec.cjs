@@ -28,7 +28,7 @@ test('new order page: customer lookup, add item, coupon, create + send to courie
   await stubAdmin(page);
   await page.setViewportSize({ width: 1366, height: 1000 });
   await page.goto('/admin-order-new.html');
-  await expect(page.locator('h1')).toHaveText('Add new order');
+  await expect(page.locator('h1')).toHaveText('Create Order');
   await expect(page.locator('#noBillView')).toContainText('No billing address set.');
 
   // pick an existing customer → billing + shipping filled, Dhaka charge 80

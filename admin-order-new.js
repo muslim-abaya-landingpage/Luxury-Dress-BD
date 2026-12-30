@@ -145,6 +145,8 @@
     $(id).innerHTML = parts.length ? parts.map(esc).join("<br>") : '<span class="no-muted">' + (id === "noBillView" ? "No billing address set." : "No shipping address set.") + "</span>";
   }
   function paintAddresses() {
+    var ok = !!(root.MaCourierCheck && root.MaCourierCheck.cleanPhone($("noPhone").value));
+    $("noFraud").disabled = $("noHistory").disabled = !ok || !root.MaFraudModal;
     summary("noBillView", [$("noName").value, $("noPhone").value, $("noEmail").value]);
     summary("noShipView", [$("noAddress").value, $("noDistrict").value]);
   }
@@ -381,9 +383,6 @@
     location.href = "admin-order-new.html";
   }
 
-  function toggle(view, edit, btn) {
-    btn.addEventListener("click", function () { var open = $(edit).hidden; $(edit).hidden = !open; $(view).hidden = open; btn.setAttribute("aria-expanded", String(open)); if (open) { var f = $(edit).querySelector("input,select,textarea"); if (f) f.focus(); } else paintAddresses(); });
-  }
 
   function loadDistricts() {
     return fetch("/checkout-location-labels.js").then(function (r) { return r.ok ? r.text() : ""; }).then(function (t) {
@@ -421,12 +420,12 @@
     $("noDate").value = now.date; $("noHour").value = now.hh; $("noMin").value = now.mm;
     $("noStatus").innerHTML = STATUSES.map(function (s) { return "<option>" + s + "</option>"; }).join("");
     paintItems(); paintAddresses();
-    toggle("noBillView", "noBillEdit", $("noBillToggle"));
-    toggle("noShipView", "noShipEdit", $("noShipToggle"));
+    $("noFraud").addEventListener("click", function () { root.MaFraudModal.open($("noPhone").value); });
+    $("noHistory").addEventListener("click", function () { root.MaFraudModal.history($("noPhone").value); });
     $("noForm").addEventListener("input", function (e) {
       // An old "please fill X" message must not stay on screen after the person has fixed the field.
       if ($("noStatusMsg").classList.contains("is-error") && !busy) { $("noStatusMsg").textContent = ""; $("noStatusMsg").className = "no-msg"; }
-      if (e.target.id === "noPhone") courierCheck();
+      if (e.target.id === "noPhone") { courierCheck(); paintAddresses(); }
       if (e.target.matches("[data-i]")) { var it = state.items[+e.target.getAttribute("data-i")]; it[e.target.getAttribute("data-k")] = e.target.value; var row = e.target.closest("tr"); row.cells[3].textContent = money(num(it.price) * Math.max(1, num(it.qty))); }
       paintTotals();
     });

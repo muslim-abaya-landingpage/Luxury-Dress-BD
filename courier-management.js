@@ -721,7 +721,18 @@
     $('cmInvoiceRows').addEventListener('change', function (e) { if (e.target.classList.contains('cm-invoice-check')) updateInvoiceCount(); });
     $('cmInvoicePrint').addEventListener('click', printInvoice);
   }
+  // One part of the page at a time; the address (#fee, #scan…) says which.
+  function showView() {
+    var tabs = $('cmViews'); if (!tabs) return;
+    var want = location.hash.slice(1), links = tabs.querySelectorAll('a');
+    if (!Array.prototype.some.call(links, function (a) { return a.getAttribute('href') === '#' + want; })) want = 'parcels';
+    Array.prototype.forEach.call(links, function (a) { var on = a.getAttribute('href') === '#' + want; a.classList.toggle('is-active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-view]'), function (el) { el.hidden = el.getAttribute('data-view') !== want; });
+    if (want === 'scan') $('cmScanInput').focus();
+  }
+  window.addEventListener('hashchange', showView);
   document.addEventListener('DOMContentLoaded', function () {
+    showView();
     bind();
     MaAdminGuard.require().then(function (session) {
       if (!session) return;

@@ -113,14 +113,32 @@
     var sidebar = byId('pnSide') || byId('admSidebar') || doc.querySelector('.adm-sidebar');
     if (!sidebar) return;
     // Products › Add new product is the same file with ?action=new.
-    var here = (location.pathname.split('/').pop() || '') + location.search;
-    if (/product-manager\.html\?action=new/.test(here)) {
+    // The live site drops .html from the address.
+    var here = (location.pathname.split('/').pop() || '').replace(/\.html$/, '') + location.search;
+    if (/^product-manager\?action=new/.test(here)) {
       sidebar.querySelectorAll('.adm-nav-child').forEach(function (a) {
         var on = /action=new/.test(a.getAttribute('href') || '');
         a.classList.toggle('is-current', on);
         if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
       });
     }
+    // Links such as page.html#part: mark the one that matches the address, now and when the part changes.
+    var pageOf = function (href) { return String(href || '').split('/').pop().split(/[?#]/)[0].replace(/\.html$/, ''); };
+    var parts = Array.prototype.filter.call(sidebar.querySelectorAll('.adm-nav-child'), function (a) { return pageOf(a.getAttribute('href')) === pageOf(location.pathname); });
+    function markPart() {
+      var hit = parts.filter(function (a) { return location.hash && (a.getAttribute('href') || '').split('#')[1] === location.hash.slice(1); })[0];
+      if (!hit || parts.length < 2) return;
+      parts.forEach(function (a) {
+        a.classList.toggle('is-current', a === hit);
+        if (a === hit) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+      });
+    }
+    markPart();
+    window.addEventListener('hashchange', function () {
+      markPart();
+      sidebar.classList.remove('is-open');
+      var back = byId('admSbBackdrop'); if (back) back.classList.remove('is-open');
+    });
     // WordPress keeps "Collapse menu" at the bottom of the sidebar.
     var collapse = byId('admCollapse'), foot = sidebar.querySelector('.adm-sidebar-foot');
     if (collapse && foot && collapse.parentNode !== foot) {

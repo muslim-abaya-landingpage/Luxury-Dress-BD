@@ -12,7 +12,17 @@
     $('acNet').style.color = Number(res.net) < 0 ? '#b91c1c' : '';
   }
 
+  var expenses = [];
   function renderExpenses(list) {
+    expenses = list;
+    var select = $('acCatFilter'), chosen = select.value, names = list.map(function (x) { return x.category; }).filter(function (c, i, a) { return c && a.indexOf(c) === i; }).sort();
+    if (chosen && names.indexOf(chosen) < 0) names.push(chosen);
+    select.innerHTML = '<option value="">All expenses</option>' + names.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    select.value = chosen;
+    paintExpenses();
+  }
+  function paintExpenses() {
+    var only = $('acCatFilter').value, list = expenses.filter(function (x) { return !only || x.category === only; });
     $('acExpenseRows').innerHTML = list.length ? list.map(function (x) {
       return '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.category) + '</td><td>' + money(x.amount) + '</td><td>' + esc(x.note || '—') + '</td><td>' + esc(x.recordedBy || '—') + '</td></tr>';
     }).join('') : '<tr><td colspan="5" class="cm-empty">এই সময়সীমায় কোনো খরচ লেখা হয়নি।</td></tr>';
@@ -70,6 +80,12 @@
   function bind() {
     $('acRange').addEventListener('change', function (e) { state.range = e.target.value; load(); });
     $('acRefresh').addEventListener('click', load);
+    $('acCatFilter').addEventListener('change', paintExpenses);
+    $('acAddExpense').addEventListener('click', function () {
+      var panel = $('acExpensePanel'); panel.hidden = !panel.hidden;
+      this.setAttribute('aria-expanded', String(!panel.hidden));
+      if (!panel.hidden) { panel.scrollIntoView({ block: 'nearest' }); $('acExpAmount').focus(); }
+    });
     $('acExpenseForm').addEventListener('submit', saveExpense);
   }
 

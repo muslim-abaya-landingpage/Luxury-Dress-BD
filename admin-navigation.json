@@ -104,8 +104,20 @@
     "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z\"/></svg>",
     "links": [
       {
-        "href": "admin-reports.html",
-        "label": "Sales reports"
+        "href": "admin-reports.html#sales",
+        "label": "Sales report"
+      },
+      {
+        "href": "admin-reports.html#product",
+        "label": "Product report"
+      },
+      {
+        "href": "admin-reports.html#customer",
+        "label": "Customer report"
+      },
+      {
+        "href": "admin-reports.html#employee",
+        "label": "Employee report"
       },
       {
         "href": "admin-profit.html",
@@ -124,8 +136,33 @@
   {
     "label": "Courier",
     "tone": "#fb923c",
-    "href": "courier-management.html",
-    "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z\"/></svg>"
+    "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z\"/></svg>",
+    "links": [
+      {
+        "href": "courier-management.html",
+        "label": "Parcels"
+      },
+      {
+        "href": "courier-management.html#fee",
+        "label": "Courier fee"
+      },
+      {
+        "href": "courier-management.html#scan",
+        "label": "Scan to update"
+      },
+      {
+        "href": "courier-management.html#payment",
+        "label": "Courier payment"
+      },
+      {
+        "href": "courier-management.html#returns",
+        "label": "Returned parcels"
+      },
+      {
+        "href": "courier-management.html#invoice",
+        "label": "Courier invoice"
+      }
+    ]
   },
   {
     "label": "SMS",
@@ -193,6 +230,14 @@
       {
         "href": "admin-setup.html",
         "label": "Setup & Status"
+      },
+      {
+        "href": "admin-order-settings.html",
+        "label": "Order settings"
+      },
+      {
+        "href": "admin-coupons.html",
+        "label": "Coupons"
       },
       {
         "href": "admin-seo.html",

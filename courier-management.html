@@ -16,8 +16,9 @@
   <script src="admin-config.js?v=765c69bebedc46a8"></script>
   <script src="admin-api.js?v=20261225-callcheck1"></script>
   <script src="admin-guard.js?v=42341dd9adc288ea"></script>
+  <link rel="stylesheet" href="admin-suite.css?v=1">
 </head>
-<body class="adm-body cm-page">
+<body class="adm-body cm-page ms-page">
   <div class="adm-shell">
     <div class="adm-sidebar-backdrop" id="admSbBackdrop"></div>
     <aside class="adm-sidebar" id="admSidebar">
@@ -54,13 +55,23 @@
 <a class="adm-sidebar-item adm-nav-child" href="admin-staff.html"><span>Staff</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-activity.html"><span>Activity log</span></a>
 </div></div>
-<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
-<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html"><span>Sales reports</span></a>
+<div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-reports.html#sales" style="--nav-tone:#fbbf24" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a9 9 0 1 0 9 9h-9zM16 3a9 9 0 0 1 5 5h-5z"/></svg><span>Reports</span></a><div class="adm-nav-children" role="group" aria-label="Reports">
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#sales"><span>Sales report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#product"><span>Product report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#customer"><span>Customer report</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-reports.html#employee"><span>Employee report</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-profit.html"><span>Product profit</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-operations.html"><span>Finance &amp; Returns</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-ads.html"><span>Meta Ads ROAS</span></a>
 </div></div>
-<a class="adm-sidebar-item is-current" href="courier-management.html" style="--nav-tone:#fb923c" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a>
+<div class="adm-nav-group has-current"><a class="adm-sidebar-item adm-nav-top is-current" href="courier-management.html" style="--nav-tone:#fb923c" aria-expanded="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M2 6h12v11H2zM14 10h4l4 4v3h-8zM6 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Courier</span></a><div class="adm-nav-children" role="group" aria-label="Courier">
+<a class="adm-sidebar-item adm-nav-child is-current" href="courier-management.html" aria-current="page"><span>Parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#fee"><span>Courier fee</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#scan"><span>Scan to update</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#payment"><span>Courier payment</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#returns"><span>Returned parcels</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="courier-management.html#invoice"><span>Courier invoice</span></a>
+</div></div>
 <a class="adm-sidebar-item" href="admin-sms-settings.html" style="--nav-tone:#e2e8f0"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 4h18v13H9l-5 4v-4H3zM7 8h10M7 12h7"/></svg><span>SMS</span></a>
 <a class="adm-sidebar-item" href="admin-accounting.html" style="--nav-tone:#a3e635"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Accounting</span></a>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-inbox.html" style="--nav-tone:#2dd4bf" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 4h16v13H9l-5 4z"/></svg><span>Messages</span></a><div class="adm-nav-children" role="group" aria-label="Messages">
@@ -77,6 +88,8 @@
 </div></div>
 <div class="adm-nav-group"><a class="adm-sidebar-item adm-nav-top" href="admin-setup.html" style="--nav-tone:#cbd5e1" aria-expanded="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 7h10M18 7h2M4 17h2M10 17h10M16 9a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM8 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z"/></svg><span>Settings</span></a><div class="adm-nav-children" role="group" aria-label="Settings">
 <a class="adm-sidebar-item adm-nav-child" href="admin-setup.html"><span>Setup &amp; Status</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-order-settings.html"><span>Order settings</span></a>
+<a class="adm-sidebar-item adm-nav-child" href="admin-coupons.html"><span>Coupons</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-seo.html"><span>SEO Manager</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-tracking-settings.html"><span>Meta Pixel Settings</span></a>
 <a class="adm-sidebar-item adm-nav-child" href="admin-growth.html"><span>Growth tools</span></a>
@@ -94,7 +107,7 @@
         <div>
           <button type="button" class="adm-menu-btn" id="admMenuBtn" aria-label="মেনু খুলুন"><svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
           <div>
-            <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / অপারেশন্স</span><h1>কুরিয়ার ম্যানেজমেন্ট</h1></div>
+            <div class="adm-heading"><span class="adm-page-kicker">মুসলিম আবায়া / অপারেশন্স</span><h1>Courier</h1></div>
             <div class="adm-topbar-user" id="admUserLabel">—</div>
           </div>
         </div>
@@ -105,13 +118,9 @@
 
       <main class="adm-main">
   <div class="cm-wrap">
-    <header class="cm-head">
-      <div>
-        <p>পার্সেল পাঠানো, ডেলিভারি ট্র্যাকিং, COD পর্যবেক্ষণ ও কুরিয়ার পারফরম্যান্স—এক জায়গায়।</p>
-      </div>
-    </header>
+    <nav class="ms-tabs" id="cmViews" aria-label="Courier"><a href="#parcels" class="is-active">Parcels</a><a href="#fee">Courier fee</a><a href="#scan">Scan to update</a><a href="#payment">Courier payment</a><a href="#returns">Returned parcels</a><a href="#invoice">Courier invoice</a></nav>
 
-    <section class="cm-panel cm-scan-panel" aria-labelledby="cmScanTitle">
+    <section class="cm-panel cm-scan-panel" aria-labelledby="cmScanTitle" data-view="scan" hidden>
       <div class="cm-panel-head">
         <div><h2 id="cmScanTitle">📷 স্ক্যান করে আপডেট</h2><p>প্যাকিং স্লিপের অর্ডার নম্বর স্ক্যান বা টাইপ করে Enter চাপুন — কুরিয়ারে পাঠানো বা ফেরত গ্রহণ সাথে সাথে রেকর্ড হবে।</p></div>
       </div>
@@ -155,7 +164,7 @@
       <p class="cm-note">Scan to Shipping শুধু Pending/Confirmed/Processing অর্ডারে কাজ করবে এবং Status "Shipped" করে উপরে বাছাই করা কুরিয়ারের নাম বসাবে (Steadfast-এর API কল হয় না — এটি অন্য কুরিয়ার/ম্যানুয়াল ডেলিভারির জন্যও ব্যবহার করা যাবে)। Scan to Return অর্ডারটিকে "Cancelled" করে Admin Note-এ ফেরতের নোট যোগ করবে; অর্ডারটি আগে Delivered না হয়ে থাকলে স্টক আবার ফিরে আসবে — কিন্তু অর্ডারটি আগে Delivered থাকলে স্টক অটো ফেরত আসে না, তখন ম্যানুয়ালি Stock Ledger-এ সমন্বয় করতে হবে।</p>
     </section>
 
-    <section class="cm-stats" aria-label="Courier summary">
+    <section class="cm-stats" aria-label="Courier summary" data-view="parcels">
       <article class="cm-stat"><span>মোট অর্ডার (লোড করা)</span><strong id="cmTotal">—</strong><small>সাম্প্রতিক অর্ডার</small></article>
       <article class="cm-stat"><span>কুরিয়ারে পাঠানোর অপেক্ষায়</span><strong id="cmReady">—</strong><small>Confirmed / Processing</small></article>
       <article class="cm-stat"><span>পথে / Shipped</span><strong id="cmShipped">—</strong><small>Tracking আছে</small></article>
@@ -163,7 +172,7 @@
       <article class="cm-stat"><span>Return / Cancel</span><strong id="cmReturns">—</strong><small>পর্যালোচনা প্রয়োজন</small></article>
     </section>
 
-    <section class="cm-panel">
+    <section class="cm-panel" data-view="parcels">
       <div class="cm-panel-head">
         <div><h2>পার্সেল ও অর্ডার</h2><p>অর্ডার তালিকা থেকে Steadfast-এ পাঠান অথবা বর্তমান ট্র্যাকিং স্ট্যাটাস আপডেট করুন।</p></div>
         <span id="cmLoadState" class="cm-muted" aria-live="polite">ডেটা লোড হচ্ছে…</span>
@@ -195,7 +204,7 @@
       <p class="cm-note">বাল্ক পাঠানো একে একে (sequential) হয় যাতে কোনো request miss না হয়; মাঝে কোনো একটায় সমস্যা হলে বাকিগুলো চলতে থাকবে, শেষে কোনটায় সমস্যা হয়েছে তা জানানো হবে।</p>
     </section>
 
-    <section class="cm-panel cm-settlement-panel" id="cmReturnPanel" aria-labelledby="cmReturnTitle">
+    <section class="cm-panel cm-settlement-panel" id="cmReturnPanel" aria-labelledby="cmReturnTitle" data-view="returns" hidden>
       <div class="cm-panel-head">
         <div><h2 id="cmReturnTitle">↩ ফেরত পার্সেল · বুঝে পেয়েছেন কি?</h2><p>কুরিয়ার যেসব অর্ডার ফেরত/বাতিল বা আংশিক ডেলিভারি দেখিয়েছে, তার পার্সেল হাতে পেলে এখানে “বুঝে পেয়েছি” চাপুন।</p></div>
         <button class="adm-btn adm-btn-secondary" type="button" id="cmReturnRefresh">আপডেট</button>
@@ -220,7 +229,7 @@
       <p class="cm-note">“বুঝে পেয়েছি” চাপলে অর্ডারের Admin Note-এ তারিখ ও পার্সেলের অবস্থা লেখা থাকে। পুরো ফেরত হওয়া Shipped অর্ডার Cancelled হয়ে যায়। Scan to Return দিয়ে স্ক্যান করা অর্ডারও বুঝে পাওয়া হিসেবে গণ্য হয়।</p>
     </section>
 
-    <section class="cm-panel cm-settlement-panel" aria-labelledby="cmSettlementTitle">
+    <section class="cm-panel cm-settlement-panel" aria-labelledby="cmSettlementTitle" data-view="payment" hidden>
       <div class="cm-panel-head">
         <div><h2 id="cmSettlementTitle">COD Settlement · কুরিয়ার থেকে টাকা বুঝে পাওয়া</h2><p>Delivered COD অর্ডারের বিপরীতে কুরিয়ার থেকে পাওয়া টাকা আংশিক বা সম্পূর্ণ জমা হিসেবে লিখুন।</p></div>
         <button class="adm-btn adm-btn-secondary" type="button" id="cmSettlementRefresh">আপডেট</button>
@@ -246,7 +255,17 @@
       <p class="cm-note">প্রতিটি জমা আলাদা append-only রেকর্ড হিসেবে থাকবে। একই অর্ডারে একাধিক আংশিক জমা করা যাবে; পাওনার বেশি জমা বা একই রেফারেন্স দ্বিতীয়বার গ্রহণ করা হবে না।</p>
     </section>
 
-    <section class="cm-lower">
+    <section class="cm-panel cm-zones-panel" aria-labelledby="cmZonesTitle" data-view="fee" hidden>
+      <div class="cm-panel-head">
+        <div><h2 id="cmZonesTitle">ডেলিভারি চার্জ জোন (জেলাভিত্তিক)</h2><p>ঢাকার ভিতরে/বাইরে এই দুই ভাগের বদলে, নিজের ইচ্ছামতো যতগুলো খুশি জোন বানান—প্রতিটির আলাদা নাম, আলাদা জেলা তালিকা ও আলাদা চার্জ। অর্ডার পেজে জেলা মিলে গেলে এই চার্জই দেখানো হবে; না মিললে উপরের ফ্ল্যাট চার্জ দেখানো হবে।</p></div>
+        <button class="adm-btn adm-btn-secondary" type="button" id="cmZonesAdd">+ নতুন জোন যোগ করুন</button>
+      </div>
+      <div id="cmZonesList" class="cm-zones-list"><p class="cm-empty">জোন লোড হচ্ছে…</p></div>
+      <div class="cm-rate-actions"><button class="adm-btn adm-btn-primary" type="button" id="cmZonesSave">জোন সংরক্ষণ</button><span id="cmZonesMessage" role="status"></span></div>
+      <p class="cm-note">কোনো জোনে জেলা যোগ না করলে বা চার্জ ফাঁকা রাখলে সেই জোন অর্ডার পেজে দেখানো হবে না।</p>
+    </section>
+    <section class="cm-panel" data-view="fee" hidden><div class="cm-panel-head"><div><h2>API Credentials</h2><p>Steadfast, Pathao ও RedX-এর API Key এক জায়গায়—Setup &amp; Status পেজে—রাখা হয়, যাতে গোপন Key একাধিক পেজে না ছড়ায়।</p></div><a class="adm-btn" href="admin-setup.html">API Key সেটআপ খুলুন</a></div></section>
+    <section class="cm-lower" data-view="fee" hidden>
       <article class="cm-panel">
         <div class="cm-panel-head"><div><h2>কুরিয়ার চার্জ সেটিংস</h2><p>আপনার নিজস্ব কুরিয়ার অ্যাকাউন্টের নির্ধারিত চার্জ লিখুন।</p></div></div>
         <form id="cmRatesForm" class="cm-rates">
@@ -265,17 +284,8 @@
       </article>
     </section>
 
-    <section class="cm-panel cm-zones-panel" aria-labelledby="cmZonesTitle">
-      <div class="cm-panel-head">
-        <div><h2 id="cmZonesTitle">ডেলিভারি চার্জ জোন (জেলাভিত্তিক)</h2><p>ঢাকার ভিতরে/বাইরে এই দুই ভাগের বদলে, নিজের ইচ্ছামতো যতগুলো খুশি জোন বানান—প্রতিটির আলাদা নাম, আলাদা জেলা তালিকা ও আলাদা চার্জ। অর্ডার পেজে জেলা মিলে গেলে এই চার্জই দেখানো হবে; না মিললে উপরের ফ্ল্যাট চার্জ দেখানো হবে।</p></div>
-        <button class="adm-btn adm-btn-secondary" type="button" id="cmZonesAdd">+ নতুন জোন যোগ করুন</button>
-      </div>
-      <div id="cmZonesList" class="cm-zones-list"><p class="cm-empty">জোন লোড হচ্ছে…</p></div>
-      <div class="cm-rate-actions"><button class="adm-btn adm-btn-primary" type="button" id="cmZonesSave">জোন সংরক্ষণ</button><span id="cmZonesMessage" role="status"></span></div>
-      <p class="cm-note">কোনো জোনে জেলা যোগ না করলে বা চার্জ ফাঁকা রাখলে সেই জোন অর্ডার পেজে দেখানো হবে না।</p>
-    </section>
 
-    <section class="cm-panel cm-invoice-panel" aria-labelledby="cmInvoiceTitle">
+    <section class="cm-panel cm-invoice-panel" aria-labelledby="cmInvoiceTitle" data-view="invoice" hidden>
       <div class="cm-panel-head">
         <div><h2 id="cmInvoiceTitle">কুরিয়ার ইনভয়েস / ম্যানিফেস্ট</h2><p>একটি কুরিয়ারে পাঠানো একাধিক পার্সেলের একত্র তালিকা তৈরি করে প্রিন্ট করুন—কুরিয়ার অফিস/রাইডারকে হস্তান্তরের জন্য।</p></div>
       </div>

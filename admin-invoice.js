@@ -25,6 +25,7 @@
     ".brand b{display:block;font:700 15px Georgia,'Times New Roman',serif;letter-spacing:.01em;line-height:1.1}" +
     ".ttl{text-align:right}.ttl h1{margin:0;font:600 8px/1 'Inter',Arial,sans-serif;letter-spacing:.42em;color:#a8841f}" +
     ".ttl b{display:block;margin-top:4px;font-size:10.5px;letter-spacing:.02em}.ttl span{display:block;color:#77706a;font-size:7.5px}" +
+    ".bcw{margin:8px auto 0;text-align:center;line-height:1}.bc{display:block;width:62mm;height:9mm;margin:0 auto}.bcw small{display:block;margin-top:2px;font-size:7px;letter-spacing:.12em}" +
     ".gl{height:1px;background:linear-gradient(90deg,#a8841f,#e6c55a 50%,#a8841f);margin-top:2px}" +
     ".lbl{font-size:6.5px;letter-spacing:.2em;text-transform:uppercase;color:#a8841f;font-weight:700;margin:0 0 2px}" +
     ".row{display:flex;justify-content:space-between;gap:10px;margin-top:10px}" +
@@ -45,6 +46,18 @@
 
   var LOGO = '<svg viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#17151c"/><circle cx="32" cy="32" r="21" fill="none" stroke="#d4a72c" stroke-width="2"/><path d="M32 17c7 8 10 14 10 20a10 10 0 0 1-20 0c0-6 3-12 10-20Z" fill="none" stroke="#d4a72c" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 
+  // Code 128 (set B) barcode of the order number, read by the "Scan to update" box on the Courier page.
+  var C128 = "212222 222122 222221 121223 121322 131222 122213 122312 132212 221213 221312 231212 112232 122132 122231 113222 123122 123221 223211 221132 221231 213212 223112 312131 311222 321122 321221 312212 322112 322211 212123 212321 232121 111323 131123 131321 112313 132113 132311 211313 231113 231311 112133 112331 132131 113123 113321 133121 313121 211331 231131 213113 213311 213131 311123 311321 331121 312113 312311 332111 314111 221411 431111 111224 111422 121124 121421 141122 141221 112214 112412 122114 122411 142112 142211 241211 221114 413111 241112 134111 111242 121142 121241 114212 124112 124211 411212 421112 421211 212141 214121 412121 111143 111341 131141 114113 114311 411113 411311 113141 114131 311141 411131".split(" ");
+  function barcode(text) {
+    text = String(text || "").trim();
+    if (!/^[\x20-\x7e]{1,40}$/.test(text)) return "";
+    var sum = 104, widths = "211214";
+    for (var i = 0; i < text.length; i++) { var v = text.charCodeAt(i) - 32; sum += v * (i + 1); widths += C128[v]; }
+    widths += C128[sum % 103] + "2331112";
+    var x = 0, d = "";
+    for (var k = 0; k < widths.length; k++) { var n = Number(widths.charAt(k)); if (k % 2 === 0) d += "M" + x + " 0h" + n + "v30h-" + n + "z"; x += n; }
+    return '<svg class="bc" viewBox="0 0 ' + x + ' 30" preserveAspectRatio="none" role="img" aria-label="Barcode ' + esc(text) + '"><path d="' + d + '" fill="#000"/></svg>';
+  }
   function courierName(o) {
     var c = String(o.courier || o.courierName || "").trim();
     if (c) return c;
@@ -104,6 +117,7 @@
       "<div class='hd'><div class='brand'>" + LOGO + "<div><small>MUSLIM</small><b>Abaya</b></div></div>" +
       "<div class='ttl'><h1>INVOICE</h1><b>#" + esc(o.orderId || "—") + "</b><span>" + esc(o.time || "") + "</span></div></div>" +
       "<div class='gl'></div>" +
+      (barcode(o.orderId) ? "<div class='bcw'>" + barcode(o.orderId) + "<small>" + esc(o.orderId) + "</small></div>" : "") +
       "<div class='row'><div class='c'><p class='lbl'>Bill to</p><div class='nm'>" + esc(o.name || "—") + "</div>" +
       "<div>" + esc(o.phone || "") + "</div><div class='mut'>" + esc([o.address, o.district].filter(Boolean).join(", ")) + "</div></div>" +
       "<div class='r'><p class='lbl'>Order</p><span class='st'>" + esc(o.status || "Pending") + "</span>" +
@@ -221,5 +235,5 @@
     });
   }
 
-  g.MaInvoice = { print: print, html: html, file: file, share: share, download: download, fileName: fileName, printFrame: printFrame };
+  g.MaInvoice = { barcode: barcode, print: print, html: html, file: file, share: share, download: download, fileName: fileName, printFrame: printFrame };
 })(window);
