@@ -1,7 +1,7 @@
 """Generate static, accessible admin menus from admin-navigation.json; --check verifies drift.
 
-The menu follows the WordPress admin pattern: each group's top link opens its first page, the
-current group shows its submenu inline, other groups show theirs as a flyout (admin-core.css).
+A group's top link opens and closes its submenu in place (admin-wp.js); without JavaScript it opens the
+group's first page. "tone" is the icon colour.
 Every page also gets the shared WordPress-style shell: admin-core.css (which includes the old admin-wp.css) and admin-wp.js."""
 from pathlib import Path
 import html
@@ -15,24 +15,26 @@ PAGES = ['admin-dashboard', 'admin-orders', 'admin-order', 'admin-operations',
          'stock-analytics', 'admin-staff', 'admin-growth', 'admin-sizes',
          'admin-support-inbox', 'admin-setup', 'admin-profit',
          'admin-customers', 'admin-activity', 'admin-order-new', 'admin-seo', 'admin-reviews', 'admin-community',
-         'admin-fraud', 'admin-order-settings', 'admin-tracking-settings', 'admin-audience', 'admin-ads', 'admin-landing-pages', 'admin-shop-landing', 'admin-landing-analytics', 'admin-landing-templates']
+         'admin-fraud', 'admin-order-settings', 'admin-tracking-settings', 'admin-audience', 'admin-ads', 'admin-landing-pages', 'admin-shop-landing', 'admin-landing-analytics', 'admin-landing-templates',
+         'courier-management', 'admin-whatsapp-assistant', 'admin-tracking-erp']
 GROUPS = json.loads((ROOT / 'admin-navigation.json').read_text())
 
 def navigation(active):
     out = ['<nav class="adm-sidebar-nav" aria-label="Admin menu">']
     for group in GROUPS:
         label = html.escape(group['label'])
+        tone = ' style="--nav-tone:' + html.escape(group['tone']) + '"'
         if 'links' not in group:
             current = group['href'] == active
             out.append('<a class="adm-sidebar-item' + (' is-current' if current else '') +
-                       '" href="' + group['href'] + '"' + (' aria-current="page"' if current else '') +
+                       '" href="' + group['href'] + '"' + tone + (' aria-current="page"' if current else '') +
                        '>' + group['icon'] + '<span>' + label + '</span></a>')
         else:
             current = any(link['href'] == active for link in group['links'])
             first = html.escape(group['links'][0]['href'])
             out.append('<div class="adm-nav-group' + (' has-current' if current else '') + '">'
                        '<a class="adm-sidebar-item adm-nav-top' + (' is-current' if current else '') +
-                       '" href="' + first + '" aria-haspopup="true">' + group['icon'] + '<span>' + label +
+                       '" href="' + first + '"' + tone + ' aria-expanded="' + ('true' if current else 'false') + '">' + group['icon'] + '<span>' + label +
                        '</span></a><div class="adm-nav-children" role="group" aria-label="' + label + '">')
             for link in group['links']:
                 selected = link['href'] == active
@@ -63,7 +65,7 @@ def main():
     for page in PAGES:
         path = ROOT / (page + '.html')
         source = path.read_text()
-        active = ('admin-orders' if page == 'admin-order' else page) + '.html'
+        active = {'admin-order': 'admin-orders', 'admin-tracking-erp': 'admin-tracking-settings'}.get(page, page) + '.html'
         updated, count = re.subn(r'<nav class="adm-sidebar-nav".*?</nav>', lambda _m: navigation(active), source, count=1, flags=re.S)
         if count != 1:
             raise ValueError('Missing admin navigation: ' + page)

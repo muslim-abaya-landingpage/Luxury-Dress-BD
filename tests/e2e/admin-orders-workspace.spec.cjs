@@ -22,16 +22,16 @@ async function stubOrderPage(page) {
   await page.route('**/admin-invoice.js*', route => route.fulfill({ contentType: 'application/javascript', body: '' }));
 }
 
-test('admin orders: Bengali status filters, customer name and phone search', async ({ page }) => {
+test('admin orders: status pills, customer name, phone and product search', async ({ page }) => {
   await stubOrderPage(page);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/admin-orders.html');
   // The page opens on the orders still to be worked on; delivered ones have their own tab.
-  await expect(page.locator('#ordTabs .active')).toHaveText(/চলমান \(1\)/);
+  await expect(page.locator('#ordTabs .active')).toHaveText('New 1');
   await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
-  await expect(page.locator('#ordTabs')).toContainText('অপেক্ষমাণ');
+  await expect(page.locator('#ordTabs')).toContainText('Pending');
   await expect(page.locator('#ordBody')).toContainText('রহিমা আক্তার');
-  await expect(page.locator('#ordBody .ma-cust-badge')).toHaveText('পুরনো কাস্টমার · 1টি সফল ডেলিভারি');
+  await expect(page.locator('#ordBody .ma-cust-badge')).toHaveText('Returning · 1 delivered');
   await page.locator('#ordTabs [data-f="all"]').click();
   await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(3);
   await page.locator('#ordTabs [data-f="old"]').click();
@@ -39,12 +39,65 @@ test('admin orders: Bengali status filters, customer name and phone search', asy
   await expect(page.locator('#ordBody')).toContainText('পুরনো ক্রেতা');
   await page.locator('#ordTabs [data-f="Delivered"]').click();
   await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
-  await expect(page.locator('#ordBody')).toContainText('ডেলিভারি সম্পন্ন');
+  await expect(page.locator('#ordBody')).toContainText('Delivered');
   await expect(page.locator('#ordBody .ma-cust-badge')).toHaveCount(0);
   await page.locator('#ordTabs [data-f="active"]').click();
   await page.locator('#ordSearch').fill('01822222222');
   await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
   await expect(page.locator('#ordBody')).toContainText('করিমা বেগম');
+  await page.locator('#ordSearch').fill('');
+  await page.locator('#ordTabs [data-f="all"]').click();
+  await page.locator('#ordProductSearch').fill('নেভি');
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
+  await expect(page.locator('#ordAdvancedFilters')).toBeHidden();
+  await page.locator('#ordMoreToggle').click();
+  await expect(page.locator('#ordPaymentFilter')).toBeVisible();
+  await page.locator('#ordResetFilters').click();
+  await expect(page.locator('#ordTabs .active')).toHaveText('New 1');
+});
+
+test('admin orders: one Apply saves the chosen changes on the selected orders', async ({ page }) => {
+  await stubOrderPage(page);
+  await page.unroute('**/admin-order-tools.js*');
+  await page.addInitScript(() => { window.__saved = []; });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin-orders.html');
+  await expect(page.locator('#ordBody tr[data-id]')).toHaveCount(1);
+  await page.evaluate(() => { const call = window.MaAdmin.call; window.MaAdmin.call = (type, f) => { if (type === 'AdminOrderUpdate') { window.__saved.push(f); return Promise.resolve({ ok: true }); } if (type === 'AdminOrderStaff') return Promise.resolve({ ok: true, staff: ['Rafi'] }); return call(type, f); }; });
+  await expect(page.locator('#ordBulkApply')).toBeDisabled();
+  await page.locator('#ordTabs [data-f="all"]').click();
+  await page.locator('#otSelAll').check();
+  await expect(page.locator('#ordSelected')).toHaveText('Selected (3)');
+  await page.locator('#ordBulkClear').click();
+  await expect(page.locator('#ordSelected')).toHaveText('Selected (0)');
+  await page.locator('#ordBody .ot-sel[data-oid="MA-1001"]').check();
+  await page.locator('#ordBulkStatus').selectOption('No Response');
+  await expect(page.locator('#ordBulkAssign option')).toContainText(['Assign employee', 'Rafi', 'Unassign']);
+  await page.locator('#ordBulkAssign').selectOption('Rafi');
+  await page.locator('#ordBulkCourier').selectOption('set:Pathao');
+  await page.locator('#ordBulkApply').click();
+  await expect.poll(() => page.evaluate(() => window.__saved)).toEqual([{ OrderId: 'MA-1001', Status: 'No Response', AssignedTo: 'Rafi', Courier: 'Pathao' }]);
+  await expect(page.locator('#otBulk')).toBeHidden();
+});
+
+test('admin menu: groups open in place, one at a time, and every page is reachable', async ({ page }) => {
+  await stubOrderPage(page);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/admin-orders.html');
+  const group = (name) => page.locator('.adm-nav-group', { has: page.locator('.adm-nav-top', { hasText: name }) });
+  await expect(group('Orders').locator('.adm-nav-children')).toBeVisible();
+  await group('Users').locator('.adm-nav-top').click();
+  await expect(page).toHaveURL(/admin-orders\.html$/);
+  await expect(group('Users').locator('.adm-nav-child').first()).toBeVisible();
+  await expect(group('Users').locator('.adm-nav-top')).toHaveAttribute('aria-expanded', 'true');
+  await expect(group('Orders').locator('.adm-nav-children')).toBeHidden();
+  const top = await page.locator('.adm-sidebar-nav > a, .adm-nav-top').allInnerTexts();
+  expect(top.map((t) => t.trim())).toEqual(['Dashboard', 'Orders', 'Product', 'Users', 'Reports', 'Courier', 'SMS', 'Accounting', 'Messages', 'Landing Pages', 'Settings']);
+  // From the icon-only menu a group brings the full menu back, opened there.
+  await page.locator('#admCollapse').click();
+  await expect(group('Reports').locator('.adm-nav-children')).toBeHidden();
+  await group('Reports').locator('.adm-nav-top').click();
+  await expect(group('Reports').locator('.adm-nav-child').first()).toBeVisible();
 });
 
 test('admin orders: mobile uses full-width order cards without page overflow', async ({ page }) => {

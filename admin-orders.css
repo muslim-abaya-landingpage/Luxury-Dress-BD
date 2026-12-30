@@ -808,3 +808,126 @@ html[data-admin-theme="dark"] .wo-orders-page .wo-advanced-filters .ot-report{ba
 .wo-orders-page .wc-orders-table .wc-order-line{flex-wrap:wrap}
 .wo-orders-page .wc-orders-table .wc-order-line>.wc-order-link{flex:1 1 0;min-width:110px;white-space:normal!important;overflow:visible;overflow-wrap:anywhere!important}
 }
+
+/* ===== 7) Orders list, navy layout (30 Dec 2026): filters, status pills, bulk bar, table =====
+   Everything below belongs to the current markup; earlier sections still style the quick view and "More filters". */
+html.wp-admin-shell body.wo-orders-page{--od-line:#dde2ec;--od-field:#d5dbe8;--od-card:#fff;--od-ink:#1a2238;--od-muted:#5b6680;--od-soft:#f4f6fa;--od-red:#9b1220;--od-red-soft:#fbe6e8;--od-red-ink:#8a0f1b;--od-head:#22386f;background:var(--od-soft)!important;color:var(--od-ink)!important}
+html[data-admin-theme="dark"].wp-admin-shell body.wo-orders-page{--od-line:#2f3a57;--od-field:#3a4668;--od-card:#182138;--od-ink:#e8edf8;--od-muted:#a9b4cc;--od-soft:#0f1628;--od-red:#b3263a;--od-red-soft:#43202c;--od-red-ink:#ffb9c1;--od-head:#22386f}
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-head{display:flex!important;flex-wrap:wrap;align-items:center;gap:10px!important;padding:0 0 14px!important;margin:0!important;background:none!important;border:0!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-head h1{font-size:22px!important;font-weight:700!important;letter-spacing:0!important;color:var(--od-ink)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-head .adm-heading{margin:0!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-main :is(.pn-head,.od-filters,.od-bulk,.wc-paging,.wo-advanced-filters) .pn-btn,
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-head .maqs-btn{
+  height:42px!important;min-height:42px!important;padding:0 15px!important;border:1px solid var(--od-field)!important;border-radius:10px!important;
+  background:var(--od-card)!important;color:var(--od-ink)!important;font-size:14px!important;font-weight:600!important;box-shadow:none!important;white-space:nowrap;
+}
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-main .pn-btn:not(:disabled):hover{border-color:var(--od-red)!important;color:var(--od-red-ink)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .pn-main .pn-btn:disabled{opacity:.55;cursor:default}
+html.wp-admin-shell body.wo-orders-page .wc-list :is(.od-filters,.od-bulk,.wo-advanced-filters) :is(.pn-in,.pn-sel){
+  height:42px!important;min-height:42px!important;width:auto!important;margin:0!important;border:1px solid var(--od-field)!important;border-radius:10px!important;
+  background-color:var(--od-card)!important;color:var(--od-ink)!important;font-size:14px!important;line-height:1.3!important;box-shadow:none!important;
+}
+html.wp-admin-shell body.wo-orders-page .wc-list :is(.pn-in,.pn-sel,.pn-btn,.pn-tab,.od-add,.od-act,.od-icon):focus-visible{outline:2px solid #d99a2b!important;outline-offset:2px}
+html.wp-admin-shell body.wo-orders-page .wc-list :is(.pn-btn,.od-clear)[hidden]{display:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list :is(#ordCourierPerformance,#ordLoadAll).pn-btn{background:var(--od-card)!important;border-color:var(--od-field)!important;color:var(--od-ink)!important;font-weight:600!important}
+.od-filters,.od-bulk{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0 0 12px}
+.od-add{flex:none;display:grid;place-items:center;width:42px;height:42px;border:1px solid var(--od-red);border-radius:50%;background:var(--od-red-soft);color:var(--od-red-ink)}
+.od-add:hover{background:var(--od-red);color:#fff}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-filters #ordSearch{flex:1 1 200px!important;min-width:0!important;max-width:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-filters #ordProductSearch{flex:1 1 150px!important;min-width:0!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-filters .pn-sel{flex:1 1 122px!important;min-width:0!important;max-width:190px}
+html.wp-admin-shell body.wo-orders-page .wc-list .wo-advanced-filters{margin:0 0 12px!important;padding:14px!important;border:1px solid var(--od-line)!important;border-radius:12px!important;background:var(--od-card)!important;color:var(--od-ink)!important;box-shadow:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wo-advanced-filters:not([open]){display:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list #ordAdvancedFilters>summary{display:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wo-secondary-toolbar{padding:0!important;border:0!important;background:none!important}
+
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;overflow-x:auto!important;margin:0 0 10px!important;padding:3px 3px 8px!important;border:0!important;background:none!important;scrollbar-width:thin}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab{
+  flex:none;display:inline-flex!important;align-items:center;gap:8px;min-height:38px!important;margin:0!important;padding:0 14px!important;border:1px solid var(--od-field)!important;border-radius:20px!important;
+  background:var(--od-card)!important;color:var(--od-ink)!important;font-size:14px!important;font-weight:600!important;text-decoration:none!important;white-space:nowrap;box-shadow:none!important;
+}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab::before,
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab::after{display:none!important;content:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab em{all:unset;font-size:12px;font-variant-numeric:tabular-nums;color:var(--od-muted)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab:hover{border-color:var(--od-red)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab.active{background:var(--od-red-soft)!important;border-color:#dc9aa1!important;color:var(--od-red-ink)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-tabs .pn-tab.active em{color:inherit!important}
+
+.od-selected{display:inline-flex;align-items:center;height:42px;padding:0 14px;border-radius:10px;background:var(--od-red-soft);color:var(--od-red-ink);font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-bulk .pn-sel{flex:0 1 150px!important;min-width:0!important}
+html.wp-admin-shell body.wo-orders-page .wc-list #ordBulkApply.od-apply,
+html.wp-admin-shell body.wo-orders-page .wc-list #ordBulkApply.od-apply:not(:disabled):hover{background:var(--od-red)!important;border-color:var(--od-red)!important;color:#fff!important;font-weight:700!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-bulk .od-clear{border-color:transparent!important;background:none!important}
+
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-table-wrap{margin:0!important;border:1px solid var(--od-line)!important;border-radius:12px!important;background:var(--od-card)!important;box-shadow:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table td .sub{display:block;margin-top:3px;font-size:12px!important;line-height:1.4;color:var(--od-muted)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .od-product .sub{display:inline;margin:0}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-order-link{color:var(--od-ink)!important;font-weight:700!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-order-link:hover{color:var(--od-red-ink)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-customer-name{color:var(--od-ink)!important;font-size:14px;font-weight:600}
+.od-phone{display:flex;align-items:center;gap:6px;margin-top:3px}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-customer-phone::before{content:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-customer-phone{margin:0;color:var(--od-ink)!important;font-size:13px;white-space:nowrap}
+.od-icon,.od-act{flex:none;display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:0;border-radius:50%;cursor:pointer}
+.od-act{width:32px;height:32px}
+html.wp-admin-shell body.wo-orders-page .wc-list :is(.od-icon,.od-act){min-width:0!important;min-height:0!important;padding:0!important;border:0!important;border-radius:50%!important;box-shadow:none!important}
+html.wp-admin-shell body.wo-orders-page .wc-list :is(.od-icon.is-call,.od-act.is-view){background:#e4ecff!important;color:#2450b8!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-icon.is-wa{background:#dcf5e6!important;color:#0f6b3c!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .od-act.is-edit{background:#fdf0cf!important;color:#7a5200!important}
+.od-act svg{width:16px;height:16px}
+.od-actions{display:inline-flex;gap:6px}
+.od-address{display:-webkit-box!important;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.od-product{display:flex;align-items:center;gap:10px;min-width:0}
+.od-product>span:last-child{min-width:0;overflow-wrap:anywhere;font-weight:600;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.od-thumb.qp-item-thumb{flex:none;width:42px;height:54px;border-radius:7px;overflow:hidden;background:#e9ebf1;display:block}
+.od-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:top}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-col-total strong{color:var(--od-ink);font-size:14px}
+html.wp-admin-shell body.wo-orders-page mark.wc-status-noresponse{background:#e9e4f8!important;color:#553a9a!important;border-color:#d5caf0!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table mark.wc-status{white-space:nowrap!important;min-height:0!important;border-radius:999px!important;padding:5px 11px!important;font-size:12px!important;font-weight:700!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-paging{margin:12px 0 0!important;padding:0!important;border:0!important;background:none!important;color:var(--od-muted)!important}
+html.wp-admin-shell body.wo-orders-page .wc-list .wc-paging .pn-note-muted{color:var(--od-muted)!important}
+
+@media (min-width:761px){
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table{width:100%;min-width:0!important;table-layout:fixed}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table thead th{padding:13px 10px!important;border:0!important;background:var(--od-head)!important;color:#fff!important;font-size:13.5px!important;font-weight:600!important;text-align:left!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table thead .wc-sort{color:#fff!important;font-size:13.5px;font-weight:600;flex-direction:row!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td{padding:12px 10px!important;border:0!important;border-bottom:1px solid var(--od-line)!important;background:var(--od-card)!important;color:var(--od-ink)!important;font-size:13.5px!important;text-align:left!important;vertical-align:middle!important;white-space:normal;overflow-wrap:break-word}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody tr:last-child td{border-bottom:0!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody tr.click:hover td{background:color-mix(in srgb,var(--od-head) 5%,var(--od-card))!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table :is(th,td){min-width:0!important;max-width:none!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-cb{width:40px!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-order{width:15%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-customer{width:19%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-products{width:19%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-total{width:10%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-status{width:11.5%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-courier{width:8%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-assigned{width:7%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table .wc-col-actions{width:86px!important}
+  .wo-orders-page .wc-col-cb .ot-sel{width:18px!important;height:18px!important;accent-color:#9b1220!important}
+}
+@media (min-width:761px) and (max-width:1180px){html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table{min-width:940px!important}}
+/* Phones: full-width fields, scrolling pills, order cards (section 5) with this layout's colours. */
+@media (max-width:760px){
+  html.wp-admin-shell body.wo-orders-page .wc-list .pn-head>.pn-btn:not(.pn-menu-btn){flex:1 1 calc(50% - 5px)!important;width:auto!important;padding:0 8px!important;box-sizing:border-box}
+  html.wp-admin-shell body.wo-orders-page .wc-list .pn-head .pn-spacer{display:none}
+  html.wp-admin-shell body.wo-orders-page .wc-list .od-filters #ordSearch{flex:1 1 calc(100% - 60px)!important;width:auto!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .od-filters :is(#ordProductSearch,#ordMoreToggle){flex:1 1 100%!important;width:100%!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .od-filters .pn-sel{flex:1 1 calc(50% - 5px)!important;max-width:none}
+  html.wp-admin-shell body.wo-orders-page .wc-list .od-bulk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.wp-admin-shell body.wo-orders-page .wc-list .od-bulk>*{width:100%!important;box-sizing:border-box;justify-content:center}
+  html.wp-admin-shell body.wo-orders-page .wc-list :is(.od-selected,.od-apply){grid-column:1/-1}
+  html.wp-admin-shell body.wo-orders-page .wc-list :is(.pn-in,.pn-sel){font-size:16px!important;height:44px!important;min-height:44px!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-table-wrap{border:0!important;background:none!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table{table-layout:auto}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody tr{padding:14px!important;border-color:var(--od-line)!important;background:var(--od-card)!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td,
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody tr:nth-child(n) td{color:var(--od-ink)!important;font-size:14px!important;background:transparent!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td.wc-col-cb{top:14px!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td.wc-col-order{padding-left:34px!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td:is(.wc-col-courier,.wc-col-assigned){grid-column:auto!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td.wc-col-actions{grid-column:1/-1!important}
+  html.wp-admin-shell body.wo-orders-page .wc-list .wc-orders-table tbody td.wc-col-actions::before{content:none!important}
+  .od-icon,.od-act{width:44px;height:44px}
+}
+html[data-admin-theme="dark"].wp-admin-shell body.wo-orders-page .wc-list .od-filters :is(#ordSearch,#ordProductSearch){background:var(--od-card)!important;border-color:var(--od-field)!important;color:var(--od-ink)!important}

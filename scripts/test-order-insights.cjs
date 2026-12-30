@@ -53,6 +53,7 @@ class Element {
   constructor(){ this.listeners={}; this.textContent=''; this.innerHTML=''; this.hidden=true; this.children=[]; }
   addEventListener(k,fn){this.listeners[k]=fn;}
   appendChild(el){this.children.push(el);}
+  querySelectorAll(){return [];}
 }
 const els = new Map();
 const document = {getElementById(id){if(!els.has(id))els.set(id,new Element());return els.get(id);},createElement(){return new Element();}};

@@ -30,7 +30,7 @@ var ADM_COL_COURIER = 46;
 var ADM_COL_TEST_ORDER = 47;
 var ADM_LAST_COL = 46;
 
-var ADM_STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
+var ADM_STATUSES = ['Pending', 'No Response', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
 
 function admExtraHeaders_() {
   return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier'];
@@ -281,7 +281,7 @@ function admHistoryBucket_(status, courierStatus) {
   if (st === 'fake') return 'fake';
   if (st === 'cancelled' || cs === 'cancelled') return 'cancelled';
   if (cs.indexOf('return') !== -1) return 'returned';
-  if (st === 'pending') return 'pending';
+  if (st === 'pending' || st === 'no response') return 'pending';
   return 'active';
 }
 
@@ -320,7 +320,7 @@ function admHistoryForPhone_(rows, phone, skipOrderId) {
     else if (st === 'fake') stats.fake++;
     else if (st === 'cancelled' || cs === 'cancelled') stats.cancelled++;
     else if (cs.indexOf('return') !== -1) stats.returned++;
-    else if (st === 'pending') stats.pending++;
+    else if (st === 'pending' || st === 'no response') stats.pending++;
     else stats.active++;
     if (recent.length < 8) {
       recent.push({
@@ -356,7 +356,7 @@ function admCustomerProfile_(prior, status, blocked) {
   var stats = prior || admEmptyHistoryStats_();
   var rr = admRiskFromStats_(stats);
   var st = String(status || 'Pending').trim().toLowerCase();
-  var pending = !st || st === 'pending';
+  var pending = !st || st === 'pending' || st === 'no response';
   return {
     customer: {
       type: stats.total === 0 ? 'new' : stats.delivered > 0 ? 'returning' : 'repeat',
@@ -471,7 +471,7 @@ function adminCourierPerformance_(e) {
 var ADM_OLD_RECORD_DAYS = 45;
 function admIsOldRecord_(r) {
   if (!/^MA-LEGACY-/i.test(String(r[8] || '').trim())) return false;
-  if (!/^(|pending|confirmed|processing|shipped)$/.test(String(r[9] || '').trim().toLowerCase())) return false;
+  if (!/^(|pending|no response|confirmed|processing|shipped)$/.test(String(r[9] || '').trim().toLowerCase())) return false;
   var day = dayKeyFromCell_(r[0]);
   return !!day && day < Utilities.formatDate(new Date(Date.now() - ADM_OLD_RECORD_DAYS * 86400000), 'GMT+6', 'yyyy-MM-dd');
 }

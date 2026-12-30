@@ -44,7 +44,7 @@
   // Order of checks matters: "Delivery failed", "Not delivered" or "Return (delivered back)" must not count as delivered.
   function statusKey(s) {
     var x = String(s || "").toLowerCase();
-    if (!x || x.indexOf("pend") !== -1 || x.indexOf("অপেক্ষ") !== -1) return "pending";
+    if (!x || x.indexOf("pend") !== -1 || x === "no response" || x.indexOf("অপেক্ষ") !== -1) return "pending";
     if (x.indexOf("fake") !== -1 || x.indexOf("fraud") !== -1 || x.indexOf("প্রতারণা") !== -1 || x.indexOf("ভুয়া") !== -1) return "fake";
     if (x.indexOf("return") !== -1 || x.indexOf("ফেরত") !== -1 || x.indexOf("refund") !== -1) return "returned";
     if (x.indexOf("cancel") !== -1 || x.indexOf("বাতিল") !== -1) return "cancelled";
@@ -90,7 +90,7 @@
   function dashboardStatusLabel(value) {
     var raw = String(value || "").trim();
     var key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-    var labels = { pending: "অপেক্ষমাণ", confirmed: "নিশ্চিত", processing: "প্রক্রিয়াধীন", shipped: "কুরিয়ারে পাঠানো", delivered: "ডেলিভারি সম্পন্ন", cancelled: "বাতিল", canceled: "বাতিল", returned: "ফেরত", fake: "প্রতারণা", fraud: "প্রতারণা", not_sent: "পাঠানো হয়নি", in_transit: "কুরিয়ারে চলমান", partial_delivered: "আংশিক ডেলিভারি" };
+    var labels = { pending: "অপেক্ষমাণ", no_response: "ফোন ধরেনি", confirmed: "নিশ্চিত", processing: "প্রক্রিয়াধীন", shipped: "কুরিয়ারে পাঠানো", delivered: "ডেলিভারি সম্পন্ন", cancelled: "বাতিল", canceled: "বাতিল", returned: "ফেরত", fake: "প্রতারণা", fraud: "প্রতারণা", not_sent: "পাঠানো হয়নি", in_transit: "কুরিয়ারে চলমান", partial_delivered: "আংশিক ডেলিভারি" };
     if (labels[key]) return labels[key];
     if (/return|refund|ফেরত/i.test(raw)) return "ফেরত";
     if (/cancel|বাতিল/i.test(raw)) return "বাতিল";

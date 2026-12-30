@@ -60,6 +60,7 @@ function orderTrackView_(status, courierStatus, ageDays) {
   if (st === 'processing') return out('active', 2, 'প্যাকিং চলছে');
   if (st === 'confirmed') return out('active', 1, 'অর্ডার কনফার্ম হয়েছে');
   if (!st && ageDays > 60) return out('old', 0, 'পুরোনো অর্ডার');
+  if (st === 'no response') return out('active', 0, 'আপনার ফোন কলের অপেক্ষায়');
   return out('active', 0, 'অর্ডার পেয়েছি');
 }
 
@@ -85,7 +86,7 @@ function orderTrackEta_(view, district, orderedMs, tracking, nowMs) {
 
 /** A change is possible only while the parcel is still with us. */
 function orderTrackCanRequest_(r) {
-  return /^(pending|confirmed|processing|)$/i.test(String(r[9] || '').trim()) &&
+  return /^(pending|no response|confirmed|processing|)$/i.test(String(r[9] || '').trim()) &&
     !String(r[10] || '').trim() && !String(r[11] || '').trim();
 }
 

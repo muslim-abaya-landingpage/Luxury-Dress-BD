@@ -19,7 +19,7 @@
   function statusGroup(status) {
     var s = text(status).toLowerCase();
     if (s === 'delivered') return 'delivered';
-    if (['pending', 'confirmed', 'shipped'].indexOf(s) !== -1) return 'active';
+    if (['pending', 'no response', 'confirmed', 'shipped'].indexOf(s) !== -1) return 'active';
     if (['cancelled', 'canceled'].indexOf(s) !== -1) return 'cancelled';
     if (s === 'fake') return 'fake';
     if (['returned', 'return'].indexOf(s) !== -1) return 'returned';

@@ -67,7 +67,7 @@ function custOrderId_(rawText) {
 }
 
 function custStatusBn_(status) {
-  var map = { Pending: 'অর্ডার পেয়েছি, নিশ্চিত করার অপেক্ষায়', Confirmed: 'নিশ্চিত হয়েছে ✓', Processing: 'প্যাকিং চলছে',
+  var map = { Pending: 'অর্ডার পেয়েছি, নিশ্চিত করার অপেক্ষায়', 'No Response': 'অর্ডার পেয়েছি, ফোনে কথা বলে নিশ্চিত করার অপেক্ষায়', Confirmed: 'নিশ্চিত হয়েছে ✓', Processing: 'প্যাকিং চলছে',
     Shipped: 'কুরিয়ারে পাঠানো হয়েছে 🚚', Delivered: 'ডেলিভারি হয়েছে ✅', Cancelled: 'বাতিল হয়েছে', Fake: 'যাচাইয়ের অপেক্ষায়' };
   return map[String(status || 'Pending')] || String(status);
 }

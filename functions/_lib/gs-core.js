@@ -1179,7 +1179,7 @@ function getRealityDashboardData() {
     if (rowDay === todayKey) {
       stats.totalToday++;
       stats.todayRevenue += total;
-      if (orderStatusLc === 'pending') stats.pending++;
+      if (orderStatusLc === 'pending' || orderStatusLc === 'no response') stats.pending++;
       else if (orderStatusLc === 'shipped') stats.shipped++;
       else if (orderStatusLc === 'delivered') stats.delivered++;
       else if (orderStatusLc === 'cancelled') stats.cancelled++;
@@ -1894,7 +1894,8 @@ function syncProductListDropdown_() {
 }
 
 function getOrderStatusOptions_() {
-  return ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
+  // No Response: called, nobody answered. Still an open, unconfirmed order (never a Meta Purchase).
+  return ['Pending', 'No Response', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
 }
 
 function setupOrderStatusDropdown_(sheet) {
@@ -4996,7 +4997,7 @@ function sendDailySummaryEmail_() {
       orders++;
       revenue += parseSignedOrderAmount_(r[7]);
       var status = String(r[9] || '').toLowerCase();
-      if (!status || status.indexOf('pending') !== -1) pending++;
+      if (!status || status.indexOf('pending') !== -1 || status === 'no response') pending++;
       if (status.indexOf('deliver') !== -1) delivered++;
     }
     var body = 'গতকালের (' + yKey + ') সেলস সামারি:\n\n' +
@@ -5058,8 +5059,8 @@ function findStuckOrders_(data, nowMs) {
     var courier = String(r[12] || '').toLowerCase().trim();
     var sent = !!(String(r[10] || '').trim() || String(r[11] || '').trim());
     var total = parseSignedOrderAmount_(r[7]);
-    if ((st === 'pending' || st === 'confirmed' || st === 'processing') && !sent && age >= STUCK_UNSENT_DAYS_) {
-      out.push({ orderId: id, total: total, age: age, why: age + ' দিন ধরে ' + (st === 'pending' ? 'Pending' : (st === 'processing' ? 'Processing' : 'Confirmed')) + ', কুরিয়ারে পাঠানো হয়নি' });
+    if ((st === 'pending' || st === 'no response' || st === 'confirmed' || st === 'processing') && !sent && age >= STUCK_UNSENT_DAYS_) {
+      out.push({ orderId: id, total: total, age: age, why: age + ' দিন ধরে ' + (st === 'pending' ? 'Pending' : st === 'no response' ? 'No Response' : (st === 'processing' ? 'Processing' : 'Confirmed')) + ', কুরিয়ারে পাঠানো হয়নি' });
     } else if (sent && age >= STUCK_COURIER_DAYS_ && !/^(delivered|partial_delivered|cancelled)$/.test(courier) && st !== 'cancelled' && st !== 'fake') {
       out.push({ orderId: id, total: total, age: age, why: age + ' দিন আগে কুরিয়ারে গেছে, Steadfast স্ট্যাটাস এখনো "' + (courier || 'নেই') + '"' });
     }
@@ -8481,7 +8482,7 @@ function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
     target = 'RESERVED';
   } else if (status === 'Delivered') {
     target = 'SOLD';
-  } else if (status === 'Pending' && currentStage === 'RESERVED') {
+  } else if ((status === 'Pending' || status === 'No Response') && currentStage === 'RESERVED') {
     target = 'RELEASED';
   } else {
     return; // Pending/Shipped-এ নতুন reserve নয়; Confirmed→Shipped হলে reserve বহাল থাকে
@@ -9603,7 +9604,7 @@ var ADM_COL_COURIER = 46;
 var ADM_COL_TEST_ORDER = 47;
 var ADM_LAST_COL = 46;
 
-var ADM_STATUSES = ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
+var ADM_STATUSES = ['Pending', 'No Response', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
 
 function admExtraHeaders_() {
   return ['Admin Note', 'Courier Note', 'Advance', 'Discount', 'Assigned To', 'Source', 'Courier'];
@@ -9854,7 +9855,7 @@ function admHistoryBucket_(status, courierStatus) {
   if (st === 'fake') return 'fake';
   if (st === 'cancelled' || cs === 'cancelled') return 'cancelled';
   if (cs.indexOf('return') !== -1) return 'returned';
-  if (st === 'pending') return 'pending';
+  if (st === 'pending' || st === 'no response') return 'pending';
   return 'active';
 }
 
@@ -9893,7 +9894,7 @@ function admHistoryForPhone_(rows, phone, skipOrderId) {
     else if (st === 'fake') stats.fake++;
     else if (st === 'cancelled' || cs === 'cancelled') stats.cancelled++;
     else if (cs.indexOf('return') !== -1) stats.returned++;
-    else if (st === 'pending') stats.pending++;
+    else if (st === 'pending' || st === 'no response') stats.pending++;
     else stats.active++;
     if (recent.length < 8) {
       recent.push({
@@ -9929,7 +9930,7 @@ function admCustomerProfile_(prior, status, blocked) {
   var stats = prior || admEmptyHistoryStats_();
   var rr = admRiskFromStats_(stats);
   var st = String(status || 'Pending').trim().toLowerCase();
-  var pending = !st || st === 'pending';
+  var pending = !st || st === 'pending' || st === 'no response';
   return {
     customer: {
       type: stats.total === 0 ? 'new' : stats.delivered > 0 ? 'returning' : 'repeat',
@@ -10044,7 +10045,7 @@ function adminCourierPerformance_(e) {
 var ADM_OLD_RECORD_DAYS = 45;
 function admIsOldRecord_(r) {
   if (!/^MA-LEGACY-/i.test(String(r[8] || '').trim())) return false;
-  if (!/^(|pending|confirmed|processing|shipped)$/.test(String(r[9] || '').trim().toLowerCase())) return false;
+  if (!/^(|pending|no response|confirmed|processing|shipped)$/.test(String(r[9] || '').trim().toLowerCase())) return false;
   var day = dayKeyFromCell_(r[0]);
   return !!day && day < Utilities.formatDate(new Date(Date.now() - ADM_OLD_RECORD_DAYS * 86400000), 'GMT+6', 'yyyy-MM-dd');
 }

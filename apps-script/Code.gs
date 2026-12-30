@@ -1172,7 +1172,7 @@ function getRealityDashboardData() {
     if (rowDay === todayKey) {
       stats.totalToday++;
       stats.todayRevenue += total;
-      if (orderStatusLc === 'pending') stats.pending++;
+      if (orderStatusLc === 'pending' || orderStatusLc === 'no response') stats.pending++;
       else if (orderStatusLc === 'shipped') stats.shipped++;
       else if (orderStatusLc === 'delivered') stats.delivered++;
       else if (orderStatusLc === 'cancelled') stats.cancelled++;
@@ -1887,7 +1887,8 @@ function syncProductListDropdown_() {
 }
 
 function getOrderStatusOptions_() {
-  return ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
+  // No Response: called, nobody answered. Still an open, unconfirmed order (never a Meta Purchase).
+  return ['Pending', 'No Response', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled', 'Fake'];
 }
 
 function setupOrderStatusDropdown_(sheet) {
@@ -4989,7 +4990,7 @@ function sendDailySummaryEmail_() {
       orders++;
       revenue += parseSignedOrderAmount_(r[7]);
       var status = String(r[9] || '').toLowerCase();
-      if (!status || status.indexOf('pending') !== -1) pending++;
+      if (!status || status.indexOf('pending') !== -1 || status === 'no response') pending++;
       if (status.indexOf('deliver') !== -1) delivered++;
     }
     var body = 'গতকালের (' + yKey + ') সেলস সামারি:\n\n' +
@@ -5051,8 +5052,8 @@ function findStuckOrders_(data, nowMs) {
     var courier = String(r[12] || '').toLowerCase().trim();
     var sent = !!(String(r[10] || '').trim() || String(r[11] || '').trim());
     var total = parseSignedOrderAmount_(r[7]);
-    if ((st === 'pending' || st === 'confirmed' || st === 'processing') && !sent && age >= STUCK_UNSENT_DAYS_) {
-      out.push({ orderId: id, total: total, age: age, why: age + ' দিন ধরে ' + (st === 'pending' ? 'Pending' : (st === 'processing' ? 'Processing' : 'Confirmed')) + ', কুরিয়ারে পাঠানো হয়নি' });
+    if ((st === 'pending' || st === 'no response' || st === 'confirmed' || st === 'processing') && !sent && age >= STUCK_UNSENT_DAYS_) {
+      out.push({ orderId: id, total: total, age: age, why: age + ' দিন ধরে ' + (st === 'pending' ? 'Pending' : st === 'no response' ? 'No Response' : (st === 'processing' ? 'Processing' : 'Confirmed')) + ', কুরিয়ারে পাঠানো হয়নি' });
     } else if (sent && age >= STUCK_COURIER_DAYS_ && !/^(delivered|partial_delivered|cancelled)$/.test(courier) && st !== 'cancelled' && st !== 'fake') {
       out.push({ orderId: id, total: total, age: age, why: age + ' দিন আগে কুরিয়ারে গেছে, Steadfast স্ট্যাটাস এখনো "' + (courier || 'নেই') + '"' });
     }
@@ -8474,7 +8475,7 @@ function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
     target = 'RESERVED';
   } else if (status === 'Delivered') {
     target = 'SOLD';
-  } else if (status === 'Pending' && currentStage === 'RESERVED') {
+  } else if ((status === 'Pending' || status === 'No Response') && currentStage === 'RESERVED') {
     target = 'RELEASED';
   } else {
     return; // Pending/Shipped-এ নতুন reserve নয়; Confirmed→Shipped হলে reserve বহাল থাকে

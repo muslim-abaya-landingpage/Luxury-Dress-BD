@@ -163,3 +163,12 @@ test('OnlyIfNotSent: an order already with a courier is not cancelled and nothin
   assert.equal(upd(returned, { Status: 'Cancelled' }).ok, true);
   assert.equal(returned.row[9], 'Cancelled');
 });
+
+test('No Response is an open status: no phone check, no Purchase, no parcel', () => {
+  const c = setup();
+  const r = upd(c, { Status: 'No Response' });
+  assert.equal(r.ok, true, JSON.stringify(r));
+  assert.equal(c.row[9], 'No Response');
+  assert.deepEqual(c.calls, []);
+  assert.equal(upd(c, { Status: 'Confirmed' }).error, 'CALL_VERIFY_REQUIRED');
+});

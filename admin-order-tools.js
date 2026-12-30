@@ -88,7 +88,7 @@
   function canAskAdvance(o) {
     if (!o || !waPhone(o.phone) || num(o.advance) > 0 || num(o.charge) <= 0) return false;
     if (text(o.tracking) || text(o.consignmentId)) return false;
-    return /^(pending|confirmed|)$/i.test(text(o.status));
+    return /^(pending|no response|confirmed|)$/i.test(text(o.status));
   }
   function waText(o, message) { var p = waPhone(o && o.phone); return p ? "https://wa.me/" + p + "?text=" + encodeURIComponent(message) : ""; }
   function advanceUrl(o) { return canAskAdvance(o) ? waText(o, advanceMessage(o)) : ""; }
@@ -126,7 +126,7 @@
     if (s === "fake") return "fake";
     if (s === "cancelled" || s === "canceled") return "cancelled";
     if (s === "returned" || s === "return") return "returned";
-    if (/^(pending|confirmed|shipped)$/.test(s) || !s) return "active";
+    if (/^(pending|no response|confirmed|shipped)$/.test(s) || !s) return "active";
     return "unknown";
   }
 
@@ -505,12 +505,14 @@
   function paintBulk() {
     var bar = $("otBulk"); if (!bar) return;
     var n = selectedOrders().length;
-    bar.hidden = n === 0;
+    // The Orders page has its own always-visible bar; this one then only holds the actions it runs.
+    bar.hidden = n === 0 || !!$("ordBulkBar");
+    paintBulkBar(n);
     $("otBulkCount").textContent = n + "টি নির্বাচিত";
   }
 
   // ── Bulk: Status / Source / Assign employee / Assign courier (free — শুধু শিটে লেখে, কোনো API খরচ নেই) ──
-  var ORDER_STATUS_LIST = ["Pending", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "Fake"];
+  var ORDER_STATUS_LIST = ["Pending", "No Response", "Confirmed", "Processing", "Shipped", "Delivered", "Cancelled", "Fake"];
   var COURIER_NAME_LIST = ["Steadfast", "Pathao", "RedX", "Paperfly", "Manual"];
 
   /** Shows a button-grid picker in the shared modal; "__other__" prompts for free text before done() runs. */
@@ -595,6 +597,89 @@
       toast(ok + "টি অর্ডার আপডেট হয়েছে" + (failed.length ? " · ব্যর্থ: " + failed.join("; ") : ""), failed.length > 0);
       var r = $("ordRefresh"); if (r) r.click();
     });
+  }
+
+  // ── The Orders page's bar: choose one or more changes, press Apply once ──
+  var BAR_FIELDS = [["ordBulkStatus", "Status"], ["ordBulkSource", "Source"], ["ordBulkAssign", "AssignedTo"], ["ordBulkCourier", "Courier"]];
+  var barBusy = false;
+  function fillSelect(id, options) {
+    var sel = $(id); if (!sel) return;
+    sel.innerHTML = '<option value="">' + esc(sel.options[0].textContent) + "</option>" + options.map(function (o) {
+      return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + "</option>";
+    }).join("");
+  }
+  function paintBulkBar(n) {
+    if (!$("ordBulkBar")) return;
+    $("ordSelected").textContent = "Selected (" + n + ")";
+    ["ordBulkSms", "ordBulkPrint", "ordBulkApply"].forEach(function (id) { $(id).disabled = !n || barBusy; });
+    $("ordBulkClear").hidden = !n;
+  }
+  /** What Apply will do: the fields to save on every order, and a courier action to run afterwards. */
+  function barPlan(values) {
+    var fields = {}, then = "";
+    BAR_FIELDS.forEach(function (f) {
+      var v = text(values[f[0]]); if (!v) return;
+      if (f[1] === "Courier" && v.indexOf("set:") !== 0) { then = v; return; }
+      fields[f[1]] = v === "set:" || v === "none" ? "" : v.replace(/^set:/, "");
+    });
+    return { fields: fields, then: then };
+  }
+  function applyBar() {
+    var list = selectedOrders(), values = {};
+    BAR_FIELDS.forEach(function (f) { values[f[0]] = $(f[0]).value; });
+    var plan = barPlan(values), names = Object.keys(plan.fields), btn = $("ordBulkApply");
+    if (!list.length || barBusy) return;
+    if (!names.length && !plan.then) { toast("Choose a change first.", true); return; }
+    if (/^(Cancelled|Fake)$/.test(plan.fields.Status || "") && !confirm("Mark " + list.length + " order(s) as " + plan.fields.Status + "?")) return;
+    var runThen = function () { var b = $({ send: "otSendSel", sync: "otSyncSel" }[plan.then]); if (b) b.click(); };
+    var reset = function () { BAR_FIELDS.forEach(function (f) { $(f[0]).value = ""; }); };
+    if (!names.length) { reset(); runThen(); return; }
+    barBusy = true; btn.disabled = true;
+    var ok = 0, failed = [];
+    list.reduce(function (p, o, i) {
+      return p.then(function () {
+        btn.textContent = "Saving " + (i + 1) + "/" + list.length + "…";
+        var fields = Object.assign({ OrderId: o.orderId }, plan.fields);
+        if ("Status" in plan.fields && cancelsUnsent(o, plan.fields.Status)) fields.OnlyIfNotSent = "1";
+        return root.MaAdmin.call("AdminOrderUpdate", fields).then(function () { ok++; }, function (err) {
+          failed.push(o.orderId + ": " + (err && err.message || "failed"));
+        });
+      });
+    }, Promise.resolve()).then(function () {
+      barBusy = false; btn.textContent = "Apply";
+      toast(ok + " order(s) updated" + (failed.length ? " · failed: " + failed.join("; ") : ""), failed.length > 0);
+      if (!failed.length) reset();
+      paintBulk();
+      if (plan.then && !failed.length) runThen();
+      else { var r = $("ordRefresh"); if (r) r.click(); }
+    });
+  }
+  function initBulkBar() {
+    if (!$("ordBulkBar")) return;
+    fillSelect("ordBulkStatus", ORDER_STATUS_LIST.map(function (s) { return [s, s]; }));
+    fillSelect("ordBulkSource", ["Website", "Phone", "Facebook", "Messenger", "Instagram", "WhatsApp", "Manual"].map(function (s) { return [s, s]; }));
+    fillSelect("ordBulkCourier", [["send", "Send to Steadfast"], ["sync", "Sync courier status"]].concat(
+      COURIER_NAME_LIST.map(function (c) { return ["set:" + c, "Set courier: " + c]; }), [["set:", "Clear courier name"]]));
+    // Staff names are read once, when the list is first needed.
+    var staffAsked = false;
+    var askStaff = function () {
+      if (staffAsked) return; staffAsked = true;
+      root.MaAdmin.call("AdminOrderStaff", {}).then(function (r) {
+        var seen = {}, names = ((r && r.staff) || []).concat(ordersNow().map(function (o) { return o.assignedTo; }))
+          .map(text).filter(function (n) { if (!n || seen[n]) return false; seen[n] = true; return true; });
+        var keep = $("ordBulkAssign").value;
+        fillSelect("ordBulkAssign", names.map(function (n) { return [n, n]; }).concat([["none", "Unassign"]]));
+        $("ordBulkAssign").value = keep;
+      }, function () { staffAsked = false; });
+    };
+    fillSelect("ordBulkAssign", [["none", "Unassign"]]);
+    $("otSelAll").addEventListener("change", askStaff);
+    $("ordBody").addEventListener("change", askStaff);
+    $("ordBulkAssign").addEventListener("focus", askStaff);
+    $("ordBulkApply").addEventListener("click", applyBar);
+    $("ordBulkPrint").addEventListener("click", function () { $("otPrintSel").click(); });
+    $("ordBulkSms").addEventListener("click", function () { $("otSmsSel").click(); });
+    $("ordBulkClear").addEventListener("click", function () { $("otClearSel").click(); });
   }
 
   function decorateRows() {
@@ -709,6 +794,7 @@
     var custBtn = $("ordExportCustomers");
     if (custBtn) custBtn.addEventListener("click", function () { exportCustomersCsv(ordersNow()); });
     document.addEventListener("ma-orders-rendered", function () { if (all) all.checked = false; decorateRows(); paintReport(); });
+    initBulkBar();
     decorateRows();
   }
 

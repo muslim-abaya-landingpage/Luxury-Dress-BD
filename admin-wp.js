@@ -147,7 +147,29 @@
         children.appendChild(cacheLink);
       }
     }
-    // Keyboard: the flyout opens on focus (CSS :focus-within); Escape closes it.
+    // A group's top link opens and closes its submenu in place, one group at a time. 
+    var groups = sidebar.querySelectorAll('.adm-nav-group');
+    function setOpen(group, open) {
+      group.classList.toggle('is-open', open);
+      var top = group.querySelector('.adm-nav-top');
+      if (top) top.setAttribute('aria-expanded', String(open));
+    }
+    Array.prototype.forEach.call(groups, function (group) { setOpen(group, group.classList.contains('has-current')); });
+    sidebar.addEventListener('click', function (e) {
+      var top = e.target.closest && e.target.closest('.adm-nav-top');
+      if (!top || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+      e.preventDefault();
+      // From the icon-only menu: show the full menu again with this group open.
+      if (sidebar.classList.contains('is-collapsed') && window.matchMedia('(min-width:981px)').matches && collapse) {
+        collapse.click();
+        Array.prototype.forEach.call(groups, function (group) { setOpen(group, group === top.closest('.adm-nav-group')); });
+        return;
+      }
+      var mine = top.closest('.adm-nav-group'), open = !mine.classList.contains('is-open');
+      Array.prototype.forEach.call(groups, function (group) { setOpen(group, group === mine && open); });
+    });
+    if (collapse) collapse.addEventListener('click', function () { sidebar.scrollTop = 0; });
+    // Keyboard: Escape inside a submenu goes back to its group.
     sidebar.addEventListener('keydown', function (e) {
       if (e.key !== 'Escape') return;
       var group = e.target.closest && e.target.closest('.adm-nav-group');

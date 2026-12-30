@@ -89,8 +89,11 @@
       if (!pageAllowed(page, perms)) a.style.display = "none";
     });
     Array.prototype.forEach.call(document.querySelectorAll(".adm-nav-group"), function (group) {
-      var visible = Array.prototype.some.call(group.querySelectorAll("a[href]"), function (a) { return a.style.display !== "none"; });
-      if (!visible) group.style.display = "none";
+      var visible = Array.prototype.some.call(group.querySelectorAll(".adm-nav-children a[href]"), function (a) { return a.style.display !== "none"; });
+      if (!visible) { group.style.display = "none"; return; }
+      // The top link only opens the submenu, so it stays when any page inside is allowed.
+      var top = group.querySelector(".adm-nav-top");
+      if (top) top.style.display = "";
     });
   }
 

@@ -4297,3 +4297,50 @@ html:not([data-admin-theme="dark"]) .pm-wp-admin .pm-wp-subsubsub button.is-acti
   html.ma-mobile body .pn-head > .pn-spacer{display:none!important}
   html.ma-mobile body .pn-head > :is(a,button).pn-btn:not(.pn-menu-btn){flex:1 1 calc(33.33% - 10px)!important;width:auto!important;min-width:0!important;margin:0!important;padding-left:8px!important;padding-right:8px!important;text-align:center!important;justify-content:center!important}
 }
+
+/* ======================================================================
+   Navy menu with coloured icons (30 Dec 2026) — one look on every admin page.
+   Submenus open in place under their group (admin-wp.js adds .is-open).
+   ====================================================================== */
+html.wp-admin-shell{--wp-menu:#15203f;--wp-menu-dark:#101a35;--wp-menu-text:#eef2fb;--wp-sub-text:#c3cce2;--wp-menu-icon:#c3cce2;--wp-highlight:#ffffff}
+html.wp-admin-shell body .adm-sidebar{background:#15203f!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-brand{border-bottom:1px solid #2b3a63!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-brand-text .t2{color:#aab5d0!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-nav{gap:2px!important;padding:12px 10px!important;flex:0 0 auto!important;overflow:visible!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item:not(.adm-nav-child){
+  min-height:42px!important;padding:0 12px!important;gap:12px!important;border-radius:8px!important;
+  background:none!important;box-shadow:none!important;color:#eef2fb!important;font-size:14px!important;font-weight:600!important;
+}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item:not(.adm-nav-child) > svg,
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child) > svg,
+html.wp-admin-shell body .adm-sidebar .adm-nav-group.has-current > .adm-nav-top > svg,
+html.wp-admin-shell body .adm-sidebar .adm-nav-group:hover > .adm-nav-top > svg{color:var(--nav-tone,#c3cce2)!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item:not(.adm-nav-child):is(:hover,:focus-visible){background:rgba(255,255,255,.08)!important;color:#fff!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child),
+html.wp-admin-shell body .adm-sidebar .adm-nav-group.has-current > .adm-nav-top{background:rgba(255,255,255,.14)!important;color:#fff!important;box-shadow:none!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item:focus-visible{outline:2px solid #d99a2b!important;outline-offset:-2px}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-item.is-current:not(.adm-nav-child)::after{display:none!important}
+/* The arrow on groups. */
+html.wp-admin-shell body .adm-sidebar:not(.is-collapsed) .adm-nav-group > .adm-nav-top::after{
+  content:""!important;display:block!important;position:static!important;flex:none;width:7px;height:7px;margin:-4px 3px 0 auto!important;
+  border:solid #aab5d0!important;border-width:0 2px 2px 0!important;transform:rotate(45deg);
+}
+html.wp-admin-shell body .adm-sidebar:not(.is-collapsed) .adm-nav-group.is-open > .adm-nav-top::after{margin-top:4px!important;transform:rotate(225deg)}
+/* Submenus in place: closed until opened, no hover flyout while the full menu shows. */
+html.wp-admin-shell body .adm-sidebar:not(.is-collapsed) .adm-nav-group > .adm-nav-children{
+  display:none!important;position:static!important;width:auto!important;margin:3px 0 6px 21px!important;padding:0 0 0 10px!important;
+  border:0!important;border-left:1px solid #46547c!important;border-radius:0!important;background:none!important;box-shadow:none!important;
+}
+html.wp-admin-shell body .adm-sidebar:not(.is-collapsed) .adm-nav-group.is-open > .adm-nav-children{display:block!important}
+html.wp-admin-shell body .adm-sidebar .adm-nav-child{
+  min-height:34px!important;padding:0 10px!important;border-radius:6px!important;background:none!important;box-shadow:none!important;
+  color:#c3cce2!important;font-size:13px!important;font-weight:500!important;
+}
+html.wp-admin-shell body .adm-sidebar .adm-nav-child:is(:hover,:focus-visible){background:rgba(255,255,255,.08)!important;color:#fff!important}
+html.wp-admin-shell body .adm-sidebar .adm-nav-child.is-current{color:#fff!important;font-weight:700!important;background:rgba(255,255,255,.08)!important}
+/* The icon-only menu scrolls, which cut the old flyouts off: a click brings the full menu back instead. */
+html.wp-admin-shell body .adm-sidebar.is-collapsed .adm-nav-group > .adm-nav-children{display:none!important}
+html.wp-admin-shell body .adm-sidebar .adm-sidebar-foot{flex:none!important;border-top:1px solid #2b3a63!important}
+/* The open submenu can make the menu taller than the screen. */
+html.wp-admin-shell body .adm-sidebar:not(.is-collapsed){overflow-x:hidden!important;overflow-y:auto!important;scrollbar-width:thin}
+@media (max-width:980px){html.wp-admin-shell body .adm-sidebar .adm-sidebar-item:not(.adm-nav-child){min-height:46px!important}html.wp-admin-shell body .adm-sidebar .adm-nav-child{min-height:42px!important}}

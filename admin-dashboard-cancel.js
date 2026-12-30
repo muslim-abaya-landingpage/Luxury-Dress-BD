@@ -10,7 +10,7 @@
   function withCourier(o) {
     return !!(text(o.tracking) || text(o.consignmentId) || !/^(|not[\s_-]*sent)$/i.test(text(o.courierStatus)));
   }
-  function canCancel(o) { return !!(o && text(o.orderId)) && !withCourier(o) && /^(|pending|confirmed|processing)$/.test(status(o)); }
+  function canCancel(o) { return !!(o && text(o.orderId)) && !withCourier(o) && /^(|pending|no response|confirmed|processing)$/.test(status(o)); }
   function canRestore(o) { return !!(o && text(o.orderId)) && !withCourier(o) && /^cancell?ed$/.test(status(o)); }
   /** Which button a row gets: "cancel", "restore" or "". */
   function actionFor(o) { return canCancel(o) ? "cancel" : canRestore(o) ? "restore" : ""; }
