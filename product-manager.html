@@ -2765,10 +2765,10 @@
         if (primary !== catKey) {
           list.splice(editTarget.index, 1);
           if (!products[primary]) products[primary] = [];
-          products[primary].push(p);
+          products[primary].unshift(p); // new in this category: shown first there, like a new upload
           setProductCategory(p, primary);
           // Keep "new product" / automatic-link flags when moving between categories.
-          editTarget = Object.assign({}, editTarget, { cat: primary, index: products[primary].length - 1 });
+          editTarget = Object.assign({}, editTarget, { cat: primary, index: 0 });
           // Option prices (e.g. Full Set / Abaya Only) belong to the old category's options: a category without
           // options (and a product without its own options) must not keep them.
           var newDefs = window.SITE_LINKS && window.SITE_LINKS.defaults && window.SITE_LINKS.defaults.byCategory && window.SITE_LINKS.defaults.byCategory[primary];
@@ -3785,7 +3785,7 @@
       moving.sort(function (a, b) { return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : b[1] - a[1]; }).forEach(function (ref) {
         var p = products[ref[0]].splice(ref[1], 1)[0];
         if (Array.isArray(p.extraCategories)) { p.extraCategories = p.extraCategories.filter(function (k) { return k !== target.key; }); if (!p.extraCategories.length) delete p.extraCategories; }
-        (products[target.key] = products[target.key] || []).push(p);
+        (products[target.key] = products[target.key] || []).unshift(p); // first in its new category, in their old order
         setProductCategory(p, target.key);
         ensureProductPriceByType(p, target.key);
       });

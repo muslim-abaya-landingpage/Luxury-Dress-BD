@@ -22,8 +22,12 @@ async function openMaroon(page, answers, beforeNavigation) {
   await page.goto('/product-manager.html');
   await page.waitForTimeout(500);
   await page.evaluate(() => { window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, { isReady: () => true, publish: (files) => { window.__published = files; return Promise.resolve({ ok: true }); } }); });
-  await page.locator('#pmAllRows tr').first().locator('.pm-row-title').click();
-  await expect(page.locator('.pm-wp-name')).toHaveValue('Maroon Abaya Set');
+  // By search: the owner's newest product is at the top of the list.
+  await page.locator('#pmAllSearch').fill('ABY-MAROON-1');
+  await expect(async () => {
+    await page.locator('#pmAllRows tr .pm-row-title').first().click();
+    await expect(page.locator('.pm-wp-name')).toHaveValue('Maroon Abaya Set', { timeout: 1500 });
+  }).toPass();
 }
 
 async function publishedBlock(page) {
@@ -444,6 +448,12 @@ test('a product can be moved to every category: its own category data follows an
     await page.locator('.pm-wp-edit button', { hasText: /^Update$/ }).first().click();
     const block = await publishedBlock(page);
     expect(block, key).toContain(`category: "${key}"`);
+    // First in its new category.
+    const first = await page.evaluate((k) => {
+      const w = {}; new Function('window', window.__published.find((f) => f.path === 'category-products.js').content)(w);
+      return w.CATEGORY_PRODUCTS[k][0].id;
+    }, key);
+    expect(first, key).toBe('ABY-MAROON-1');
     await expect(page.locator('.pm-wp-edit')).toContainText(/Saved/);
     from = key;
   }
