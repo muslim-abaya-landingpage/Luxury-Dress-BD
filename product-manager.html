@@ -205,7 +205,7 @@
   var lazyScripts = Object.create(null);
   var quickUploadOptions = null;
   var quickUploadMounted = false;
-  var VARIATIONS_SRC = "product-variations-admin.js?v=20261231-stock-batch";
+  var VARIATIONS_SRC = "product-variations-admin.js?v=20261231-stock-switch";
   function loadScriptOnce(src) {
     if (lazyScripts[src]) return lazyScripts[src];
     lazyScripts[src] = new Promise(function (resolve, reject) {
@@ -2066,6 +2066,17 @@
       }).then(function (result) {
         if (editTarget) { editTarget.isNew = false; editTarget.autoId = false; editTarget.origImage = String(p.image || ""); }
         var flush = window.MaVariationsAdmin && window.MaVariationsAdmin.hasPendingStock() ? window.MaVariationsAdmin.flushStock() : Promise.resolve("");
+        // Typed variation quantities turn a switched-off product back on, like the Quantity box does (syncStockCount).
+        // The switch may still be under the product's earlier ID when the link was changed in this session.
+        var switchedOff = [String(p.id)].concat(Array.isArray(p.formerIds) ? p.formerIds.map(String) : []).some(function (id) { return liveStockOverrides[id] === false; });
+        if (switchedOff && window.MaVariationsAdmin && window.MaVariationsAdmin.hasTypedQuantity()) {
+          flush = flush.then(function (note) {
+            if (/NOT saved|not saved/.test(note)) return note;
+            return publishStockChanges([p], true, function () {}).then(function (ok) {
+              return note + (ok ? " It was switched to Out of stock before; it is In stock now." : " Still switched to Out of stock — set In stock in Inventory.");
+            });
+          });
+        }
         return flush.then(function (stockNote) {
           stockNote = restockNote + stockNote; restockNote = "";
           // Publish / Save Draft changed the status: redraw the screen so the Publish box shows the new status

@@ -64,3 +64,17 @@ test('Publish on a draft: the Publish box then shows Published / Update and the 
   const block = file.slice(file.indexOf('"ABY-MAROON-1"'), file.indexOf('\n    }', file.indexOf('"ABY-MAROON-1"')));
   expect(block).not.toContain('status:');
 });
+
+test('typing variation quantities on a switched-off product turns it back In stock', async ({ page }) => {
+  await open(page);
+  await page.selectOption('#pmProductType', 'variable');
+  await page.click('[data-etab="variations"]');
+  await page.click('[data-pv="generate"]');
+  const vars = page.locator('[data-epanel="variations"] .pmw-var');
+  await vars.first().locator('[data-pv="edit"]').click();
+  await vars.first().locator('[data-pv="manage"]').check();
+  await vars.first().locator('[data-pv="stock"]').fill('15');
+  await page.locator('#pmEditUpdate').click();
+  await expect(page.locator('#pmEditNote')).toContainText('it is In stock now');
+  expect(await stockSets(page)).toEqual([{ ProductIds: '["ABY-MAROON-1"]', InStock: 'true' }]);
+});

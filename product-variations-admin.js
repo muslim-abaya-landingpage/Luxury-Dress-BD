@@ -842,6 +842,8 @@
       return " Stock saved for " + (res.skipped && res.applied != null ? res.applied : counted) + " variation(s)." + (res.skipped ? " " + res.skipped + " skipped: check the stock panel." : "");
     }).catch(function (err) { return " Stock was NOT saved (" + ((err && err.message) || "error") + "): press Update again."; });
   }
+  /** A quantity above 0 was typed and not saved yet: the owner is selling this product. */
+  function hasTypedQuantity() { return Object.keys(shared.stockEdits).some(function (k) { return parseInt(shared.stockEdits[k], 10) > 0; }); }
   function hasPendingStock() { return Object.keys(shared.stockEdits).length > 0 || !!(renames && Object.keys(renames.map).length); }
 
   g.MaVariationsAdmin = {
@@ -849,6 +851,7 @@
     renderAttributes: renderAttributes,
     flushStock: flushStock,
     hasPendingStock: hasPendingStock,
+    hasTypedQuantity: hasTypedQuantity,
     renameColors: renameColors,
     attributeDefs: attributeDefs,
     parseRow: parseRow,
