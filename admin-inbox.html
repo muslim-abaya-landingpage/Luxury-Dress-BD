@@ -868,6 +868,17 @@
         });
       }
 
+      // Chats read or answered in the Messenger app / Business Suite: Facebook is asked, and the list is drawn again
+      // when something changed. Quiet on errors; the server itself limits how often Facebook is asked.
+      var syncing = false;
+      function syncFacebook() {
+        if (syncing) return Promise.resolve();
+        syncing = true;
+        return MaAdmin.inboxCall('InboxSync', {}).then(function (res) {
+          if (res && res.changed) return loadList();
+        }).catch(function () {}).then(function () { syncing = false; });
+      }
+
       function findContact(pageId, psid) {
         for (var i = 0; i < contacts.length; i++) {
           if (contacts[i].pageId === pageId && contacts[i].psid === psid) return contacts[i];
@@ -1844,6 +1855,7 @@
           ticks++;
           // In another tab: every 3rd tick (90 s), so the new-message beep and tab count still work.
           if (document.visibilityState === 'visible' || ticks % 3 === 0) loadList();
+          if (document.visibilityState === 'visible' && ticks % 2 === 0) syncFacebook();
           if (active && $('ibxWindow')) { var c = findContact(active.pageId, active.psid); if (c) $('ibxWindow').innerHTML = windowHtml(c); }
         }, POLL_MS);
       }
@@ -1858,7 +1870,7 @@
             if (res && Array.isArray(res.replies) && res.replies.length) serverQuick = res.replies;
             return loadAds().then(renderAdStrip);
           });
-        }).catch(function () {});
+        }).catch(function () {}).then(syncFacebook);
         startPolling();
         loadSupportCounts();
         setInterval(function () { if (document.visibilityState === 'visible') loadSupportCounts(); }, 60000);

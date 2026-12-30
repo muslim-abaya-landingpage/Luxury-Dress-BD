@@ -1010,7 +1010,7 @@ var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
-  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice'] },
+  { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice', 'InboxSync'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
   { key: 'reviews.manage', label: 'রিভিউ অনুমোদন', types: ['AdminReviewList', 'AdminReviewStatus'] }
@@ -7014,6 +7014,7 @@ function handleInboxRequest_(type, e) {
   if (type === 'InboxVoice') return inboxMedia_(e, v, 'audio');
   if (type === 'InboxReact') return inboxReact_(e);
   if (type === 'InboxAds') return inboxAds_();
+  if (type === 'InboxSync') return inboxSyncFacebook_(); // InboxSync.gs
   if (type === 'InboxAdProduct') return inboxAdProduct_(e, v);
   if (type === 'InboxQuickGet') return inboxQuickGet_();
   if (type === 'InboxQuickSave') return inboxQuickSave_(e);
@@ -7197,7 +7198,8 @@ function inboxThread_(e) {
     if (String(r[2]) !== psid || String(r[1]) !== pageId) continue;
     msgs.push({ time: formatCell_(r[0]), timeMs: msgrCellMs_(r[0]), direction: String(r[3] || ''), text: String(r[4] || ''), by: String(r[6] || ''), attachments: msgrAttachments_(r[7]), mid: String(r[5] || ''), replyTo: String(r[8] || ''), reactions: msgrReactions_(r[9]) });
   }
-  msgs.reverse();
+  // By time: a reply fetched later from Facebook (InboxSync.gs) belongs where it was sent.
+  msgs = msgs.reverse().map(function (m, at) { return { m: m, at: at }; }).sort(function (a, b) { return a.m.timeMs - b.m.timeMs || a.at - b.at; }).map(function (x) { return x.m; });
   var sh = msgrContactsSheet_();
   var cValues = sh.getDataRange().getValues();
   var rowNum = msgrFindContactRow_(cValues, pageId, psid);

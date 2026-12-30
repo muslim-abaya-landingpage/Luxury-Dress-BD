@@ -102,7 +102,7 @@
     var key = read ? readKey(fields) : "";
     var flightKey = fields.Token + ":" + key;
     if (read && inFlight[flightKey]) return inFlight[flightKey];
-    if (!read && fields.Token && fields.RecordType !== "AdminVerify" && fields.RecordType !== "AdminPresence") clearReadCache();
+    if (!read && fields.Token && fields.RecordType !== "AdminVerify" && fields.RecordType !== "AdminPresence" && fields.RecordType !== "InboxSync") clearReadCache();
     var generation = cacheGeneration;
     var body = new URLSearchParams();
     Object.keys(fields).forEach(function (k) {
@@ -128,7 +128,7 @@
       if (read && res.ok && sameSession && generation === cacheGeneration) {
         try { sessionStorage.setItem(key, JSON.stringify({ token: fields.Token, at: Date.now(), result: res })); } catch (e) {}
       }
-      if (!read && fields.Token && fields.RecordType !== "AdminVerify" && fields.RecordType !== "AdminPresence") clearReadCache();
+      if (!read && fields.Token && fields.RecordType !== "AdminVerify" && fields.RecordType !== "AdminPresence" && fields.RecordType !== "InboxSync") clearReadCache();
       return res;
     });
     if (read) {
