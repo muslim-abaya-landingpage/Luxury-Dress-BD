@@ -1,6 +1,6 @@
 /* Fraud check window, shared by the order page and Create Order.
    Opens with this shop's own history (free). The other couriers are asked only when the button is pressed,
-   because each check uses one of the free daily SmartPOS checks. Nothing here blocks or changes an order. */
+   because the couriers allow only a limited number of checks. Nothing here blocks or changes an order. */
 (function (root) {
   "use strict";
   var C = root.MaCourierCheck, doc = root.document, box = null, cur = null, turn = 0;
@@ -48,7 +48,7 @@
         }).join("") + "</tbody></table></section></div>";
     }
     html += '<div class="ms-ask"><button type="button" class="ms-btn" data-couriers' + (cur.asking ? " disabled" : "") + ">" + (cur.asking ? "চেক হচ্ছে…" : cur.sp ? "আবার চেক করুন" : "সব কুরিয়ারে চেক করুন") + "</button><span>" +
-      (cur.spError ? '<span class="ms-error">' + esc(cur.spError) + "</span>" : cur.sp ? "উপরের হিসাব: সব কুরিয়ার (SmartPOS)।" : "উপরের হিসাব শুধু আপনার নিজের অর্ডার থেকে। বাটন চাপলে Steadfast, Pathao, RedX, Paperfly, CarryBee-এর তথ্যও আসবে; প্রতিবার দিনের ফ্রি কোটা থেকে ১টি কমে।") + "</span></div>";
+      (cur.spError ? '<span class="ms-error">' + esc(cur.spError) + "</span>" : cur.sp ? "উপরের হিসাব: " + esc(cur.sp.provider || "কুরিয়ার") + "।" + (cur.sp.lowestRate ? " সফলতার হার: সবচেয়ে কমটি।" : "") + (cur.sp.problems && cur.sp.problems.length ? " পাওয়া যায়নি: " + esc(cur.sp.problems.join(" · ")) : "") : "উপরের হিসাব শুধু আপনার নিজের অর্ডার থেকে। বাটন চাপলে আপনার Steadfast ও Pathao অ্যাকাউন্ট থেকে তথ্যও আসবে; Steadfast-এ চেকের সংখ্যা সীমিত।") + "</span></div>";
     body.innerHTML = html + recent(cur.own && cur.own.recent);
   }
   function askCouriers() {
@@ -60,7 +60,7 @@
       who.sp = r;
     }).catch(function (e) {
       var m = String((e && e.message) || "");
-      who.spError = "চেক করা যায়নি: " + m + (/NOT_CONFIGURED|key/i.test(m) ? " Setup & Status পেজে SmartPOS key সেভ করুন।" : "");
+      who.spError = "চেক করা যায়নি: " + m;
     }).then(function () { who.asking = false; if (mine === turn && who === cur) paint(); });
   }
   function start(phone, orderId, done) {

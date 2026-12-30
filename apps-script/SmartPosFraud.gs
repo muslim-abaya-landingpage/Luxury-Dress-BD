@@ -191,8 +191,8 @@ function checkSmartPosFraudForOrder_(e) {
     return { ok: false, error: 'ORDER_NOT_READY', message: 'শুধু Confirmed/Processing, ব্লকলিস্টে নেই এবং এখনো কুরিয়ারে না-পাঠানো অর্ডার যাচাই করা যাবে।' };
   }
   var phone = smartposPhone_(order.phone);
-  if (!phone) return { ok: false, error: 'INVALID_ORDER_PHONE', message: 'অর্ডারের ফোন নম্বরটি যাচাইয়ের উপযোগী নয়; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
-  var result = smartposCheckPhone_(phone);
+  if (!phone) return { ok: false, error: 'INVALID_ORDER_PHONE', message: 'অর্ডারের ফোন নম্বরটি যাচাইয়ের উপযোগী নয়; কোনো নম্বর কুরিয়ারে পাঠানো হয়নি।' };
+  var result = typeof courierCheckPhone_ === 'function' ? courierCheckPhone_(phone) : smartposCheckPhone_(phone); // CourierHistory.gs
   if (result.ok) result.orderId = String(order.orderId || '');
   return result;
 }
@@ -206,8 +206,8 @@ function checkSmartPosFraudForPhone_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
   var phone = smartposPhone_(param_(e, 'Phone'));
-  if (!phone) return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন; কোনো নম্বর SmartPOS-এ পাঠানো হয়নি।' };
-  return smartposCheckPhone_(phone);
+  if (!phone) return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন; কোনো নম্বর কুরিয়ারে পাঠানো হয়নি।' };
+  return typeof courierCheckPhone_ === 'function' ? courierCheckPhone_(phone) : smartposCheckPhone_(phone); // CourierHistory.gs
 }
 
 /** Shared SmartPOS lookup for one already-normalised phone. */

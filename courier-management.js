@@ -57,7 +57,7 @@
       var badge = isDelivered(o) ? 'delivered' : isReturned(o) ? 'returned' : isShipped(o) ? 'shipped' : ready ? 'ready' : 'pending';
       var label = isDelivered(o) ? 'Delivered' : isReturned(o) ? statusOf(o) : isShipped(o) ? statusOf(o) : ready ? 'পাঠানোর অপেক্ষায়' : String(o.status || 'Pending');
       var action = ready
-        ? '<div class="cm-action-group"><button class="cm-action cm-send" type="button" data-send="' + esc(o.orderId) + '">Steadfast-এ পাঠান</button><button class="cm-action cm-smartpos" type="button" data-smartpos="' + esc(o.orderId) + '" aria-label="' + esc(o.orderId) + ' অর্ডারের SmartPOS risk check">SmartPOS check</button></div>'
+        ? '<div class="cm-action-group"><button class="cm-action cm-send" type="button" data-send="' + esc(o.orderId) + '">Steadfast-এ পাঠান</button><button class="cm-action cm-smartpos" type="button" data-smartpos="' + esc(o.orderId) + '" aria-label="' + esc(o.orderId) + ' অর্ডারের SmartPOS risk check">কুরিয়ার রেকর্ড</button></div>'
         : tracking ? '<button class="cm-action cm-track" type="button" data-track="' + esc(o.orderId) + '">ট্র্যাক করুন</button>' : '<span class="cm-muted">—</span>';
       var check = ready
         ? '<input type="checkbox" class="cm-bulk-check" data-bulk-id="' + esc(o.orderId) + '"' + (state.bulkSelected[o.orderId] ? ' checked' : '') + '>'
@@ -304,9 +304,9 @@
     $('cmSmartPosOrder').textContent = (order.orderId || '') + ' · ' + (order.name || '');
     var body = $('cmSmartPosBody');
     if (error) {
-      body.textContent = 'যাচাই করা যায়নি: ' + error + (/SMARTPOS_NOT_CONFIGURED|key সেট করা নেই/i.test(error) ? '\n\nSetup & Status → SmartPOS Fraud Checker-এ আপনার key যাচাই করে Save করুন।' : '');
+      body.textContent = 'যাচাই করা যায়নি: ' + error;
     } else {
-      var lines = ['SmartPOS-এর decision-support ফলাফল (চূড়ান্ত fraud সিদ্ধান্ত নয়):'];
+      var lines = [(result.provider || 'কুরিয়ার') + '-এর তথ্য (চূড়ান্ত fraud সিদ্ধান্ত নয়):'];
       lines.push('ঝুঁকির স্তর: ' + riskLabel(result.risk || 'unknown'));
       if (result.score != null) lines.push('কুরিয়ার delivery-success score: ' + Number(result.score) + '%');
       if (result.totalParcel != null) lines.push('আগের মোট parcel: ' + Number(result.totalParcel));
@@ -319,12 +319,15 @@
         var parts = [];
         if (c.success != null) parts.push('সফল ' + Number(c.success));
         if (c.cancelled != null) parts.push('cancel/return ' + Number(c.cancelled));
-        if (c.total != null) parts.push('মোট ' + Number(c.total));
+        if (c.total != null) parts.push('মোট ' + Number(c.total)); else if (c.totalText) parts.push('মোট ' + c.totalText);
+        if (Number(c.reports) > 0) parts.push('অভিযোগ ' + Number(c.reports) + 'টি');
+        if (c.rating) parts.push('Pathao rating: ' + String(c.rating).replace('_', ' '));
         if (c.successRate != null) parts.push('সফলতা ' + Number(c.successRate) + '%');
         if (parts.length) lines.push(c.courier + ': ' + parts.join(' · '));
       });
+      if (result.problems && result.problems.length) lines.push('পাওয়া যায়নি: ' + result.problems.join(' · '));
       if (lines.length === 2) lines.push('এই API response-এ অতিরিক্ত parcel metrics পাওয়া যায়নি।');
-      lines.push('', 'এই ফল এই পেজে সাময়িকভাবে দেখানো হচ্ছে; sheet/database-এ সংরক্ষণ বা shipping auto-block করা হয় না। SmartPOS তাদের privacy policy অনুযায়ী score cache রাখতে পারে।');
+      lines.push('', 'এই ফল এই পেজে সাময়িকভাবে দেখানো হচ্ছে; sheet/database-এ সংরক্ষণ বা shipping auto-block করা হয় না।');
       body.textContent = lines.join('\n');
     }
     if (!$('cmSmartPosDialog').open) $('cmSmartPosDialog').showModal();
@@ -335,7 +338,7 @@
     button.disabled = true;
     button.textContent = 'যাচাই হচ্ছে…';
     $('cmSmartPosOrder').textContent = (order.orderId || '') + ' · ' + (order.name || '');
-    $('cmSmartPosBody').textContent = 'শুধু এই অর্ডারের ফোন নম্বর SmartPOS-এ পাঠিয়ে যাচাই হচ্ছে…';
+    $('cmSmartPosBody').textContent = 'শুধু এই অর্ডারের ফোন নম্বর আপনার কুরিয়ার অ্যাকাউন্টে যাচাই হচ্ছে…';
     if (!$('cmSmartPosDialog').open) $('cmSmartPosDialog').showModal();
     MaAdmin.checkSmartPosFraudForOrder(order.orderId).then(function (result) {
       renderSmartPosResult(order, result, '');
@@ -344,7 +347,7 @@
     }).finally(function () {
       state.smartPosBusy = '';
       button.disabled = false;
-      button.textContent = 'SmartPOS check';
+      button.textContent = 'কুরিয়ার রেকর্ড';
     });
   }
   function sendToCourier(order) {

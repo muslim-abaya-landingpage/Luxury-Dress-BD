@@ -2,8 +2,8 @@
  * Muslim Abaya — courier report card on the Add order page (admin-order-new.html).
  * 1) As soon as a valid 01XXXXXXXXX number is typed, this store's own order history is checked
  *    (AdminFraudCheck; free, no outside service).
- * 2) "সব কুরিয়ারে চেক করুন" asks SmartPOS for the number's history with Steadfast, Pathao, RedX,
- *    Paperfly, CarryBee… (AdminSmartPosPhoneCheck). Only on a click, so the free daily quota is not
+ * 2) "সব কুরিয়ারে চেক করুন" asks the shop's own Steadfast and Pathao accounts, and SmartPOS too when its key is
+ *    saved (AdminSmartPosPhoneCheck → CourierHistory.gs). Only on a click, so the daily limits are not
  *    spent by typing. Results are shown on this page only, never saved, and never block an order.
  * Pure helpers are exported for tests.
  */
@@ -37,12 +37,17 @@
       successRate: own.successRate == null ? null : own.successRate, own: true };
   }
 
+  var RATING = { excellent_customer: "খুব ভালো কাস্টমার", good_customer: "ভালো কাস্টমার", regular_customer: "নিয়মিত কাস্টমার", new_customer: "নতুন কাস্টমার", fraud_customer: "ঝুঁকিপূর্ণ কাস্টমার" };
+
   /** Courier rows from a SmartPOS result; the success rate is worked out when the provider leaves it out. */
   function courierRows(sp) {
     return ((sp && sp.couriers) || []).map(function (c) {
       var total = n(c.total), success = n(c.success), cancelled = n(c.cancelled), rate = n(c.successRate);
       if (rate == null && total != null && success != null) rate = pct(success, total);
-      return { courier: c.courier, total: total, success: success, cancelled: cancelled, successRate: rate == null ? null : Math.round(rate) };
+      var row = { courier: c.courier, total: total == null && c.totalText ? c.totalText : total, success: success, cancelled: cancelled, successRate: rate == null ? null : Math.round(rate) };
+      var note = [RATING[c.rating] || "", n(c.reports) ? n(c.reports) + "টি অভিযোগ" : ""].filter(Boolean).join(" · ");
+      if (note) row.courier += " (" + note + ")";
+      return row;
     });
   }
 
@@ -54,13 +59,16 @@
     if (sp && sp.ok !== false) {
       var rows = courierRows(sp);
       var total = n(sp.totalParcel), success = n(sp.successParcel), cancelled = n(sp.cancelParcel), rate = n(sp.successRate);
-      if (total == null && rows.length) {
+      // Steadfast tells a range ("25+") and a rate, not counts: then no total is made up.
+      var hidden = sp.couriers && sp.couriers.some(function (c) { return n(c.total) == null || n(c.success) == null; }) && Array.isArray(sp.problems);
+      if (total == null && rows.length && !hidden) {
         total = 0; success = 0; cancelled = 0;
         rows.forEach(function (r) { total += r.total || 0; success += r.success || 0; cancelled += r.cancelled || 0; });
       }
       if (rate == null && total) rate = pct(success || 0, total);
       // Use the provider's own label only when it is a real verdict; otherwise work it out from the numbers.
-      var risk = /^(low|medium|high)$/.test(sp.risk) ? sp.risk : (total ? (rate >= 80 ? "low" : rate >= 50 ? "medium" : "high") : "new");
+      var risk = /^(low|medium|high)$/.test(sp.risk) ? sp.risk : hidden || (sp.problems && sp.problems.length) ? "unknown" : (total ? (rate >= 80 ? "low" : rate >= 50 ? "medium" : "high") : "new");
+      if (hidden) return { source: "couriers", total: rows.length === 1 && rows[0].total != null ? rows[0].total : null, success: null, cancelled: null, successRate: rate == null ? null : Math.round(rate), risk: risk };
       return { source: "couriers", total: total || 0, success: success || 0, cancelled: cancelled || 0,
         successRate: rate == null ? null : Math.round(rate), risk: risk };
     }
@@ -115,14 +123,14 @@
       var t = RISK_TEXT[sum.risk] || RISK_TEXT.unknown;
       head.innerHTML =
         '<div class="cc-stats">' +
-          '<div class="cc-stat"><b>' + sum.total + '</b><span>অর্ডার</span></div>' +
-          '<div class="cc-stat is-ok"><b>' + sum.success + '</b><span>ডেলিভারি</span></div>' +
-          '<div class="cc-stat is-bad"><b>' + sum.cancelled + '</b><span>বাতিল/ফেরত</span></div>' +
+          '<div class="cc-stat"><b>' + cell(sum.total) + '</b><span>অর্ডার</span></div>' +
+          '<div class="cc-stat is-ok"><b>' + cell(sum.success) + '</b><span>ডেলিভারি</span></div>' +
+          '<div class="cc-stat is-bad"><b>' + cell(sum.cancelled) + '</b><span>বাতিল/ফেরত</span></div>' +
           '<div class="cc-stat is-rate cc-rate-' + t.tone + '"><b>' + (sum.successRate == null ? "—" : sum.successRate + "%") + '</b><span>সফলতার হার</span></div>' +
         "</div>" +
         '<div class="cc-verdict cc-' + t.tone + '"><b>' + esc(sum.blocked ? "ব্লকলিস্টে আছে" : t.label) + "</b><span>" +
           esc(sum.blocked ? ("এই নম্বরটি Blocked তালিকায় আছে" + (sum.blockReason ? ": " + sum.blockReason : "") + "।") : t.note) + "</span></div>" +
-        '<p class="cc-source">' + (sum.source === "couriers" ? "হিসাব: সব কুরিয়ারের তথ্য (SmartPOS)।" : "হিসাব: শুধু muslimabaya.com-এর নিজের অর্ডার। সব কুরিয়ারের তথ্য দেখতে নিচের বাটন চাপুন।") + "</p>";
+        '<p class="cc-source">' + (sum.source === "couriers" ? "হিসাব: " + esc((cur.sp && cur.sp.provider) || "কুরিয়ার") + "-এর তথ্য।" + (cur.sp && cur.sp.lowestRate ? " সফলতার হার: কুরিয়ারগুলোর মধ্যে সবচেয়ে কমটি।" : "") : "হিসাব: শুধু muslimabaya.com-এর নিজের অর্ডার। সব কুরিয়ারের তথ্য দেখতে নিচের বাটন চাপুন।") + "</p>";
     }
 
     var rows = [];
@@ -138,8 +146,9 @@
     btn.textContent = cur.spLoading ? "চেক হচ্ছে…" : (cur.sp ? "আবার চেক করুন" : "সব কুরিয়ারে চেক করুন");
     var note = $("ccNote");
     if (cur.spError) { note.className = "cc-note is-error"; note.textContent = cur.spError; }
+    else if (cur.sp && cur.sp.problems) { note.className = "cc-note"; note.textContent = (cur.sp.problems.length ? "পাওয়া যায়নি: " + cur.sp.problems.join(" · ") + "। " : "") + "“—” মানে কুরিয়ার সংখ্যাটি জানায়নি।"; }
     else if (cur.sp && cur.sp.dailyUsage) { note.className = "cc-note"; note.textContent = "আজ এই সাইট থেকে " + cur.sp.dailyUsage.count + "টি চেক হয়েছে (ফ্রি প্ল্যানে দিনে আনুমানিক " + cur.sp.dailyUsage.freePlanLimit + "টি)।" + (cur.sp.communityReports ? " Community report: " + cur.sp.communityReports + "টি।" : ""); }
-    else { note.className = "cc-note"; note.textContent = "Steadfast, Pathao, RedX, Paperfly, CarryBee-এর তথ্য SmartPOS থেকে আসে। প্রতি চেকে ফ্রি কোটা থেকে ১টি কমে।"; }
+    else { note.className = "cc-note"; note.textContent = "আপনার নিজের Steadfast ও Pathao অ্যাকাউন্ট থেকে তথ্য আসে। Steadfast-এ চেকের সংখ্যা সীমিত, তাই দরকার হলেই চাপুন।"; }
   }
 
   function loadOwn(phone, id) {
@@ -164,7 +173,7 @@
     }).catch(function (err) {
       if (id !== seq) return;
       var m = String((err && err.message) || err || "চেক করা যায়নি");
-      cur.spError = "চেক করা যায়নি: " + m + (/SMARTPOS_NOT_CONFIGURED|key সেট করা নেই/i.test(m) ? " Settings → Setup & Status → SmartPOS Fraud Checker-এ key Save করুন।" : "");
+      cur.spError = "চেক করা যায়নি: " + m;
     }).then(function () {
       if (id !== seq) return;
       cur.spLoading = false; paint();
