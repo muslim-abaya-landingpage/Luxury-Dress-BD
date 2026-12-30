@@ -26,9 +26,9 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Abaya","বোরখা","বুরকা","বুরখা","টু-পিস ড্রেস","কাপড়"],
       brand: "Muslim Abaya",
       dateAdded: "2026-05-28",
-      productUrl: "/",
       seoTitle: "Maroon Abaya Set – মেরুন বোরকা সেট | Muslim Abaya",
       seoDescription: "মেরুন রঙের আবায়া সেট, Dubai Cherry কাপড়ে তৈরি। Full Set বা শুধু আবায়া নিতে পারবেন। সাইজ চার্ট দেখে অর্ডার করুন, সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      productUrl: "/",
       seoKeyword: "maroon abaya",
       seoKeywords: ["মেরুন বোরকা","maroon colour burqa","dubai cherry abaya"]
     },
@@ -53,7 +53,11 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Abaya","বোরখা","বুরকা","আবায়া","Classic Black","কালো","Premium Chiffon Georgette + Dubai Cherry","Muslim Abaya"],
       brand: "Muslim Abaya",
       dateAdded: "2026-07-06",
-      productUrl: "/"
+      productUrl: "/",
+      seoTitle: "Black 3 Part Abaya Set – কালো আবায়া সেট | Muslim Abaya",
+      seoDescription: "৩ পার্ট কালো আবায়া সেট: কোটি, ইনার ও হিজাব। কোটি ও হিজাব Chiffon Georgette, ইনার নরম Dubai Cherry কাপড়ের। সারা বাংলাদেশে ক্যাশ অন ডেলিভারি।",
+      seoKeyword: "black abaya set",
+      seoKeywords: ["কালো আবায়া","৩ পার্ট আবায়া","koti abaya set","3 part abaya"]
     },
     {
       id: "ABY-BLACK-3",
