@@ -14662,6 +14662,52 @@ function msgrLabelId_(pageId, key, token) {
   return { ok: true, id: id };
 }
 
+function msgrLabelSend_(labelId, psid, token, remove) {
+  var url = MSGR_LABEL_GRAPH_ + encodeURIComponent(labelId) + '/label';
+  var headers = { Authorization: 'Bearer ' + token };
+  return remove
+    ? msgrLabelFetchWithRetry_(url + '?user=' + encodeURIComponent(psid), { method: 'delete', headers: headers, muteHttpExceptions: true })
+    : msgrLabelFetchWithRetry_(url, { method: 'post', headers: headers, contentType: 'application/json',
+        payload: JSON.stringify({ user: psid }), muteHttpExceptions: true });
+}
+
+/** "#100 Unsupported … request": Meta refused this label/chat pair, not a permission or token fault. */
+function msgrLabelIsRefused_(res) {
+  return /^#100\b.*(Unsupported \w* ?request|does not exist)/i.test(msgrLabelGraphError_(res));
+}
+
+/** True only when Meta confirms the label is (present=true) or is not (present=false) on the chat. */
+function msgrLabelStateIs_(psid, key, token, present) {
+  try {
+    var res = msgrLabelFetchWithRetry_(MSGR_LABEL_GRAPH_ + encodeURIComponent(psid) + '/custom_labels?fields=page_label_name&amp;limit=200',
+      { headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return false;
+    var data = (JSON.parse(res.getContentText()) || {}).data;
+    if (!Array.isArray(data)) return false;
+    var found = data.some(function(l) { return String(l.page_label_name || l.name || '').trim() === MSGR_INBOX_LABELS_[key]; });
+    return found === present;
+  } catch (e) { return false; }
+}
+
+/**
+ * One refused chat only loses its label, so it is logged without an ERROR alert. Every fifth refusal
+ * in a row (no success between them) means labels are broken for everyone, and that is an ERROR.
+ */
+var MSGR_LABEL_REFUSED_LIMIT_ = 5;
+function msgrLabelRefusedNote_(message) {
+  var props = PropertiesService.getScriptProperties();
+  var n = Number(props.getProperty('MSGR_LABEL_REFUSED_ROW') || 0) + 1;
+  props.setProperty('MSGR_LABEL_REFUSED_ROW', String(n));
+  if (n % MSGR_LABEL_REFUSED_LIMIT_ === 0) { msgrLabelNote_('পরপর ' + n + 'টি চ্যাটে ' + message); return; }
+  props.setProperty('MSGR_LABEL_LAST_ERROR', new Date().toISOString() + ' ' + String(message).slice(0, 240));
+  if (typeof recordAutomationLog_ === 'function') recordAutomationLog_('MESSENGER_LABEL', true, 0, 0, ('SKIPPED (শুধু এই চ্যাট): ' + message).slice(0, 200));
+}
+
+function msgrLabelRefusedReset_() {
+  var props = PropertiesService.getScriptProperties();
+  if (props.getProperty('MSGR_LABEL_REFUSED_ROW')) props.deleteProperty('MSGR_LABEL_REFUSED_ROW');
+}
+
 /** Puts (or with remove=true takes off) one label on one Messenger conversation. */
 function msgrSetInboxLabel_(pageId, psid, key, remove) {
   try {
@@ -14671,23 +14717,35 @@ function msgrSetInboxLabel_(pageId, psid, key, remove) {
     var cache = CacheService.getScriptCache();
     var ck = 'msgr_lbl_' + pageId + '_' + psid + '_' + key;
     var want = remove ? '0' : '1';
-    if (cache.get(ck) === want) return { ok: true, cached: true };
+    var known = cache.get(ck);
+    if (known === want) return { ok: true, cached: true };
+    if (known === 'x' + want) return { ok: false, error: 'META_REFUSED_CHAT' };
     var token = msgrPageToken_(pageId);
     if (!token) return { ok: false, error: 'NO_PAGE_TOKEN' };
     var label = msgrLabelId_(pageId, key, token);
     if (!label.ok) { msgrLabelNote_(MSGR_INBOX_LABELS_[key] + ' label তৈরি হয়নি: ' + label.error); return label; }
-    var url = MSGR_LABEL_GRAPH_ + encodeURIComponent(label.id) + '/label';
-    var res = remove
-      ? msgrLabelFetchWithRetry_(url + '?user=' + encodeURIComponent(psid), { method: 'delete', headers: { Authorization: 'Bearer ' + token }, muteHttpExceptions: true })
-      : msgrLabelFetchWithRetry_(url, { method: 'post', headers: { Authorization: 'Bearer ' + token }, contentType: 'application/json',
-          payload: JSON.stringify({ user: psid }), muteHttpExceptions: true });
-    if (res.getResponseCode() !== 200) {
+    var res = msgrLabelSend_(label.id, psid, token, remove);
+    if (res.getResponseCode() !== 200 &amp;&amp; msgrLabelIsRefused_(res)) {
+      // Meta can answer "#100 Unsupported request" although the change was made: look before believing it.
+      if (msgrLabelStateIs_(psid, key, token, !remove)) res = null;
+      else {
+        // Or the saved label id is stale (label deleted in Business Suite): look it up again, retry once.
+        PropertiesService.getScriptProperties().deleteProperty('MSGR_LABEL_' + pageId + '_' + key);
+        var fresh = msgrLabelId_(pageId, key, token);
+        if (!fresh.ok) { msgrLabelNote_(MSGR_INBOX_LABELS_[key] + ' label তৈরি হয়নি: ' + fresh.error); return fresh; }
+        if (fresh.id !== label.id) res = msgrLabelSend_(fresh.id, psid, token, remove);
+      }
+    }
+    if (res &amp;&amp; res.getResponseCode() !== 200) {
       var why = msgrLabelGraphError_(res);
-      // A label deleted by hand in Business Suite: forget its id so the next call makes it again.
-      if (/#100\b|does not exist|Unsupported/i.test(why)) { try { PropertiesService.getScriptProperties().deleteProperty('MSGR_LABEL_' + pageId + '_' + key); } catch (e) {} }
-      msgrLabelNote_(MSGR_INBOX_LABELS_[key] + ' label ' + (remove ? 'সরানো' : 'বসানো') + ' যায়নি: ' + why);
+      var text = MSGR_INBOX_LABELS_[key] + ' label ' + (remove ? 'সরানো' : 'বসানো') + ' যায়নি: ' + why;
+      if (msgrLabelIsRefused_(res)) {
+        cache.put(ck, 'x' + want, 21600);
+        msgrLabelRefusedNote_(text);
+      } else msgrLabelNote_(text);
       return { ok: false, error: why };
     }
+    msgrLabelRefusedReset_();
     cache.put(ck, want, 21600);
     return { ok: true };
   } catch (err) {
