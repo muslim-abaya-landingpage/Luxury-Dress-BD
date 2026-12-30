@@ -8,6 +8,7 @@ window.SITE_HEADER_CONFIG = {
   topBar: {
     facebookUrl: "https://www.facebook.com/muslimabayaa",
     links: [
+      { label: "Community", href: "/community" },
       { label: "Help", href: "/help" },
       { label: "Track Order", href: "/order-track" },
       { label: "Sign Up", href: "/signup" },
