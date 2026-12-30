@@ -41,7 +41,18 @@ const LIGHTHOUSE_VERSION = '13.5.0';
 const PAGES = [
   {name: 'Home', path: '/', minScore: 90, maxLcpMs: 3500, maxTbtMs: 600, maxCls: 0.1},
   {name: 'Category (abaya)', path: '/abaya', minScore: 70, maxLcpMs: 9000, maxTbtMs: 600, maxCls: 0.1},
-];
+  {name: 'Category (two-piece, ads)', path: '/premium-two-piece', minScore: 70, maxLcpMs: 9000, maxTbtMs: 600, maxCls: 0.1},
+  {name: 'Product (newest two-piece)', path: firstProduct('premium-two-piece.html'), minScore: 60, maxLcpMs: 9000, maxTbtMs: 600, maxCls: 0.1},
+].filter((p) => p.path);
+
+/** Address of the first product card written into a category page at build (scripts/build-category-prerender.mjs). */
+function firstProduct(page) {
+  try {
+    return (/href="(\/product\/[^"?]+)" class="img-wrap"/.exec(fs.readFileSync(page, 'utf8')) || [])[1] || '';
+  } catch {
+    return '';
+  }
+}
 
 const BLOCKED = [
   '*script.google.com*',

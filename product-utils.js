@@ -1690,6 +1690,7 @@ g.getCartLineBaseName = getCartLineBaseName;
      "12 Colors"; otherwise the colour's own photo. "" = no swatch (plain text button). */
   function swatchPhoto(image) {
     var img = String(image || "").trim();
+    img = fastPhoto(img, "t") || img; // a 16 px dot does not need the full photo
     if (img && !/^(https?:)?\//.test(img)) img = "/" + img.replace(/^\.?\//, ""); // product pages live under /product/
     // Zoom into the middle of the garment so the swatch shows the fabric, not the room or the model's face.
     if (img && !/["'()\s]/.test(img)) return "url(" + img + ") center 55%/360% no-repeat";
@@ -1711,6 +1712,13 @@ g.getCartLineBaseName = getCartLineBaseName;
   function photoKey(url) {
     return String(url || "").replace(/^https?:\/\/(www\.)?muslimabaya\.com/i, "").replace(/[?#].*$/, "").replace(/^\.?\/+/, "");
   }
+  /** Small copy of a photo made at deploy (scripts/build-fast-photos.mjs): "t" 240 px, "c" 540 px, "m" 900 px wide.
+      "" when there is none (a photo saved after the last deploy): use the original then. */
+  function fastPhoto(url, kind) {
+    var entry = url && g.MA_FAST_PHOTOS && g.MA_FAST_PHOTOS[photoKey(url)], cut = entry ? entry.indexOf("-") : -1;
+    return cut > 0 && entry.indexOf(kind, cut) > 0 ? "/images/fast/" + entry.slice(0, cut) + "-" + kind + ".webp" : "";
+  }
+  g.maFastPhoto = fastPhoto;
   function catalogProduct(id) {
     var all = g.CATEGORY_PRODUCTS || {}, hit = null;
     Object.keys(all).some(function (key) {
