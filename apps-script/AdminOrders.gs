@@ -1331,8 +1331,11 @@ function admCreateError_(code) {
 function adminOrderCreateFull_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  var by = String(v.name || v.email || v.phone || 'admin');
+  return admOrderCreate_(e, String(v.name || v.email || v.phone || 'admin'));
+}
 
+/** The order itself, after the caller has been checked: the admin page above, or a summary sent in a chat (ChatOrder.gs). */
+function admOrderCreate_(e, by) {
   var name = String(param_(e, 'Name') || '').replace(/\s+/g, ' ').trim();
   if (name.length < 2 || name.length > 80) return { ok: false, error: 'INVALID_NAME', message: 'ক্রেতার সঠিক নাম দিন।' };
   var phone = normalizePhone_(param_(e, 'Phone'));

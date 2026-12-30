@@ -6394,7 +6394,10 @@ function messengerWebhook_(e) {
         // Echo = a message the Page itself sent. Replies typed in Meta Business Suite / the Messenger app
         // only reach the admin inbox this way; our own sends are tagged (metadata) so they are not doubled.
         if (ev.message && ev.message.is_echo) {
-          try { msgrRecordEcho_(pageId, ev); } catch (echoErr) {}
+          var echoed = false;
+          try { echoed = msgrRecordEcho_(pageId, ev); } catch (echoErr) {}
+          // A Meta Business Suite reply can be the order summary (ChatOrder.gs); the site's own bot never is.
+          if (echoed && String(ev.message.metadata || '') !== 'ma_bot') chatOrderFromSent_(pageId, ev.message.text, 'Facebook inbox');
           return;
         }
         var psid = ev.sender && ev.sender.id;
@@ -7432,7 +7435,7 @@ function inboxReply_(e, session) {
     waLock.waitLock(20000);
     try { msgrRecordMessage_(pageId, psid, 'out', text, waSent.messageId || '', session.name || session.email || 'Admin', '', null, '', replyTo); }
     finally { waLock.releaseLock(); }
-    return { ok: true, messageId: waSent.messageId || '' };
+    return { ok: true, messageId: waSent.messageId || '', chatOrder: chatOrderFromSent_(pageId, text, session.name || session.email || 'Admin') };
   }
   var token = msgrPageToken_(pageId);
   if (!token) {
@@ -7456,7 +7459,7 @@ function inboxReply_(e, session) {
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo };
+  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo, chatOrder: chatOrderFromSent_(pageId, text, session.name || session.email || 'Admin') };
 }
 
 /** https link on this shop only (product page / product photo), else ''. */

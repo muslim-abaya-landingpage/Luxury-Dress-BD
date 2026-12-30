@@ -61,6 +61,7 @@ function gasContext(options = {}) {
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props[k] || '', setProperty: (k, v) => { props[k] = v; } }) },
     Utilities: { formatDate: (d, z, f) => { const x = new Date(d.getTime() + 6 * 3600000).toISOString(); return f === 'H' ? String(+x.slice(11, 13)) : x.slice(0, 7); }, Charset: { UTF_8: 'UTF-8' }, DigestAlgorithm: { MD5: 'md5' }, computeDigest: (a, v) => v, base64EncodeWebSafe: (v) => String(v), computeHmacSha256Signature: (value, key) => Array.from(crypto.createHmac('sha256', key).update(value, 'utf8').digest()).map((b) => b > 127 ? b - 256 : b) },
     ContentService: { createTextOutput: (value) => ({ text: String(value), setMimeType() { return this; } }), MimeType: { JSON: 'json' } },
+    chatOrderFromSent_: (...a) => { (ctx.chatSent = ctx.chatSent || []).push(a); return null; }, chatOrderFromStaff_: () => null, // ChatOrder.gs, tested in chat-order.test.cjs
     param_: (event, key) => event[key],
     msgrMessagesSheet_: () => messages,
     msgrContactsSheet_: () => { if (options.contactsUnavailable) throw new Error('temporary spreadsheet outage'); return contacts; },
@@ -303,6 +304,14 @@ test('both staff phones get the copy, either can answer, and owner commands stil
   deliver(h, say(OWNER, 'b5', 'APPROVE দিলাম', 'out-mid-' + (at + 1)));
   assert.equal(seen.includes('APPROVE দিলাম'), false, 'a Reply to a customer copy is always the customer\'s');
   assert.equal(h.contacts.rows.length, 2);
+});
+
+test('an order summary written to the API number by a staff phone is answered with the order; a customer\'s own is not taken', () => {
+  const h = gasContext(), asked = [];
+  h.ctx.chatOrderFromStaff_ = (t, by) => { asked.push([t, by]); return /মোট/.test(t) ? { ok: true, message: '✅ অর্ডার MA-9' } : null; };
+  deliver(h, say(STAFF, 'o1', 'নাম: সুমি মোট: ৫৮০')); assert.equal(h.outgoing.at(-1).to, STAFF); assert.match(h.outgoing.at(-1).text, /MA-9/);
+  deliver(h, say(CUSTOMER, 'o2', 'নাম: সুমি মোট: ৫৮০')); assert.equal(asked.length, 1);
+  assert.equal((h.ctx.chatSent || []).length, 0, 'bot answers are never read as a summary');
 });
 
 test('staff messages that cannot be matched, are not text, or fail are never silently lost', () => {

@@ -17,7 +17,7 @@ function setup(answer) {
   const posts = [], recorded = [];
   const sheet = { getDataRange: () => ({ getValues: () => rows.map((r) => r.slice()) }), getRange: (r, c) => ({ getValue: () => rows[r - 1][c - 1], setValue: (v) => { rows[r - 1][c - 1] = v; } }) };
   const ctx = {
-    WA_CHANNEL_ID_: 'whatsapp', MSGR_MSG_SHEET: 'x', ensureSheet_: () => sheet, param_: (e, k) => e[k] || '', msgrPageToken_: () => 'tok',
+    WA_CHANNEL_ID_: 'whatsapp', chatOrderFromSent_: () => null, MSGR_MSG_SHEET: 'x', ensureSheet_: () => sheet, param_: (e, k) => e[k] || '', msgrPageToken_: () => 'tok',
     PropertiesService: { getScriptProperties: () => ({ getProperty: () => 'v' }) },
     CacheService: { getScriptCache: () => ({ put() {} }) }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     UrlFetchApp: { fetch: (url, o) => { const body = JSON.parse(o.payload); posts.push(body); const a = (answer && answer(body)) || [200, { message_id: 'm_new', messages: [{ id: 'wamid.new' }] }]; return { getResponseCode: () => a[0], getContentText: () => JSON.stringify(a[1]) }; } },

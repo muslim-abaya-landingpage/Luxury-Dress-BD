@@ -314,7 +314,7 @@
   function takePaste(text, before) {
     var P = root.MaOrderPaste;
     if (!P || !clean(text) || busy || !districts.length) return false;
-    if (!pasteCtx) pasteCtx = { catalog: catalog, coloursOf: coloursOf, places: P.buildPlaces(districts, root.CHECKOUT_UPAZILAS_BY_DISTRICT, root.CHECKOUT_UPAZILA_BN_TO_EN) };
+    if (!pasteCtx) pasteCtx = { ownPhones: ["01971642683", "01551642683", "01947186391"], catalog: catalog, coloursOf: coloursOf, places: P.buildPlaces(districts, root.CHECKOUT_UPAZILAS_BY_DISTRICT, root.CHECKOUT_UPAZILA_BN_TO_EN) };
     var r = P.parse(text, pasteCtx);
     if (!r.full) return false;
     var undo = { values: {}, items: state.items.slice(), autoShip: state.autoShip, zone: state.zone, autoNote: autoNote };
@@ -348,6 +348,7 @@
       want = Object.assign({ query: r.query }, r.loose);
       check.push((r.query ? "“" + r.query + "” তালিকায় নিশ্চিতভাবে মেলেনি" : "কোন পণ্য তা মেসেজে নেই") + ", পণ্য বাছুন; দাম নিজে বসবে" + (r.stated ? " (মেসেজে লেখা ৳" + r.stated + ")" : ""));
     }
+    if (r.discount) check.push("মেসেজে ছাড় ৳" + r.discount + " লেখা আছে। ঠিক হলে Discount ঘরে বসান");
     if (r.advance) check.push("মেসেজে অগ্রিম ৳" + r.advance + " লেখা আছে। টাকা এসেছে নিশ্চিত হয়ে Advance ঘরে বসান");
     if (r.siteOrder) check.unshift("এটি ওয়েবসাইটে করা অর্ডারের মেসেজ। অর্ডারটি আগে থেকেই তালিকায় থাকতে পারে, দেখে নিন");
 

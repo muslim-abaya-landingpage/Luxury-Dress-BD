@@ -124,6 +124,7 @@
     ["skip", "অর্ডার\\s*(?:আইডি|নং)|order\\s*id|সাবটোটাল|subtotal"],
     ["product", "(?:প্রোডাক্ট|প্রডাক্ট|পণ্য)(?:ের|টির)?\\s*(?:নাম|কোড|লিংক)?|products?(?:\\s*(?:name|code|link))?|item|sku|code|কোড|মডেল|model"],
     ["advance", "অগ্রিম|অ্যাডভান্স|এডভান্স|advance"],
+    ["discount", "ডিসকাউন্ট|ছাড়|discount"],
     ["delivery", "(?:ডেলিভারি|ডেলিভারী|delivery|shipping|কুরিয়ার)(?:\\s*(?:চার্জ|charge|fee))?"],
     ["name", "(?:(?:আপনার|আমার|পূর্ণ|কাস্টমারের|কাস্টমার|ক্রেতার|গ্রাহকের|full|my|customer|receiver)\\s*)?(?:নাম|name|nam)"],
     ["phone", "(?:(?:আপনার|আমার|বিকল্প|my|alternative)\\s*)?(?:মোবাইল|মোবাঃ?|ফোন|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ|mobile|mobail|phone|whatsapp|contact|cell|call|নাম্বার|নম্বর|number)" + NO],
@@ -226,15 +227,15 @@
   function parse(input, ctx) {
     ctx = ctx || {};
     var catalog = ctx.catalog || [], places = ctx.places || buildPlaces(ctx.districts, ctx.upazilas, ctx.upazilaEn);
-    var out = { full: false, name: "", phone: "", phone2: "", address: "", district: "", zone: "", items: [], query: "", loose: null, stated: 0, total: 0, advance: 0, rest: [], doubts: [], siteOrder: false };
+    var out = { full: false, name: "", phone: "", phone2: "", address: "", district: "", zone: "", items: [], query: "", loose: null, stated: 0, total: 0, charge: null, discount: 0, advance: 0, rest: [], doubts: [], siteOrder: false };
     var text = nfc(input).replace(/\r\n?/g, "\n");
     out.siteOrder = /অর্ডার আইডি\s*[:：]|New order\s*[–-]\s*Muslim Abaya|\bMA-\d{8}-\d{3,}/i.test(text);
-    var headerPhone = "";
+    var headerPhone = "", own = ctx.ownPhones || []; // the shop's own numbers are never the customer's
     // Copying several WhatsApp messages adds "[4:10 PM, 12/30/2026] Name: " before each one.
     text = text.split("\n").map(function (l) {
       var m = /^\s*\[[^\]]*\d{1,2}[:.]\d{2}[^\]]*\]\s*([^:\n]{1,60}):\s?/.exec(l) || /^\s*\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4},?\s+\d{1,2}[:.]\d{2}[^-\n]{0,12}-\s*([^:\n]{1,60}):\s?/.exec(l);
       if (!m) return l;
-      var p = digits(m[1]).match(PHONE); if (p && !headerPhone) headerPhone = phoneOf(p[0]);
+      var p = digits(m[1]).match(PHONE); if (p && !headerPhone && own.indexOf(phoneOf(p[0])) === -1) headerPhone = phoneOf(p[0]);
       return l.slice(m[0].length);
     }).filter(function (l) { return !/^\s*(?:New order\s*[–-].*|<Media omitted>|\[[^\]]*\]|.*ওয়েবসাইটে অর্ডার করেছি।?)\s*$/i.test(l); }).join("\n").replace(/[*_~]{1,3}(?=\S)|(?<=\S)[*~]{1,3}/g, "");
 
@@ -242,7 +243,7 @@
     var phones = [];
     // Bangla digits are one character each, so positions in digits(text) and text agree.
     var flat = digits(text), cut = "", last = 0;
-    flat.replace(PHONE, function (m, at) { var p = phoneOf(m); if (!p) return m; if (phones.indexOf(p) === -1) phones.push(p); cut += text.slice(last, at) + "\u0002"; last = at + m.length; return m; });
+    flat.replace(PHONE, function (m, at) { var p = phoneOf(m); if (!p) return m; if (phones.indexOf(p) === -1 && own.indexOf(p) === -1) phones.push(p); cut += text.slice(last, at) + "\u0002"; last = at + m.length; return m; });
     text = cut + text.slice(last);
     out.phone = phones[0] || headerPhone; out.phone2 = phones[1] || "";
 
@@ -316,9 +317,10 @@
       else if (k === "colour") { ev("colour", v); products(l.value); itemRest(v); }
       else if (k === "qty") { var q = qtyIn(v, true); if (q) ev("qty", q); products(l.value); }
       else if (k === "price") { var m = moneyIn(v, true); if (m) ev("price", m); products(l.value); }
-      else if (k === "total") out.total = moneyIn(v, true);
+      else if (k === "total") out.total = Math.max(out.total, moneyIn(v, true)); // "মোট দাম" then "সর্বমোট": the last sum is the larger
       else if (k === "advance") out.advance = moneyIn(v, true);
-      else if (k === "delivery") { if (/ঢাকা|dhaka/i.test(v)) addr.push("(" + v + ")"); }
+      else if (k === "discount") out.discount = moneyIn(v, true);
+      else if (k === "delivery") { var fee = moneyIn(v, true); if (fee) out.charge = fee; else if (/ফ্রি|free|^\D*0\D*$/i.test(digits(v))) out.charge = 0; if (/ঢাকা|dhaka/i.test(v)) addr.push("(" + v + ")"); }
       else if (k === "note") extra.push(v);
       else if (k === "product") { var had = /⟦\d+⟧/.test(l.value), left = clean(products(l.value)); if (!had) { ev("query", v); itemBits(v); ev("text", v); } else if (left) { itemBits(left); ev("text", left); } }
       function itemRest(x) { var qn = qtyIn(x); if (qn) ev("qty", qn); }
@@ -360,12 +362,13 @@
       var it = { index: x.index, qty: x.qty || 1, wantSize: x.size || "", doubts: [] };
       it.colour = matchColour(x.colour || about, labels) || (labels.length === 1 ? labels[0] : "");
       it.needColour = labels.length > 0 && !it.colour;
-      it.type = matchType(about, types);
+      it.type = matchType(about, types); it.typeSure = !types.length || types.length === 1 || !!it.type; it.said = x.price || 0;
       if (!it.type && types.length) { it.type = types.indexOf("Full Set") !== -1 ? "Full Set" : types[0]; if (types.length > 1) it.doubts.push("ধরন ধরা হয়েছে “" + it.type + "”, মিলিয়ে নিন"); }
       it.price = Number(types.length ? p.priceByType[it.type] : p.price) || 0;
       it.size = matchSize(x.size, sizes) || (sizes.length === 1 && !x.size ? String(sizes[0]) : "");
       if (x.size && !it.size) it.doubts.push("সাইজ " + x.size + " এই পণ্যে নেই");
       else if (!it.size && sizes.length) it.doubts.push("সাইজ লেখা নেই");
+      it.sizeSure = !sizes.length || (!!it.size && !x.sizes);
       if (x.sizes) it.doubts.push("একাধিক সাইজ লেখা আছে (" + x.sizes.join(", ") + ")");
       if (x.price && it.price && x.price !== it.price && x.price !== it.price * it.qty) it.doubts.push("মেসেজে ৳" + x.price + " লেখা, বসানো হয়েছে তালিকার দাম ৳" + it.price);
       return it;
@@ -378,7 +381,62 @@
     return out;
   }
 
-  var api = { parse: parse, district: district, buildPlaces: buildPlaces, matchColour: matchColour, matchSize: matchSize, matchType: matchType };
+  /**
+   * The shop's own order summary, as sent to a customer, checked line by line. Everything must be written and the
+   * total must be exactly products + delivery − discount; otherwise "problems" says what to correct and nothing is made.
+   * delivery = { dhaka, outside, freeQty }. Returns { problems, items:[{index,type,price,qty,size,colour}], charge, discount, advance, total }.
+   */
+  function settle(r, catalog, delivery) {
+    var out = { problems: [], items: [], charge: 0, discount: r.discount || 0, advance: r.advance || 0, total: r.total || 0 }, P = out.problems;
+    if (r.name.length < 2) P.push("নাম লেখা নেই");
+    if (!r.phone) P.push("ক্রেতার সঠিক মোবাইল নম্বর নেই");
+    if (r.address.length < 8) P.push("পূর্ণ ঠিকানা নেই");
+    if (!r.items.length) P.push(r.query ? "“" + r.query + "” কোন পণ্য তা নিশ্চিত হওয়া যায়নি, পণ্যের কোড লিখুন" : "পণ্যের কোড বা পুরো নাম নেই");
+    r.items.forEach(function (it) {
+      var name = catalog[it.index].p.name;
+      if (it.needColour) P.push("“" + name + "”: রং লেখা নেই বা মেলেনি");
+      if (!it.sizeSure) P.push("“" + name + "”: " + (it.wantSize ? "সাইজ " + it.wantSize + " মেলেনি" : "সাইজ লেখা নেই"));
+      if (it.qty > 100) P.push("“" + name + "”: পরিমাণ ঠিক নেই");
+    });
+    if (!out.total) P.push("মোট টাকা লেখা নেই");
+    if (r.items.length > 8) P.push("একসাথে ৮টির বেশি আলাদা পণ্য হাতে তুলতে হবে");
+    if (P.length) return out;
+
+    var qty = r.items.reduce(function (n, it) { return n + it.qty; }, 0), charges;
+    var free = delivery.freeQty > 0 && qty >= delivery.freeQty;
+    if (r.charge != null) charges = [r.charge];
+    else if (free) charges = [0];
+    else if (r.district || r.zone) charges = [(r.district ? r.district === "ঢাকা" : r.zone === "dhaka") ? delivery.dhaka : delivery.outside];
+    else charges = [delivery.dhaka, delivery.outside];
+    // The prices each line may have: the list price of the written type, or the price the shop itself wrote.
+    var options = r.items.map(function (it) {
+      var p = catalog[it.index].p, types = p.priceByType ? Object.keys(p.priceByType) : [];
+      var list = (it.typeSure ? [it.type] : types).map(function (t) { return { type: t, price: Number(types.length ? p.priceByType[t] : p.price) || 0 }; });
+      if (it.said) {
+        var same = list.filter(function (o) { return o.price === it.said || o.price * it.qty === it.said; });
+        if (same.length) return same;
+        if (list.length === 1) return [{ type: list[0].type, price: it.said }].concat(it.qty > 1 && it.said % it.qty === 0 ? [{ type: list[0].type, price: it.said / it.qty }] : []);
+      }
+      return list;
+    });
+    var fits = [], tried = 0;
+    (function walk(i, picked, sum) {
+      if (tried++ > 5000) return;
+      if (i === options.length) { charges.forEach(function (c) { if (sum + c - out.discount === out.total) fits.push({ picked: picked, charge: c }); }); return; }
+      options[i].forEach(function (o) { if (o.price > 0) walk(i + 1, picked.concat(o), sum + o.price * r.items[i].qty); });
+    })(0, [], 0);
+    if (fits.length !== 1) {
+      var first = options.reduce(function (n, o, i) { return n + (o[0] ? o[0].price : 0) * r.items[i].qty; }, 0);
+      P.push(fits.length ? "পণ্যের ধরন (Full Set / Abaya Only) লিখে দিন" : "মোট মিলছে না: লেখা ৳" + out.total + ", হিসাবে পণ্য ৳" + first + " + ডেলিভারি ৳" + charges.join("/") + (out.discount ? " − ছাড় ৳" + out.discount : ""));
+      return out;
+    }
+    if (out.advance > out.total) { P.push("অগ্রিম মোট টাকার বেশি"); return out; }
+    out.charge = fits[0].charge;
+    out.items = r.items.map(function (it, i) { return { index: it.index, type: fits[0].picked[i].type, price: fits[0].picked[i].price, qty: it.qty, size: it.size, colour: it.colour }; });
+    return out;
+  }
+
+  var api = { parse: parse, settle: settle, district: district, buildPlaces: buildPlaces, matchColour: matchColour, matchSize: matchSize, matchType: matchType };
   root.MaOrderPaste = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
 })(typeof window !== "undefined" ? window : globalThis);

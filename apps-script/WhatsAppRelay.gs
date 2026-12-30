@@ -199,7 +199,7 @@ function waRelaySend_(customerId, text, by) {
   if (!sent || !sent.ok) return { ok: false, message: String((sent && (sent.message || sent.error)) || 'WhatsApp-এ পাঠানো যায়নি।').slice(0, 240) };
   // Already with the customer: a storing problem must not look like a failed send.
   try { msgrRecordMessage_(WA_CHANNEL_ID_, customerId, 'out', body, sent.messageId || '', by, ''); } catch (recErr) {}
-  return { ok: true, messageId: sent.messageId || '' };
+  return { ok: true, messageId: sent.messageId || '', chatOrder: chatOrderFromSent_(WA_CHANNEL_ID_, body, by) };
 }
 
 /** The owner's APPROVE/REJECT (CourierApproval.gs) and NOTE/REMIND/NOTES/DONE (WhatsAppAssistant.gs); '' if none. */
@@ -227,6 +227,11 @@ function waRelayHandleStaff_(message) {
   if (!customer && message.type === 'text') {
     var command = waOwnerCommand_(from, message.text && message.text.body);
     if (command) { sendWhatsAppText_(from, command); return true; }
+    // A summary copied or forwarded here from a staff phone's own WhatsApp becomes an order (ChatOrder.gs).
+    if (!quoted) {
+      var made = chatOrderFromStaff_(message.text && message.text.body, 'WhatsApp ' + phone.slice(2));
+      if (made) { sendWhatsAppText_(from, made.message); return true; }
+    }
   }
   if (!quoted) {
     sendWhatsAppText_(from, '✅ আগামী ২৪ ঘণ্টা গ্রাহকের মেসেজের কপি এই নম্বরে আসবে।\n\nগ্রাহককে উত্তর দিতে তার মেসেজটা টেনে Reply করে লিখুন। এই মেসেজটা কোনো গ্রাহকের কাছে যায়নি।');
@@ -242,7 +247,7 @@ function waRelayHandleStaff_(message) {
   }
   var res = waRelaySend_(customer, message.text && message.text.body, 'WhatsApp ' + phone.slice(2));
   if (res.ok && mid) { try { waRelayRemember_('wa:' + mid, customer); } catch (mapErr) {} }
-  var note = sendWhatsAppText_(from, res.ok ? '✅ +' + customer.replace(/\D/g, '') + ' নম্বরে পাঠানো হয়েছে' : '❌ পাঠানো যায়নি: ' + res.message);
+  var note = sendWhatsAppText_(from, res.ok ? '✅ +' + customer.replace(/\D/g, '') + ' নম্বরে পাঠানো হয়েছে' + (res.chatOrder ? '\n\n' + res.chatOrder.message : '') : '❌ পাঠানো যায়নি: ' + res.message);
   if (res.ok && note && note.ok) { try { waRelayRemember_('wa:' + note.messageId, customer); } catch (mapErr2) {} }
   return true;
 }

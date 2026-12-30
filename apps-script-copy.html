@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InboxSync.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, ChatOrder.gs, ChatOrderCore.gs, CourierApproval.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InboxSync.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -6395,7 +6395,10 @@ function messengerWebhook_(e) {
         // Echo = a message the Page itself sent. Replies typed in Meta Business Suite / the Messenger app
         // only reach the admin inbox this way; our own sends are tagged (metadata) so they are not doubled.
         if (ev.message &amp;&amp; ev.message.is_echo) {
-          try { msgrRecordEcho_(pageId, ev); } catch (echoErr) {}
+          var echoed = false;
+          try { echoed = msgrRecordEcho_(pageId, ev); } catch (echoErr) {}
+          // A Meta Business Suite reply can be the order summary (ChatOrder.gs); the site's own bot never is.
+          if (echoed &amp;&amp; String(ev.message.metadata || '') !== 'ma_bot') chatOrderFromSent_(pageId, ev.message.text, 'Facebook inbox');
           return;
         }
         var psid = ev.sender &amp;&amp; ev.sender.id;
@@ -7433,7 +7436,7 @@ function inboxReply_(e, session) {
     waLock.waitLock(20000);
     try { msgrRecordMessage_(pageId, psid, 'out', text, waSent.messageId || '', session.name || session.email || 'Admin', '', null, '', replyTo); }
     finally { waLock.releaseLock(); }
-    return { ok: true, messageId: waSent.messageId || '' };
+    return { ok: true, messageId: waSent.messageId || '', chatOrder: chatOrderFromSent_(pageId, text, session.name || session.email || 'Admin') };
   }
   var token = msgrPageToken_(pageId);
   if (!token) {
@@ -7457,7 +7460,7 @@ function inboxReply_(e, session) {
   } finally {
     lock.releaseLock();
   }
-  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo };
+  return { ok: true, messageId: body.message_id, quoted: !!sent.replyTo, chatOrder: chatOrderFromSent_(pageId, text, session.name || session.email || 'Admin') };
 }
 
 /** https link on this shop only (product page / product photo), else ''. */
@@ -11016,8 +11019,11 @@ function admCreateError_(code) {
 function adminOrderCreateFull_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  var by = String(v.name || v.email || v.phone || 'admin');
+  return admOrderCreate_(e, String(v.name || v.email || v.phone || 'admin'));
+}
 
+/** The order itself, after the caller has been checked: the admin page above, or a summary sent in a chat (ChatOrder.gs). */
+function admOrderCreate_(e, by) {
   var name = String(param_(e, 'Name') || '').replace(/\s+/g, ' ').trim();
   if (name.length &lt; 2 || name.length > 80) return { ok: false, error: 'INVALID_NAME', message: 'ক্রেতার সঠিক নাম দিন।' };
   var phone = normalizePhone_(param_(e, 'Phone'));
@@ -12259,8 +12265,595 @@ function catalogPublishHandle_(type,e) {
 }
 </textarea><br>
 <button type="button" id="copyFile10">CatalogPublish.gs কপি</button>
-<h2>11. CourierApproval.gs</h2>
+<h2>11. ChatOrder.gs</h2>
 <textarea id="fileBox11" readonly>/**
+ * Order from a chat. When the shop sends a customer the final summary (name, phone, address, product, total), the same
+ * text becomes a Pending order in the order sheet. Nothing extra is sent to the customer.
+ *
+ * Ways in:
+ *  - a reply from the admin inbox, Telegram, a staff phone's Reply, or Meta Business Suite → chatOrderFromSent_
+ *  - a summary copied to the API number (01947-186391) from a staff phone → chatOrderFromStaff_
+ *
+ * It is made only when everything is written and the total is exactly products + delivery − discount (settle() in
+ * admin-order-paste.js). Otherwise nothing is saved and the owner is told what to correct. A phone that already has an
+ * order from the last 48 hours is never given a second one. Status stays Pending: a person confirms it, so no Meta
+ * Purchase and no courier booking happens from here.
+ *
+ * Off / on: write "AUTO ORDER OFF" or "AUTO ORDER ON" to the API number from a staff phone.
+ */
+var CHAT_ORDER_OFF_KEY_ = 'CHAT_ORDER_OFF';
+var CHAT_ORDER_AGAIN_MS_ = 48 * 3600000;
+var CHAT_ORDER_OWN_PHONES_ = ['01971642683', '01551642683', '01947186391'];
+var CHAT_ORDER_CATALOG_KEY_ = 'chat_order_catalog_v1';
+
+function chatOrderOff_() {
+  try { return PropertiesService.getScriptProperties().getProperty(CHAT_ORDER_OFF_KEY_) === 'true'; } catch (e) { return false; }
+}
+
+/** The shop's products as the reader needs them: name, code, prices, sizes and colours. */
+function chatOrderCatalog_() {
+  var cache = CacheService.getScriptCache(), hit = cache.get(CHAT_ORDER_CATALOG_KEY_);
+  if (hit) { try { return JSON.parse(hit); } catch (parseErr) {} }
+  var res = UrlFetchApp.fetch('https://muslimabaya.com/category-products.js?chat_order=' + Date.now(), { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('CATALOG_FETCH_' + res.getResponseCode());
+  // Our own published file; it only sets window.CATEGORY_PRODUCTS and similar (see waFetchCatalogProducts_).
+  var all = (new Function('window', res.getContentText() + '\nreturn window;')({}) || {}).CATEGORY_PRODUCTS || {}, out = [];
+  Object.keys(all).forEach(function (cat) {
+    (all[cat] || []).forEach(function (p) {
+      if (!p || !p.id || !p.name || p.status === 'trash') return;
+      var seen = {}, colours = (Array.isArray(p.colorVariants) ? p.colorVariants : []).map(function (v) { return String(v &amp;&amp; (v.colorLabel || v.color) || '').replace(/\s+/g, ' ').trim(); })
+        .filter(function (c) { return c &amp;&amp; !seen[c] &amp;&amp; (seen[c] = true); });
+      out.push({ cat: cat, p: { id: String(p.id), name: String(p.name), price: p.price, priceByType: p.priceByType || null, sizes: p.lengthSizes || p.sizes || [], colours: colours } });
+    });
+  });
+  if (!out.length) throw new Error('CATALOG_EMPTY');
+  try { cache.put(CHAT_ORDER_CATALOG_KEY_, JSON.stringify(out), 300); } catch (putErr) {}
+  return out;
+}
+
+/** A message the shop sent to a customer. Returns null (not a summary) or { ok, message, orderId }. Never throws. */
+function chatOrderFromSent_(pageId, text, by) {
+  try {
+    var t = String(text || '');
+    // Cheap test first: ordinary replies stop here. A summary has a phone number and a total.
+    if (t.length &lt; 30 || chatOrderOff_() || !/(?:মোট|total|bill|বিল)/i.test(t) || !/[01০১][\d০-৯\s\-]{9,}/.test(t)) return null;
+    var res = chatOrderMake_(t, pageId === WA_CHANNEL_ID_ ? 'WhatsApp' : 'Facebook', by, true);
+    if (res) { try { sendTelegramText_(res.message); } catch (tgErr) {} }
+    return res;
+  } catch (err) { return chatOrderFailed_(err); }
+}
+
+/** A summary (or the on/off word) written to the API number from a staff phone. Returns null when it is neither. */
+function chatOrderFromStaff_(text, by) {
+  try {
+    var t = String(text || '').trim(), sw = /^auto\s*order\s*(on|off)$/i.exec(t);
+    if (sw) {
+      var off = sw[1].toLowerCase() === 'off';
+      PropertiesService.getScriptProperties().setProperty(CHAT_ORDER_OFF_KEY_, off ? 'true' : 'false');
+      return { ok: true, message: off ? '⏸️ চ্যাট থেকে অটো অর্ডার বন্ধ করা হয়েছে। চালু করতে লিখুন: AUTO ORDER ON' : '▶️ চ্যাট থেকে অটো অর্ডার চালু হয়েছে।' };
+    }
+    if (t.length &lt; 30 || chatOrderOff_() || !/[01০১][\d০-৯\s\-]{9,}/.test(t)) return null;
+    var res = chatOrderMake_(t, 'WhatsApp', by, false);
+    if (res &amp;&amp; res.ok) { try { sendTelegramText_(res.message); } catch (tgErr) {} }
+    return res;
+  } catch (err) { return chatOrderFailed_(err); }
+}
+
+function chatOrderFailed_(err) {
+  var why = String(err &amp;&amp; err.message || err).slice(0, 160);
+  try { recordAutomationLog_('CHAT_ORDER', false, 0, 0, why); } catch (logErr) {}
+  var res = { ok: false, message: '⚠️ অর্ডারটি নিজে থেকে তোলা হয়েছে কি না নিশ্চিত নয় (' + why + ')। অর্ডার তালিকা দেখে নিন, না থাকলে Create Order পেজে মেসেজটি পেস্ট করুন।' };
+  try { sendTelegramText_(res.message); } catch (tgErr) {}
+  return res;
+}
+
+/** strict: a message to a customer counts as a summary only with a total, a phone, and a name label or a product. */
+function chatOrderMake_(text, source, by, strict) {
+  var catalog = chatOrderCatalog_();
+  var r = MaOrderPaste.parse(text, {
+    catalog: catalog, ownPhones: CHAT_ORDER_OWN_PHONES_, places: MaOrderPaste.buildPlaces(CHAT_ORDER_PLACES_.districts, CHAT_ORDER_PLACES_.upazilas, CHAT_ORDER_PLACES_.upazilaEn),
+    coloursOf: function (p) { return p.colours.map(function (c) { return { label: c }; }); }
+  });
+  if (r.siteOrder || !r.phone || (!r.address &amp;&amp; !r.items.length)) return null; // about an order that exists, or no summary
+  if (strict &amp;&amp; (!r.total || !r.address)) return null;
+  var who = (r.name || 'ক্রেতা') + ' · ' + r.phone;
+  var s = MaOrderPaste.settle(r, catalog, opsDeliverySettings_());
+  if (s.problems.length) {
+    return { ok: false, message: '⚠️ অর্ডার তোলা হয়নি: ' + who + '\n• ' + s.problems.join('\n• ') + '\n\nঠিক করে পুরো হিসাবটা 01947-186391-এ লিখে পাঠান, বা Create Order পেজে পেস্ট করুন:\nhttps://muslimabaya.com/admin-order-new' };
+  }
+
+  var cache = CacheService.getScriptCache(), busy = 'chat_order_' + r.phone, lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    if (cache.get(busy)) return { ok: false, message: 'ℹ️ ' + who + ': এই নম্বরের অর্ডার এইমাত্র তোলা হচ্ছে, দ্বিতীয়বার তোলা হয়নি।' };
+    var old = chatOrderRecent_(r.phone);
+    if (old) return { ok: false, message: 'ℹ️ দ্বিতীয় অর্ডার তোলা হয়নি: ' + who + '\nএই নম্বরে গত ৪৮ ঘণ্টায় অর্ডার আছে: ' + old.id + ' (' + old.status + ', ৳' + old.total + ')। নতুন হিসাব ৳' + s.total + '। দরকার হলে অর্ডারটি এডিট করুন:\nhttps://muslimabaya.com/admin-order?id=' + encodeURIComponent(old.id) };
+    cache.put(busy, '1', 120);
+  } finally { lock.releaseLock(); }
+
+  var items = s.items.map(function (it) {
+    var c = catalog[it.index], tag = it.colour ? ' [Color: ' + it.colour + ']' : '';
+    return { id: c.p.id, name: c.p.name.replace(/\s+/g, ' ').trim().slice(0, 150 - tag.length).trim() + tag, type: it.type || '', size: it.size || '', category: c.cat, price: it.price, qty: it.qty };
+  });
+  var note = ['চ্যাটে পাঠানো হিসাব থেকে নিজে তোলা'].concat(r.doubts, r.rest.length ? ['মেসেজে লেখা: ' + r.rest.join('; ')] : []).join(' | ').slice(0, 300);
+  var made = admOrderCreate_({ parameter: {
+    Name: r.name.slice(0, 80), Phone: r.phone, Address: r.address, District: r.district, ItemsJSON: JSON.stringify(items),
+    Charge: s.charge, Discount: s.discount, Advance: s.advance, Status: 'Pending', Source: source, AdminNote: note,
+    CourierNote: r.phone2 ? 'বিকল্প নম্বর: ' + r.phone2 : ''
+  } }, by);
+  if (!made || !made.ok) {
+    try { cache.remove(busy); } catch (rmErr) {}
+    return { ok: false, message: '⚠️ অর্ডার তোলা হয়নি: ' + who + '\n• ' + String((made &amp;&amp; (made.message || made.error)) || 'অজানা সমস্যা') };
+  }
+  return { ok: true, orderId: made.orderId, message: '✅ চ্যাট থেকে অর্ডার তোলা হয়েছে (Pending): ' + made.orderId + '\n' + who + '\n' + r.address + (r.district ? '' : '\n⚠️ জেলা বোঝা যায়নি') + '\n' +
+    items.map(function (it) { return '• ' + it.name + [it.type, it.size].filter(Boolean).map(function (x) { return ' · ' + x; }).join('') + ' × ' + it.qty + ' = ৳' + it.price * it.qty; }).join('\n') +
+    '\nডেলিভারি ৳' + s.charge + (s.discount ? ' · ছাড় ৳' + s.discount : '') + ' · মোট ৳' + made.total + (s.advance ? ' · অগ্রিম ৳' + s.advance : '') +
+    '\n\nদেখে Confirm করে কুরিয়ারে পাঠান:\nhttps://muslimabaya.com/admin-order?id=' + encodeURIComponent(made.orderId) };
+}
+
+/** The newest order of this phone from the last 48 hours that is not cancelled, else null. */
+function chatOrderRecent_(phone) {
+  var rows = admReadHistory_(admGetSheet_());
+  for (var i = rows.length - 1; i >= 0; i--) {
+    if (normalizePhone_(rows[i][2]) !== phone || !String(rows[i][8] || '').trim()) continue;
+    var status = String(rows[i][9] || 'Pending');
+    if (/cancel|fake|trash|return|বাতিল/i.test(status)) continue;
+    var at = orderTimeMs_(rows[i][0]);
+    if (!at || Date.now() - at &lt; CHAT_ORDER_AGAIN_MS_) return { id: String(rows[i][8]), status: status, total: Number(String(rows[i][7]).replace(/[^\d.]/g, '')) || 0 };
+  }
+  return null;
+}
+</textarea><br>
+<button type="button" id="copyFile11">ChatOrder.gs কপি</button>
+<h2>12. ChatOrderCore.gs</h2>
+<textarea id="fileBox12" readonly>// AUTO-GENERATED by scripts/build-chat-order-core.mjs from admin-order-paste.js and the checkout location lists — do not edit by hand.
+var CHAT_ORDER_PLACES_ = {"districts":[{"bn":"ঢাকা","en":"Dhaka"},{"bn":"গাজীপুর","en":"Gazipur"},{"bn":"নারায়ণগঞ্জ","en":"Narayanganj"},{"bn":"নরসিংদী","en":"Narsingdi"},{"bn":"মুন্সীগঞ্জ","en":"Munshiganj"},{"bn":"টাঙ্গাইল","en":"Tangail"},{"bn":"কিশোরগঞ্জ","en":"Kishoreganj"},{"bn":"ময়মনসিংহ","en":"Mymensingh"},{"bn":"ফরিদপুর","en":"Faridpur"},{"bn":"রাজবাড়ী","en":"Rajbari"},{"bn":"মাদারীপুর","en":"Madaripur"},{"bn":"গোপালগঞ্জ","en":"Gopalganj"},{"bn":"শরীয়তপুর","en":"Shariatpur"},{"bn":"জামালপুর","en":"Jamalpur"},{"bn":"শেরপুর","en":"Sherpur"},{"bn":"নেত্রকোনা","en":"Netrokona"},{"bn":"বাগেরহাট","en":"Bagerhat"},{"bn":"বান্দরবান","en":"Bandarban"},{"bn":"বরগুনা","en":"Barguna"},{"bn":"বরিশাল","en":"Barisal"},{"bn":"ভোলা","en":"Bhola"},{"bn":"বগুড়া","en":"Bogura"},{"bn":"ব্রাহ্মণবাড়িয়া","en":"Brahmanbaria"},{"bn":"চাঁদপুর","en":"Chandpur"},{"bn":"চাঁপাইনবাবগঞ্জ","en":"Chapainawabganj"},{"bn":"চট্টগ্রাম","en":"Chittagong"},{"bn":"চুয়াডাঙ্গা","en":"Chuadanga"},{"bn":"কুমিল্লা","en":"Comilla"},{"bn":"কক্সবাজার","en":"Cox's Bazar"},{"bn":"দিনাজপুর","en":"Dinajpur"},{"bn":"ফেনী","en":"Feni"},{"bn":"গাইবান্ধা","en":"Gaibandha"},{"bn":"হবিগঞ্জ","en":"Habiganj"},{"bn":"যশোর","en":"Jashore"},{"bn":"ঝালকাঠি","en":"Jhalokati"},{"bn":"ঝিনাইদহ","en":"Jhenaidah"},{"bn":"জয়পুরহাট","en":"Joypurhat"},{"bn":"খাগড়াছড়ি","en":"Khagrachhari"},{"bn":"খুলনা","en":"Khulna"},{"bn":"কুড়িগ্রাম","en":"Kurigram"},{"bn":"কুষ্টিয়া","en":"Kushtia"},{"bn":"লক্ষ্মীপুর","en":"Lakshmipur"},{"bn":"লালমনিরহাট","en":"Lalmonirhat"},{"bn":"মাগুরা","en":"Magura"},{"bn":"মানিকগঞ্জ","en":"Manikganj"},{"bn":"মেহেরপুর","en":"Meherpur"},{"bn":"মৌলভীবাজার","en":"Moulvibazar"},{"bn":"নওগাঁ","en":"Naogaon"},{"bn":"নড়াইল","en":"Narail"},{"bn":"নাটোর","en":"Natore"},{"bn":"নীলফামারী","en":"Nilphamari"},{"bn":"নোয়াখালী","en":"Noakhali"},{"bn":"পাবনা","en":"Pabna"},{"bn":"পঞ্চগড়","en":"Panchagarh"},{"bn":"পটুয়াখালী","en":"Patuakhali"},{"bn":"পিরোজপুর","en":"Pirojpur"},{"bn":"রাজশাহী","en":"Rajshahi"},{"bn":"রাঙ্গামাটি","en":"Rangamati"},{"bn":"রংপুর","en":"Rangpur"},{"bn":"সাতক্ষীরা","en":"Satkhira"},{"bn":"সিরাজগঞ্জ","en":"Sirajganj"},{"bn":"সুনামগঞ্জ","en":"Sunamganj"},{"bn":"সিলেট","en":"Sylhet"},{"bn":"ঠাকুরগাঁও","en":"Thakurgaon"}],"upazilas":{"বরগুনা":["আমতলী","তালতলি","বরগুনা সদর","বামনা","বেতাগী","Patharghata"],"ঝালকাঠি":["নলছিটি","রাজাপুর","Jhalokati Sadar","Kanthalia"],"বরিশাল":["আগৈলঝাড়া","উজিরপুর","বাকেরগঞ্জ","বানারীপাড়া","বাবুগঞ্জ","মুলাদী","হিজলা","Airport","Bandar","Char Monai","Gaurnadi","Kashipur","Kawnia","Kotwali (S)","Mhendiganj","Rupatali","University"],"পটুয়াখালী":["কলাপাড়া","গলাচিপা","দশমিনা","দুমকি","পটুয়াখালী সদর","বাউফল","মির্জাগঞ্জ","রাঙ্গাবালী"],"পিরোজপুর":["কাউখালী","জিয়ানগর","নাজিরপুর","পিরোজপুর সদর","ভান্ডারিয়া","মঠবাড়ীয়া","Nesarabad (Swarupkati)"],"ভোলা":["তজুমদ্দিন","ভোলা সদর","লালমোহন","Burhanuddin","Char Fasson","Daulat Khan","Dularhat","Manpura","Shashibhushan","South Aicha"],"ব্রাহ্মণবাড়িয়া":["আখাউড়া","আশুগঞ্জ","কসবা","নবীনগর","নাসিরনগর","বিজয়নগর","ব্রাহ্মণবাড়িয়া সদর","সরাইল","Banchharampur","Shahbazpur Town"],"চাঁদপুর":["কচুয়া","চাঁদপুর সদর","শাহরাস্তি\t","হাইমচর","হাজীগঞ্জ","Faridganj","Matlab Dakshin","Matlab Uttar"],"চট্টগ্রাম":["আনোয়ারা","কর্ণফুলী","চন্দনাইশ","পটিয়া","ফটিকছড়ি","বাঁশখালী","বোয়ালখালী","মীরসরাই","রাউজান","রাঙ্গুনিয়া","লোহাগাড়া","সন্দ্বীপ","সাতকানিয়া","সীতাকুন্ড","হাটহাজারী","Akbar Shah","Anowara","Bakalia","Bandar","Bayejid Bostami","Chandgaon","Chawk Bazar","Chittagong Kotwali","Double Mooring","EPZ","Halishahar","Jorarganj","Khulshi","Pahartali","Panchlaish","Patenga","Sadarghat","Vujpur"],"কুমিল্লা":["চান্দিনা","চৌদ্দগ্রাম","তিতাস","দাউদকান্দি","দেবিদ্বার","নাঙ্গলকোট","বরুড়া","বুড়িচং","ব্রাহ্মণপাড়া","মুরাদনগর","মেঘনা","লাকসাম","লালমাই","সদর দক্ষিণ","হোমনা","Bangara Bazar","Manoharganj","Sadar"],"কক্সবাজার":["Chakaria","Cox'S Bazar Sadar","Eidgaon","Kutubdia","Maheshkhali","Matarbari","Pekua","Ramu","Teknaf","Ukhia"],"বান্দরবান":["আলীকদম","থানচি","নাইক্ষ্যংছড়ি","বান্দরবান সদর","রুমা","রোয়াংছড়ি","লামা"],"ফেনী":["ছাগলনাইয়া","দাগনভূঞা","পরশুরাম","ফুলগাজী","ফেনী সদর","সোনাগাজী"],"খাগড়াছড়ি":["খাগড়াছড়ি সদর","গুইমারা","দিঘীনালা","মাটিরাঙ্গা","রামগড়","লক্ষীছড়ি","Mahalchhari","Manikchhari","Panchhari"],"লক্ষ্মীপুর":["কমলনগর","রামগঞ্জ","রামগতি","রায়পুর","লক্ষ্মীপুর সদর","Komol Nagar"],"নোয়াখালী":["কবিরহাট","কোম্পানীগঞ্জ","চাটখিল","নোয়াখালী সদর","বেগমগঞ্জ","সুবর্ণচর","Hatiya","Senbagh","Sonaimuri"],"রাঙ্গামাটি":["কাপ্তাই","নানিয়ারচর","বরকল","রাঙ্গামাটি সদর","রাজস্থলী","লংগদু","Baghaichhari","Bilai Chhari","Chandroghona","JuraiChhari","Kawkhali (Betbunia)","Sazek"],"ঢাকা":["কেরাণীগঞ্জ","দোহার","ধামরাই","নবাবগঞ্জ","সাভার","Adabor","Ashulia","Badda","Banani","Bangshal","Bhasan Tek","Bhatara","Biman Bandar","Cantonment","Chak Bazar","Dakshinkhan","Darus Salam","Demra","Dhanmondi","Gendaria","Gulshan","Hatirjheel","Hazaribagh","Jatrabari","Kadamtali","Kafrul","Kalabagan","Kamrangir Char","Khilgaon","Khilkhet","Kotwali","Lalbagh","Mirpur","Mohammadpur","Motijheel","Mugda Para","New Market","Pallabi","Paltan","Ramna","Rampura","Rupnagar","Sabujbagh","Shah Ali","Shahbagh","Shahjahanpur","Sher-E-Bangla Nagar","Shyampur","Sutrapur","Tejgaon","Tejgaon Ind. Area","Turag","Uttar Khan","Uttara Paschim","Uttara Purba","Wari"],"ফরিদপুর":["আলফাডাঙ্গা","চরভদ্রাসন","নগরকান্দা","ফরিদপুর সদর","বোয়ালমারী","ভাঙ্গা","মধুখালী","সদরপুর","সালথা"],"গাজীপুর":["কাপাসিয়া","কালিয়াকৈর","কালীগঞ্জ","গাজীপুর সদর","শ্রীপুর","Bason","Gacha","Kashimpur","Konabari","Pubail","Purbachal Uttar","Tongi (North)"],"গোপালগঞ্জ":["কাশিয়ানী","কোটালীপাড়া","গোপালগঞ্জ সদর","টুংগীপাড়া","মুকসুদপুর"],"কিশোরগঞ্জ":["অষ্টগ্রাম","ইটনা","কটিয়াদী","কিশোরগঞ্জ সদর","কুলিয়ারচর","তাড়াইল","নিকলী","পাকুন্দিয়া","বাজিতপুর","ভৈরব","হোসেনপুর","Karimganj","Kishoregonj Model","Mithamain"],"মাদারীপুর":["কালকিনি","মাদারীপুর সদর","রাজৈর","শিবচর","Chashar"],"মানিকগঞ্জ":["মানিকগঞ্জ সদর","সাটুরিয়া","হরিরামপুর","Daulatpur","Ghior","Shibalaya","Singair"],"মুন্সিগঞ্জ":["টংগীবাড়ি","মুন্সিগঞ্জ সদর","শ্রীনগর","Gazaria","Lohajang","Serajdikhan"],"নারায়ণগঞ্জ":["আড়াইহাজার","নারায়নগঞ্জ সদর","বন্দর","রূপগঞ্জ","সোনারগাঁ","Fotullah","Purbachal Dakshin","Siddhirganj"],"নরসিংদী":["নরসিংদী সদর","পলাশ","বেলাবো","শিবপুর","Manohardi","Raipura Model","Roypura"],"রাজবাড়ী":["কালুখালী","গোয়ালন্দ","বালিয়াকান্দি","রাজবাড়ী সদর","Pangsha"],"শরীয়তপুর":["গোসাইরহাট","ডামুড্যা","নড়িয়া","ভেদরগঞ্জ","শরিয়তপুর সদর","Palong","Zanjira"],"টাঙ্গাইল":["কালিহাতী","গোপালপুর","ঘাটাইল","টাঙ্গাইল সদর","দেলদুয়ার","ধনবাড়ী","নাগরপুর","বাসাইল","ভুয়াপুর","মধুপুর","মির্জাপুর","সখিপুর","BB. Bridge (East)"],"বাগেরহাট":["কচুয়া","চিতলমারী","ফকিরহাট","বাগেরহাট সদর","মোংলা","মোড়েলগঞ্জ","মোল্লাহাট","রামপাল","শরণখোলা"],"চুয়াডাঙ্গা":["আলমডাঙ্গা","চুয়াডাঙ্গা সদর","জীবননগর","দামুড়হুদা"],"যশোর":["অভয়নগর","কেশবপুর","বাঘারপাড়া","মণিরামপুর","যশোর সদর","শার্শা","Chaugachha","Jhikargachha"],"ঝিনাইদহ":["কালীগঞ্জ","কোটচাঁদপুর","ঝিনাইদহ সদর","শৈলকুপা","Harinakunda","Maheshpur"],"খুলনা":["কয়রা","ডুমুরিয়া","তেরখাদা","Aranghata","Batiaghata","Dacope","Daulatpur","Dighalia","Harintana","Khalishpur","Khan Jahan Ali","Khulna (Sadar)","Labanchara","Paikgachha","Phultala","Rupsa","Sonadanga"],"কুষ্টিয়া":["কুমারখালী","কুষ্টিয়া সদর","খোকসা","দৌলতপুর","ভেড়ামারা","মিরপুর"],"মাগুরা":["মহম্মদপুর","মাগুরা সদর","শালিখা","শ্রীপুর"],"মেহেরপুর":["গাংনী","মুজিবনগর","মেহেরপুর সদর"],"নড়াইল":["কালিয়া","নড়াইল সদর","লোহাগড়া"],"সাতক্ষীরা":["আশাশুনি","কলারোয়া","কালিগঞ্জ","তালা","দেবহাটা","শ্যামনগর","সাতক্ষীরা সদর"],"জামালপুর":["ইসলামপুর","জামালপুর সদর","মাদারগঞ্জ","Bakshiganj","Dewanganj","Melandaha","Narundi Police I.C","Sarishabari Upazila"],"ময়মনসিংহ":["গৌরীপুর","তারাকান্দা","ত্রিশাল","ধোবাউড়া","নান্দাইল","ফুলপুর","ফুলবাড়ীয়া","ভালুকা","ময়মনসিংহ সদর","হালুয়াঘাট","Gaforgaon","Ishwarganj","Muktagachha"],"নেত্রকোণা":["আটপাড়া","কলমাকান্দা","কেন্দুয়া","খালিয়াজুরী","দুর্গাপুর","নেত্রকোণা সদর","পূর্বধলা","বারহাট্টা","মদন","Mohanganj"],"শেরপুর":["ঝিনাইগাতী","নালিতাবাড়ী","শেরপুর সদর","Nakla","Sreebardi"],"বগুড়া":["আদমদিঘি","কাহালু","গাবতলী","বগুড়া সদর","শাজাহানপুর","শিবগঞ্জ","শেরপুর","Dhunat","Dhupchanchia","Nandigram","Sariakandi","Sonatola"],"জয়পুরহাট":["আক্কেলপুর","কালাই","ক্ষেতলাল","জয়পুরহাট সদর","পাঁচবিবি"],"নওগাঁ":["আত্রাই","ধামইরহাট","নওগাঁ সদর","নিয়ামতপুর","পত্নিতলা","পোরশা","মান্দা","রাণীনগর","সাপাহার","Badalgachhi","Mahadebpur"],"নাটোর":["গুরুদাসপুর","নলডাঙ্গা","নাটোর সদর","বড়াইগ্রাম","লালপুর","সিংড়া","Baghatipara"],"চাঁপাইনবাবগঞ্জ":["ভোলাহাট","শিবগঞ্জ","Chapai Nababganj Sadar","Gomastapur","Nachole"],"পাবনা":["চাটমোহর","পাবনা সদর","ফরিদপুর","বেড়া","ভাঙ্গুড়া","সাঁথিয়া","সুজানগর","Aminpur","Ataikula","Atgharia","Ishwardi"],"রাজশাহী":["গোদাগাড়ী","চারঘাট","তানোর","দুর্গাপুর","পবা","পুঠিয়া","বাঘা","Airport","Baghmara","Belpukur","Boalia","Chandrima","Damkura","Karnahar","Kasiadanga","Katakhali","Matihar","Mohanpur","Rajpara","Shah Makhdum"],"সিরাজগঞ্জ":["উল্লাপাড়া","কাজীপুর","চৌহালি","তাড়াশ","বেলকুচি","শাহজাদপুর","সিরাজগঞ্জ সদর","BB. Bridge (West)","Kamarkhanda","Roigonj","Salanga"],"দিনাজপুর":["খানসামা","ঘোড়াঘাট","চিরিরবন্দর","দিনাজপুর সদর","নবাবগঞ্জ","পার্বতীপুর","ফুলবাড়ী","বিরামপুর","বীরগঞ্জ","বোচাগঞ্জ","হাকিমপুর","Biral","Kaharole"],"গাইবান্ধা":["গাইবান্ধা সদর","গোবিন্দগঞ্জ","পলাশবাড়ী","সাঘাটা","সাদুল্লাপুর","সুন্দরগঞ্জ","Fulchhari"],"কুড়িগ্রাম":["উলিপুর","কুড়িগ্রাম সদর","চর রাজিবপুর","চিলমারী","নাগেশ্বরী","ফুলবাড়ী","ভুরুঙ্গামারী","রাজারহাট","Raumari"],"লালমনিরহাট":["আদিতমারী","কালীগঞ্জ","পাটগ্রাম","লালমনিরহাট সদর","হাতীবান্ধা"],"নীলফামারী":["Dimla Upazila","Domar Upazila","Jaldhaka Upazila","Kishoreganj Upazila","Nilphamari Sadar Upaz","Saidpur Upazila"],"পঞ্চগড়":["আটোয়ারী","দেবীগঞ্জ","পঞ্চগড় সদর","বোদা","Tentulia"],"রংপুর":["কাউনিয়া","গংগাচড়া","মিঠাপুকুর","Badarganj","Hajirhat","Haragach","Mahiganj","Parshuram","Pirgachha","Pirganj","Sadar (Kotwali)","Tajhat","Taraganj"],"ঠাকুরগাঁও":["ঠাকুরগাঁও সদর","পীরগঞ্জ","বালিয়াডাঙ্গী","রাণীশংকৈল","হরিপুর"],"হবিগঞ্জ":["আজমিরীগঞ্জ","চুনারুঘাট","নবীগঞ্জ","বানিয়াচং","বাহুবল","মাধবপুর","লাখাই","হবিগঞ্জ সদর","Dasar"],"মৌলভীবাজার":["কুলাউড়া","জুড়ী","বড়লেখা","রাজনগর","শ্রীমঙ্গল","Kamalganj","Maulvibazar Sadar"],"সুনামগঞ্জ":["ছাতক","জগন্নাথপুর","জামালগঞ্জ","তাহিরপুর","দিরাই","দোয়ারাবাজার","বিশ্বম্ভরপুর","মধ্যনগর","সুনামগঞ্জ সদর","Dakshin Sunamganj","Dharampasha","Sulla"],"সিলেট":["ওসমানী নগর","কানাইঘাট","কোম্পানীগঞ্জ","গোয়াইনঘাট","গোলাপগঞ্জ","জকিগঞ্জ","জৈন্তাপুর","দক্ষিণ সুরমা","ফেঞ্চুগঞ্জ","বালাগঞ্জ","বিয়ানীবাজার","বিশ্বনাথ","সিলেট সদর","Airport (Sylhet)","Jalalabad","Moglabazar","Shah Paran","South Surma"],"নেত্রকোনা":["আটপাড়া","কলমাকান্দা","কেন্দুয়া","খালিয়াজুরী","দুর্গাপুর","নেত্রকোণা সদর","পূর্বধলা","বারহাট্টা","মদন","Mohanganj"],"নারায়ণগঞ্জ":["আড়াইহাজার","নারায়নগঞ্জ সদর","বন্দর","রূপগঞ্জ","সোনারগাঁ","Fotullah","Purbachal Dakshin","Siddhirganj"],"ময়মনসিংহ":["গৌরীপুর","তারাকান্দা","ত্রিশাল","ধোবাউড়া","নান্দাইল","ফুলপুর","ফুলবাড়ীয়া","ভালুকা","ময়মনসিংহ সদর","হালুয়াঘাট","Gaforgaon","Ishwarganj","Muktagachha"],"মুন্সীগঞ্জ":["টংগীবাড়ি","মুন্সিগঞ্জ সদর","শ্রীনগর","Gazaria","Lohajang","Serajdikhan"],"রাজবাড়ী":["কালুখালী","গোয়ালন্দ","বালিয়াকান্দি","রাজবাড়ী সদর","Pangsha"],"খাগড়াছড়ি":["খাগড়াছড়ি সদর","গুইমারা","দিঘীনালা","মাটিরাঙ্গা","রামগড়","লক্ষীছড়ি","Mahalchhari","Manikchhari","Panchhari"],"জয়পুরহাট":["আক্কেলপুর","কালাই","ক্ষেতলাল","জয়পুরহাট সদর","পাঁচবিবি"],"বগুড়া":["আদমদিঘি","কাহালু","গাবতলী","বগুড়া সদর","শাজাহানপুর","শিবগঞ্জ","শেরপুর","Dhunat","Dhupchanchia","Nandigram","Sariakandi","Sonatola"],"কুড়িগ্রাম":["উলিপুর","কুড়িগ্রাম সদর","চর রাজিবপুর","চিলমারী","নাগেশ্বরী","ফুলবাড়ী","ভুরুঙ্গামারী","রাজারহাট","Raumari"],"কুষ্টিয়া":["কুমারখালী","কুষ্টিয়া সদর","খোকসা","দৌলতপুর","ভেড়ামারা","মিরপুর"],"চুয়াডাঙ্গা":["আলমডাঙ্গা","চুয়াডাঙ্গা সদর","জীবননগর","দামুড়হুদা"],"পটুয়াখালী":["কলাপাড়া","গলাচিপা","দশমিনা","দুমকি","পটুয়াখালী সদর","বাউফল","মির্জাগঞ্জ","রাঙ্গাবালী"]},"upazilaEn":{"আমতলী":"Amtali","তালতলি":"Taltali","বরগুনা সদর":"Barguna Sadar","বামনা":"Bamna","বেতাগী":"Betagi","Patharghata":"Patharghata","নলছিটি":"Nalchity","রাজাপুর":"Rajapur","Jhalokati Sadar":"Jhalokati Sadar","Kanthalia":"Kanthalia","আগৈলঝাড়া":"Agailjhara","উজিরপুর":"Wazirpur","বাকেরগঞ্জ":"Bakerganj","বানারীপাড়া":"Banaripara","বাবুগঞ্জ":"Babuganj","মুলাদী":"Muladi","হিজলা":"Hizla","Airport":"Airport","Bandar":"Bandar","Char Monai":"Char Monai","Gaurnadi":"Gaurnadi","Kashipur":"Kashipur","Kawnia":"Kawnia","Kotwali (S)":"Kotwali (S)","Mhendiganj":"Mhendiganj","Rupatali":"Rupatali","University":"University","কলাপাড়া":"Kalapara","গলাচিপা":"Galachipa","দশমিনা":"Dashmina","দুমকি":"Dumki","পটুয়াখালী সদর":"Patuakhali Sadar","বাউফল":"Bauphal","মির্জাগঞ্জ":"Mirzaganj","রাঙ্গাবালী":"Rangabali","কাউখালী":"Kawkhali","জিয়ানগর":"Zianagar","নাজিরপুর":"Nazirpur","পিরোজপুর সদর":"Pirojpur Sadar","ভান্ডারিয়া":"Bhandaria","মঠবাড়ীয়া":"Mathbaria","Nesarabad (Swarupkati)":"Nesarabad (Swarupkati)","তজুমদ্দিন":"Tazumuddin","ভোলা সদর":"Bhola Sadar","লালমোহন":"Lalmohan","Burhanuddin":"Burhanuddin","Char Fasson":"Char Fasson","Daulat Khan":"Daulat Khan","Dularhat":"Dularhat","Manpura":"Manpura","Shashibhushan":"Shashibhushan","South Aicha":"South Aicha","আখাউড়া":"Akhaura","আশুগঞ্জ":"Ashuganj","কসবা":"Kasba","নবীনগর":"Nabinagar","নাসিরনগর":"Nasirnagar","বিজয়নগর":"Bijoynagar","ব্রাহ্মণবাড়িয়া সদর":"Brahmanbaria Sadar","সরাইল":"Sarail","Banchharampur":"Banchharampur","Shahbazpur Town":"Shahbazpur Town","কচুয়া":"Kachua","চাঁদপুর সদর":"Chandpur Sadar","শাহরাস্তি\t":"Shahrasti","হাইমচর":"Haimchar","হাজীগঞ্জ":"Hajiganj","Faridganj":"Faridganj","Matlab Dakshin":"Matlab Dakshin","Matlab Uttar":"Matlab Uttar","আনোয়ারা":"Anwara","কর্ণফুলী":"Karnafuli","চন্দনাইশ":"Chandanaish","পটিয়া":"Patiya","ফটিকছড়ি":"Fatikchhari","বাঁশখালী":"Banshkhali","বোয়ালখালী":"Boalkhali","মীরসরাই":"Mirsharai","রাউজান":"Raozan","রাঙ্গুনিয়া":"Rangunia","লোহাগাড়া":"Lohagara","সন্দ্বীপ":"Sandwip","সাতকানিয়া":"Satkania","সীতাকুন্ড":"Sitakunda","হাটহাজারী":"Hathazari","Akbar Shah":"Akbar Shah","Anowara":"Anowara","Bakalia":"Bakalia","Bayejid Bostami":"Bayejid Bostami","Chandgaon":"Chandgaon","Chawk Bazar":"Chawk Bazar","Chittagong Kotwali":"Chittagong Kotwali","Double Mooring":"Double Mooring","EPZ":"EPZ","Halishahar":"Halishahar","Jorarganj":"Jorarganj","Khulshi":"Khulshi","Pahartali":"Pahartali","Panchlaish":"Panchlaish","Patenga":"Patenga","Sadarghat":"Sadarghat","Vujpur":"Vujpur","চান্দিনা":"Chandina","চৌদ্দগ্রাম":"Chauddagram","তিতাস":"Titas","দাউদকান্দি":"Daudkandi","দেবিদ্বার":"Debidwar","নাঙ্গলকোট":"Nangalkot","বরুড়া":"Barura","বুড়িচং":"Burichang","ব্রাহ্মণপাড়া":"Brahmanpara","মুরাদনগর":"Muradnagar","মেঘনা":"Meghna","লাকসাম":"Laksam","লালমাই":"Lalmai","সদর দক্ষিণ":"Sadarsouth","হোমনা":"Homna","Bangara Bazar":"Bangara Bazar","Manoharganj":"Manoharganj","Sadar":"Sadar","Chakaria":"Chakaria","Cox'S Bazar Sadar":"Cox'S Bazar Sadar","Eidgaon":"Eidgaon","Kutubdia":"Kutubdia","Maheshkhali":"Maheshkhali","Matarbari":"Matarbari","Pekua":"Pekua","Ramu":"Ramu","Teknaf":"Teknaf","Ukhia":"Ukhia","আলীকদম":"Alikadam","থানচি":"Thanchi","নাইক্ষ্যংছড়ি":"Naikhongchhari","বান্দরবান সদর":"Bandarban Sadar","রুমা":"Ruma","রোয়াংছড়ি":"Rowangchhari","লামা":"Lama","ছাগলনাইয়া":"Chhagalnaiya","দাগনভূঞা":"Daganbhuiyan","পরশুরাম":"Parshuram","ফুলগাজী":"Fulgazi","ফেনী সদর":"Feni Sadar","সোনাগাজী":"Sonagazi","খাগড়াছড়ি সদর":"Khagrachhari Sadar","গুইমারা":"Guimara","দিঘীনালা":"Dighinala","মাটিরাঙ্গা":"Matiranga","রামগড়":"Ramgarh","লক্ষীছড়ি":"Laxmichhari","Mahalchhari":"Mahalchhari","Manikchhari":"Manikchhari","Panchhari":"Panchhari","কমলনগর":"Kamalnagar","রামগঞ্জ":"Ramganj","রামগতি":"Ramgati","রায়পুর":"Raipur","লক্ষ্মীপুর সদর":"Lakshmipur Sadar","Komol Nagar":"Komol Nagar","কবিরহাট":"Kabirhat","কোম্পানীগঞ্জ":"Companiganj","চাটখিল":"Chatkhil","নোয়াখালী সদর":"Noakhali Sadar","বেগমগঞ্জ":"Begumganj","সুবর্ণচর":"Subarnachar","Hatiya":"Hatiya","Senbagh":"Senbagh","Sonaimuri":"Sonaimuri","কাপ্তাই":"Kaptai","নানিয়ারচর":"Naniarchar","বরকল":"Barkal","রাঙ্গামাটি সদর":"Rangamati Sadar","রাজস্থলী":"Rajasthali","লংগদু":"Langadu","Baghaichhari":"Baghaichhari","Bilai Chhari":"Bilai Chhari","Chandroghona":"Chandroghona","JuraiChhari":"JuraiChhari","Kawkhali (Betbunia)":"Kawkhali (Betbunia)","Sazek":"Sazek","কেরাণীগঞ্জ":"Keraniganj","দোহার":"Dohar","ধামরাই":"Dhamrai","নবাবগঞ্জ":"Nawabganj","সাভার":"Savar","Adabor":"Adabor","Ashulia":"Ashulia","Badda":"Badda","Banani":"Banani","Bangshal":"Bangshal","Bhasan Tek":"Bhasan Tek","Bhatara":"Bhatara","Biman Bandar":"Biman Bandar","Cantonment":"Cantonment","Chak Bazar":"Chak Bazar","Dakshinkhan":"Dakshinkhan","Darus Salam":"Darus Salam","Demra":"Demra","Dhanmondi":"Dhanmondi","Gendaria":"Gendaria","Gulshan":"Gulshan","Hatirjheel":"Hatirjheel","Hazaribagh":"Hazaribagh","Jatrabari":"Jatrabari","Kadamtali":"Kadamtali","Kafrul":"Kafrul","Kalabagan":"Kalabagan","Kamrangir Char":"Kamrangir Char","Khilgaon":"Khilgaon","Khilkhet":"Khilkhet","Kotwali":"Kotwali","Lalbagh":"Lalbagh","Mirpur":"Mirpur","Mohammadpur":"Mohammadpur","Motijheel":"Motijheel","Mugda Para":"Mugda Para","New Market":"New Market","Pallabi":"Pallabi","Paltan":"Paltan","Ramna":"Ramna","Rampura":"Rampura","Rupnagar":"Rupnagar","Sabujbagh":"Sabujbagh","Shah Ali":"Shah Ali","Shahbagh":"Shahbagh","Shahjahanpur":"Shahjahanpur","Sher-E-Bangla Nagar":"Sher-E-Bangla Nagar","Shyampur":"Shyampur","Sutrapur":"Sutrapur","Tejgaon":"Tejgaon","Tejgaon Ind. Area":"Tejgaon Ind. Area","Turag":"Turag","Uttar Khan":"Uttar Khan","Uttara Paschim":"Uttara Paschim","Uttara Purba":"Uttara Purba","Wari":"Wari","আলফাডাঙ্গা":"Alfadanga","চরভদ্রাসন":"Charbhadrasan","নগরকান্দা":"Nagarkanda","ফরিদপুর সদর":"Faridpur Sadar","বোয়ালমারী":"Boalmari","ভাঙ্গা":"Bhanga","মধুখালী":"Madhukhali","সদরপুর":"Sadarpur","সালথা":"Saltha","কাপাসিয়া":"Kapasia","কালিয়াকৈর":"Kaliakair","কালীগঞ্জ":"Kaliganj","গাজীপুর সদর":"Gazipur Sadar","শ্রীপুর":"Sreepur","Bason":"Bason","Gacha":"Gacha","Kashimpur":"Kashimpur","Konabari":"Konabari","Pubail":"Pubail","Purbachal Uttar":"Purbachal Uttar","Tongi (North)":"Tongi (North)","কাশিয়ানী":"Kashiani","কোটালীপাড়া":"Kotalipara","গোপালগঞ্জ সদর":"Gopalganj Sadar","টুংগীপাড়া":"Tungipara","মুকসুদপুর":"Muksudpur","অষ্টগ্রাম":"Austagram","ইটনা":"Itna","কটিয়াদী":"Katiadi","কিশোরগঞ্জ সদর":"Kishoreganj Sadar","কুলিয়ারচর":"Kuliarchar","তাড়াইল":"Tarail","নিকলী":"Nikli","পাকুন্দিয়া":"Pakundia","বাজিতপুর":"Bajitpur","ভৈরব":"Bhairab","হোসেনপুর":"Hossainpur","Karimganj":"Karimganj","Kishoregonj Model":"Kishoregonj Model","Mithamain":"Mithamain","কালকিনি":"Kalkini","মাদারীপুর সদর":"Madaripur Sadar","রাজৈর":"Rajoir","শিবচর":"Shibchar","Chashar":"Chashar","মানিকগঞ্জ সদর":"Manikganj Sadar","সাটুরিয়া":"Saturia","হরিরামপুর":"Harirampur","Daulatpur":"Daulatpur","Ghior":"Ghior","Shibalaya":"Shibalaya","Singair":"Singair","টংগীবাড়ি":"Tongibari","মুন্সিগঞ্জ সদর":"Munshiganj Sadar","শ্রীনগর":"Sreenagar","Gazaria":"Gazaria","Lohajang":"Lohajang","Serajdikhan":"Serajdikhan","আড়াইহাজার":"Araihazar","নারায়নগঞ্জ সদর":"Narayanganj Sadar","বন্দর":"Bandar","রূপগঞ্জ":"Rupganj","সোনারগাঁ":"Sonargaon","Fotullah":"Fotullah","Purbachal Dakshin":"Purbachal Dakshin","Siddhirganj":"Siddhirganj","নরসিংদী সদর":"Narsingdi Sadar","পলাশ":"Palash","বেলাবো":"Belabo","শিবপুর":"Shibpur","Manohardi":"Manohardi","Raipura Model":"Raipura Model","Roypura":"Roypura","কালুখালী":"Kalukhali","গোয়ালন্দ":"Goalanda","বালিয়াকান্দি":"Baliakandi","রাজবাড়ী সদর":"Rajbari Sadar","Pangsha":"Pangsha","গোসাইরহাট":"Gosairhat","ডামুড্যা":"Damudya","নড়িয়া":"Naria","ভেদরগঞ্জ":"Bhedarganj","শরিয়তপুর সদর":"Shariatpur Sadar","Palong":"Palong","Zanjira":"Zanjira","কালিহাতী":"Kalihati","গোপালপুর":"Gopalpur","ঘাটাইল":"Ghatail","টাঙ্গাইল সদর":"Tangail Sadar","দেলদুয়ার":"Delduar","ধনবাড়ী":"Dhanbari","নাগরপুর":"Nagarpur","বাসাইল":"Basail","ভুয়াপুর":"Bhuapur","মধুপুর":"Madhupur","মির্জাপুর":"Mirzapur","সখিপুর":"Sakhipur","BB. Bridge (East)":"BB. Bridge (East)","কচুয়া":"Kachua","চিতলমারী":"Chitalmari","ফকিরহাট":"Fakirhat","বাগেরহাট সদর":"Bagerhat Sadar","মোংলা":"Mongla","মোড়েলগঞ্জ":"Morrelganj","মোল্লাহাট":"Mollahat","রামপাল":"Rampal","শরণখোলা":"Sarankhola","আলমডাঙ্গা":"Alamdanga","চুয়াডাঙ্গা সদর":"Chuadanga Sadar","জীবননগর":"Jibannagar","দামুড়হুদা":"Damurhuda","অভয়নগর":"Abhaynagar","কেশবপুর":"Keshabpur","বাঘারপাড়া":"Bagherpara","মণিরামপুর":"Manirampur","যশোর সদর":"Jessore Sadar","শার্শা":"Sharsha","Chaugachha":"Chaugachha","Jhikargachha":"Jhikargachha","কোটচাঁদপুর":"Kotchandpur","ঝিনাইদহ সদর":"Jhenaidah Sadar","শৈলকুপা":"Shailkupa","Harinakunda":"Harinakunda","Maheshpur":"Maheshpur","কয়রা":"Koyra","ডুমুরিয়া":"Dumuria","তেরখাদা":"Terokhada","Aranghata":"Aranghata","Batiaghata":"Batiaghata","Dacope":"Dacope","Dighalia":"Dighalia","Harintana":"Harintana","Khalishpur":"Khalishpur","Khan Jahan Ali":"Khan Jahan Ali","Khulna (Sadar)":"Khulna (Sadar)","Labanchara":"Labanchara","Paikgachha":"Paikgachha","Phultala":"Phultala","Rupsa":"Rupsa","Sonadanga":"Sonadanga","কুমারখালী":"Kumarkhali","কুষ্টিয়া সদর":"Kushtia Sadar","খোকসা":"Khoksa","দৌলতপুর":"Doulatpur","ভেড়ামারা":"Bheramara","মিরপুর":"Mirpur","মহম্মদপুর":"Mohammadpur","মাগুরা সদর":"Magura Sadar","শালিখা":"Shalikha","গাংনী":"Gangni","মুজিবনগর":"Mujibnagar","মেহেরপুর সদর":"Meherpur Sadar","কালিয়া":"Kalia","নড়াইল সদর":"Narail Sadar","লোহাগড়া":"Lohagara","আশাশুনি":"Assasuni","কলারোয়া":"Kalaroa","কালিগঞ্জ":"Kaliganj","তালা":"Tala","দেবহাটা":"Debhata","শ্যামনগর":"Shyamnagar","সাতক্ষীরা সদর":"Satkhira Sadar","ইসলামপুর":"Islampur","জামালপুর সদর":"Jamalpur Sadar","মাদারগঞ্জ":"Madarganj","Bakshiganj":"Bakshiganj","Dewanganj":"Dewanganj","Melandaha":"Melandaha","Narundi Police I.C":"Narundi Police I.C","Sarishabari Upazila":"Sarishabari Upazila","গৌরীপুর":"Gouripur","তারাকান্দা":"Tarakanda","ত্রিশাল":"Trishal","ধোবাউড়া":"Dhobaura","নান্দাইল":"Nandail","ফুলপুর":"Phulpur","ফুলবাড়ীয়া":"Fulbaria","ভালুকা":"Bhaluka","ময়মনসিংহ সদর":"Mymensingh Sadar","হালুয়াঘাট":"Haluaghat","Gaforgaon":"Gaforgaon","Ishwarganj":"Ishwarganj","Muktagachha":"Muktagachha","আটপাড়া":"Atpara","কলমাকান্দা":"Kalmakanda","কেন্দুয়া":"Kendua","খালিয়াজুরী":"Khaliajuri","দুর্গাপুর":"Durgapur","নেত্রকোণা সদর":"Netrokona Sadar","পূর্বধলা":"Purbadhala","বারহাট্টা":"Barhatta","মদন":"Madan","Mohanganj":"Mohanganj","ঝিনাইগাতী":"Jhenaigati","নালিতাবাড়ী":"Nalitabari","শেরপুর সদর":"Sherpur Sadar","Nakla":"Nakla","Sreebardi":"Sreebardi","আদমদিঘি":"Adamdighi","কাহালু":"Kahaloo","গাবতলী":"Gabtali","বগুড়া সদর":"Bogra Sadar","শাজাহানপুর":"Shajahanpur","শিবগঞ্জ":"Shibganj","শেরপুর":"Sherpur","Dhunat":"Dhunat","Dhupchanchia":"Dhupchanchia","Nandigram":"Nandigram","Sariakandi":"Sariakandi","Sonatola":"Sonatola","আক্কেলপুর":"Akkelpur","কালাই":"Kalai","ক্ষেতলাল":"Khetlal","জয়পুরহাট সদর":"Joypurhat Sadar","পাঁচবিবি":"Panchbibi","আত্রাই":"Atrai","ধামইরহাট":"Dhamoirhat","নওগাঁ সদর":"Naogaon Sadar","নিয়ামতপুর":"Niamatpur","পত্নিতলা":"Patnitala","পোরশা":"Porsha","মান্দা":"Manda","রাণীনগর":"Raninagar","সাপাহার":"Sapahar","Badalgachhi":"Badalgachhi","Mahadebpur":"Mahadebpur","গুরুদাসপুর":"Gurudaspur","নলডাঙ্গা":"Naldanga","নাটোর সদর":"Natore Sadar","বড়াইগ্রাম":"Baraigram","লালপুর":"Lalpur","সিংড়া":"Singra","Baghatipara":"Baghatipara","ভোলাহাট":"Bholahat","Chapai Nababganj Sadar":"Chapai Nababganj Sadar","Gomastapur":"Gomastapur","Nachole":"Nachole","চাটমোহর":"Chatmohar","পাবনা সদর":"Pabna Sadar","ফরিদপুর":"Faridpur","বেড়া":"Bera","ভাঙ্গুড়া":"Bhangura","সাঁথিয়া":"Santhia","সুজানগর":"Sujanagar","Aminpur":"Aminpur","Ataikula":"Ataikula","Atgharia":"Atgharia","Ishwardi":"Ishwardi","গোদাগাড়ী":"Godagari","চারঘাট":"Charghat","তানোর":"Tanore","পবা":"Paba","পুঠিয়া":"Puthia","বাঘা":"Bagha","Baghmara":"Baghmara","Belpukur":"Belpukur","Boalia":"Boalia","Chandrima":"Chandrima","Damkura":"Damkura","Karnahar":"Karnahar","Kasiadanga":"Kasiadanga","Katakhali":"Katakhali","Matihar":"Matihar","Mohanpur":"Mohanpur","Rajpara":"Rajpara","Shah Makhdum":"Shah Makhdum","উল্লাপাড়া":"Ullapara","কাজীপুর":"Kazipur","চৌহালি":"Chauhali","তাড়াশ":"Tarash","বেলকুচি":"Belkuchi","শাহজাদপুর":"Shahjadpur","সিরাজগঞ্জ সদর":"Sirajganj Sadar","BB. Bridge (West)":"BB. Bridge (West)","Kamarkhanda":"Kamarkhanda","Roigonj":"Roigonj","Salanga":"Salanga","খানসামা":"Khansama","ঘোড়াঘাট":"Ghoraghat","চিরিরবন্দর":"Chirirbandar","দিনাজপুর সদর":"Dinajpur Sadar","পার্বতীপুর":"Parbatipur","ফুলবাড়ী":"Phulbari","বিরামপুর":"Birampur","বীরগঞ্জ":"Birganj","বোচাগঞ্জ":"Bochaganj","হাকিমপুর":"Hakimpur","Biral":"Biral","Kaharole":"Kaharole","গাইবান্ধা সদর":"Gaibandha Sadar","গোবিন্দগঞ্জ":"Gobindaganj","পলাশবাড়ী":"Palashbari","সাঘাটা":"Saghata","সাদুল্লাপুর":"Sadullapur","সুন্দরগঞ্জ":"Sundarganj","Fulchhari":"Fulchhari","উলিপুর":"Ulipur","কুড়িগ্রাম সদর":"Kurigram Sadar","চর রাজিবপুর":"Charrajibpur","চিলমারী":"Chilmari","নাগেশ্বরী":"Nageshwari","ভুরুঙ্গামারী":"Bhurungamari","রাজারহাট":"Rajarhat","Raumari":"Raumari","আদিতমারী":"Aditmari","পাটগ্রাম":"Patgram","লালমনিরহাট সদর":"Lalmonirhat Sadar","হাতীবান্ধা":"Hatibandha","Dimla Upazila":"Dimla Upazila","Domar Upazila":"Domar Upazila","Jaldhaka Upazila":"Jaldhaka Upazila","Kishoreganj Upazila":"Kishoreganj Upazila","Nilphamari Sadar Upaz":"Nilphamari Sadar Upaz","Saidpur Upazila":"Saidpur Upazila","আটোয়ারী":"Atwari","দেবীগঞ্জ":"Debiganj","পঞ্চগড় সদর":"Panchagarh Sadar","বোদা":"Boda","Tentulia":"Tentulia","কাউনিয়া":"Kaunia","গংগাচড়া":"Gangachara","মিঠাপুকুর":"Mithapukur","Badarganj":"Badarganj","Hajirhat":"Hajirhat","Haragach":"Haragach","Mahiganj":"Mahiganj","Parshuram":"Parshuram","Pirgachha":"Pirgachha","Pirganj":"Pirganj","Sadar (Kotwali)":"Sadar (Kotwali)","Tajhat":"Tajhat","Taraganj":"Taraganj","ঠাকুরগাঁও সদর":"Thakurgaon Sadar","পীরগঞ্জ":"Pirgonj","বালিয়াডাঙ্গী":"Baliadangi","রাণীশংকৈল":"Ranisankail","হরিপুর":"Haripur","আজমিরীগঞ্জ":"Ajmiriganj","চুনারুঘাট":"Chunarughat","নবীগঞ্জ":"Nabiganj","বানিয়াচং":"Baniachong","বাহুবল":"Bahubal","মাধবপুর":"Madhabpur","লাখাই":"Lakhai","হবিগঞ্জ সদর":"Habiganj Sadar","Dasar":"Dasar","কুলাউড়া":"Kulaura","জুড়ী":"Juri","বড়লেখা":"Barlekha","রাজনগর":"Rajnagar","শ্রীমঙ্গল":"Sreemangal","Kamalganj":"Kamalganj","Maulvibazar Sadar":"Maulvibazar Sadar","ছাতক":"Chhatak","জগন্নাথপুর":"Jagannathpur","জামালগঞ্জ":"Jamalganj","তাহিরপুর":"Tahirpur","দিরাই":"Derai","দোয়ারাবাজার":"Dowarabazar","বিশ্বম্ভরপুর":"Bishwambarpur","মধ্যনগর":"Madhyanagar","সুনামগঞ্জ সদর":"Sunamganj Sadar","Dakshin Sunamganj":"Dakshin Sunamganj","Dharampasha":"Dharampasha","Sulla":"Sulla","ওসমানী নগর":"Osmaninagar","কানাইঘাট":"Kanaighat","গোয়াইনঘাট":"Gowainghat","গোলাপগঞ্জ":"Golapganj","জকিগঞ্জ":"Zakiganj","জৈন্তাপুর":"Jaintiapur","দক্ষিণ সুরমা":"Dakshinsurma","ফেঞ্চুগঞ্জ":"Fenchuganj","বালাগঞ্জ":"Balaganj","বিয়ানীবাজার":"Beanibazar","বিশ্বনাথ":"Bishwanath","সিলেট সদর":"Sylhet Sadar","Airport (Sylhet)":"Airport (Sylhet)","Jalalabad":"Jalalabad","Moglabazar":"Moglabazar","Shah Paran":"Shah Paran","South Surma":"South Surma"}};
+/**
+ * Muslim Abaya — Create Order: turns one pasted WhatsApp message into order fields.
+ * Pure text reading (no page access, nothing is sent anywhere). Whatever is unsure is returned as a doubt for a
+ * person to check, never silently guessed. Used by admin-order-new.js; exported for tests.
+ */
+(function (root) {
+  "use strict";
+  var LETTER = "\\p{L}\\p{M}\\p{N}";
+
+  function nfc(s) { return String(s == null ? "" : s).normalize("NFC").replace(/[\u200b-\u200f\u202a-\u202e\u2060\u2066-\u2069\ufeff]/g, ""); }
+  function digits(s) { return nfc(s).replace(/[০-৯]/g, function (c) { return String("০১২৩৪৫৬৭৮৯".indexOf(c)); }); }
+  function clean(s) { return nfc(s).replace(/\s+/g, " ").replace(/^[\s:：ঃ=\-–—.,।;|*\[\]]+|[\s,;।|*\[\]:=\-–—]+$/g, "").trim(); }
+  /** Spelling-tolerant form: ী/ি, ূ/ু, ণ/ন, শ/ষ/স, ঁ and punctuation do not matter. */
+  function norm(s) {
+    return digits(s).toLowerCase().replace(/ী/g, "ি").replace(/ূ/g, "ু").replace(/ণ/g, "ন").replace(/[শষ]/g, "স").replace(/[ঁ'’]/g, "")
+      .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ").replace(/ঃ/g, " ").replace(/\s+/g, " ").trim();
+  }
+  function esc(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&amp;"); }
+
+  /* ---------------- phone ---------------- */
+  var PHONE = /(?&lt;!\d)(?:\+?\s?88[\s\-]*)?0?[\s\-]?1[3-9](?:[\s\-]?\d){8}(?!\d)/g;
+  function phoneOf(m) {
+    var d = m.replace(/\D/g, "").replace(/^880?(?=1[3-9]\d{8}$)/, "").replace(/^88(?=01)/, "");
+    if (/^1[3-9]\d{8}$/.test(d) &amp;&amp; /88/.test(m.slice(0, 5))) d = "0" + d;
+    return /^01[3-9]\d{8}$/.test(d) ? d : "";
+  }
+
+  /* ---------------- district ---------------- */
+  var ALIASES = { "ঢাকা": "dhaka city|ঢাকা সিটি", "চট্টগ্রাম": "chattogram|chottogram|ctg|chittagang|চিটাগাং|চট্রগ্রাম|চিটাগং", "কুমিল্লা": "cumilla|কুমিলা", "বরিশাল": "barishal", "বগুড়া": "bogra", "যশোর": "jessore|jashor|যশোহর",
+    "কক্সবাজার": "coxs bazar|cox bazar|coxbazar|coxsbazar|কক্স বাজার", "ঝালকাঠি": "jhalokathi|jhalakathi|jhalakati|ঝালকাঠী", "নেত্রকোনা": "netrakona|netrokona", "মৌলভীবাজার": "moulvi bazar|maulvibazar|মৌলভী বাজার|মৌলবীবাজার", "চাঁপাইনবাবগঞ্জ": "chapai nawabganj|chapai|nawabganj sadar|চাঁপাই নবাবগঞ্জ|চাপাই",
+    "ব্রাহ্মণবাড়িয়া": "brahmanbaria|b baria|bbaria|বি বাড়িয়া|বিবাড়িয়া|ব্রাহ্মনবাড়িয়া|ব্রাহ্মণ বাড়িয়া", "মুন্সীগঞ্জ": "munshigonj|munsiganj", "নারায়ণগঞ্জ": "narayangonj|narayongonj|naraynganj|narayangong", "গাজীপুর": "gazipur|gajipur", "সিলেট": "sylet|silet", "নোয়াখালী": "noakhali", "লক্ষ্মীপুর": "laxmipur|lakshmipur|laksmipur|লক্ষিপুর|লক্ষীপুর", "টাঙ্গাইল": "tangail|টাংগাইল",
+    "ময়মনসিংহ": "mymensing|moymonsingh|ময়মনসিং|মোমেনশাহী", "ঝিনাইদহ": "jhenaidaha|jhinaidah", "খাগড়াছড়ি": "khagrachari", "হবিগঞ্জ": "habigonj|hobigonj", "সুনামগঞ্জ": "sunamgonj", "সিরাজগঞ্জ": "sirajgonj|shirajganj", "মানিকগঞ্জ": "manikgonj", "কিশোরগঞ্জ": "kishorganj|kishoregonj|kishorgonj", "গোপালগঞ্জ": "gopalgonj", "রাঙ্গামাটি": "রাঙামাটি", "পঞ্চগড়": "panchagar", "ঠাকুরগাঁও": "thakurgoan" };
+  var DIVISIONS = ["ঢাকা", "চট্টগ্রাম", "রাজশাহী", "খুলনা", "বরিশাল", "সিলেট", "রংপুর", "ময়মনসিংহ"];
+  // Well-known areas by the spelling people really type; these come before the thana list.
+  var AREAS = {
+    "ঢাকা": "মিরপুর|উত্তরা|ধানমন্ডি|ধানমণ্ডি|মোহাম্মদপুর|গুলশান|বনানী|বাড্ডা|রামপুরা|বনশ্রী|খিলগাঁও|খিলগাও|যাত্রাবাড়ী|মগবাজার|মালিবাগ|শ্যামলী|ফার্মগেট|তেজগাঁও|তেজগাও|লালবাগ|কামরাঙ্গীরচর|কামরাঙ্গীর চর|কামরাঙ্গিরচর|হাজারীবাগ|ডেমরা|সাভার|আশুলিয়া|কেরানীগঞ্জ|কেরাণীগঞ্জ|বসুন্ধরা|পল্টন|মতিঝিল|পুরান ঢাকা|আজিমপুর|জিগাতলা|রায়েরবাগ|শনির আখড়া|বাসাবো|মুগদা|খিলক্ষেত|দক্ষিণখান|উত্তরখান|কাফরুল|আগারগাঁও|পল্লবী|ধামরাই|দোহার|বারিধারা|মহাখালী|শাহবাগ|কলাবাগান|রায়েরবাজার|আদাবর|কল্যাণপুর|গাবতলী ঢাকা|mirpur|uttara|dhanmondi|mohammadpur|mohammodpur|gulshan|banani|badda|rampura|banasree|banosree|khilgaon|jatrabari|moghbazar|mogbazar|malibagh|shyamoli|farmgate|tejgaon|lalbagh|kamrangirchar|kamrangir char|hazaribagh|demra|savar|ashulia|keraniganj|keranigonj|bashundhara|bosundhora|paltan|motijheel|azimpur|jigatola|basabo|mugda|khilkhet|dakshinkhan|uttarkhan|kafrul|agargaon|pallabi|dhamrai|baridhara|mohakhali|shahbag|kalabagan|adabor|kallyanpur",
+    "গাজীপুর": "টঙ্গী|টংগী|কোনাবাড়ী|বোর্ড বাজার|কাশিমপুর|tongi|konabari|board bazar",
+    "নারায়ণগঞ্জ": "চাষাড়া|ফতুল্লা|সিদ্ধিরগঞ্জ|সোনারগাঁও|রূপগঞ্জ|chashara|fatullah|fotulla|siddhirganj|sonargaon|rupganj",
+    "চট্টগ্রাম": "আগ্রাবাদ|হালিশহর|পাহাড়তলী|পতেঙ্গা|নাসিরাবাদ|বহদ্দারহাট|হাটহাজারী|সীতাকুণ্ড|পটিয়া|agrabad|halishahar|pahartali|patenga|nasirabad|bahaddarhat|hathazari|sitakunda|patiya"
+  };
+  var TWIN_AREA = { "মিরপুর": "কুষ্টিয়া", "mirpur": "কুষ্টিয়া", "মোহাম্মদপুর": "মাগুরা", "mohammadpur": "মাগুরা" };
+  // One name, two well-known places: never guessed.
+  var EITHER = { "গাবতলী": ["ঢাকা", "বগুড়া"], "gabtoli": ["ঢাকা", "বগুড়া"], "gabtali": ["ঢাকা", "বগুড়া"], "শাহজাহানপুর": ["ঢাকা", "বগুড়া"], "শাজাহানপুর": ["ঢাকা", "বগুড়া"], "shahjahanpur": ["ঢাকা", "বগুড়া"] };
+  var ALSO_NAMES = ["রুমা", "ruma", "মদন", "madan"].map(norm); // thanas that are common first names
+  var GENERIC_THANA = /^(airport|university|new market|kotwali|bandar|cantonment|বন্দর|কোতয়ালি|sadar)$/i;
+  var SUFFIX = "(?:র|ের|এর|তে|ে|য়)?";
+  var NOT_PLACE_AFTER = "(?! (?:রোড|মহাসড়ক|হাইওয়ে|সড়ক|বাস|ব্যাংক|লেন|road|rd|highway|bank|lane|trunk))";
+
+  function buildPlaces(districts, upazilas, upazilaEn) {
+    var out = { districts: [], places: [], byNorm: {} };
+    (districts || []).forEach(function (d) {
+      out.byNorm[norm(d.bn)] = d.bn;
+      var names = [d.bn, d.en].concat((ALIASES[d.bn] || "").split("|")).map(norm).filter(Boolean);
+      out.districts.push({ bn: d.bn, names: names });
+    });
+    var known = {}; // normalised place → [district…]
+    Object.keys(AREAS).forEach(function (bn) { AREAS[bn].split("|").forEach(function (a) { known[norm(a)] = { of: [bn], area: a }; }); });
+    Object.keys(EITHER).forEach(function (a) { known[norm(a)] = { of: EITHER[a], area: a }; });
+    Object.keys(upazilas || {}).forEach(function (raw) {
+      var bn = out.byNorm[norm(raw)]; if (!bn) return;
+      upazilas[raw].forEach(function (u) {
+        if (/[()]/.test(u) || /সদর|sadar/i.test(u)) return;
+        [u, (upazilaEn || {})[u]].forEach(function (label) {
+          var k = norm(label || ""); if (!k || k.length &lt; 4 || GENERIC_THANA.test(k) || ALSO_NAMES.indexOf(k) !== -1) return;
+          if (out.districts.some(function (d) { return d.names.indexOf(k) !== -1; })) return; // same word as a district
+          var hit = known[k];
+          if (hit &amp;&amp; hit.area) return;
+          if (!hit) known[k] = { of: [bn] }; else if (hit.of.indexOf(bn) === -1) hit.of.push(bn);
+        });
+      });
+    });
+    Object.keys(known).forEach(function (k) { out.places.push({ name: k, of: known[k].of }); });
+    return out;
+  }
+  function hitAt(text, name) { var m = new RegExp("(?:^| )" + esc(name) + SUFFIX + NOT_PLACE_AFTER + "(?= |$)", "u").exec(text); return m ? m.index : -1; }
+
+  /** { district, zone: "dhaka"|"outside"|"", doubt } from address text. */
+  function district(address, places) {
+    var t = norm(address), zone = "";
+    if (/ঢাকার? বাই?রে|outside dhaka/.test(t)) zone = "outside"; else if (/ঢাকার? ভ[িে]তরে|ঢাকার? মধ্যে|inside dhaka/.test(t)) zone = "dhaka";
+    t = t.replace(/ঢাকার? (?:বাই?রে|ভ[িে]তরে|মধ্যে)|(?:outside|inside) dhaka/g, " ").replace(/বিভাগ [^ ]+|[^ ]+ (?:বিভাগ|division)(?= |$)/g, " ").replace(/\s+/g, " ").trim();
+    var found = [];
+    places.districts.forEach(function (d) {
+      var at = -1, sure = false;
+      d.names.forEach(function (n) {
+        at = Math.max(at, hitAt(t, n));
+        if (new RegExp("(?:^| )(?:(?:জেলা|zila|zilla|jela|district|dist) " + esc(n) + "|" + esc(n) + " (?:জেলা|zila|zilla|jela|district|dist))(?= |$)").test(t)) sure = true;
+      });
+      if (at >= 0 || sure) found.push({ bn: d.bn, at: at, sure: sure });
+    });
+    var spots = places.places.filter(function (p) { return hitAt(t, p.name) >= 0; });
+    var pick = null, doubt = "";
+    var sure = found.filter(function (f) { return f.sure; });
+    if (sure.length === 1) return { district: sure[0].bn, zone: zone, doubt: "" };
+    if (found.length) {
+      found.sort(function (a, b) { return a.at - b.at; });
+      var small = found.filter(function (f) { return DIVISIONS.indexOf(f.bn) === -1; }); // "গাজীপুর, ঢাকা": the division comes last
+      var list = small.length ? small : found.filter(function (f) { return found.length === 1 || f.bn !== "ঢাকা"; });
+      pick = list[list.length - 1].bn;
+      if (list.length > 1) doubt = "একাধিক জেলার নাম আছে (" + found.map(function (f) { return f.bn; }).join(", ") + ")";
+      var other = spots.filter(function (p) { return p.of.indexOf(pick) === -1; }), same = spots.filter(function (p) { return p.of.indexOf(pick) !== -1; });
+      if (!doubt &amp;&amp; other.length &amp;&amp; !same.length &amp;&amp; found.length === 1 &amp;&amp; DIVISIONS.indexOf(pick) !== -1 &amp;&amp; other[0].of.length === 1) doubt = "এলাকাটি " + other[0].of[0] + " জেলার হতে পারে";
+    } else if (spots.length) {
+      var common = spots.reduce(function (acc, p) { var x = acc.filter(function (d) { return p.of.indexOf(d) !== -1; }); return x.length ? x : acc; }, spots[0].of.slice());
+      var agree = spots.every(function (p) { return p.of.indexOf(common[0]) !== -1; });
+      if (common.length === 1) {
+        pick = common[0];
+        if (!agree) doubt = "এলাকার নাম একাধিক জেলায় মেলে";
+        else {
+          var twin = spots.length === 1 &amp;&amp; TWIN_AREA[Object.keys(TWIN_AREA).filter(function (k) { return norm(k) === spots[0].name; })[0]];
+          if (twin &amp;&amp; !new RegExp(esc(spots[0].name) + " ?\\d|সেকসন|section|ডিওএইচএস|dohs").test(t)) doubt = twin + " জেলাতেও এই নামের এলাকা আছে";
+        }
+      } else doubt = "এলাকাটি কোন জেলার বোঝা যায়নি (" + common.join(" / ") + ")";
+    }
+    if (!pick &amp;&amp; zone === "dhaka") pick = "ঢাকা";
+    if (pick &amp;&amp; zone &amp;&amp; (pick === "ঢাকা") !== (zone === "dhaka")) doubt = doubt || "জেলা ও ঢাকার ভিতরে/বাইরে লেখা মিলছে না";
+    return { district: pick || "", zone: zone, doubt: doubt };
+  }
+
+  /* ---------------- labels ---------------- */
+  var NO = "(?:\\s*(?:নাম্বার|নম্বর|নাম্বর|নং|number|num|no\\.?))?";
+  var LABELS = [
+    ["keep", "(?:গ্রামের|থানার|জেলার|রোডের|এলাকার|বাবার|পিতার|স্বামীর|বাসার|বাড়ির|দোকানের|মার্কেটের|house|village|shop|father'?s?)\\s*(?:নাম|name)"],
+    ["skip", "অর্ডার\\s*(?:আইডি|নং)|order\\s*id|সাবটোটাল|subtotal"],
+    ["product", "(?:প্রোডাক্ট|প্রডাক্ট|পণ্য)(?:ের|টির)?\\s*(?:নাম|কোড|লিংক)?|products?(?:\\s*(?:name|code|link))?|item|sku|code|কোড|মডেল|model"],
+    ["advance", "অগ্রিম|অ্যাডভান্স|এডভান্স|advance"],
+    ["discount", "ডিসকাউন্ট|ছাড়|discount"],
+    ["delivery", "(?:ডেলিভারি|ডেলিভারী|delivery|shipping|কুরিয়ার)(?:\\s*(?:চার্জ|charge|fee))?"],
+    ["name", "(?:(?:আপনার|আমার|পূর্ণ|কাস্টমারের|কাস্টমার|ক্রেতার|গ্রাহকের|full|my|customer|receiver)\\s*)?(?:নাম|name|nam)"],
+    ["phone", "(?:(?:আপনার|আমার|বিকল্প|my|alternative)\\s*)?(?:মোবাইল|মোবাঃ?|ফোন|হোয়াটসঅ্যাপ|হোয়াটসঅ্যাপ|mobile|mobail|phone|whatsapp|contact|cell|call|নাম্বার|নম্বর|number)" + NO],
+    ["address", "(?:(?:আপনার|আমার|পূর্ণ|সম্পূর্ণ|বিস্তারিত|বর্তমান|ডেলিভারি|full|my|delivery|shipping)\\s*)*(?:ঠিকানা|ঠিকানাটা|address|addres|adress|adrs|thikana|লোকেশন|location)"],
+    ["thana", "থানা|উপজেলা|thana|upazila|upozila"],
+    ["district", "জেলা|zila|zilla|jela|district|dist"],
+    ["division", "বিভাগ|division"],
+    ["size", "সাইজ|সাইয|মাপ|size|লং|লম্বা|long"],
+    ["colour", "কালার|রং|রঙ|colou?r"],
+    ["qty", "পরিমাণ|পরিমান|সংখ্যা|qty|quantity"],
+    ["total", "সর্বমোট|মোট(?:\\s*(?:দাম|টাকা|বিল))?|(?:grand\\s*)?total|bill|বিল"],
+    ["price", "দাম|মূল্য|price"],
+    ["note", "নোট|note|মন্তব্য"]
+  ];
+  var ANY = LABELS.map(function (l) { return "(" + l[1] + ")"; }).join("|");
+  var WITH_SEP = new RegExp("(^|[\\s,;।|\\[(\\u27e7])(?:" + ANY + ")\\s*(?:[:：ঃ=]+\\s*[-–—]?|[-–—]+)\\s*", "giu");
+  var BARE = new RegExp("^\\W{0,3}(?:" + ANY + ")(?:\\s+(?=\\S)|$)", "iu");
+  function kindOf(groups) { for (var i = 0; i &lt; LABELS.length; i++) if (groups[i] != null) return LABELS[i][0]; return ""; }
+
+  /* ---------------- items ---------------- */
+  var SIZE = "(?:3\\d|4\\d|5\\d|60|x{0,3}l|xs|s|m|free(?:\\s*size)?|ফ্রি(?:\\s*সাইজ)?)";
+  var WORDNUM = { "এক": 1, "একটা": 1, "একটি": 1, "দুই": 2, "দুইটা": 2, "দুটি": 2, "দুইটি": 2, "দুটা": 2, "তিন": 3, "তিনটা": 3, "তিনটি": 3, "চার": 4, "চারটা": 4, "চারটি": 4, "পাঁচ": 5, "পাঁচটা": 5, "পাঁচটি": 5 };
+  function sizeIn(s, labelled) {
+    var t = digits(s).toLowerCase().trim();
+    var m = new RegExp("^(?:" + (labelled ? "হবে\\s*|body\\s*|বডি\\s*" : "") + ")?(" + SIZE + ")(?:\\s*(?:inch|ইঞ্চি|\"|''))?$").exec(t) || new RegExp("(?:সাইজ|মাপ|লং|লম্বা|size|long)\\s*(?:হবে\\s*)?(" + SIZE + ")(?![a-z0-9])").exec(t) || new RegExp("(?:^|[^a-z0-9])(" + SIZE + ")\\s*(?:সাইজ|ইঞ্চি|size|inch)").exec(t);
+    if (!m &amp;&amp; labelled) m = new RegExp("(?:^|[^a-z0-9])(" + SIZE + ")(?![a-z0-9])").exec(t);
+    return m ? m[1].toUpperCase() : "";
+  }
+  function qtyIn(s, labelled) {
+    var t = digits(s).toLowerCase();
+    var m = /(?:^|[^\d])(\d{1,2})\s*(?:পিস|পিছ|পিচ|পিজ|টা|টি|খানা|pcs|pc|pieces?|pis|ta)(?![a-z\p{L}])/u.exec(t) || (labelled &amp;&amp; /^\D{0,3}(\d{1,2})(?!\d)/.exec(t));
+    if (m) return Number(m[1]) || 0;
+    var w = new RegExp("(?:^|\\s)(" + Object.keys(WORDNUM).sort(function (a, b) { return b.length - a.length; }).join("|") + ")(?:\\s*(?:পিস|পিছ|পিচ|সেট))?(?=\\s|$)", "u").exec(nfc(s));
+    return w &amp;&amp; (labelled || /টা|টি|পিস|পিছ|পিচ|সেট/.test(w[0])) ? WORDNUM[w[1]] : 0;
+  }
+  function moneyIn(s, labelled) {
+    var t = digits(s).replace(/(\d),(?=\d{2,3})/g, "$1");
+    var m = /(?:৳|tk\.?|bdt)\s*(\d{2,6})(?!\d)/i.exec(t) || /(?:^|\D)(\d{2,6})\s*(?:টাকা|টাকায়|taka|tk|৳|\/-|\/=)/i.exec(t) || (labelled &amp;&amp; /(\d{2,6})(?!\d)/.exec(t));
+    return m ? Number(m[1]) : 0;
+  }
+  var COLOURS = { "কালো": "black", "ব্ল্যাক": "black", "সাদা": "white", "হোয়াইট": "white", "লাল": "red", "রেড": "red", "মেরুন": "maroon", "নেভি": "navy", "নেভী": "navy", "নীল": "blue", "ব্লু": "blue", "আকাশি": "sky blue", "আকাশী": "sky blue", "গোলাপি": "pink", "গোলাপী": "pink", "পিংক": "pink", "পিচ": "peach", "বেগুনি": "purple", "বেগুনী": "purple", "ল্যাভেন্ডার": "lavender", "ধূসর": "grey", "ছাই": "grey", "অ্যাশ": "grey", "এশ": "grey", "ash": "grey", "gray": "grey", "গ্রে": "grey", "কফি": "coffee", "বাদামি": "brown", "ব্রাউন": "brown", "অলিভ": "olive", "সবুজ": "green", "টিল": "teal", "ক্যামেল": "camel", "ম্যাজেন্টা": "magenta", "চারকোল": "charcoal", "বেইজ": "beige", "রয়েল": "royal", "হলুদ": "yellow", "সিলভার": "silver", "খাকি": "khaki", "মিন্ট": "mint" };
+  var COLOUR_MAP = {}; Object.keys(COLOURS).forEach(function (k) { COLOUR_MAP[norm(k)] = COLOURS[k]; });
+  var COLOUR_WORDS = {}; Object.keys(COLOURS).forEach(function (k) { COLOURS[k].split(" ").forEach(function (w) { COLOUR_WORDS[w] = 1; }); }); ["dark", "light", "royal", "rose", "indigo", "burgundy", "multicolor"].forEach(function (w) { COLOUR_WORDS[w] = 1; });
+  function colourWords(s) { return norm(s).split(" ").map(function (w) { return COLOUR_MAP[w] || w; }).join(" ").split(" ").filter(function (w) { return COLOUR_WORDS[w]; }); }
+  /** The one product colour these words mean, or "" when none or several fit. */
+  function matchColour(text, labels) {
+    var t = " " + norm(text) + " ";
+    var exact = labels.filter(function (l) { return norm(l) &amp;&amp; t.indexOf(" " + norm(l) + " ") !== -1; }).sort(function (a, b) { return norm(b).length - norm(a).length; });
+    if (exact.length) return exact[0];
+    var want = colourWords(text); if (!want.length) return "";
+    var hits = labels.filter(function (l) { var w = norm(l).replace(/gray/g, "grey").split(" "); return want.every(function (x) { return w.indexOf(x) !== -1; }); });
+    var same = hits.filter(function (l) { return norm(l).split(" ").length === want.length; });
+    return same.length === 1 ? same[0] : hits.length === 1 ? hits[0] : "";
+  }
+  function matchSize(want, sizes) {
+    sizes = (sizes || []).map(String);
+    if (!want) return "";
+    var w = String(want).toLowerCase().replace(/ফ্রি.*/, "free").replace(/^free.*/, "free");
+    var same = sizes.filter(function (s) { return s.toLowerCase() === w; })[0];
+    return same || sizes.filter(function (s) { return new RegExp("(?:^|[^a-z0-9])" + esc(w) + "(?![a-z0-9])", "i").test(s.split("(")[0]) || (w === "free" &amp;&amp; /free/i.test(s)); })[0] || "";
+  }
+  function matchType(text, types) {
+    var t = norm(text);
+    if (/(?:সুধু|only)/.test(t)) { var only = types.filter(function (x) { return /only/i.test(x); }); if (only.length === 1) return only[0]; }
+    var direct = types.filter(function (x) { return (" " + t + " ").indexOf(" " + norm(x) + " ") !== -1; }).sort(function (a, b) { return b.length - a.length; })[0];
+    if (direct) return direct;
+    return /ফুল সেট|full set|ফুলসেট|fullset/.test(t) ? types.filter(function (x) { return /^full/i.test(x); })[0] || "" : "";
+  }
+
+  /** Replaces product links, SKUs and full product names in the text with ⟦index⟧ marks. */
+  function markProducts(text, catalog) {
+    var ids = {};
+    catalog.forEach(function (c, i) { var id = String(c.p.id || "").toLowerCase(); if (id &amp;&amp; ids[id] == null) ids[id] = i; });
+    var badLink = false;
+    var out = text.replace(/(?:https?:\/\/|www\.|muslimabaya\.com\/)\S+/gi, function (url) {
+      var u = url; try { u = decodeURIComponent(url); } catch (e) {}
+      var parts = u.split(/[\/?#&amp;=]+/).map(function (x) { return x.replace(/\.html$/i, "").replace(/[)\],।.]+$/, "").toLowerCase(); });
+      for (var i = parts.length - 1; i >= 0; i--) if (parts[i] &amp;&amp; Object.prototype.hasOwnProperty.call(ids, parts[i])) return " ⟦" + ids[parts[i]] + "⟧ ";
+      badLink = true; return " ";
+    });
+    catalog.map(function (c, i) { return { i: i, w: nfc(c.p.name).split(/[^\p{L}\p{M}\p{N}]+/u).filter(Boolean) }; }).filter(function (x) { return x.w.length > 1; })
+      .sort(function (a, b) { return b.w.join(" ").length - a.w.join(" ").length; })
+      .forEach(function (x) {
+        // Names are never matched across lines or inside a mark already made.
+        out = out.replace(new RegExp("(?&lt;![" + LETTER + "\\u27e6])" + x.w.map(esc).join("[^\\p{L}\\p{M}\\p{N}\\n\\u27e6\\u27e7]+") + "(?![" + LETTER + "])", "giu"), " ⟦" + x.i + "⟧ ");
+      });
+    Object.keys(ids).filter(function (id) { return /[\d-]/.test(id) &amp;&amp; id.length >= 4; }).sort(function (a, b) { return b.length - a.length; }).forEach(function (id) {
+      out = out.replace(new RegExp("(?&lt;![\\w\\-])" + esc(id) + "(?![\\w\\-])", "gi"), " ⟦" + ids[id] + "⟧ ");
+    });
+    return { text: out, badLink: badLink };
+  }
+
+  /* ---------------- segment tests ---------------- */
+  var GREETING = /^(?:আস+[\s]*সালামু?|আসসালা|সালাম|ওয়ালাইকুম|assala|salam|hi+|hello|hey|hlw|জি|জ্বি|ji|yes|হ্যাঁ|হা|ok|okay|ওকে|আচ্ছা|আপু|আপা|ভাইয়া|ভাই|apu|vaiya|bhaiya|ধন্যবাদ|thanks?|thank you|dhonnobad|please|প্লিজ)(?=$|[\s,।!.])/i;
+  var SENTENCE = /[?？]|নিব|নেব|নিতে|লাগবে|চাই|চাচ্ছি|দিবেন|দেবেন|দিয়েন|দিয়েন|পাঠা|করবেন|করেন|করব|অর্ডার|কনফার্ম|বিকাশ|নগদ|কত|কবে|ডেলিভারি|ডেলিভারী|আগে কল|\b(?:order|confirm|please|want|need|send|deliver\w*|nibo|lagbe|chai|diben|bkash|nagad|trxid|txn|koto|kobe|cod|cash on)\b/i;
+  var ADDRESS_WORD = /জেলা|থানা|উপজেলা|রোড|সড়ক|গলি|গ্রাম|ইউনিয়ন|বাসা|বাড়ি|বাড়ী|ফ্ল্যাট|ফ্লাট|সেক্টর|ব্লক|পোস্ট|ডাকঘর|বাজার|কলেজ|স্কুল|মাদ্রাসা|মসজিদ|সদর|তলা|লেন|মোড়|এলাকা|হাউজ|হাউস|পাশে|সামনে|বিপরীতে|\b(?:house|home|road|rd|sector|block|flat|floor|village|vill|post|po|ps|thana|upazila|zila|district|bazar|bazaar|sadar|lane|school|college|mosque|area|para|near|tower|apartment|holding|ward)\b/i;
+  var PLACE_END = /(?:পুর|গঞ্জ|নগর|পাড়া|বাজার|হাট|গাঁও|গাও|খালী|খালি|ডাঙ্গা|বাড়ী|বাড়ি|কান্দি|চর|তলী|পট্টি|pur|ganj|gonj|nagar|nogor|para|bazar|hat|gaon|khali|danga|kandi)$/i;
+  var NAME_NOT_PLACE = /^(?:নূপুর|নুপুর|nupur|noopur)$/i;
+
+  function parse(input, ctx) {
+    ctx = ctx || {};
+    var catalog = ctx.catalog || [], places = ctx.places || buildPlaces(ctx.districts, ctx.upazilas, ctx.upazilaEn);
+    var out = { full: false, name: "", phone: "", phone2: "", address: "", district: "", zone: "", items: [], query: "", loose: null, stated: 0, total: 0, charge: null, discount: 0, advance: 0, rest: [], doubts: [], siteOrder: false };
+    var text = nfc(input).replace(/\r\n?/g, "\n");
+    out.siteOrder = /অর্ডার আইডি\s*[:：]|New order\s*[–-]\s*Muslim Abaya|\bMA-\d{8}-\d{3,}/i.test(text);
+    var headerPhone = "", own = ctx.ownPhones || []; // the shop's own numbers are never the customer's
+    // Copying several WhatsApp messages adds "[4:10 PM, 12/30/2026] Name: " before each one.
+    text = text.split("\n").map(function (l) {
+      var m = /^\s*\[[^\]]*\d{1,2}[:.]\d{2}[^\]]*\]\s*([^:\n]{1,60}):\s?/.exec(l) || /^\s*\d{1,4}[\/.\-]\d{1,2}[\/.\-]\d{1,4},?\s+\d{1,2}[:.]\d{2}[^-\n]{0,12}-\s*([^:\n]{1,60}):\s?/.exec(l);
+      if (!m) return l;
+      var p = digits(m[1]).match(PHONE); if (p &amp;&amp; !headerPhone &amp;&amp; own.indexOf(phoneOf(p[0])) === -1) headerPhone = phoneOf(p[0]);
+      return l.slice(m[0].length);
+    }).filter(function (l) { return !/^\s*(?:New order\s*[–-].*|&lt;Media omitted>|\[[^\]]*\]|.*ওয়েবসাইটে অর্ডার করেছি।?)\s*$/i.test(l); }).join("\n").replace(/[*_~]{1,3}(?=\S)|(?&lt;=\S)[*~]{1,3}/g, "");
+
+    var marked = markProducts(text, catalog); text = marked.text;
+    var phones = [];
+    // Bangla digits are one character each, so positions in digits(text) and text agree.
+    var flat = digits(text), cut = "", last = 0;
+    flat.replace(PHONE, function (m, at) { var p = phoneOf(m); if (!p) return m; if (phones.indexOf(p) === -1 &amp;&amp; own.indexOf(p) === -1) phones.push(p); cut += text.slice(last, at) + "\u0002"; last = at + m.length; return m; });
+    text = cut + text.slice(last);
+    out.phone = phones[0] || headerPhone; out.phone2 = phones[1] || "";
+
+    // One label per line.
+    var labelled = 0;
+    text = text.replace(WITH_SEP, function (m, pre) {
+      var g = Array.prototype.slice.call(arguments, 2, 2 + LABELS.length), k = kindOf(g);
+      if (k === "keep") return m;
+      if (k !== "skip") labelled++;
+      return (pre === "\u27e7" ? pre : "") + "\n\u0001" + k + "\u0001";
+    });
+    text = text.replace(new RegExp("\u0002\\s*(?=(?:" + ANY + ")\\s+\\S)", "giu"), "\u0002\n"); // "… 017… ঠিকানা মিরপুর"
+    var lines = text.split("\n").map(function (l) {
+      var m = /^\s*\u0001(\w+)\u0001(.*)$/.exec(l); if (m) return { kind: m[1], value: m[2] };
+      var b = BARE.exec(l);
+      if (b) { var k = kindOf(b.slice(1, 1 + LABELS.length)); if (/^(name|phone|address|size|colour|qty|advance|district)$/.test(k) &amp;&amp; !SENTENCE.test(l)) { labelled++; return { kind: k, value: l.slice(b[0].length) }; } }
+      return { kind: "", value: l };
+    });
+
+    var events = [], addr = [], extra = [], waiting = "", nameLoose = null;
+    function ev(k, v, src) { events.push({ k: k, v: v, src: src }); }
+    function products(s) { return s.replace(/⟦(\d+)⟧/g, function (_, i) { ev("product", Number(i)); return " , "; }); }
+    function isPlace(p) { var d = district(p, places); return !!(d.district || d.zone || /কোন জেলার/.test(d.doubt)); }
+    function looksName(p) {
+      if (p.length &lt; 2 || p.length > 40 || /\d/.test(digits(p)) || SENTENCE.test(p) || GREETING.test(p) || ADDRESS_WORD.test(p) || isPlace(p)) return false;
+      var w = p.split(" "); if (w.length > 5 || colourWords(p).length === w.length) return false;
+      return !w.some(function (x) { return PLACE_END.test(x) &amp;&amp; !NAME_NOT_PLACE.test(x); });
+    }
+    function itemBits(s) {
+      var got = false, v;
+      if ((v = sizeIn(s))) { ev("size", v); got = true; }
+      if ((v = qtyIn(s))) { ev("qty", v); got = true; }
+      if ((v = moneyIn(s))) { ev("price", v); got = true; }
+      return got;
+    }
+    function free(line, nearPhone) {
+      line.replace(/⟦(\d+)⟧/g, ",\u0003$1,").split(/[,;|\n\u0002]|।/).forEach(function (raw) {
+        if (raw.charAt(0) === "\u0003") { ev("product", Number(raw.slice(1))); return; } // in reading order, so "A ৫২, B ৩৮" keeps each size with its product
+        if (/^\s*(?:[()\s]*|\d{1,2}[.)]|বিকল্প|অথবা|or)\s*$/i.test(raw)) return; // list numbers and joining words
+        var p = clean(raw.replace(/\s+(?:ও|আর|এবং|and)\s*$/i, "")); if (!p) return;
+        var b = BARE.exec(p), bk = b &amp;&amp; b[0].length &lt; p.length ? kindOf(b.slice(1, 1 + LABELS.length)) : "";
+        if (bk === "colour" &amp;&amp; colourWords(p.slice(b[0].length)).length) { ev("colour", p.slice(b[0].length)); return; }
+        var wordy = ADDRESS_WORD.test(p), soloSize = sizeIn(p) &amp;&amp; p.split(" ").length &lt;= 3;
+        if (!wordy || soloSize) {
+          if (itemBits(p)) { ev("text", p); if (p.split(" ").length > 6 || SENTENCE.test(p)) extra.push(p); return; }
+          var cw = colourWords(p); if (cw.length &amp;&amp; cw.length === norm(p).split(" ").length) { ev("text", p); return; }
+          if (/^(?:শুধু|only|ফুল সেট|full set)/i.test(p) || /(?:ফুল সেট|full set|only)$/i.test(p)) { ev("text", p); return; }
+        }
+        if (GREETING.test(p) &amp;&amp; !wordy &amp;&amp; p.split(" ").length &lt;= 8 &amp;&amp; !SENTENCE.test(p)) return;
+        if (SENTENCE.test(p) &amp;&amp; !(wordy &amp;&amp; /\d/.test(digits(p)))) { ev("text", p); extra.push(p); return; }
+        if (!out.name &amp;&amp; looksName(p) &amp;&amp; !addr.length) { out.name = p; return; }
+        if (!out.name &amp;&amp; looksName(p) &amp;&amp; nearPhone &amp;&amp; !nameLoose) { nameLoose = p; return; }
+        addr.push(p);
+      });
+    }
+
+    lines.forEach(function (l, i) {
+      var v = clean(l.value.replace(/\u0002/g, " ")), k = l.kind;
+      if (!k &amp;&amp; waiting &amp;&amp; v) { k = waiting; }
+      waiting = "";
+      if (!k) { if (!clean(l.value) &amp;&amp; l.value.indexOf("\u0002") === -1) return; free(l.value, /\u0002/.test((lines[i - 1] || {}).value || "") || /\u0002/.test((lines[i + 1] || {}).value || "") || /\u0002/.test(l.value)); return; }
+      if (!v &amp;&amp; k !== "phone" &amp;&amp; k !== "skip") { waiting = k; return; }
+      if (k === "skip") return;
+      if (k === "name") { var bits = l.value.split(/[\u0002,;|]/); if (!out.name) out.name = clean(bits[0]).slice(0, 80); if (bits.length > 1) free(bits.slice(1).join(","), false); }
+      else if (k === "phone") { if (v) free(l.value, true); }
+      else if (k === "address") { products(l.value).split(/[;|\u0002]/).forEach(function (p) { p = clean(p); if (p) addr.push(p); }); }
+      else if (k === "thana") addr.push("থানা: " + v);
+      else if (k === "district") addr.push("জেলা: " + v);
+      else if (k === "division") addr.push("বিভাগ: " + v);
+      else if (k === "size") { var s = sizeIn(v, true); if (s) ev("size", s); else ev("text", v); itemRest(v); }
+      else if (k === "colour") { ev("colour", v); products(l.value); itemRest(v); }
+      else if (k === "qty") { var q = qtyIn(v, true); if (q) ev("qty", q); products(l.value); }
+      else if (k === "price") { var m = moneyIn(v, true); if (m) ev("price", m); products(l.value); }
+      else if (k === "total") out.total = Math.max(out.total, moneyIn(v, true)); // "মোট দাম" then "সর্বমোট": the last sum is the larger
+      else if (k === "advance") out.advance = moneyIn(v, true);
+      else if (k === "discount") out.discount = moneyIn(v, true);
+      else if (k === "delivery") { var fee = moneyIn(v, true); if (fee) out.charge = fee; else if (/ফ্রি|free|^\D*0\D*$/i.test(digits(v))) out.charge = 0; if (/ঢাকা|dhaka/i.test(v)) addr.push("(" + v + ")"); }
+      else if (k === "note") extra.push(v);
+      else if (k === "product") { var had = /⟦\d+⟧/.test(l.value), left = clean(products(l.value)); if (!had) { ev("query", v); itemBits(v); ev("text", v); } else if (left) { itemBits(left); ev("text", left); } }
+      function itemRest(x) { var qn = qtyIn(x); if (qn) ev("qty", qn); }
+    });
+    if (!out.name &amp;&amp; nameLoose) out.name = nameLoose; else if (nameLoose) addr.push(nameLoose);
+
+    /* address */
+    var seen = {};
+    out.address = addr.filter(function (p) { var k = norm(p); if (!k || seen[k]) return false; seen[k] = 1; return true; }).join(", ").replace(/\s+([,)])/g, "$1");
+    var d = district(out.address, places);
+    out.district = d.district; out.zone = d.zone;
+    if (out.address &amp;&amp; d.doubt) out.doubts.push("জেলা মিলিয়ে নিন: " + d.doubt);
+    else if (out.address &amp;&amp; !d.district) out.doubts.push("ঠিকানা থেকে জেলা বোঝা যায়নি, জেলা বেছে দিন");
+
+    /* products with their size, colour, quantity */
+    var cur = null, base = { texts: [] }, list = [], queries = [];
+    events.forEach(function (e) {
+      if (e.k === "product") { cur = list.filter(function (x) { return x.index === e.v; })[0]; if (!cur) { cur = { index: e.v, texts: [] }; list.push(cur); } return; }
+      var t = cur || base;
+      if (e.k === "query") queries.push(e.v);
+      else if (e.k === "text") t.texts.push(e.v);
+      else if (e.k === "colour") { t.colour = e.v; t.texts.push(e.v); }
+      else if (e.k === "size") { if (!t.size) t.size = e.v; else if (t.size !== e.v) t.sizes = (t.sizes || [t.size]).concat(e.v); }
+      else if (e.k === "qty") t.qty = e.v;
+      else if (e.k === "price") t.price = Math.max(t.price || 0, e.v);
+    });
+    if (!list.length &amp;&amp; queries.length) { // "প্রোডাক্ট: butterfly abaya": only when every word fits exactly one product
+      var words = norm(queries[0]).split(" ").filter(function (w) { return w.length > 1 &amp;&amp; !COLOUR_MAP[w]; });
+      var hits = words.length ? catalog.map(function (c, i) { return { i: i, h: " " + norm(c.p.name + " " + (c.p.id || "")) + " " }; }).filter(function (c) { return words.every(function (w) { return c.h.indexOf(" " + w + " ") !== -1; }); }) : [];
+      if (hits.length === 1 &amp;&amp; words.length > 1) list.push({ index: hits[0].i, texts: [] });
+      out.query = queries[0];
+    }
+    if (list.length === 1) { var one = list[0]; ["size", "colour", "qty", "price", "sizes"].forEach(function (f) { if (!one[f] &amp;&amp; base[f]) one[f] = base[f]; }); one.texts = one.texts.concat(base.texts); }
+    out.stated = list.length ? 0 : base.price || out.total || 0;
+    out.items = list.map(function (x) {
+      var c = catalog[x.index], p = c.p, about = x.texts.join(" , ");
+      var labels = (ctx.coloursOf ? ctx.coloursOf(p) : []).map(function (v) { return v.label; });
+      var types = p.priceByType ? Object.keys(p.priceByType) : [], sizes = p.lengthSizes || p.sizes || [];
+      var it = { index: x.index, qty: x.qty || 1, wantSize: x.size || "", doubts: [] };
+      it.colour = matchColour(x.colour || about, labels) || (labels.length === 1 ? labels[0] : "");
+      it.needColour = labels.length > 0 &amp;&amp; !it.colour;
+      it.type = matchType(about, types); it.typeSure = !types.length || types.length === 1 || !!it.type; it.said = x.price || 0;
+      if (!it.type &amp;&amp; types.length) { it.type = types.indexOf("Full Set") !== -1 ? "Full Set" : types[0]; if (types.length > 1) it.doubts.push("ধরন ধরা হয়েছে “" + it.type + "”, মিলিয়ে নিন"); }
+      it.price = Number(types.length ? p.priceByType[it.type] : p.price) || 0;
+      it.size = matchSize(x.size, sizes) || (sizes.length === 1 &amp;&amp; !x.size ? String(sizes[0]) : "");
+      if (x.size &amp;&amp; !it.size) it.doubts.push("সাইজ " + x.size + " এই পণ্যে নেই");
+      else if (!it.size &amp;&amp; sizes.length) it.doubts.push("সাইজ লেখা নেই");
+      it.sizeSure = !sizes.length || (!!it.size &amp;&amp; !x.sizes);
+      if (x.sizes) it.doubts.push("একাধিক সাইজ লেখা আছে (" + x.sizes.join(", ") + ")");
+      if (x.price &amp;&amp; it.price &amp;&amp; x.price !== it.price &amp;&amp; x.price !== it.price * it.qty) it.doubts.push("মেসেজে ৳" + x.price + " লেখা, বসানো হয়েছে তালিকার দাম ৳" + it.price);
+      return it;
+    });
+    if (!list.length) out.loose = { size: base.size || "", qty: base.qty || 0, text: base.texts.join(" , ") };
+    if (marked.badLink &amp;&amp; !list.length) out.doubts.push("মেসেজের লিংকের পণ্যটি তালিকায় পাওয়া যায়নি");
+    out.rest = extra.filter(function (x) { return x.split(" ").length > 1; });
+    // A bare address stays a bare address; only a real message fills the whole form.
+    out.full = !!(phones.length || labelled || list.length || headerPhone);
+    return out;
+  }
+
+  /**
+   * The shop's own order summary, as sent to a customer, checked line by line. Everything must be written and the
+   * total must be exactly products + delivery − discount; otherwise "problems" says what to correct and nothing is made.
+   * delivery = { dhaka, outside, freeQty }. Returns { problems, items:[{index,type,price,qty,size,colour}], charge, discount, advance, total }.
+   */
+  function settle(r, catalog, delivery) {
+    var out = { problems: [], items: [], charge: 0, discount: r.discount || 0, advance: r.advance || 0, total: r.total || 0 }, P = out.problems;
+    if (r.name.length &lt; 2) P.push("নাম লেখা নেই");
+    if (!r.phone) P.push("ক্রেতার সঠিক মোবাইল নম্বর নেই");
+    if (r.address.length &lt; 8) P.push("পূর্ণ ঠিকানা নেই");
+    if (!r.items.length) P.push(r.query ? "“" + r.query + "” কোন পণ্য তা নিশ্চিত হওয়া যায়নি, পণ্যের কোড লিখুন" : "পণ্যের কোড বা পুরো নাম নেই");
+    r.items.forEach(function (it) {
+      var name = catalog[it.index].p.name;
+      if (it.needColour) P.push("“" + name + "”: রং লেখা নেই বা মেলেনি");
+      if (!it.sizeSure) P.push("“" + name + "”: " + (it.wantSize ? "সাইজ " + it.wantSize + " মেলেনি" : "সাইজ লেখা নেই"));
+      if (it.qty > 100) P.push("“" + name + "”: পরিমাণ ঠিক নেই");
+    });
+    if (!out.total) P.push("মোট টাকা লেখা নেই");
+    if (r.items.length > 8) P.push("একসাথে ৮টির বেশি আলাদা পণ্য হাতে তুলতে হবে");
+    if (P.length) return out;
+
+    var qty = r.items.reduce(function (n, it) { return n + it.qty; }, 0), charges;
+    var free = delivery.freeQty > 0 &amp;&amp; qty >= delivery.freeQty;
+    if (r.charge != null) charges = [r.charge];
+    else if (free) charges = [0];
+    else if (r.district || r.zone) charges = [(r.district ? r.district === "ঢাকা" : r.zone === "dhaka") ? delivery.dhaka : delivery.outside];
+    else charges = [delivery.dhaka, delivery.outside];
+    // The prices each line may have: the list price of the written type, or the price the shop itself wrote.
+    var options = r.items.map(function (it) {
+      var p = catalog[it.index].p, types = p.priceByType ? Object.keys(p.priceByType) : [];
+      var list = (it.typeSure ? [it.type] : types).map(function (t) { return { type: t, price: Number(types.length ? p.priceByType[t] : p.price) || 0 }; });
+      if (it.said) {
+        var same = list.filter(function (o) { return o.price === it.said || o.price * it.qty === it.said; });
+        if (same.length) return same;
+        if (list.length === 1) return [{ type: list[0].type, price: it.said }].concat(it.qty > 1 &amp;&amp; it.said % it.qty === 0 ? [{ type: list[0].type, price: it.said / it.qty }] : []);
+      }
+      return list;
+    });
+    var fits = [], tried = 0;
+    (function walk(i, picked, sum) {
+      if (tried++ > 5000) return;
+      if (i === options.length) { charges.forEach(function (c) { if (sum + c - out.discount === out.total) fits.push({ picked: picked, charge: c }); }); return; }
+      options[i].forEach(function (o) { if (o.price > 0) walk(i + 1, picked.concat(o), sum + o.price * r.items[i].qty); });
+    })(0, [], 0);
+    if (fits.length !== 1) {
+      var first = options.reduce(function (n, o, i) { return n + (o[0] ? o[0].price : 0) * r.items[i].qty; }, 0);
+      P.push(fits.length ? "পণ্যের ধরন (Full Set / Abaya Only) লিখে দিন" : "মোট মিলছে না: লেখা ৳" + out.total + ", হিসাবে পণ্য ৳" + first + " + ডেলিভারি ৳" + charges.join("/") + (out.discount ? " − ছাড় ৳" + out.discount : ""));
+      return out;
+    }
+    if (out.advance > out.total) { P.push("অগ্রিম মোট টাকার বেশি"); return out; }
+    out.charge = fits[0].charge;
+    out.items = r.items.map(function (it, i) { return { index: it.index, type: fits[0].picked[i].type, price: fits[0].picked[i].price, qty: it.qty, size: it.size, colour: it.colour }; });
+    return out;
+  }
+
+  var api = { parse: parse, settle: settle, district: district, buildPlaces: buildPlaces, matchColour: matchColour, matchSize: matchSize, matchType: matchType };
+  root.MaOrderPaste = api;
+  if (typeof module !== "undefined" &amp;&amp; module.exports) module.exports = api;
+})(typeof window !== "undefined" ? window : globalThis);
+</textarea><br>
+<button type="button" id="copyFile12">ChatOrderCore.gs কপি</button>
+<h2>13. CourierApproval.gs</h2>
+<textarea id="fileBox13" readonly>/**
  * WhatsApp approval gate for risky orders before they're sent to courier.
  *
  * adminSendCourierCore_ (AdminOrders.gs) checks the same phone-history fraud risk the admin
@@ -12432,9 +13025,9 @@ function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
   return courierApprovalDecide_(m[2].trim(), m[1].toUpperCase() === 'APPROVE');
 }
 </textarea><br>
-<button type="button" id="copyFile11">CourierApproval.gs কপি</button>
-<h2>12. CourierIntegrationAudit.gs</h2>
-<textarea id="fileBox12" readonly>/** Editor-only, read-only audit. Never logs keys, tokens or customer data. */
+<button type="button" id="copyFile13">CourierApproval.gs কপি</button>
+<h2>14. CourierIntegrationAudit.gs</h2>
+<textarea id="fileBox14" readonly>/** Editor-only, read-only audit. Never logs keys, tokens or customer data. */
 function courierIntegrationAudit() {
   var props = PropertiesService.getScriptProperties();
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
@@ -12462,9 +13055,9 @@ function courierIntegrationAudit() {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile12">CourierIntegrationAudit.gs কপি</button>
-<h2>13. CustomerAccount.gs</h2>
-<textarea id="fileBox13" readonly>/**
+<button type="button" id="copyFile14">CourierIntegrationAudit.gs কপি</button>
+<h2>15. CustomerAccount.gs</h2>
+<textarea id="fileBox15" readonly>/**
  * Customer account page (/account): profile, password, orders, vouchers and saved addresses.
  * Every call needs the customer's session Token (from sign-in); nothing here is public.
  * Sheet "Customers": col 9 Gender, col 10 Addresses (JSON array, up to 5).
@@ -12659,9 +13252,9 @@ function customerAddressesSave_(e) {
   return { ok: true, addresses: clean, message: 'ঠিকানা সেভ হয়েছে।' };
 }
 </textarea><br>
-<button type="button" id="copyFile13">CustomerAccount.gs কপি</button>
-<h2>14. CustomerAccountCodes.gs</h2>
-<textarea id="fileBox14" readonly>/**
+<button type="button" id="copyFile15">CustomerAccount.gs কপি</button>
+<h2>16. CustomerAccountCodes.gs</h2>
+<textarea id="fileBox16" readonly>/**
  * Customer one-time codes by email (free: sent with MailApp from the owner's Gmail).
  *   CustomerCodeRequest  { Login, Purpose: 'login' | 'reset' }  -> emails a 6-digit code
  *   CustomerCodeLogin    { Login, Code }                        -> signs the customer in
@@ -12864,9 +13457,9 @@ function customerCodeSetupRow_() {
   };
 }
 </textarea><br>
-<button type="button" id="copyFile14">CustomerAccountCodes.gs কপি</button>
-<h2>15. CustomerHelp.gs</h2>
-<textarea id="fileBox15" readonly>/**
+<button type="button" id="copyFile16">CustomerAccountCodes.gs কপি</button>
+<h2>17. CustomerHelp.gs</h2>
+<textarea id="fileBox17" readonly>/**
  * What a customer gets from the bot on WhatsApp and Messenger, besides product search (WhatsAppCatalogBot.gs):
  * a tap menu, order status from the customer's own number, delivery/size/payment/return answers in Bangla, English
  * and Banglish, an answer to photos and voice messages, and silence while a person of the shop is talking.
@@ -13103,9 +13696,9 @@ function waPostMessage_(to, body) {
   return id ? { ok: true, messageId: String(id) } : { ok: false, code: 'GRAPH_API_ERROR', message: String((out.error || {}).message || '').slice(0, 220) };
 }
 </textarea><br>
-<button type="button" id="copyFile15">CustomerHelp.gs কপি</button>
-<h2>16. DataFixes.gs</h2>
-<textarea id="fileBox16" readonly>/**
+<button type="button" id="copyFile17">CustomerHelp.gs কপি</button>
+<h2>18. DataFixes.gs</h2>
+<textarea id="fileBox18" readonly>/**
  * One-off data corrections approved by the owner on 2026-10-21. Editor-only.
  * Run dataFix20261021DryRun() first (read-only; logs no names/phones), then dataFix20261021Apply().
  * Apply re-checks every cell before writing and records before/after in AutomationLogs.
@@ -13210,18 +13803,18 @@ function dataFix20261021Apply() {
   return done;
 }
 </textarea><br>
-<button type="button" id="copyFile16">DataFixes.gs কপি</button>
-<h2>17. Fix-doGet.gs</h2>
-<textarea id="fileBox17" readonly>/**
+<button type="button" id="copyFile18">DataFixes.gs কপি</button>
+<h2>19. Fix-doGet.gs</h2>
+<textarea id="fileBox19" readonly>/**
  * Compatibility note: this file intentionally defines no doGet().
  * A former fallback implementation here shadowed Code.gs and returned the
  * generic health text for StockStatus, OrderSchema, auth and other GET APIs.
  * The canonical GET router is the single doGet() in Code.gs.
  */
 </textarea><br>
-<button type="button" id="copyFile17">Fix-doGet.gs কপি</button>
-<h2>18. GithubApp.gs</h2>
-<textarea id="fileBox18" readonly>/**
+<button type="button" id="copyFile19">Fix-doGet.gs কপি</button>
+<h2>20. GithubApp.gs</h2>
+<textarea id="fileBox20" readonly>/**
  * GitHub App sign-in for Apps Script's own GitHub writes (the backup save path, image upload/list).
  *
  * The owner pastes the GitHub App's .pem once in Admin → Setup (stored in Script Properties as
@@ -13319,9 +13912,9 @@ function saveGithubAppKey_(e) {
   return { ok: true, message: 'GitHub App সংযুক্ত হয়েছে। বিকল্প পথের সেভও এখন নিজে থেকে নবায়ন হওয়া টোকেনে চলবে — আর কখনো নবায়ন লাগবে না।' };
 }
 </textarea><br>
-<button type="button" id="copyFile18">GithubApp.gs কপি</button>
-<h2>19. InboxSales.gs</h2>
-<textarea id="fileBox19" readonly>/**
+<button type="button" id="copyFile20">GithubApp.gs কপি</button>
+<h2>21. InboxSales.gs</h2>
+<textarea id="fileBox21" readonly>/**
  * Inbox → more orders from the same messages:
  *   1. Ads: which ad a chat came from (id, title, photo) and which products that ad shows. Staff pick the products once
  *      per ad (tab "InboxAds"); after that the bot and the inbox know what "price?" is about.
@@ -13533,9 +14126,9 @@ function inboxLinkOrders_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile19">InboxSales.gs কপি</button>
-<h2>20. InboxSync.gs</h2>
-<textarea id="fileBox20" readonly>/**
+<button type="button" id="copyFile21">InboxSales.gs কপি</button>
+<h2>22. InboxSync.gs</h2>
+<textarea id="fileBox22" readonly>/**
  * Admin inbox ↔ Facebook: chats already read or answered in the Messenger app / Meta Business Suite.
  * Meta sends no webhook when the shop READS a chat there, and now and then a reply's own webhook (echo) is lost,
  * so those chats stayed "unread" here. For chats that still wait, this asks Facebook itself:
@@ -13681,18 +14274,18 @@ function inboxSyncFiles_(m) {
   })).filter(function (a) { return a.url; });
 }
 </textarea><br>
-<button type="button" id="copyFile20">InboxSync.gs কপি</button>
-<h2>21. InstallDateTrigger.gs</h2>
-<textarea id="fileBox21" readonly>function installBoostAutoDateTriggerNow() {
+<button type="button" id="copyFile22">InboxSync.gs কপি</button>
+<h2>23. InstallDateTrigger.gs</h2>
+<textarea id="fileBox23" readonly>function installBoostAutoDateTriggerNow() {
   const triggers = ScriptApp.getProjectTriggers();
   const exists = triggers.some(t => t.getHandlerFunction() === 'boostAutoDateOnEdit' &amp;&amp; t.getEventType() === ScriptApp.EventType.ON_EDIT);
   if (!exists) {
     ScriptApp.newTrigger('boostAutoDateOnEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create();
   }
 }</textarea><br>
-<button type="button" id="copyFile21">InstallDateTrigger.gs কপি</button>
-<h2>22. LiveStock.gs</h2>
-<textarea id="fileBox22" readonly>/**
+<button type="button" id="copyFile23">InstallDateTrigger.gs কপি</button>
+<h2>24. LiveStock.gs</h2>
+<textarea id="fileBox24" readonly>/**
  * Live Stock overrides: a fast, authenticated stock switch separate from GitHub catalog publishing.
  * Deploy this file alongside Code.gs in the SAME Apps Script project.
  * Stock quantities/variant reservations remain managed by the existing inventory workflow.
@@ -13808,9 +14401,9 @@ function adminStockRenameProducts_(e) {
   return { ok: true, moved: moved };
 }
 </textarea><br>
-<button type="button" id="copyFile22">LiveStock.gs কপি</button>
-<h2>23. MessengerLabels.gs</h2>
-<textarea id="fileBox23" readonly>/**
+<button type="button" id="copyFile24">LiveStock.gs কপি</button>
+<h2>25. MessengerLabels.gs</h2>
+<textarea id="fileBox25" readonly>/**
  * Messenger inbox auto-labels — puts a label on the conversation in Meta's own Page inbox
  * (Business Suite / Pages app), using the Messenger Platform Custom Labels API:
  *   POST /{page-id}/custom_labels  page_label_name=…   → creates the label once per Page
@@ -13969,9 +14562,9 @@ function msgrLabelForStatus_(pageId, psid, status) {
   return { ok: false, skipped: true };
 }
 </textarea><br>
-<button type="button" id="copyFile23">MessengerLabels.gs কপি</button>
-<h2>24. MetaAds.gs</h2>
-<textarea id="fileBox24" readonly>/**
+<button type="button" id="copyFile25">MessengerLabels.gs কপি</button>
+<h2>26. MetaAds.gs</h2>
+<textarea id="fileBox26" readonly>/**
  * Meta Ads ROAS report for the admin "Meta Ads ROAS" page (admin-ads.html). Owner only, read only.
  *
  * Token: Script Property ADS_ACCESS_TOKEN if set, otherwise the Messenger System User token
@@ -14215,9 +14808,9 @@ function adsFilterMode_() {
   return String(PropertiesService.getScriptProperties().getProperty('ADS_CAMPAIGN_MODE') || '') === 'include' ? 'include' : 'exclude';
 }
 </textarea><br>
-<button type="button" id="copyFile24">MetaAds.gs কপি</button>
-<h2>25. MetaTokenCheck.gs</h2>
-<textarea id="fileBox25" readonly>/**
+<button type="button" id="copyFile26">MetaAds.gs কপি</button>
+<h2>27. MetaTokenCheck.gs</h2>
+<textarea id="fileBox27" readonly>/**
  * Meta token health check, run by the Apps Script Deploy workflow after each deploy
  * (GET ?RecordType=MetaTokenStatus). Answers only whether a token is set and whether Meta
  * accepts it — never the token or Meta's reply. It changes nothing: a new token is set from the
@@ -14239,9 +14832,9 @@ function metaTokenStatus_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile25">MetaTokenCheck.gs কপি</button>
-<h2>26. Monitor.gs</h2>
-<textarea id="fileBox26" readonly>/**
+<button type="button" id="copyFile27">MetaTokenCheck.gs কপি</button>
+<h2>28. Monitor.gs</h2>
+<textarea id="fileBox28" readonly>/**
  * Free uptime monitor: checks the storefront every hour and e-mails the admin
  * (and Telegram, if configured) after 2 failed checks in a row, then once more
  * when the site is reachable again. One-time setup: run setupUptimeMonitorTrigger().
@@ -14394,9 +14987,9 @@ function ensureRecentBackup_(nowMs) {
   return 'RETRY_FAILED';
 }
 </textarea><br>
-<button type="button" id="copyFile26">Monitor.gs কপি</button>
-<h2>27. Operations.gs</h2>
-<textarea id="fileBox27" readonly>function opsNotifyVariant_(id,variant,available){
+<button type="button" id="copyFile28">Monitor.gs কপি</button>
+<h2>29. Operations.gs</h2>
+<textarea id="fileBox29" readonly>function opsNotifyVariant_(id,variant,available){
  if(available&lt;=0)return;
  var sh=SpreadsheetApp.getActiveSpreadsheet().getSheetByName('StockWaitlist');if(!sh||sh.getLastRow()&lt;2)return;
  var rows=sh.getRange(2,1,sh.getLastRow()-1,7).getValues(),sent=0;
@@ -14512,9 +15105,9 @@ function opsReviewVerification_(e,productId){var id=String(param_(e,'OrderID')||
 function opsSaveWaitlist_(e){try{var id=String(param_(e,'ProductId')||'').trim(),variant=String(param_(e,'Variant')||'').trim().slice(0,160),contact=normalizeSubscribeContact_(param_(e,'Contact'));if(!contact)throw Error('INVALID_CONTACT');var p=opsCatalog_().products.filter(function(x){return x.id===id;})[0];if(!p)throw Error('UNKNOWN_PRODUCT');opsLinePrice_({qty:1,size:variant,productType:param_(e,'ProductType')},p);rateLimit_('size_wait_'+contact.slice(0,40));var lock=LockService.getScriptLock();lock.waitLock(15000);try{var sh=ensureStockWaitlistSheet_(),h=sh.getRange(1,7).getValue();if(h&amp;&amp;h!=='Variant')throw Error('WAITLIST_HEADER_CONFLICT');sh.getRange(1,7).setValue('Variant');var rows=sh.getDataRange().getValues();for(var i=1;i&lt;rows.length;i++)if(String(rows[i][0])===id&amp;&amp;String(rows[i][2]).toLowerCase()===contact.toLowerCase()&amp;&amp;opsNorm_(rows[i][6])===opsNorm_(variant))return {ok:true,message:'এই সাইজের তালিকায় আছেন।'};sh.appendRow([admCellText_(id,100),admCellText_(p.name,200),admCellText_(contact,150),/@/.test(contact)?'yes':'',new Date(),'',admCellText_(variant,160)]);return {ok:true,message:'নির্বাচিত সাইজের অনুরোধ সংরক্ষিত হয়েছে।'};}finally{lock.releaseLock();}}catch(err){return {ok:false,error:String(err.message||err),message:'পণ্য, সাইজ ও যোগাযোগের তথ্য যাচাই করুন।'};}}
 function opsDhakaTime_(iso){if(!iso)return null;var d=new Date(iso);return isNaN(d.getTime())?String(iso):Utilities.formatDate(d,'Asia/Dhaka','yyyy-MM-dd HH:mm');}
 </textarea><br>
-<button type="button" id="copyFile27">Operations.gs কপি</button>
-<h2>28. OrderDateRepair.gs</h2>
-<textarea id="fileBox28" readonly>/**
+<button type="button" id="copyFile29">Operations.gs কপি</button>
+<h2>30. OrderDateRepair.gs</h2>
+<textarea id="fileBox30" readonly>/**
  * Repairs order dates that Google Sheets swapped (day ↔ month) before the time cell was kept as text.
  * The order sheet read "06-12-2026 02:20:00" (6 Dec) with a month-first locale and stored 12 June.
  *
@@ -14583,9 +15176,9 @@ function adminOrderDateRepair_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile28">OrderDateRepair.gs কপি</button>
-<h2>29. OrderSync.gs</h2>
-<textarea id="fileBox29" readonly>/**
+<button type="button" id="copyFile30">OrderDateRepair.gs কপি</button>
+<h2>31. OrderSync.gs</h2>
+<textarea id="fileBox31" readonly>/**
  * OrderSync — Online Order sheet mirror
  *
  * Setup:
@@ -15898,9 +16491,9 @@ function setupOperationsTriggersFromMenu() {
   );
 }
 </textarea><br>
-<button type="button" id="copyFile29">OrderSync.gs কপি</button>
-<h2>30. OrderTrack.gs</h2>
-<textarea id="fileBox30" readonly>/**
+<button type="button" id="copyFile31">OrderSync.gs কপি</button>
+<h2>32. OrderTrack.gs</h2>
+<textarea id="fileBox32" readonly>/**
  * Public order tracking (order-track page, support chat) and the customer's own change / cancel request.
  *   GET  RecordType=OrderTrack          Phone, OrderId?            → { ok, orders: [...] }
  *   POST RecordType=OrderChangeRequest  Phone, OrderId, Kind, Text → { ok, message }
@@ -16097,9 +16690,9 @@ function orderChangeRequest_(e) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile30">OrderTrack.gs কপি</button>
-<h2>31. PathaoCourier.gs</h2>
-<textarea id="fileBox31" readonly>/**
+<button type="button" id="copyFile32">OrderTrack.gs কপি</button>
+<h2>33. PathaoCourier.gs</h2>
+<textarea id="fileBox33" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -16295,9 +16888,9 @@ function pathaoOrderStatus_(consignmentId) {
   return { ok: !!label, label: String(label), courierStatus: pathaoStatusToCourierStatus_(label) };
 }
 </textarea><br>
-<button type="button" id="copyFile31">PathaoCourier.gs কপি</button>
-<h2>32. ProductHelp.gs</h2>
-<textarea id="fileBox32" readonly>/**
+<button type="button" id="copyFile33">PathaoCourier.gs কপি</button>
+<h2>34. ProductHelp.gs</h2>
+<textarea id="fileBox34" readonly>/**
  * Messenger sales answers: what most customers ask right after seeing an ad ("বোরকা এর দাম কি?", "নতুন ডিজাইন আছে কি?",
  * a photo + "price", "কটন?", "সাইজ কত") gets product cards with photo, price, fabric and size at once, and then one
  * short question. Prices, sizes and stock come only from the published catalog, never from a guess.
@@ -16599,9 +17192,9 @@ function phHealthCheck_() {
   return out.join(' ');
 }
 </textarea><br>
-<button type="button" id="copyFile32">ProductHelp.gs কপি</button>
-<h2>33. ProductPicker.html</h2>
-<textarea id="fileBox33" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile34">ProductHelp.gs কপি</button>
+<h2>35. ProductPicker.html</h2>
+<textarea id="fileBox35" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -16812,9 +17405,9 @@ function phHealthCheck_() {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile33">ProductPicker.html কপি</button>
-<h2>34. ProductProfit.gs</h2>
-<textarea id="fileBox34" readonly>/**
+<button type="button" id="copyFile35">ProductPicker.html কপি</button>
+<h2>36. ProductProfit.gs</h2>
+<textarea id="fileBox36" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -17052,9 +17645,9 @@ function adminDailyPnl_(e) {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile34">ProductProfit.gs কপি</button>
-<h2>35. ReviewPhotos.gs</h2>
-<textarea id="fileBox35" readonly>/**
+<button type="button" id="copyFile36">ProductProfit.gs কপি</button>
+<h2>37. ReviewPhotos.gs</h2>
+<textarea id="fileBox37" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -17160,9 +17753,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile35">ReviewPhotos.gs কপি</button>
-<h2>36. ServerConversions.gs</h2>
-<textarea id="fileBox36" readonly>/**
+<button type="button" id="copyFile37">ReviewPhotos.gs কপি</button>
+<h2>38. ServerConversions.gs</h2>
+<textarea id="fileBox38" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -17459,9 +18052,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile36">ServerConversions.gs কপি</button>
-<h2>37. SetupStatus.gs</h2>
-<textarea id="fileBox37" readonly>/**
+<button type="button" id="copyFile38">ServerConversions.gs কপি</button>
+<h2>39. SetupStatus.gs</h2>
+<textarea id="fileBox39" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -18362,9 +18955,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: smsMasked_(settings), hasKey: !!settings.apiKey, ready: !problem, problem: problem };
 }
 </textarea><br>
-<button type="button" id="copyFile37">SetupStatus.gs কপি</button>
-<h2>38. SizeCore.gs</h2>
-<textarea id="fileBox38" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile39">SetupStatus.gs কপি</button>
+<h2>40. SizeCore.gs</h2>
+<textarea id="fileBox40" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -18517,9 +19110,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile38">SizeCore.gs কপি</button>
-<h2>39. SmartPosFraud.gs</h2>
-<textarea id="fileBox39" readonly>/**
+<button type="button" id="copyFile40">SizeCore.gs কপি</button>
+<h2>41. SmartPosFraud.gs</h2>
+<textarea id="fileBox41" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -18767,9 +19360,9 @@ function smartposCheckPhone_(phone) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile39">SmartPosFraud.gs কপি</button>
-<h2>40. TrackingStatus.gs</h2>
-<textarea id="fileBox40" readonly>/**
+<button type="button" id="copyFile41">SmartPosFraud.gs কপি</button>
+<h2>42. TrackingStatus.gs</h2>
+<textarea id="fileBox42" readonly>/**
  * Admin → Tracking settings: health of the order-side ad tracking (Meta / TikTok Purchase sent from
  * this script), so the owner can see whether sales reach the ad accounts without opening the sheet.
  * Owner only. Tokens are never returned, only whether one is set and its first/last 4 characters.
@@ -19116,9 +19709,9 @@ function trackingPurchaseLogMap_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile40">TrackingStatus.gs কপি</button>
-<h2>41. WhatsAppAlways.gs</h2>
-<textarea id="fileBox41" readonly>/**
+<button type="button" id="copyFile42">TrackingStatus.gs কপি</button>
+<h2>43. WhatsAppAlways.gs</h2>
+<textarea id="fileBox43" readonly>/**
  * WhatsApp alerts to the staff phones: free now, "always" (paid) later with one switch.
  *
  * Free (default): WhatsApp lets us write to a staff phone only for 24 hours after that phone last wrote. Before that
@@ -19291,9 +19884,9 @@ function waAlwaysAdmin_(type, on) {
   return { ok: true, whatsapp: waAlwaysState_() };
 }
 </textarea><br>
-<button type="button" id="copyFile41">WhatsAppAlways.gs কপি</button>
-<h2>42. WhatsAppAssistant.gs</h2>
-<textarea id="fileBox42" readonly>/**
+<button type="button" id="copyFile43">WhatsAppAlways.gs কপি</button>
+<h2>44. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox44" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -19680,9 +20273,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile42">WhatsAppAssistant.gs কপি</button>
-<h2>43. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox43" readonly>/**
+<button type="button" id="copyFile44">WhatsAppAssistant.gs কপি</button>
+<h2>45. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox45" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -20167,9 +20760,9 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile43">WhatsAppCatalogBot.gs কপি</button>
-<h2>44. WhatsAppConfirm.gs</h2>
-<textarea id="fileBox44" readonly>/**
+<button type="button" id="copyFile45">WhatsAppCatalogBot.gs কপি</button>
+<h2>46. WhatsAppConfirm.gs</h2>
+<textarea id="fileBox46" readonly>/**
  * Order confirmation on WhatsApp, sent by the API number with one click on the order page (admin-order.html):
  * the ordered product's photo, the order's details and two buttons. When the customer answers "হ্যাঁ" (a tap or a
  * typed yes) a thank-you goes back by itself and the owner is told on Telegram.
@@ -20469,9 +21062,9 @@ function waConfirmAdmin_(type, on) {
   return { ok: true, confirm: waConfirmState_() };
 }
 </textarea><br>
-<button type="button" id="copyFile44">WhatsAppConfirm.gs কপি</button>
-<h2>45. WhatsAppRelay.gs</h2>
-<textarea id="fileBox45" readonly>/**
+<button type="button" id="copyFile46">WhatsAppConfirm.gs কপি</button>
+<h2>47. WhatsAppRelay.gs</h2>
+<textarea id="fileBox47" readonly>/**
  * Answer a WhatsApp customer from anywhere. The customer always sees the shop's API number.
  *
  *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
@@ -20672,7 +21265,7 @@ function waRelaySend_(customerId, text, by) {
   if (!sent || !sent.ok) return { ok: false, message: String((sent &amp;&amp; (sent.message || sent.error)) || 'WhatsApp-এ পাঠানো যায়নি।').slice(0, 240) };
   // Already with the customer: a storing problem must not look like a failed send.
   try { msgrRecordMessage_(WA_CHANNEL_ID_, customerId, 'out', body, sent.messageId || '', by, ''); } catch (recErr) {}
-  return { ok: true, messageId: sent.messageId || '' };
+  return { ok: true, messageId: sent.messageId || '', chatOrder: chatOrderFromSent_(WA_CHANNEL_ID_, body, by) };
 }
 
 /** The owner's APPROVE/REJECT (CourierApproval.gs) and NOTE/REMIND/NOTES/DONE (WhatsAppAssistant.gs); '' if none. */
@@ -20700,6 +21293,11 @@ function waRelayHandleStaff_(message) {
   if (!customer &amp;&amp; message.type === 'text') {
     var command = waOwnerCommand_(from, message.text &amp;&amp; message.text.body);
     if (command) { sendWhatsAppText_(from, command); return true; }
+    // A summary copied or forwarded here from a staff phone's own WhatsApp becomes an order (ChatOrder.gs).
+    if (!quoted) {
+      var made = chatOrderFromStaff_(message.text &amp;&amp; message.text.body, 'WhatsApp ' + phone.slice(2));
+      if (made) { sendWhatsAppText_(from, made.message); return true; }
+    }
   }
   if (!quoted) {
     sendWhatsAppText_(from, '✅ আগামী ২৪ ঘণ্টা গ্রাহকের মেসেজের কপি এই নম্বরে আসবে।\n\nগ্রাহককে উত্তর দিতে তার মেসেজটা টেনে Reply করে লিখুন। এই মেসেজটা কোনো গ্রাহকের কাছে যায়নি।');
@@ -20715,7 +21313,7 @@ function waRelayHandleStaff_(message) {
   }
   var res = waRelaySend_(customer, message.text &amp;&amp; message.text.body, 'WhatsApp ' + phone.slice(2));
   if (res.ok &amp;&amp; mid) { try { waRelayRemember_('wa:' + mid, customer); } catch (mapErr) {} }
-  var note = sendWhatsAppText_(from, res.ok ? '✅ +' + customer.replace(/\D/g, '') + ' নম্বরে পাঠানো হয়েছে' : '❌ পাঠানো যায়নি: ' + res.message);
+  var note = sendWhatsAppText_(from, res.ok ? '✅ +' + customer.replace(/\D/g, '') + ' নম্বরে পাঠানো হয়েছে' + (res.chatOrder ? '\n\n' + res.chatOrder.message : '') : '❌ পাঠানো যায়নি: ' + res.message);
   if (res.ok &amp;&amp; note &amp;&amp; note.ok) { try { waRelayRemember_('wa:' + note.messageId, customer); } catch (mapErr2) {} }
   return true;
 }
@@ -20743,7 +21341,7 @@ function handleWaTelegramReply_(e) {
   return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
 }
 </textarea><br>
-<button type="button" id="copyFile45">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile47">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -20787,4 +21385,6 @@ bind('copyFile41', 'fileBox41');
 bind('copyFile42', 'fileBox42');
 bind('copyFile43', 'fileBox43');
 bind('copyFile44', 'fileBox44');
-bind('copyFile45', 'fileBox45');</script></body></html>
+bind('copyFile45', 'fileBox45');
+bind('copyFile46', 'fileBox46');
+bind('copyFile47', 'fileBox47');</script></body></html>

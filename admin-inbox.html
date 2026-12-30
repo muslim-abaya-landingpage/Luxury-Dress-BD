@@ -1655,7 +1655,7 @@
           setNote('');
           MaAdmin.inboxCall('InboxReply', withReply({ PageId: target.pageId, PSID: target.psid, Text: text }, reply)).then(function (res) {
             // Sent. A failed refresh after this must not offer the text for a second send.
-            var seen = chatKey(active) === chatKey(target) ? refreshMessages(target, true).then(function () { if (quoteNote(res, reply)) setNote('✅ পাঠানো হয়েছে' + quoteNote(res, reply)); }) : Promise.resolve();
+            var seen = chatKey(active) === chatKey(target) ? refreshMessages(target, true).then(function () { var made = res && res.chatOrder; if (made || quoteNote(res, reply)) setNote('✅ পাঠানো হয়েছে' + quoteNote(res, reply) + (made ? ' · ' + made.message.replace(/\n+/g, ' ') : ''), !!made && !made.ok); }) : Promise.resolve();
             return seen.catch(function () { if (temp) temp.querySelector('.ibx-msg-meta').textContent = 'পাঠানো হয়েছে'; }).then(loadList);
           }, function (err) {
             if (temp) temp.remove();
