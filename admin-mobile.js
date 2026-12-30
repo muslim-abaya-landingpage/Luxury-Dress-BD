@@ -54,7 +54,7 @@
   }
 
   // These tables have their own phone layout already.
-  var OWN_LAYOUT = '#ordTable,.pm-wp-table,.sz-table,.no-table,.cr-rate-table';
+  var OWN_LAYOUT = '#ordTable,.pm-wp-table,.sz-table,.no-table,.cr-rate-table,.dv-table';
   function labelTable(table) {
     if (table.matches(OWN_LAYOUT) || table.closest('.adm-sidebar') || !table.tHead || !table.tHead.rows.length) return;
     var head = table.tHead.rows[table.tHead.rows.length - 1], names = [];

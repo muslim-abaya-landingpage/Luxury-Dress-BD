@@ -170,7 +170,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1003,7 +1003,7 @@ function adminHasPermission_(session, permission) {
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
-  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
+  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice', 'InboxSync'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
@@ -8871,8 +8871,11 @@ function getAdminAnalyticsV2_(e) {
   var summary = {
     totalOrders: 0, confirmedCount: 0, cancelledCount: 0, deliveredCount: 0, returnedCount: 0,
     totalOrderValue: 0, netOrderValue: 0, deliveredSalesValue: 0,
-    pendingCount: 0, shippedCount: 0, customerCount: 0, repeatCustomerCount: 0, fakeCount: 0
+    pendingCount: 0, shippedCount: 0, customerCount: 0, repeatCustomerCount: 0, fakeCount: 0, itemCount: 0
   };
+  var statusCounts = {}; // order status as stored -> orders in range, Fake included
+  var previous = null; // the same totals for the period just before this one
+  var activity = []; // last 30 days, whatever the range: [{ day, orders, sales }]
   var customerOrders = {}; // normalized phone -> orders in range
   var productSales = {}; // id -> { name, qty }
   var categorySales = {}; // category -> qty
@@ -8901,13 +8904,43 @@ function getAdminAnalyticsV2_(e) {
     return true;
   }
 
+  function shiftDay_(key, days) {
+    return new Date(Date.UTC(+key.slice(0, 4), +key.slice(5, 7) - 1, +key.slice(8, 10) + days)).toISOString().slice(0, 10);
+  }
+  // The period to compare with: the same number of days just before; for "this month", the same dates last month.
+  function previousBounds_() {
+    if (range === 'all') return null;
+    if (range === 'month') {
+      var lastOfPrev = shiftDay_(bounds.fromKey, -1), sameDay = lastOfPrev.slice(0, 8) + bounds.toKey.slice(8, 10);
+      return { from: lastOfPrev.slice(0, 8) + '01', to: sameDay &lt; lastOfPrev ? sameDay : lastOfPrev };
+    }
+    var length = Math.round((Date.parse(bounds.toKey) - Date.parse(bounds.fromKey)) / 86400000) + 1;
+    return { from: shiftDay_(bounds.fromKey, -length), to: shiftDay_(bounds.fromKey, -1) };
+  }
+
   if (sheet) {
     var data = readOnlineOrderRows_(sheet);
     var i;
+    var activityTo = bdRangeBounds_('today', '', '').toKey;
+    var activityByDay = {};
+    for (i = 29; i >= 0; i--) { var actDay = { day: shiftDay_(activityTo, -i), orders: 0, sales: 0 }; activity.push(actDay); activityByDay[actDay.day] = actDay; }
+    var before = previousBounds_();
+    var beforePhones = {};
+    if (before) previous = { from: before.from, to: before.to, totalOrders: 0, netOrderValue: 0, itemCount: 0, customerCount: 0 };
     for (i = 1; i &lt; data.length; i++) {
       var r = data[i];
       var dk = dayKeyFromCell_(r[0]);
       if (dk &amp;&amp; !bdIsValidDateKey_(dk)) dk = '';
+      if (dk &amp;&amp; (r[1] || r[2]) &amp;&amp; String(r[9] || '').trim().toLowerCase() !== 'fake') {
+        var kept = !isReturnKeywordStatus_(String(r[9] || '').trim().toLowerCase()) &amp;&amp; !isPlainCancelStatus_(String(r[9] || '').trim().toLowerCase());
+        if (activityByDay[dk]) { activityByDay[dk].orders++; if (kept) activityByDay[dk].sales += parseSignedOrderAmount_(r[7]); }
+        if (previous &amp;&amp; dk >= previous.from &amp;&amp; dk &lt;= previous.to) {
+          previous.totalOrders++;
+          if (kept) { previous.netOrderValue += parseSignedOrderAmount_(r[7]); previous.itemCount += Math.max(0, parseInt(r[3], 10) || 0); }
+          var beforePhone = normalizePhone_(r[2]);
+          if (beforePhone &amp;&amp; !beforePhones[beforePhone]) { beforePhones[beforePhone] = true; previous.customerCount++; }
+        }
+      }
       if (range === 'all') {
         if (dk &amp;&amp; dk > bounds.toKey) continue;
       } else if (!dk || dk &lt; bounds.fromKey || dk > bounds.toKey) continue;
@@ -8918,6 +8951,7 @@ function getAdminAnalyticsV2_(e) {
         if (!lastOrderDay || dk > lastOrderDay) lastOrderDay = dk;
       }
       var status = String(r[9] || '').trim().toLowerCase();
+      statusCounts[status || 'pending'] = (statusCounts[status || 'pending'] || 0) + 1;
       // Orders marked Fake were never real sales: count them separately and keep them out of every
       // order, revenue, customer and product total below.
       if (status === 'fake') {
@@ -8942,10 +8976,10 @@ function getAdminAnalyticsV2_(e) {
       if (isReturn) summary.returnedCount++;
       else if (isPlainCancel) summary.cancelledCount++;
       // Sales value = orders that were not cancelled or returned (the "মোট বিক্রি" card).
-      if (!isReturn &amp;&amp; !isPlainCancel) summary.netOrderValue += total;
+      if (!isReturn &amp;&amp; !isPlainCancel) { summary.netOrderValue += total; summary.itemCount += Math.max(0, parseInt(r[3], 10) || 0); }
 
       if (status === 'confirmed') summary.confirmedCount++;
-      if (!status || status.indexOf('pend') !== -1) summary.pendingCount++;
+      if (!status || status.indexOf('pend') !== -1 || status === 'no response') summary.pendingCount++;
       if (status.indexOf('ship') !== -1) summary.shippedCount++;
       var custPhone = normalizePhone_(r[2]);
       if (custPhone) customerOrders[custPhone] = (customerOrders[custPhone] || 0) + 1;
@@ -9070,6 +9104,9 @@ function getAdminAnalyticsV2_(e) {
     from: range === 'all' ? firstOrderDay : bounds.fromKey,
     to: range === 'all' ? lastOrderDay : bounds.toKey,
     summary: summary,
+    previous: previous,
+    statusCounts: statusCounts,
+    activity: activity,
     topProducts: topProducts,
     topCategories: topCategories,
     topSizes: topSizes,
@@ -10689,6 +10726,20 @@ function adminStaffList_(e) {
   return { ok: true, staff: names };
 }
 
+/** The balance Steadfast holds for the shop (dashboard button). Read only; the courier's raw answer is never passed on. */
+function adminCourierBalance_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  try {
+    var res = steadfastApiRequest_('get', '/get_balance', null) || {};
+    var raw = res.current_balance != null ? res.current_balance : res.balance;
+    if (raw != null &amp;&amp; String(raw).trim() !== '' &amp;&amp; isFinite(Number(raw))) return { ok: true, courier: 'Steadfast', balance: Number(raw) };
+  } catch (err) {
+    if (String(err &amp;&amp; err.message || '').indexOf('STEADFAST_KEYS_MISSING') !== -1) return { ok: false, error: 'STEADFAST_KEYS_MISSING', message: 'Steadfast API key সেট করা নেই।' };
+  }
+  return { ok: false, error: 'COURIER_UNAVAILABLE', message: 'Steadfast থেকে এখন ব্যালেন্স পাওয়া যাচ্ছে না।' };
+}
+
 // ── Router (Code.gs doPost থেকে কল হয়) ──
 
 function handleAdminOrderRequest_(type, e) {
@@ -10705,6 +10756,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminSmartPosFraudCheck': return checkSmartPosFraudForOrder_(e);
       case 'AdminSmartPosPhoneCheck': return checkSmartPosFraudForPhone_(e);
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
+      case 'AdminCourierBalance': return adminCourierBalance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
       case 'AdminWaConfirmSend': return waConfirmSend_(e);

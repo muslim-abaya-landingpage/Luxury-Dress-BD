@@ -108,6 +108,21 @@ test('lifetime analytics includes all dated and undated orders and groups valid 
   assert.equal(result.summary.deliveredCount, 1);
   assert.equal(result.summary.deliveredSalesValue, 1200);
   assert.equal(result.undatedOrderCount, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.statusCounts)), { confirmed: 1, delivered: 1, pending: 1, cancelled: 1 });
+  assert.equal(result.previous, null, 'all time has nothing to compare with');
+  assert.equal(result.activity.length, 30);
+  assert.equal(result.activity[29].day, today);
+  assert.deepEqual(JSON.parse(JSON.stringify(result.activity[28])), { day: '2026-10-17', orders: 2, sales: 1200 }, 'cancelled counts as an order, not as sales');
+  // Today against yesterday; this month against the same dates last month; "No Response" is still to confirm; Fake never counts.
+  rows.push(makeRow({ time: '18-10-2026 05:00:00', name: 'D', phone: '01000000006', total: 700, status: 'No Response' }), makeRow({ time: '18-10-2026 05:10:00', name: 'E', phone: '01000000007', total: 9000, status: 'Fake' }));
+  rows[rows.length - 2][3] = 2;
+  const day = testSandbox.runAnalytics({ Token: 'valid', Range: 'today' });
+  assert.deepEqual([day.summary.totalOrders, day.summary.pendingCount, day.summary.itemCount, day.summary.fakeCount], [1, 1, 2, 1]);
+  assert.deepEqual(JSON.parse(JSON.stringify(day.previous)), { from: '2026-10-17', to: '2026-10-17', totalOrders: 2, netOrderValue: 1200, itemCount: 0, customerCount: 2 });
+  const month = testSandbox.runAnalytics({ Token: 'valid', Range: 'month' });
+  assert.deepEqual([month.previous.from, month.previous.to], ['2026-09-01', '2026-09-18']);
+  const week = testSandbox.runAnalytics({ Token: 'valid', Range: '7d' });
+  assert.deepEqual([week.previous.from, week.previous.to], ['2026-10-05', '2026-10-11']);
   assert.deepEqual(Array.from(result.salesByMonth, row => row.month), ['2025-12', '2026-10']);
   assert.equal(result.salesByMonth[1].deliveredOrders, 1);
   assert.equal(result.summary.pendingCount, 1);

@@ -12,17 +12,44 @@ async function stub(page, api) {
 const summary = (n) => `{ok:true,range:o.range,from:'2026-11-01',to:'2026-11-06',undatedOrderCount:0,salesByMonth:[],topProducts:[],sourceBreakdown:[],
   summary:{totalOrders:${n},totalOrderValue:${n * 1000},deliveredCount:2,cancelledCount:1,returnedCount:1,pendingCount:3,customerCount:${n - 1},repeatCustomerCount:1}}`;
 
-test('dashboard range chips fill the top cards from the server report for that range', async ({ page }) => {
+test('dashboard range picker fills the top cards from the server report for that range', async ({ page }) => {
   await stub(page, `{getAnalyticsV2:function(o){window.__calls.push(o.range);return Promise.resolve(o.range==='today'?${summary(4)}:${summary(40)});}}`);
   await page.goto('/admin-dashboard.html');
   await expect(page.locator('#admOverviewOrders')).toHaveText('40');
-  await page.locator('#dzRange [data-range="today"]').click();
+  await page.locator('#dzRange').selectOption('today');
   await expect(page.locator('#admOverviewOrders')).toHaveText('4');
-  await expect(page.locator('#admOverviewPending')).toHaveText('3');
   await expect(page.locator('#admOverviewCustomers')).toHaveText('3');
-  await expect(page.locator('#admOverviewCancelled')).toHaveText('2');
-  await expect(page.locator('#dzRange [data-range="today"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#dvStatus .dv-legend li', { hasText: 'Pending' }).locator('b')).toHaveText('3');
+  await expect(page.locator('#dvStatus .dv-legend li', { hasText: 'Cancelled' }).locator('b')).toHaveText('2');
+  await expect(page.locator('#dzRange')).toHaveValue('today');
   await expect(page.locator('#admReportRange')).toHaveValue('today');
+});
+
+test('dashboard: totals compare with the period before, 30-day chart, best sellers fall back to all time, courier balance', async ({ page }) => {
+  await stub(page, `{getAnalyticsV2:function(o){
+      var all=o.range==='all';var act=[];for(var i=0;i<30;i++)act.push({day:new Date(Date.UTC(2026,10,1+i)).toISOString().slice(0,10),orders:i===27?4:i%3,sales:i*100});
+      return Promise.resolve({ok:true,range:o.range,from:'2026-11-30',to:'2026-11-30',undatedOrderCount:0,salesByMonth:[],sourceBreakdown:[],topProducts:all?[{productId:'zz',name:'Old Winner',qty:9}]:[],
+        activity:act,statusCounts:{pending:1,'no response':2,shipped:1,fake:1},previous:all?null:{totalOrders:8,netOrderValue:2000,itemCount:0,customerCount:4},
+        summary:{totalOrders:4,totalOrderValue:3000,netOrderValue:3000,itemCount:5,pendingCount:3,customerCount:4,deliveredCount:0,cancelledCount:0,returnedCount:0}});},
+    call:function(t){window.__calls.push(t);return Promise.resolve(t==='AdminCourierBalance'?{ok:true,courier:'Steadfast',balance:1250}:{ok:true,orders:[],items:[]});}}`);
+  await page.goto('/admin-dashboard.html');
+  await page.locator('#dzRange').selectOption('today');
+  await expect(page.locator('#dvCmpOrders')).toHaveText('▼ −50% vs yesterday');
+  await expect(page.locator('#dvCmpSales')).toHaveText('▲ +50% vs yesterday');
+  await expect(page.locator('#dvItems')).toHaveText('5');
+  await expect(page.locator('#dvCmpItems')).toHaveText('▲ Was 0 · vs yesterday');
+  await expect(page.locator('#dvCmpCustomers')).toHaveText('Same vs yesterday');
+  await expect(page.locator('#dvActivity .dv-bar')).toHaveCount(30);
+  await expect(page.locator('#dvActivityFacts')).toContainText('Best 4');
+  await page.locator('#dvActivity .dv-bar').nth(27).hover();
+  await expect(page.locator('.dv-tip')).toContainText('4 orders');
+  await expect(page.locator('#dvStatus .dv-legend li')).toHaveCount(4);
+  await expect(page.locator('#dvStatus .dv-legend li').nth(1)).toContainText('No Response');
+  await expect(page.locator('#dvTopScope')).toHaveText('All time');
+  await expect(page.locator('#admOverviewTopProducts')).toContainText('Old Winner');
+  expect(await page.evaluate(() => window.__calls.includes('AdminCourierBalance'))).toBe(false);
+  await page.locator('#dvBalance').click();
+  await expect(page.locator('#dvBalance')).toHaveText('Steadfast ৳1,250');
 });
 
 test('setup page lists jobs and turns one on with a click', async ({ page }) => {
@@ -73,5 +100,5 @@ test('dashboard to-do strip mirrors the action counts and links to the right pla
   await expect(pending).toHaveClass(/is-hot/);
   await expect(pending).toHaveAttribute('href', 'admin-orders.html?status=Pending');
   await expect(page.locator('#dzTodo [data-src="admInboxAlertCount"]')).toHaveClass(/is-clear/);
-  await expect(page.locator('.adm-daily-grid-6 .adm-daily-action')).toHaveCount(6);
+  await expect(page.locator('a[href="admin-order-new.html"]', { hasText: 'Create Order' })).toBeVisible();
 });

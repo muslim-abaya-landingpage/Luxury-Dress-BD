@@ -339,6 +339,7 @@
     byId("admReportOrders").textContent = Number(summary.totalOrders || 0).toLocaleString("en-US");
     byId("admReportOrderValue").textContent = money(summary.totalOrderValue);
     renderOverview(data);
+    if (window.MaDashOverview) window.MaDashOverview.render(data);
     byId("admReportDeliveredValue").textContent = money(summary.deliveredSalesValue);
     byId("admReportDelivered").textContent = Number(summary.deliveredCount || 0).toLocaleString("en-US");
     byId("admReportCancelRate").textContent = percent(summary.cancellationRate);
@@ -357,7 +358,8 @@
     byId("admReportExport").disabled = false;
   }
   function loadLifetimeTopProducts() {
-    if (state.lifetimeBusy || !window.MaAdmin || !MaAdmin.getAnalyticsV2) return Promise.resolve();
+    // The dashboard page shows this list itself (admin-dashboard-overview.js).
+    if (window.MaDashOverview || state.lifetimeBusy || !window.MaAdmin || !MaAdmin.getAnalyticsV2) return Promise.resolve();
     state.lifetimeBusy = true;
     var node = byId("admOverviewTopProducts");
     if (node) node.innerHTML = '<div class="adm-feature-empty">সব সময়ের বিক্রির তথ্য লোড হচ্ছে…</div>';
@@ -393,9 +395,8 @@
   }
   function syncRangeChips() {
     var value = byId("admReportRange").value;
-    Array.prototype.forEach.call(document.querySelectorAll("#dzRange [data-range]"), function (btn) {
-      btn.setAttribute("aria-pressed", String(btn.getAttribute("data-range") === value));
-    });
+    var picker = byId("dzRange");
+    if (picker) picker.value = value;
     var custom = byId("dzRangeCustom");
     if (custom) custom.hidden = value !== "custom";
   }
@@ -417,10 +418,7 @@
     var saved = "";
     try { saved = localStorage.getItem("ma_dash_range") || ""; } catch (e) {}
     if (saved && saved !== "custom" && byId("admReportRange").querySelector('option[value="' + saved + '"]')) byId("admReportRange").value = saved;
-    box.addEventListener("click", function (event) {
-      var btn = event.target.closest("[data-range]");
-      if (btn) chooseRange(btn.getAttribute("data-range"));
-    });
+    box.addEventListener("change", function () { chooseRange(box.value); });
     byId("dzRangeGo").addEventListener("click", function () {
       byId("admReportFrom").value = byId("dzFrom").value;
       byId("admReportTo").value = byId("dzTo").value;
@@ -446,6 +444,7 @@
       }
     }
     state.analyticsBusy = true;
+    if (window.MaDashOverview) window.MaDashOverview.busy(true);
     window.__maDashboardSalesReport = null;
     byId("admReportExport").disabled = true;
     byId("admReportBody").hidden = true;
@@ -465,9 +464,11 @@
       byId("admReportError").hidden = false;
       byId("admReportBody").hidden = true;
       setStatus("admReportState", "রিপোর্ট লোড হয়নি।", true);
+      if (window.MaDashOverview) window.MaDashOverview.fail(message);
     }).finally(function () {
       if (seq !== analyticsSeq) return;
       state.analyticsBusy = false;
+      if (window.MaDashOverview) window.MaDashOverview.busy(false);
       byId("admReportLoad").disabled = false;
       byId("admReportLoad").textContent = "রিপোর্ট দেখুন";
     });
@@ -519,7 +520,7 @@
     byId("admAlertsRefresh").addEventListener("click", function () { refreshAlerts(true); });
     byId("admTasksRefresh").addEventListener("click", function () { refreshTasks(true); });
     byId("admReportLoad").addEventListener("click", loadAnalytics);
-    byId("admRefresh").addEventListener("click", function () { refreshAlerts(true); refreshTasks(true); loadLifetimeTopProducts(); if (document.querySelector(".adm-dashboard-reports[open]")) loadAnalytics(); });
+    byId("admRefresh").addEventListener("click", function () { refreshAlerts(true); refreshTasks(true); loadLifetimeTopProducts(); if (window.MaDashOverview || document.querySelector(".adm-dashboard-reports[open]")) loadAnalytics(); });
     byId("admReportRange").addEventListener("change", function () { toggleCustomDates(); if (this.value !== "custom") loadAnalytics(); });
     byId("admReportExport").addEventListener("click", exportCsv);
     initRangeChips();

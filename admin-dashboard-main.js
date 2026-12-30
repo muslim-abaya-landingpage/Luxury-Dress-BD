@@ -323,8 +323,6 @@
     session = s;
     document.getElementById("admUserLabel").textContent =
       (s.name || "Admin") + (s.email ? " · " + s.email : "");
-    document.getElementById("dzName").textContent = s.name || "Admin";
-    document.getElementById("dzDate").textContent = new Intl.DateTimeFormat("bn-BD", { weekday: "long", year: "numeric", month: "long", day: "numeric", timeZone: "Asia/Dhaka" }).format(new Date());
     if (s.sheetUrl) setAdminLink("admOpenSheet", s.sheetUrl, "docs.google.com");
     if (s.scriptUrl) setAdminLink("admOpenScript", s.scriptUrl, "script.google.com");
     loadOrders({ maxAgeMs: 15000 });

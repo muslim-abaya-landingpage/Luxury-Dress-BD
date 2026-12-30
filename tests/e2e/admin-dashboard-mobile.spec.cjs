@@ -35,6 +35,7 @@ test('dashboard on a phone: nothing wider than the screen', async ({ page }) => 
   await expect(page.locator('#dzLegend')).toContainText('নিশ্চিত');
   await expect(page.locator('#dzLegend')).toContainText('ডেলিভারি সম্পন্ন');
   await expect(page.locator('#admOverviewTopProducts')).toContainText('Lifetime Winner');
+  await page.locator('#secReports > summary').click();
   await page.locator('#admReportRange').selectOption('7d');
   await expect(page.locator('#admReportRangeLabel')).toContainText('2026');
   await expect(page.locator('#admOverviewTopProducts')).toContainText('Lifetime Winner');

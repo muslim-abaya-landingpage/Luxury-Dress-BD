@@ -1120,6 +1120,20 @@ function adminStaffList_(e) {
   return { ok: true, staff: names };
 }
 
+/** The balance Steadfast holds for the shop (dashboard button). Read only; the courier's raw answer is never passed on. */
+function adminCourierBalance_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  try {
+    var res = steadfastApiRequest_('get', '/get_balance', null) || {};
+    var raw = res.current_balance != null ? res.current_balance : res.balance;
+    if (raw != null && String(raw).trim() !== '' && isFinite(Number(raw))) return { ok: true, courier: 'Steadfast', balance: Number(raw) };
+  } catch (err) {
+    if (String(err && err.message || '').indexOf('STEADFAST_KEYS_MISSING') !== -1) return { ok: false, error: 'STEADFAST_KEYS_MISSING', message: 'Steadfast API key সেট করা নেই।' };
+  }
+  return { ok: false, error: 'COURIER_UNAVAILABLE', message: 'Steadfast থেকে এখন ব্যালেন্স পাওয়া যাচ্ছে না।' };
+}
+
 // ── Router (Code.gs doPost থেকে কল হয়) ──
 
 function handleAdminOrderRequest_(type, e) {
@@ -1136,6 +1150,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminSmartPosFraudCheck': return checkSmartPosFraudForOrder_(e);
       case 'AdminSmartPosPhoneCheck': return checkSmartPosFraudForPhone_(e);
       case 'AdminCourierPerformance': return adminCourierPerformance_(e);
+      case 'AdminCourierBalance': return adminCourierBalance_(e);
       case 'AdminBlockCustomer': return adminBlockCustomer_(e);
       case 'AdminSendCourier': return adminSendCourier_(e);
       case 'AdminWaConfirmSend': return waConfirmSend_(e);
