@@ -112,6 +112,8 @@ function staticList(heading, rows, pageUrl) {
     mainEntity:{'@type':'ItemList',numberOfItems:items.length,itemListElement:items.map((p, i) => ({'@type':'ListItem',position:i + 1,url:`${site}/product/${encodeURIComponent(p.id)}`,name:p.name}))}};
   return { html: `<div id="list"><!--ma-static-list-->${style}<noscript><h1 class="ma-static-h1">${esc(heading)}</h1><ul class="ma-static-list">${cards}</ul></noscript><!--/ma-static-list--></div>`, ld };
 }
+// /abaya and /borka share the same built-in title, so each needs its own heading here.
+const PAGE_HEADINGS = { 'abaya.html': 'আবায়া কালেকশন বাংলাদেশ', 'borka.html': 'বোরকা কালেকশন বাংলাদেশ' };
 function fillCategoryPage(file, heading, rows, pageUrl) {
   const full = path.join(root, file);
   if (!fs.existsSync(full)) return;
@@ -119,7 +121,7 @@ function fillCategoryPage(file, heading, rows, pageUrl) {
   // Heading = the page's own title text after "Muslim Abaya |" (e.g. "বোরখা ও আবায়া কালেকশন বাংলাদেশ").
   const t = /<title>([^<]*)<\/title>/.exec(html);
   const fromTitle = t ? t[1].replace(/^\s*Muslim Abaya\s*\|\s*/, '').replace(/\s*\|\s*Muslim Abaya[\s\S]*$/, '').trim() : '';
-  const { html: listHtml, ld } = staticList(fromTitle || heading, rows, pageUrl);
+  const { html: listHtml, ld } = staticList(PAGE_HEADINGS[file] || fromTitle || heading, rows, pageUrl);
   const before = html;
   html = STATIC_LIST_RE.test(html) ? html.replace(STATIC_LIST_RE, listHtml) : html.replace('<div id="list"></div>', listHtml);
   if (html === before && !html.includes(listHtml)) throw new Error(`${file}: could not find <div id="list"></div> to fill`);
