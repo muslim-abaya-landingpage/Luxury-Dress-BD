@@ -232,3 +232,32 @@ test('a plain address pasted alone stays as it is', async ({ page }) => {
   await expect(page.locator('#noAddress')).toHaveValue('বাসা ৫, মিরপুর ১০, ঢাকা');
   await expect(page.locator('#noPasteBox')).toBeHidden();
 });
+
+test('a message with only a total: the name is read, products at that price are offered, and any other product can be fitted to the total', async ({ page }) => {
+  const errors = []; page.on('pageerror', (e) => errors.push(e.message));
+  await stubAdmin(page);
+  await page.setViewportSize({ width: 1366, height: 1100 });
+  await page.goto('/admin-order-new.html');
+  const p = await page.evaluate(() => Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => !(x.colorVariants || []).length && !x.priceByType && (x.sizes || []).includes('44') && x.price > 0));
+  const msg = (total) => 'শ্যামলী\n01711111111\nSize- 44\nবাসা ৪/১সি, সেনপাড়া\nমিরপুর ১০\nTotal = ' + total + ' taka';
+  await pasteInto(page, msg(p.price + 80));
+  await expect(page.locator('#noName')).toHaveValue('শ্যামলী');
+  await expect(page.locator('#noAddress')).toHaveValue('বাসা ৪/১সি, সেনপাড়া, মিরপুর ১০');
+  await expect(page.locator('#noPasteBox')).toContainText('পণ্যের দাম ৳' + p.price);
+  await page.screenshot({ path: 'test-results/order-paste-total.png' });
+  await page.locator('[data-paste=offer]', { hasText: p.name }).first().click();
+  await expect(page.locator('#noItems')).toContainText('Size 44');
+  await expect(page.locator('#noTotal')).toHaveText('৳' + (p.price + 80).toLocaleString('en-US'));
+  await expect(page.locator('[data-paste=fit], [data-paste=offer], [data-paste=pick]')).toHaveCount(0);
+  // the same product sold at another price: one tap makes the total match
+  await page.click('[data-paste=undo]');
+  await page.selectOption('#noSource', 'Other');
+  await pasteInto(page, msg(p.price + 80 + 37));
+  await page.click('[data-paste=pick]');
+  await page.fill('#noProdSearch', p.name + ' · ' + p.id); await page.locator('#noProdSearch').dispatchEvent('change');
+  await page.click('#noAddPicked');
+  await page.click('[data-paste=fit]');
+  await expect(page.locator('#noTotal')).toHaveText('৳' + (p.price + 117).toLocaleString('en-US'));
+  await expect(page.locator('[data-paste=fit]')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

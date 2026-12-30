@@ -276,3 +276,5 @@ textarea.no-in{min-height:64px;resize:vertical}
 .no-paste-acts{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
 .no-paste summary{cursor:pointer;color:var(--adm-muted,#646970)}
 .no-paste pre{margin:6px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;max-height:180px;overflow:auto}
+.no-paste-offers{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin:0 0 8px}
+.no-paste-fit{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-weight:600}
