@@ -25,6 +25,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/cover-up/premium-black-butterfly-khimar-abaya-with-niqab-luxury-modest-fashion-bangladesh-1080x1350.webp",
   ],
   "premium-two-piece": [
+    "https://images.muslimabaya.com/images/uploads/kurti-17-1798657516233-0-5aac6e3593a74aa7e0e5.webp",
     "https://images.muslimabaya.com/images/uploads/premium-black-white-check-pajama-set-1798659601801-0-b10b12658b86ec739e4d.webp",
     "https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp",
     "https://images.muslimabaya.com/images/uploads/new-product-1796851073814-0-5d4e8611836e34522fd4.webp",
@@ -46,7 +47,6 @@ window.PRODUCT_LINKS_DATA = {
     "https://images.muslimabaya.com/images/uploads/premium-linen-floral-two-piece-1796588923840-1-dc0effc0556e58e5e84e.webp",
     "https://images.muslimabaya.com/images/uploads/dr-11-1796671772247-0-38f662b4353a7a03a262.webp",
     "https://images.muslimabaya.com/images/uploads/single-abaya-micro-stripes-1797790808379-0-053ae839aeaabfaa9f5c.webp",
-    "https://images.muslimabaya.com/images/uploads/kurti-17-1798657516233-0-5aac6e3593a74aa7e0e5.webp",
     "/images/uploads/dr-01-1793126083919.webp",
   ],
   "tops-kurti": [
