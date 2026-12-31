@@ -421,7 +421,7 @@ window.CATEGORY_PRODUCTS = {
   "premium-two-piece": [
     {
       id: "striped-printed-two-piece-dress",
-      name: "Striped Printed Two-Piece Dress",
+      name: "Jafran Printed Two-Piece Dress",
       image: "https://images.muslimabaya.com/images/uploads/dr-8-1798742335670-1-77162827cac42157aa0b.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/dr-8-1798742335670-1-card-ea2c06ee5ec952659358.webp",
       images: ["https://images.muslimabaya.com/images/uploads/dr-8-1798742334957-0-c22869a8cbfb5f2e0bbb.webp", "https://images.muslimabaya.com/images/uploads/dr-8-1798742336409-2-5768c446364178730376.webp"],
