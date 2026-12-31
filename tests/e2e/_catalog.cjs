@@ -15,4 +15,14 @@ function product(code) {
   return hit;
 }
 
-module.exports = { product };
+const SOURCE = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8');
+/** Lists show the newest upload first, so the first row changes with every new product. This serves the catalog
+ *  with one product as the newest, for tests that work on the first row. */
+async function pinFirst(page, code) {
+  const id = product(code).id;
+  const body = SOURCE + '\n(function(){Object.values(window.CATEGORY_PRODUCTS).forEach(function(l){l.forEach(function(p){if(p&&p.id===' +
+    JSON.stringify(id) + ')p.addedAt=4000000000000;});});})();\n';
+  await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body }));
+}
+
+module.exports = { product, pinFirst };

@@ -31,6 +31,8 @@ async function setup(page) {
   const deps = { cache: null, fetch: async () => new Response(JSON.stringify(owner)) };
   const answer = async (route, res) => route.fulfill({ status: res.status, headers: Object.fromEntries(res.headers), body: await res.text() });
   await page.route('**/*', (route) => (/^http:\/\/127\.0\.0\.1/.test(route.request().url()) ? route.fallback() : route.abort()));
+  // Product photos live on the shop's photo address; outside addresses are blocked above, so answer with a small picture.
+  await page.route(/images\.muslimabaya\.com/, (route) => route.fulfill({ contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }));
   await page.route('**/api/landing-admin', async (route) => answer(route, await handleLandingAdmin(new Request(route.request().url(), { method: 'POST', body: route.request().postData() }), env, deps)));
   await page.route('**/lp/**', async (route) => answer(route, await serveLanding(new Request(route.request().url()), env, deps)));
   await page.route('**/api/admin-read', (route) => route.fulfill({ contentType: 'application/json', headers: { 'X-MA-Source': 'edge' }, body: JSON.stringify(owner) }));

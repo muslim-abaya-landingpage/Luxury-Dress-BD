@@ -81,6 +81,9 @@ for (const [name, width] of [['phone', 360], ['desktop', 1280]]) {
     const errors = [];
     page.on('pageerror', (e) => errors.push(String(e)));
     await page.setViewportSize({ width, height: 800 });
+    // Prices and stock change from the admin panel: give the kurtis two prices, all in stock, so there is a price to choose.
+    await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: real +
+      "\nwindow.CATEGORY_PRODUCTS['tops-kurti'].forEach(function(p,i){delete p.inStock;p.stock=9;p.price=i%2?250:350;});" }));
     await page.goto('/abaya.html');
     await expect(page.locator('.cat-tile.is-active')).toHaveText('Abaya');
     const tiles = await page.locator('.cat-tile').count();

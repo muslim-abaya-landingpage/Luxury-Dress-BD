@@ -1,8 +1,10 @@
 // Product Manager — WooCommerce-style additions: sale price, Draft, Trash (restore / delete permanently),
 // SEO box, sortable columns and CSV export / import. Publishing is stubbed; the published files are checked.
 const { test, expect } = require('@playwright/test');
+const { pinFirst } = require('./_catalog.cjs');
 
 async function open(page, { fail = false } = {}) {
+  await pinFirst(page, 'ABY-MAROON-1');
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
   await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}};' }));
   page.on('dialog', (d) => d.accept());
@@ -114,6 +116,9 @@ test('Trash: when saving fails the products stay where they were', async ({ page
 test('SEO box: preview and counters, the custom title and description are saved', async ({ page }) => {
   await open(page);
   await page.locator('#pmAllRows tr').first().locator('.pm-row-title').click();
+  // The product has its own saved SEO text; empty boxes show the automatic one.
+  await page.fill('#pmSeoTitle', '');
+  await page.fill('#pmSeoDesc', '');
   await expect(page.locator('#pmSeoPrevTitle')).toHaveText('Maroon Abaya Set | Muslim Abaya Bangladesh');
   await expect(page.locator('#pmSeoTitleCount')).toContainText('(automatic)');
   await page.fill('#pmSeoTitle', 'Maroon Abaya Set — Eid Offer');

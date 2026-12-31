@@ -2,6 +2,7 @@
 // newest photos first, attachment details, several photos at once for the gallery, uploads straight to R2,
 // and no deleting of a photo a product still uses.
 const { test, expect } = require('@playwright/test');
+const { pinFirst } = require('./_catalog.cjs');
 
 const H = (c) => c.repeat(20);
 const NEW_URL = 'https://images.muslimabaya.com/images/uploads/new-' + H('b') + '.webp';
@@ -11,6 +12,7 @@ const OLD_URL = 'https://images.muslimabaya.com/images/uploads/old-' + H('a') + 
 const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
 
 async function open(page) {
+  await pinFirst(page, 'ABY-MAROON-1');
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
   await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}};' }));
   await page.route(/images\.muslimabaya\.com/, (r) => r.fulfill({ contentType: 'image/png', body: PNG }));

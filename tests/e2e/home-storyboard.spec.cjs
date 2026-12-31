@@ -17,11 +17,11 @@ test('intro, 12 newest products (at most two per category first), counter and li
   const n = await page.locator('.ms-card').count();
   expect(n).toBe(12);
   await expect(page.locator('.ms-li')).toHaveCount(12);
-  // newest first (dateAdded), out-of-stock products left out
+  // newest first (exact upload time, else dateAdded), out-of-stock products left out
   const order = await page.evaluate(() => {
     const ids = [...document.querySelectorAll('.ms-card')].map((a) => a.getAttribute('href').split('/product/')[1]);
     const all = [].concat(...Object.values(window.CATEGORY_PRODUCTS));
-    const t = (id) => Date.parse((all.find((p) => encodeURIComponent(p.id) === id) || {}).dateAdded || '') || 0;
+    const t = (id) => window.maCatalog.addedTime(all.find((p) => encodeURIComponent(p.id) === id));
     return ids.map(t);
   });
   for (let i = 1; i < order.length; i++) expect(order[i - 1]).toBeGreaterThanOrEqual(order[i]);
