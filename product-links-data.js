@@ -25,6 +25,7 @@ window.PRODUCT_LINKS_DATA = {
     "/images/cover-up/premium-black-butterfly-khimar-abaya-with-niqab-luxury-modest-fashion-bangladesh-1080x1350.webp",
   ],
   "premium-two-piece": [
+    "https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp",
     "https://images.muslimabaya.com/images/uploads/dr-8-1798742335670-1-77162827cac42157aa0b.webp",
     "https://images.muslimabaya.com/images/uploads/kurti-17-1798657516233-0-5aac6e3593a74aa7e0e5.webp",
     "https://images.muslimabaya.com/images/uploads/premium-black-white-check-pajama-set-1798659601801-0-b10b12658b86ec739e4d.webp",
@@ -50,7 +51,6 @@ window.PRODUCT_LINKS_DATA = {
     "/images/uploads/dr-01-1793126083919.webp",
   ],
   "tops-kurti": [
-    "/images/black-white-geometric-print-cotton-one-piece-kurti-for-women-bangladesh.webp",
     "/images/white-yellow-floral-puff-sleeve-cotton-maxi-dress-premium-lifestyle-muslim-abaya.webp",
     "/images/navy-blue-white-floral-cotton-maxi-dress-premium-lifestyle.webp",
     "/images/white-cherry-print-cotton-one-piece-dress-for-women.webp",
