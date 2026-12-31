@@ -31,7 +31,7 @@
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
 
   <link rel="stylesheet" href="admin-suite.css?v=1">
-  <link rel="stylesheet" href="product-manager.css?v=20261227-phone3">
+  <link rel="stylesheet" href="product-manager.css?v=20270101-photo-order">
 </head>
 <body class="pl-admin adm-body pm-wp-admin">
   <div class="adm-shell">
@@ -2885,8 +2885,9 @@
     function drawGallery() {
       var imgs = Array.isArray(p.images) ? p.images : [];
       galView.innerHTML = (imgs.length ? '<ul class="pm-wp-gallery">' + imgs.map(function (u, i) {
-        return '<li><img src="' + escapeAttr(resolveImgForPreview(u)) + '" alt=""><button type="button" class="pm-wp-gal-del" data-gal-del="' + i + '" aria-label="Delete image" title="Delete image">×</button></li>';
-      }).join("") + '</ul>' : '') +
+        return '<li tabindex="0" data-gal-i="' + i + '" aria-label="Photo ' + (i + 1) + ' of ' + imgs.length + '. Arrow keys change its place."><img src="' + escapeAttr(resolveImgForPreview(u)) + '" alt="" draggable="false">' +
+          '<button type="button" class="pm-wp-gal-main" data-gal-main="' + i + '" aria-label="Make this the product image" title="Make this the product image">★</button><button type="button" class="pm-wp-gal-del" data-gal-del="' + i + '" aria-label="Delete image" title="Delete image">×</button></li>';
+      }).join("") + '</ul><p class="pm-wp-howto">Drag photos to change their order (on a phone, press and hold first). Drop one on the product image, or press ★, to make it the main photo.</p>' : '') +
         '<p class="pm-wp-gal-add"><a href="#" id="pmGalAdd">Add product gallery images</a> <span class="pm-wp-help" tabindex="0" title="' + escapeAttr(HELP_GAL) + '" aria-label="' + escapeAttr(HELP_GAL) + '">?</span></p>';
       galView.querySelectorAll("[data-gal-del]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -2895,10 +2896,104 @@
           refreshHiddenGallery(); drawGallery(); changed();
         });
       });
+      galView.querySelectorAll("[data-gal-main]").forEach(function (b) {
+        b.addEventListener("click", function () { makeMain(+b.getAttribute("data-gal-main")); });
+      });
+      wireGalleryDrag();
       var add = galView.querySelector("#pmGalAdd");
       if (add) add.addEventListener("click", function (e) {
         e.preventDefault();
         var lib = root.querySelector("#pmGalHidden .pm-gallery-lib-add"); if (lib) lib.click();
+      });
+    }
+    /* Photo order: the product image first, then the gallery. The shop shows them in this order. */
+    function setGalleryOrder(next) {
+      p.images = next;
+      refreshHiddenGallery(); drawGallery(); changed();
+    }
+    function makeMain(i) {
+      var rest = (p.images || []).slice(), chosen = rest.splice(i, 1)[0];
+      if (!chosen) return;
+      if (p.image) rest.unshift(p.image);
+      p.image = chosen; delete p.imageCard; // the card crop was made from the old main photo
+      if (colorStates) { delete colorState(p).seen[chosen]; setTimeout(function () { followPhotosAndTell(p); }, 0); }
+      if (urlBox) urlBox.value = chosen;
+      drawImage();
+      if (rest.length) setGalleryOrder(rest); else { delete p.images; refreshHiddenGallery(); drawGallery(); changed(); }
+    }
+    /* Mouse: drag at once. Finger: hold for a moment, so a swipe still scrolls the page. */
+    function wireGalleryDrag() {
+      var ul = galView.querySelector(".pm-wp-gallery");
+      if (!ul) return;
+      var mainBox = root.querySelector("#pmImgBox") || imgView;
+      Array.prototype.forEach.call(ul.children, function (li) {
+        li.addEventListener("keydown", function (e) {
+          var step = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
+          if (!step || e.target !== li) return;
+          e.preventDefault();
+          var i = +li.getAttribute("data-gal-i"), next = p.images.slice();
+          if (!next[i + step]) return;
+          next.splice(i + step, 0, next.splice(i, 1)[0]);
+          setGalleryOrder(next);
+          var again = galView.querySelector('[data-gal-i="' + (i + step) + '"]'); if (again) again.focus();
+        });
+        li.addEventListener("contextmenu", function (e) { if (li.__touch) e.preventDefault(); });
+        li.addEventListener("pointerdown", function (e) {
+          if (e.button || !e.isPrimary || e.target.closest("button")) return;
+          var x0 = e.clientX, y0 = e.clientY, id = e.pointerId, on = false, overMain = false, ghost = null, hold = 0;
+          li.__touch = e.pointerType !== "mouse";
+          if (li.__touch) hold = setTimeout(start, 280); else e.preventDefault();
+          function start() {
+            on = true;
+            var box = li.getBoundingClientRect();
+            ghost = li.querySelector("img").cloneNode();
+            ghost.className = "pm-wp-gal-ghost";
+            ghost.style.width = box.width + "px"; ghost.style.height = box.height + "px";
+            document.body.appendChild(ghost);
+            li.classList.add("is-dragging"); ul.classList.add("is-sorting");
+            place(x0, y0);
+          }
+          function place(x, y) { ghost.style.left = x + "px"; ghost.style.top = y + "px"; }
+          function move(ev) {
+            if (ev.pointerId !== id) return;
+            if (!on) {
+              if (Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+              if (li.__touch) { end(); return; } // a swipe, not a hold
+              start();
+            }
+            place(ev.clientX, ev.clientY);
+            var under = document.elementFromPoint(ev.clientX, ev.clientY);
+            overMain = !!under && mainBox.contains(under);
+            mainBox.classList.toggle("is-photo-target", overMain);
+            var to = under && under.closest ? under.closest(".pm-wp-gallery li") : null;
+            if (!to || to === li || to.parentNode !== ul) return;
+            // only once the pointer is past the middle, so photos do not jump back and forth
+            var b = to.getBoundingClientRect(), kids = Array.prototype.slice.call(ul.children), after = kids.indexOf(to) > kids.indexOf(li);
+            var sameRow = Math.abs(b.top - li.getBoundingClientRect().top) < b.height / 2, mid = b.left + b.width / 2;
+            if (sameRow && (after ? ev.clientX < mid : ev.clientX > mid)) return;
+            ul.insertBefore(li, after ? to.nextSibling : to);
+          }
+          function noScroll(ev) { if (on) ev.preventDefault(); }
+          function key(ev) { if (ev.key === "Escape" && on) { ev.preventDefault(); end(); drawGallery(); } }
+          function end() {
+            clearTimeout(hold);
+            document.removeEventListener("pointermove", move); document.removeEventListener("pointerup", up); document.removeEventListener("pointercancel", cancel);
+            document.removeEventListener("touchmove", noScroll); document.removeEventListener("keydown", key, true);
+            if (ghost) ghost.remove();
+            li.classList.remove("is-dragging"); ul.classList.remove("is-sorting"); mainBox.classList.remove("is-photo-target");
+          }
+          function cancel(ev) { if (ev.pointerId === id) { end(); if (on) drawGallery(); } }
+          function up(ev) {
+            if (ev.pointerId !== id) return;
+            end();
+            if (!on) return;
+            if (overMain) { makeMain(+li.getAttribute("data-gal-i")); return; }
+            var old = p.images || [], next = Array.prototype.map.call(ul.children, function (k) { return old[+k.getAttribute("data-gal-i")]; });
+            if (next.some(function (u, i) { return u !== old[i]; })) setGalleryOrder(next);
+          }
+          document.addEventListener("pointermove", move); document.addEventListener("pointerup", up); document.addEventListener("pointercancel", cancel);
+          document.addEventListener("touchmove", noScroll, { passive: false }); document.addEventListener("keydown", key, true);
+        });
       });
     }
     // Lets other boxes (Variations → variation image) refresh the gallery without re-drawing the whole editor.
