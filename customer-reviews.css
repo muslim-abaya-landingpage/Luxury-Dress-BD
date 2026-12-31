@@ -364,3 +364,19 @@
 .ma-reviews-more { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 42px; padding: 0 28px; border: 1px solid #d4d4d4; border-radius: 999px; background: #fff; color: #171717; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; text-decoration: none; }
 .ma-reviews-more:hover { border-color: #111; }
 .ma-reviews-more:focus-visible { outline: 2px solid #b69655; outline-offset: 2px; }
+
+/* Cards open the full review (customer-reviews.js showReview). */
+button.ma-review-shot { width: 100%; padding: 0; border: 0; cursor: pointer; } .ma-review-shot-card { cursor: pointer; }
+.ma-review-pop { position: fixed; inset: 0; z-index: 100001; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(15, 14, 13, .68); font-family: "Hind Siliguri", Inter, system-ui, sans-serif; color: #141312; }
+.ma-review-pop-card { position: relative; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); width: min(820px, 100%); height: min(500px, 88vh); background: #fff; animation: ma-pop .2s ease-out; }
+@keyframes ma-pop { from { opacity: 0; transform: translateY(10px); } }
+.ma-review-pop-photo { position: relative; min-height: 0; background: #f3f1ed; } .ma-review-pop-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; } .ma-review-pop-photo span { position: absolute; z-index: 1; left: 14px; top: 14px; padding: 5px 10px; background: rgba(20, 19, 18, .82); color: #fff; font: 700 11px/1.2 Inter, system-ui, sans-serif; }
+.ma-review-pop-main { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 24px; }
+.ma-review-pop-x { position: absolute; z-index: 2; top: 10px; right: 10px; width: 44px; height: 44px; border: 0; background: #f3f1ed; color: #141312; font-size: 24px; line-height: 1; cursor: pointer; }
+.ma-review-pop-who { display: flex; align-items: center; gap: 12px; padding: 0 48px 16px 0; border-bottom: 1px solid #ece7df; } .ma-review-pop-who .ma-review-platform { font-size: 30px; line-height: 1; } .ma-review-pop-who strong { display: block; font-size: 16px; } .ma-review-pop-who small { color: #77716a; font-size: 13px; }
+.ma-review-pop-text { flex: 1; margin: 20px 0; font-size: 20px; font-weight: 600; line-height: 1.65; }
+.ma-review-pop-all { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; margin-bottom: 18px; background: #141312; color: #fff; font: 700 13px/1 Inter, system-ui, sans-serif; text-decoration: none; }
+.ma-review-pop-nav { display: flex; align-items: center; gap: 8px; padding-top: 16px; border-top: 1px solid #ece7df; } .ma-review-pop-nav small { flex: 1; color: #77716a; font: 700 11.5px/1.4 Inter, system-ui, sans-serif; letter-spacing: .06em; } .ma-review-pop-nav button { min-height: 44px; padding: 0 16px; border: 1px solid #d9d3c9; background: #fff; color: #141312; font: 600 13px/1 Inter, system-ui, sans-serif; cursor: pointer; }
+.ma-review-pop a:focus-visible, .ma-review-pop button:focus-visible { outline: 2px solid #b69655; outline-offset: 2px; }
+@media (max-width: 700px) { .ma-review-pop { align-items: flex-end; padding: 0; } .ma-review-pop-card { grid-template-columns: 1fr; grid-template-rows: 40vh minmax(0, 1fr); height: 86vh; } .ma-review-pop-main { padding: 18px 16px calc(18px + env(safe-area-inset-bottom, 0px)); } .ma-review-pop-text { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { .ma-review-pop-card { animation: none; } }
