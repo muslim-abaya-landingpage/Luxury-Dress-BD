@@ -327,6 +327,7 @@
           else if (filter === "old") { if (!o.oldRecord) return false; }
           // A search from the first tab looks through every order, so a delivered customer is still found.
           else if (filter === "active") { if (!q && !isActiveOrder(o)) return false; }
+          else if (filter === "payverify") { if (payState(o) !== "CLAIMED") return false; }
           else if (filter === "advance") { if (!(Number(o.advance) > 0)) return false; }
           else if (filter.indexOf("c:") === 0) { if (courierStage(o) !== filter.slice(2)) return false; }
           else if (filter !== "all" && (o.status !== filter || o.oldRecord)) return false;
@@ -440,6 +441,15 @@
         if (c.type === "returning") return '<span class="ma-cust-badge is-returning" title="Earlier orders ' + esc(c.previous) + ' · delivered ' + esc(c.delivered) + ' · failed ' + esc(c.failed) + '">Returning · ' + esc(c.delivered) + ' delivered</span>';
         return '<span class="ma-cust-badge is-repeat" title="Earlier orders ' + esc(c.previous) + ', none delivered yet">' + esc(c.previous) + ' earlier · none delivered</span>';
       }
+      // Advance payment of the order (CustomerRules.gs): a TrxID the customer typed is not money until the owner checks it.
+      function payState(o) { return (o.advanceRule && o.advanceRule.state) || ""; }
+      function payBadge(o) {
+        var s = payState(o), sum = o.advanceRule ? MaPanel.money(o.advanceRule.amount) : "";
+        if (s === "CLAIMED") return '<span class="ma-risk-badge is-medium" style="white-space:normal">Pending Payment Verification</span><span class="sub">' + esc(sum + " · " + (o.txn || "")) + "</span>";
+        if (s === "DUE") return '<span class="ma-risk-badge is-medium">Advance ' + esc(sum) + " due</span>";
+        if (s === "REJECTED") return '<span class="ma-risk-badge is-high">Payment rejected</span>';
+        return "";
+      }
       function riskBadge(o) {
         var c = o.customerProfile || {};
         var why = "Earlier orders " + (c.previous || 0) + " · delivered " + (c.delivered || 0) + " · fake " + (c.fake || 0) + " · failed " + (c.failed || 0) + (c.successRate == null ? "" : " · success " + c.successRate + "%");
@@ -489,13 +499,14 @@
         var tabs = archiveView
           ? [["", "New", "admin-orders.html"], ["archive", "All archived"], ["cancelled", "Cancelled"], ["fake", "Fake"], ["test", "Test orders"]]
           : [["active", "New"], ["all", "All"], ["", "Incomplete", "admin-growth.html"]].concat(open.map(function (s) { return [s, s]; }),
-              [["advance", "Advance payment"], ["c:transit", "In transit"], ["c:hold", "On hold"], ["c:partial", "Partial delivered"], ["c:returned", "Returned"], ["c:lost", "Lost"], ["review", "Review needed"], ["", "Fake", "admin-orders.html?view=archive&tab=fake", "Fake"], ["", "Cancelled", "admin-orders.html?view=archive&tab=cancelled", "Cancelled"], ["old", "Old records"]]);
+              [["payverify", "Pending Payment Verification"], ["advance", "Advance payment"], ["c:transit", "In transit"], ["c:hold", "On hold"], ["c:partial", "Partial delivered"], ["c:returned", "Returned"], ["c:lost", "Lost"], ["review", "Review needed"], ["", "Fake", "admin-orders.html?view=archive&tab=fake", "Fake"], ["", "Cancelled", "admin-orders.html?view=archive&tab=cancelled", "Cancelled"], ["old", "Old records"]]);
         var tabCount = function (key) {
           if (key === "all") return Number(counts.real) || 0;
           if (key === "active") return ACTIVE_STATUSES.reduce(function (n, s) { return n + liveCount(s); }, 0);
           if (key === "old") return Number(oldCounts.all) || 0;
           if (key === "archive") return Number(counts.archive) || 0;
           if (key === "review") return reviewCount();
+          if (key === "payverify") return all.filter(function (o) { return payState(o) === "CLAIMED"; }).length;
           if (key === "advance") return all.filter(function (o) { return Number(o.advance) > 0; }).length;
           if (key.indexOf("c:") === 0) return all.filter(function (o) { return courierStage(o) === key.slice(2); }).length;
           return liveCount(key);
@@ -594,7 +605,7 @@
             '<td class="wc-col-products" data-label="Products"><div class="od-product"><span class="od-thumb qp-item-thumb" data-qp-pid="' + esc(item.id) + '" data-qp-pname="' + esc(item.name) + '" data-qp-pcolor="' + esc(item.color) + '"></span><span>' +
               (products.length ? esc(products[0]) + (products.length > 1 ? ' <span class="sub">+' + (products.length - 1) + ' more</span>' : '') : '<span class="sub">—</span>') + '</span></div></td>' +
             '<td class="wc-col-total" data-label="Amount">' + (amount === null ? '<span class="sub">Not saved</span>' : '<strong>' + esc(MaPanel.money(o.total)) + '</strong><span class="sub">' + (advance ? 'Adv ' + esc(MaPanel.money(advance))  : '') + (/^delivered$/i.test(status) ? '' : (advance ? ' · ' : '') + 'Due ' + esc(MaPanel.money(due))) + '</span>') + '</td>' +
-            '<td class="wc-col-status" data-label="Status"><mark class="wc-status wc-status-' + MaPanel.statusClass(status) + '">' + esc(status) + '</mark></td>' +
+            '<td class="wc-col-status" data-label="Status"><mark class="wc-status wc-status-' + MaPanel.statusClass(status) + '">' + esc(status) + '</mark>' + payBadge(o) + '</td>' +
             '<td class="wc-col-courier" data-label="Courier">' + courierCell + '</td>' +
             '<td class="wc-col-assigned" data-label="Assign">' + (assigned ? esc(assigned) : '<span class="sub">—</span>') + '</td>' +
             '<td class="wc-col-actions" data-label="Actions"><span class="od-actions"><button type="button" class="od-act is-view" data-preview-id="' + esc(o.orderId || "") + '" data-preview-row="' + esc(o.row || "") + '" title="Quick view" aria-label="Quick view ' + esc(label) + '">' + eyeSvg + '</button>' +

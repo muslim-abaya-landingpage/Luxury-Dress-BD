@@ -20,3 +20,12 @@ to tell the customer at once. If the copy is missing or old, the customer is tol
 
 **Not covered:** bKash/Nagad payments are checked by the owner. A phone number is not proven to be the customer's own
 unless the paid WhatsApp OTP is on. Orders staff type in by hand are not held.
+
+## Addendum: bKash Personal Send Money
+
+- Personal account 01551642683, not a merchant account: no code can see a payment. A TrxID is a claim until the owner checks it.
+- States: `DUE → CLAIMED → PAID`, or `CLAIMED → REJECTED → CLAIMED` with another TrxID. Any website order that says it paid
+  something starts as `CLAIMED` with an Advance of 0, also while the automatic rule is switched off.
+- `DUE`, `CLAIMED` and `REJECTED` block the courier and the statuses Confirmed, Processing, Shipped and Delivered.
+- A TrxID works once: checked in D1 (`advance_claims`) and in the order sheet, under its lock.
+- bKash publishes no link that fills in a Send Money. On Android the button asks for the app; the written steps always show.

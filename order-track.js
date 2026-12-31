@@ -241,6 +241,8 @@
     if (!last || !cleanPhone(last.phone) || Date.now() - Number(last.at || 0) > 45 * 86400000) return;
     if (!phoneEl.value) phoneEl.value = last.phone;
     if (!idEl.value) idEl.value = last.id || "";
+    // Advance still to be paid for the order made on this device: show how to pay and the TrxID field again.
+    if (last.event && global.maAdvance) global.maAdvance.box(document.getElementById("advanceBox"), last.event);
     if (!/[?&]last=1(&|$)/.test(location.search)) return;
     if (last.id) track(cleanPhone(last.phone), cleanId(last.id), 4);
     else if (last.event) waitForId(last, 0);

@@ -19,7 +19,7 @@ function sheet(name, rows) {
         getValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => { const v = (rows[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
         getValue() { return this.getValues()[0][0]; },
         setValues: (vals) => { vals.forEach((line, i) => { rows[r - 1 + i] = rows[r - 1 + i] || []; line.forEach((v, j) => { rows[r - 1 + i][c - 1 + j] = v; }); }); },
-        setValue(v) { this.setValues([[v]]); }
+        setValue(v) { this.setValues([[v]]); }, setNumberFormat() { return this; }
       };
     }
   };
@@ -102,9 +102,16 @@ test('an advance the customer says is paid still waits for the owner; switched o
   const t = load([order('A1', '01712345678', 'Pending')]);
   place(t, 2, { advance: 375 });
   assert.equal(t.state(2), 'CLAIMED:375');
-  const off = load([order('A1', '01712345678', 'Pending')], { on: false });
+  const off = load([order('A1', '01712345678', 'Pending'), order('A2', '01712345678', 'Pending', { 15: '9ABC12XYZ', 41: 375 })], { on: false });
   assert.equal(place(off, 2), '');
   assert.equal(off.state(2), '');
+  // A TrxID typed at checkout is not money, also while the rule is off.
+  assert.match(place(off, 3, { advance: 375, txn: '9ABC12XYZ' }), /মিলিয়ে নিন/);
+  assert.equal(off.state(3), 'CLAIMED:375');
+  assert.equal(off.os.rows[2][41], 0);
+  off.os.rows.push(order('A3', '01812345678', 'Pending', { 15: '9abc12xyz', 41: 375 }));
+  assert.match(place(off, 4, { advance: 375, txn: '9abc12xyz' }), /আগেও ব্যবহার হয়েছে \(A2\)/);
+  assert.equal(off.state(4), 'REJECTED:375');
   const broken = load([order('A1', '01712345678', 'Pending')]);
   broken.ctx.admReadHistory_ = () => { throw new Error('quota'); };
   assert.match(place(broken, 2), /দেখা যায়নি/);
@@ -147,18 +154,22 @@ test('review orders wait for a person, not for ever; sending without the advance
   assert.equal(t.ctx.adminAdvanceDecision_({ OrderId: 'A1', Decision: 'received' }).error, 'NOTHING_DUE');
 });
 
-test('TrxID: needs the signature, marks the order once and warns about a used TrxID', () => {
+test('TrxID: needs the signature, a used one is refused, a new one marks the order once', () => {
   const t = load([order('A0', '01912345678', 'Delivered', { 15: 'bKash 9ABC12XYZ' }), order('A1', '01712345678', 'Pending', { 37: 'order_1_abc' })]);
   place(t, 3);
-  const p = { eventId: 'order_1_abc', phone: '01712345678', trx: '9abc12xyz', method: 'bKash' };
+  const p = { eventId: 'order_1_abc', phone: '01712345678', trx: '7new45abc' };
   assert.equal(t.ctx.customerRuleClaim_({ Payload: JSON.stringify(p), Signature: 'sha256=' + '0'.repeat(64) }).error, 'FORBIDDEN');
   assert.equal(t.ctx.customerRuleClaim_(signed('advance-claim', Object.assign({}, p, { at: Date.now() - 3600000 }))).error, 'FORBIDDEN');
   assert.equal(t.ctx.customerRuleClaim_(signed('advance-claim', Object.assign({}, p, { phone: '01812345678' }))).error, 'NOT_FOUND');
+  assert.equal(t.ctx.customerRuleClaim_(signed('advance-claim', Object.assign({}, p, { trx: '9abc12xyz' }))).error, 'TRX_USED');
+  assert.equal(t.ctx.customerRuleClaim_(signed('advance-claim', Object.assign({}, p, { trx: '01712345678' }))).error, 'INVALID_TRX');
+  assert.equal(t.state(3), 'DUE:80');
+  assert.equal(t.sent.length, 0);
   assert.deepEqual(plain(t.ctx.customerRuleClaim_(signed('advance-claim', p))), { ok: true, state: 'CLAIMED' });
   assert.equal(t.state(3), 'CLAIMED:80');
-  assert.equal(t.os.rows[2][15], 'bKash 9ABC12XYZ');
+  assert.equal(t.os.rows[2][15], 'bKash 7NEW45ABC');
   assert.equal(t.os.rows[2][41], '', 'a claim is not money');
-  assert.match(t.sent[0], /আগেও ব্যবহার হয়েছে: A0/);
+  for (const part of ['A1', '01712345678', '৳80', '7NEW45ABC']) assert.ok(t.sent[0].includes(part), part);
   t.ctx.customerRuleClaim_(signed('advance-claim', p));
   assert.equal(t.sent.length, 1);
 });
@@ -175,4 +186,29 @@ test('the owner can fix one number either way; staff cannot; the export holds on
   t.ctx.adminCustomerRuleSave_({ Phone: '01712345678', Mode: 'auto' });
   assert.equal(t.ctx.adminCustomerRuleGet_({ Phone: '01712345678' }).customer.rule, 'cod');
   assert.equal(load([], { role: 'staff' }).ctx.adminCustomerRuleSave_({ On: '1' }).error, 'FORBIDDEN');
+});
+
+test('rejected payment: no money, still held, the same TrxID is refused, a new one waits again', () => {
+  const t = load([order('A1', '01712345678', 'Pending', { 15: 'bKash 9ABC12XYZ', 37: 'order_1_abc', 47: 'CLAIMED:80' })], { on: false });
+  t.os.rows[0][47] = 'Advance Rule';
+  assert.equal(t.ctx.adminAdvanceDecision_({ OrderId: 'A1', Decision: 'reject' }).order.advanceRule.state, 'REJECTED');
+  assert.equal(t.os.rows[1][41], 0);
+  assert.notEqual(t.ctx.customerRuleHold_(t.os, 2, false), '');
+  assert.deepEqual(plain(t.ctx.customerRuleExport_(signed('customer-rules', {}))).rejected, ['order_1_abc']);
+  assert.equal(t.ctx.adminAdvanceDecision_({ OrderId: 'A1', Decision: 'reject' }).error, 'NOTHING_DUE');
+  const claim = (trx) => t.ctx.customerRuleClaim_(signed('advance-claim', { eventId: 'order_1_abc', phone: '01712345678', trx }));
+  assert.equal(claim('9ABC12XYZ').error, 'TRX_USED');
+  assert.equal(claim('8NEW12XYZ').state, 'CLAIMED');
+  assert.equal(t.state(2), 'CLAIMED:80');
+});
+
+test('an order waiting for payment verification cannot be confirmed; it can be cancelled, and confirmed after approval', () => {
+  const t = load([order('A1', '01712345678', 'Pending', { 47: 'CLAIMED:80' })]);
+  t.os.rows[0][47] = 'Advance Rule';
+  const set = (Status) => t.ctx.adminOrderUpdate_({ OrderId: 'A1', Status, CallVerified: '1' });
+  t.ctx.admHasParam_ = (e, k) => k in e;
+  for (const s of ['Confirmed', 'Processing', 'Shipped']) assert.equal(set(s).error, 'PAYMENT_NOT_VERIFIED');
+  assert.equal(t.os.rows[1][9], 'Pending');
+  t.ctx.adminAdvanceDecision_({ OrderId: 'A1', Decision: 'received' });
+  assert.notEqual((set('Confirmed') || {}).error, 'PAYMENT_NOT_VERIFIED');
 });

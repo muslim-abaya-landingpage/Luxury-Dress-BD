@@ -2461,7 +2461,7 @@ function handleOnlineOrderPost_(e) {
     try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
     // Who pays the delivery charge first (CustomerRules.gs). Before the alert and before any courier step.
     if (typeof customerRuleOnNewOrder_ === 'function') {
-      var ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance });
+      var ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance, txn: txn });
       if (ruleLine) riskLine = riskLine ? ruleLine + '\n' + riskLine : ruleLine;
     }
   }
@@ -9898,8 +9898,12 @@ function customerRuleColumn_(sheet, create) {
 function customerRuleRead_(sheet, row) {
   var col = customerRuleColumn_(sheet, false);
   var raw = col ? String(sheet.getRange(row, col).getValue() || '').trim() : '';
-  var m = /^(DUE|CLAIMED|PAID):(\d+)$/.exec(raw);
-  return { state: m ? m[1] : raw, amount: m ? Number(m[2]) : 0 };
+  return customerRuleParse_(raw);
+}
+
+function customerRuleParse_(raw) {
+  var m = /^(DUE|CLAIMED|REJECTED|PAID):(\d+)$/.exec(String(raw || '').trim());
+  return { state: m ? m[1] : String(raw || '').trim(), amount: m ? Number(m[2]) : 0 };
 }
 
 function admGetSheet_() {
@@ -10355,6 +10359,11 @@ function adminOrderList_(e) {
   var testFlagCol = onlineOrderColumn_(sheet, ADM_COL_TEST_ORDER);
   var hasTestFlagHeader = sheet.getMaxColumns() >= testFlagCol && String(sheet.getRange(1, testFlagCol).getValue() || '').trim() === 'Test Order';
   var testFlagRows = hasTestFlagHeader && rowCount ? sheet.getRange(2, testFlagCol, rowCount, 1).getValues() : [];
+  var ruleRows = [];
+  try {
+    var ruleCol = customerRuleColumn_(sheet, false);
+    if (ruleCol && pageRows.length) ruleRows = sheet.getRange(startRow, ruleCol, pageRows.length, 1).getValues();
+  } catch (ruleErr) {}
   var blockedMap = admBlockedMap_();
   var todayKey = Utilities.formatDate(new Date(), 'GMT+6', 'yyyy-MM-dd');
   var counts = { all: 0, today: 0, review: 0, test: 0, real: 0 };
@@ -10404,6 +10413,7 @@ function adminOrderList_(e) {
     order.risk = prof.risk;
     order.reviewNeeded = prof.reviewNeeded;
     order.oldRecord = !order.isTestOrder && admIsOldRecord_(pageRow);
+    order.advanceRule = customerRuleParse_((ruleRows[rowNumber - startRow] || [])[0]);
     orders.push(admOrderListSummary_(order));
   }
   return {
@@ -10450,6 +10460,8 @@ function admOrderListSummary_(order) {
     customerProfile: order.customerProfile || null,
     risk: order.risk || '',
     reviewNeeded: !!order.reviewNeeded,
+    advanceRule: order.advanceRule || null,
+    txn: order.txn,
     isTestOrder: !!order.isTestOrder,
     oldRecord: !!order.oldRecord
   };
@@ -10579,6 +10591,11 @@ function adminOrderUpdate_(e) {
     if (!vals[ADM_COL_SOURCE - 1]) vals[ADM_COL_SOURCE - 1] = 'Website';
 
     newStatus = String(vals[9] || 'Pending');
+    // Pending payment verification: the order moves on only after the owner has checked or waived the advance.
+    if (newStatus !== prevStatus && !isTestOrder && /^(Confirmed|Processing|Shipped|Delivered)$/.test(newStatus) && typeof customerRuleHold_ === 'function') {
+      var paymentHold = customerRuleHold_(sheet, row, false);
+      if (paymentHold) return { ok: false, error: 'PAYMENT_NOT_VERIFIED', message: paymentHold };
+    }
     var callVerified = String(param_(e, 'CallVerified') || '') === '1';
     if (!callVerified && !isTestOrder && admHasParam_(e, 'Status') && isPurchaseStatus_(newStatus) &&
         orderNeedsCallCheck_(vals[38], vals[16], newStatus)) return callCheckRequiredResponse_(vals[8]);

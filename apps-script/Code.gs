@@ -2454,7 +2454,7 @@ function handleOnlineOrderPost_(e) {
     try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
     // Who pays the delivery charge first (CustomerRules.gs). Before the alert and before any courier step.
     if (typeof customerRuleOnNewOrder_ === 'function') {
-      var ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance });
+      var ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance, txn: txn });
       if (ruleLine) riskLine = riskLine ? ruleLine + '\n' + riskLine : ruleLine;
     }
   }
