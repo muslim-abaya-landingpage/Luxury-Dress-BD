@@ -84,9 +84,10 @@ test('product page: sale on the first option, plain price on an option without a
 
 test('product page Related Products falls back from a failed card image to the full product image', async ({ page }) => {
   await useCatalog(page);
-  // The related row holds only the category's first few products, so put this one at the front.
+  // The related row holds only the category's first few products, so hide the others. (Do not reorder them: photo
+  // lists are matched to products by position.)
   await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: catalog +
-    '\n(function(){var l=window.CATEGORY_PRODUCTS["premium-two-piece"],i=l.findIndex(function(p){return p.id===' + JSON.stringify(DR01) + ';});l.unshift(l.splice(i,1)[0]);})();' }));
+    '\nwindow.CATEGORY_PRODUCTS["premium-two-piece"].forEach(function(p){if(p.id!=="DR-8"&&p.id!==' + JSON.stringify(DR01) + ')p.catalogVisibility="hidden";});' }));
   let thumbRequestFailed = false;
   // DR-01's card photo is its uploaded imageCard (kept by catalog normalisation); make that request fail.
   await page.route('**/images/uploads/dr-01-1793126083919-card.webp*', (route) => {
@@ -375,4 +376,15 @@ test('product page Related Products cards work like the homepage cards: category
   const href = await cta.getAttribute('href');
   await cta.click();
   await expect(page).toHaveURL(new RegExp(href + '$'));
+});
+
+test('category card: when the card photo fails, the full photo stays (the late retry must not undo it)', async ({ page }) => {
+  await useCatalog(page);
+  await page.route('**/images/uploads/dr-01-1793126083919-card.webp*', (route) => route.fulfill({ status: 404, body: '' }));
+  await page.goto('/premium-two-piece.html');
+  const image = page.locator('#productGrid .premium-card', { has: page.locator('a[href*="/product/' + DR01 + '"]') }).locator('img').first();
+  await image.scrollIntoViewIfNeeded();
+  await expect.poll(() => image.evaluate((img) => img.currentSrc)).toContain('/images/uploads/dr-01-1793126083919.webp');
+  await page.waitForTimeout(1500);
+  expect(await image.evaluate((img) => [img.currentSrc.split('/').pop().split('?')[0], img.naturalWidth > 0])).toEqual(['dr-01-1793126083919.webp', true]);
 });
