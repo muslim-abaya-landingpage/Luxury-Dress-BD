@@ -417,20 +417,50 @@ function buildNavMenuItems() {
     if (u && window.maCatalog && typeof window.maCatalog.resolveImageUrl === "function") u = window.maCatalog.resolveImageUrl(u) || u;
     return /^(https?:\/\/|\/(?!\/))/i.test(u) ? u : u && !/^[a-z][a-z0-9+.-]*:/i.test(u) ? "/" + u.replace(/^[./]+/, "") : "";
   }
-  function megaLink(url, text) {
-    return '<li><a href="' + escHtml(url) + '"><span>' + escHtml(text) + '</span><i aria-hidden="true">&rarr;</i></a></li>';
+  function megaLink(card, i) {
+    return '<li><a href="' + escHtml(card.url) + '" data-card="' + i + '"><span>' + escHtml(card.name) + '</span><i aria-hidden="true">&rarr;</i></a></li>';
+  }
+  /* Newest product of a sub-category. /borka is a page worked out from several categories, not a category itself. */
+  function megaSubPhoto(key) {
+    var list = megaProducts(key);
+    if (!list.length && key === "borka" && window.maCatalog && typeof window.maCatalog.borkaSets === "function") {
+      try { list = window.maCatalog.borkaSets(window.CATEGORY_PRODUCTS || {}).filter(function (p) { return p && p.soldOut !== true && p.stock !== 0; }); } catch (e) {}
+    }
+    return megaPhoto(list.filter(megaPhoto)[0]);
+  }
+  /* The picture on the right belongs to the name under the mouse: megaCards[i] is what link i shows. */
+  var megaCards = [];
+  function megaCardHtml(c, label) {
+    return '<img src="' + escHtml(c.img) + '" alt="' + escHtml(c.name) + '" decoding="async">' + (c.isNew ? '<span class="mega-tag">NEW</span>' : "") +
+      '<span class="mega-text"><small>' + escHtml(label) + "</small><b>" + escHtml(c.name) + "</b><em>" + (c.price > 0 ? "৳" + c.price.toLocaleString("en-IN") + " · " : "") + (c.sub ? "View collection" : "View product") + " &rarr;</em></span>";
+  }
+  function megaPick(i) {
+    var c = megaCards[i], card = document.querySelector("#maMega .mega-card");
+    if (!c || !card) return;
+    Array.prototype.forEach.call(document.querySelectorAll("#maMega [data-card]"), function (a) { a.classList.toggle("is-on", a.getAttribute("data-card") === String(i)); });
+    if (!c.img || card.getAttribute("data-now") === String(i)) return;
+    card.setAttribute("data-now", String(i));
+    card.href = c.url;
+    card.innerHTML = megaCardHtml(c, card.getAttribute("data-label"));
   }
   function megaHtml(it, items) {
-    var subs = megaSubs(it.key, items), products = megaProducts(it.key), top = products.filter(megaPhoto)[0];
+    var subs = megaSubs(it.key, items), products = megaProducts(it.key);
     var label = String(it.label || ""), all = siteHref(it.href);
     var list = products.slice(0, Math.max(3, MEGA_ROWS - subs.length));
     if (!subs.length && !list.length) return "";
+    var subCards = subs.map(function (x) { return { url: siteHref(x.href), name: String(x.label || ""), img: megaSubPhoto(x.key), price: 0, sub: true }; });
+    var own = list.map(function (p, i) { return { url: "/product/" + encodeURIComponent(p.id), name: String(p.name), img: megaPhoto(p), price: Number(p.price) || 0, isNew: i === 0 }; });
+    megaCards = subCards.concat(own);
+    var start = 0;
+    megaCards.some(function (c, i) { if (!c.sub && c.img) { start = i; return true; } return false; });
+    var top = megaCards[start];
+    // The other pictures are fetched as soon as the bar opens, so the change is instant.
+    megaCards.forEach(function (c) { if (c.img && c !== top) { var im = new Image(); im.src = c.img; } });
     return '<div class="mega-in"><div class="mega-main">' +
       '<div class="mega-head"><strong>' + escHtml(label) + ' COLLECTIONS</strong><a href="' + escHtml(all) + '">EXPLORE ALL ' + escHtml(label) + ' <span aria-hidden="true">&rarr;</span></a></div>' +
-      (subs.length ? '<ul class="mega-list mega-subs">' + subs.map(function (x) { return megaLink(siteHref(x.href), x.label); }).join("") + "</ul>" : "") +
-      (list.length ? '<ul class="mega-list">' + list.map(function (p) { return megaLink("/product/" + encodeURIComponent(p.id), p.name); }).join("") + "</ul>" : "") + "</div>" +
-      (top ? '<a class="mega-card" href="/product/' + encodeURIComponent(top.id) + '"><img src="' + escHtml(megaPhoto(top)) + '" alt="' + escHtml(top.name) + '" decoding="async">' +
-        '<span class="mega-tag">NEW</span><span class="mega-text"><small>' + escHtml(label) + "</small><b>" + escHtml(top.name) + "</b><em>" + (Number(top.price) > 0 ? "৳" + Number(top.price).toLocaleString("en-IN") + " · " : "") + "View product &rarr;</em></span></a>" : "") +
+      (subs.length ? '<ul class="mega-list mega-subs">' + subCards.map(megaLink).join("") + "</ul>" : "") +
+      (own.length ? '<ul class="mega-list">' + own.map(function (c, i) { return megaLink(c, subs.length + i); }).join("") + "</ul>" : "") + "</div>" +
+      (top.img ? '<a class="mega-card" href="' + escHtml(top.url) + '" data-label="' + escHtml(label) + '" data-now="' + start + '">' + megaCardHtml(top, label) + "</a>" : "") +
       "</div>";
   }
   var megaItems = [], megaOpenKey = "", megaTimer = 0;
@@ -441,6 +471,12 @@ function buildNavMenuItems() {
       box.id = "maMega"; box.className = "mega"; box.hidden = true;
       box.addEventListener("mouseenter", function () { clearTimeout(megaTimer); });
       box.addEventListener("mouseleave", function () { megaLater("", 180); });
+      ["mouseover", "focusin"].forEach(function (type) {
+        box.addEventListener(type, function (ev) {
+          var a = ev.target.closest && ev.target.closest("[data-card]");
+          if (a) megaPick(parseInt(a.getAttribute("data-card"), 10));
+        });
+      });
       box.addEventListener("focusout", function (ev) { if (!box.contains(ev.relatedTarget)) megaLater("", 60); });
       bar.appendChild(box);
     }

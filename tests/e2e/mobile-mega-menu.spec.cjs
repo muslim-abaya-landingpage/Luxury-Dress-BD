@@ -13,6 +13,7 @@ test.describe('desktop category bar', () => {
     expect(keys.length).toBeGreaterThanOrEqual(6);
     for (const key of keys) {
       const top = page.locator(`.desktop-menu a[data-mega="${key}"]`);
+      if (!(await top.isVisible())) continue; // a sold-out category leaves the menu once the live stock is known
       await top.hover();
       await expect(top).toHaveAttribute('aria-expanded', 'true');
       await expect(mega.locator('.mega-head a')).toHaveAttribute('href', await top.getAttribute('href'));
@@ -28,6 +29,34 @@ test.describe('desktop category bar', () => {
     await expect(mega.locator('.mega-subs')).toContainText('BORKA');
     await page.mouse.move(700, 850);
     await expect(mega).toBeHidden();
+  });
+
+  test('the picture follows the name under the mouse, in every category', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/index.html');
+    const card = page.locator('#maMega .mega-card');
+    const keys = await page.locator('.desktop-menu a[data-mega]').evaluateAll((a) => a.filter((x) => x.offsetParent).map((x) => x.dataset.mega));
+    for (const key of keys) {
+      const top = page.locator(`.desktop-menu a[data-mega="${key}"]`);
+      if (!(await top.isVisible())) continue; // a sold-out category leaves the menu once the live stock is known
+      await top.hover();
+      await expect(top).toHaveAttribute('aria-expanded', 'true');
+      const links = page.locator('#maMega .mega-list a');
+      const n = await links.count(), pictures = new Set();
+      for (let i = 0; i < n; i++) {
+        await links.nth(i).hover();
+        await expect(card.locator('b')).toHaveText(await links.nth(i).locator('span').textContent());
+        await expect(card).toHaveAttribute('href', await links.nth(i).getAttribute('href'));
+        const href = await links.nth(i).getAttribute('href');
+        const src = await card.locator('img').getAttribute('src');
+        pictures.add(src);
+        if (href.startsWith('/product/')) {
+          const right = await page.evaluate(([h, s]) => { const p = Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => '/product/' + encodeURIComponent(x.id) === h); const f = (u) => String(u || '').split('/').pop(); return [f(p.imageCard), f(p.image)].includes(f(s)); }, [href, src]);
+          expect(right, href).toBe(true);
+        }
+      }
+      if (n > 3) expect(pictures.size).toBeGreaterThan(2);
+    }
   });
 
   test('keyboard: arrow down goes into the bar, Escape comes back', async ({ page }) => {
