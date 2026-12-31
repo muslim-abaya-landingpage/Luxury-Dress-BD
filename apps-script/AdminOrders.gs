@@ -56,16 +56,15 @@ function admIsTestOrderRow_(sheet, row) {
   } catch (err) { return false; }
 }
 
+/** Found by its header, because the owner's own columns ("QA Check") may stand after ours. A new one goes last. */
 function customerRuleColumn_(sheet, create) {
-  var col = onlineOrderColumn_(sheet, CR_COL_), max = sheet.getMaxColumns();
-  if (max < col) {
-    if (!create) return 0;
-    sheet.insertColumnsAfter(max, col - max);
-  }
-  var head = String(sheet.getRange(1, col).getValue() || '').trim();
-  if (head === CR_HEADER_) return col;
-  if (head) throw new Error('HEADER_CONFLICT');
+  var from = onlineOrderColumn_(sheet, CR_COL_), max = sheet.getMaxColumns();
+  var heads = max < from ? [] : sheet.getRange(1, from, 1, max - from + 1).getValues()[0].map(function (h) { return String(h || '').trim(); });
+  var at = heads.indexOf(CR_HEADER_);
+  if (at !== -1) return from + at;
   if (!create) return 0;
+  var col = Math.max(from, sheet.getLastColumn() + 1);
+  if (max < col) sheet.insertColumnsAfter(max, col - max);
   sheet.getRange(1, col).setValue(CR_HEADER_);
   return col;
 }
