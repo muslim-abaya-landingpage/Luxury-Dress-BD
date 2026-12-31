@@ -10,7 +10,7 @@ body.ms-page:not(#z) .td-tabs .is-active{border-color:var(--ms-red);background:v
 .td-tabs button:focus-visible,.td-card :is(a,button):focus-visible,.td-more summary:focus-visible{outline:3px solid var(--ms-blue);outline-offset:2px}
 .td-help{margin:0 0 12px;color:var(--ms-muted);font-size:14px;line-height:1.6}
 .td-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));align-items:start;gap:12px;margin:0;padding:0;list-style:none}
-.td-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;border:1px solid var(--ms-line);border-radius:12px!important;background:var(--ms-card);color:var(--ms-ink)}
+body.ms-page:not(#z) .td-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:16px;border:1px solid var(--ms-line);border-radius:12px!important;background:var(--ms-card);color:var(--ms-ink)}
 .td-card.is-busy{opacity:.6}
 .td-top{display:flex;justify-content:space-between;gap:12px}
 .td-top>div{min-width:0}
