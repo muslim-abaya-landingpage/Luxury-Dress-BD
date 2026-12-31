@@ -50,7 +50,7 @@
   function withAdvance(run) {
     if (window.maAdvance) { run(window.maAdvance); return; }
     var s = document.createElement("script");
-    s.src = "/advance-notice.js?v=20270101a";
+    s.src = "/advance-notice.js?v=20270101b";
     s.onload = function () { if (window.maAdvance) run(window.maAdvance); };
     document.head.appendChild(s);
   }

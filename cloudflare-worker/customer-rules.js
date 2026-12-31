@@ -4,6 +4,10 @@
 const SYNC_EVERY_MS = 4.5 * 60 * 1000;
 const STALE_MS = 6 * 60 * 60 * 1000;
 const CLAIM_TRIES = 30;
+const CLAIM_WAIT_MS = 12000;
+// A TrxID sent again moments ago may not be in the sheet's answer yet.
+const REJECT_GRACE_MS = 2 * 60 * 1000;
+// advance_claims.sent: 0 = not in the sheet yet, 1 = the owner has it, 2 = refused (used TrxID, or rejected by the owner)
 const SQL = [
   'CREATE TABLE IF NOT EXISTS customer_rules (phone TEXT PRIMARY KEY, rule TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS advance_claims (event_id TEXT PRIMARY KEY, phone TEXT NOT NULL, method TEXT NOT NULL, trx TEXT NOT NULL, created_at INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0)'
@@ -42,12 +46,16 @@ async function readState(env) {
 export async function syncCustomerRules(env, apiUrl, { fetch: fetchImpl = fetch, now = Date.now() } = {}) {
   if (!env.DB || !env.TELEGRAM_BOT_TOKEN) return 'not_configured';
   for (const sql of SQL) await env.DB.prepare(sql).run();
-  const open = await env.DB.prepare('SELECT event_id, phone, method, trx FROM advance_claims WHERE sent = 0 AND tries < ? ORDER BY created_at LIMIT 10').bind(CLAIM_TRIES).all();
+  const open = await env.DB.prepare('SELECT event_id, phone, trx FROM advance_claims WHERE sent = 0 AND tries < ? ORDER BY created_at LIMIT 10').bind(CLAIM_TRIES).all();
   for (const c of open.results || []) await sendClaim(env, apiUrl, c, fetchImpl);
   const state = await readState(env);
   if (now - Number(state.at || 0) < SYNC_EVERY_MS) return 'fresh';
   const r = await askSheet(env, apiUrl, 'CustomerRulesExport', 'customer-rules', {}, fetchImpl);
   if (!r || r.ok !== true || !Array.isArray(r.rows)) throw new Error('customer_rules_export:' + ((r && r.error) || 'BAD_ANSWER'));
+  // The owner rejected these payments: let the customer send the right TrxID.
+  for (const id of (Array.isArray(r.rejected) ? r.rejected : []).slice(0, 300)) {
+    if (EVENT_ID_RE.test(String(id))) await env.DB.prepare('UPDATE advance_claims SET sent = 2 WHERE event_id = ? AND sent = 1 AND created_at < ?').bind(String(id), now - REJECT_GRACE_MS).run();
+  }
   const rows = r.rows.filter((x) => Array.isArray(x) && rulePhone(x[0]) === x[0] && ['cod', 'review'].includes(x[1]));
   // A number that is not in the list pays first. The list is written only when it changed (D1's free daily writes).
   const list = JSON.stringify(rows.sort((a, b) => (a[0] < b[0] ? -1 : 1)));
@@ -100,21 +108,27 @@ export async function handleAdvanceStatus(env, url) {
   const fee = String(o.field.District || '').trim() === 'ঢাকা' ? rule.dhaka : rule.outside;
   const total = Math.round(Number(o.row.total) || 0);
   let claim = null;
-  try { claim = await env.DB.prepare('SELECT 1 AS x FROM advance_claims WHERE event_id = ?').bind(url.searchParams.get('event')).first(); } catch (e) {}
-  return reply({ ok: true, required: true, amount: total > 0 ? Math.min(total, fee) : fee, orderId: o.row.order_id || '', claimed: !!claim });
+  try { claim = await env.DB.prepare('SELECT sent FROM advance_claims WHERE event_id = ?').bind(url.searchParams.get('event')).first(); } catch (e) {}
+  return reply({ ok: true, required: true, amount: total > 0 ? Math.min(total, fee) : fee, orderId: o.row.order_id || '', claimed: !!claim && claim.sent !== 2, refused: !!claim && claim.sent === 2 });
 }
 
+/** 'ok' | 'used' | 'later' (the order is not in the sheet yet, or Google did not answer: the cron tries again). */
 async function sendClaim(env, apiUrl, c, fetchImpl) {
-  let done = false;
+  let state = 'later';
   try {
-    const r = await askSheet(env, apiUrl, 'AdvanceClaim', 'advance-claim', { eventId: c.event_id, phone: c.phone, method: c.method, trx: c.trx }, fetchImpl);
-    done = !!(r && r.ok);
+    const r = await askSheet(env, apiUrl, 'AdvanceClaim', 'advance-claim', { eventId: c.event_id, phone: c.phone, trx: c.trx }, fetchImpl);
+    if (r && r.ok) state = 'ok';
+    else if (r && r.error === 'TRX_USED') state = 'used';
   } catch (e) { console.log('advance_claim_error', String(e).slice(0, 150)); }
-  await env.DB.prepare('UPDATE advance_claims SET sent = ?, tries = tries + 1 WHERE event_id = ?').bind(done ? 1 : 0, c.event_id).run();
+  await env.DB.prepare('UPDATE advance_claims SET sent = ?, tries = tries + 1 WHERE event_id = ? AND trx = ?').bind(state === 'ok' ? 1 : state === 'used' ? 2 : 0, c.event_id, c.trx).run();
+  return state;
 }
 
-/** POST /_ma/advance/claim (EventID, Method, Trx): kept in D1 first, then sent to the sheet, so it is never lost. */
-export async function handleAdvanceClaim(request, env, ctx, apiUrl, { fetch: fetchImpl = fetch } = {}) {
+const TRX_USED = { ok: false, error: 'TRX_USED', message: 'এই TrxID আগেই ব্যবহার করা হয়েছে বা মেলেনি। bKash মেসেজ দেখে সঠিক TrxID লিখুন।' };
+
+/** POST /_ma/advance/claim (EventID, Trx): kept in D1 first, then sent to the sheet, so it is never lost. It is only
+ *  a claim — the order waits until the owner has seen the money in the bKash account. */
+export async function handleAdvanceClaim(request, env, ctx, apiUrl, { fetch: fetchImpl = fetch, waitMs = CLAIM_WAIT_MS } = {}) {
   if (request.method !== 'POST') return reply({ ok: false, error: 'METHOD' }, 405);
   const origin = request.headers.get('Origin');
   if (origin && origin !== new URL(request.url).origin) return reply({ ok: false, error: 'FORBIDDEN' }, 403);
@@ -122,13 +136,18 @@ export async function handleAdvanceClaim(request, env, ctx, apiUrl, { fetch: fet
   if (text.length > 1000) return reply({ ok: false, error: 'BAD_REQUEST' }, 400);
   const f = new URLSearchParams(text), eventId = f.get('EventID') || '';
   const trx = String(f.get('Trx') || '').replace(/\s+/g, '').toUpperCase();
-  if (!/^[A-Z0-9]{6,20}$/.test(trx)) return reply({ ok: false, error: 'INVALID_TRX', message: 'সঠিক TrxID লিখুন (ইংরেজি অক্ষর ও সংখ্যা)।' }, 400);
+  if (!/^(?!01\d{9}$)[A-Z0-9]{8,12}$/.test(trx)) return reply({ ok: false, error: 'INVALID_TRX', message: 'সঠিক TrxID লিখুন। bKash-এর মেসেজে TrxID-এর পরে যে অক্ষর ও সংখ্যা আছে সেটাই।' }, 400);
   const o = await orderOf(env, eventId), phone = o && rulePhone(o.row.phone);
   if (!phone) return reply({ ok: false, error: 'NO_ORDER', message: 'অর্ডারটি পাওয়া যায়নি। WhatsApp-এ জানান।' }, 404);
   for (const sql of SQL) await env.DB.prepare(sql).run();
-  const claim = { event_id: eventId, phone, method: f.get('Method') === 'Nagad' ? 'Nagad' : 'bKash', trx };
-  const put = await env.DB.prepare('INSERT OR IGNORE INTO advance_claims (event_id, phone, method, trx, created_at) VALUES (?, ?, ?, ?, ?)')
-    .bind(claim.event_id, claim.phone, claim.method, claim.trx, Date.now()).run();
-  if (!put.meta || put.meta.changes !== 0) ctx.waitUntil(sendClaim(env, apiUrl, claim, fetchImpl));
-  return reply({ ok: true });
+  const mine = await env.DB.prepare('SELECT trx, sent FROM advance_claims WHERE event_id = ?').bind(eventId).first();
+  if (mine && mine.sent !== 2) return reply({ ok: true });
+  const taken = await env.DB.prepare('SELECT 1 AS x FROM advance_claims WHERE trx = ? AND event_id <> ?').bind(trx, eventId).first();
+  if (taken || (mine && mine.trx === trx)) return reply(TRX_USED, 409);
+  await env.DB.prepare("INSERT INTO advance_claims (event_id, phone, method, trx, created_at) VALUES (?, ?, 'bKash', ?, ?) ON CONFLICT(event_id) DO UPDATE SET trx = excluded.trx, created_at = excluded.created_at, sent = 0, tries = 0 WHERE advance_claims.sent = 2")
+    .bind(eventId, phone, trx, Date.now()).run();
+  const sending = sendClaim(env, apiUrl, { event_id: eventId, phone, trx }, fetchImpl);
+  ctx.waitUntil(sending);
+  const state = await Promise.race([sending, new Promise((resolve) => setTimeout(() => resolve('later'), waitMs))]);
+  return state === 'used' ? reply(TRX_USED, 409) : reply({ ok: true });
 }

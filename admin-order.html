@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
   <link rel="stylesheet" href="admin-order.css?v=20261214-testorder1">
   <link rel="stylesheet" href="admin-suite.css?v=1">
-<style>.wo-advance-rule{margin:0 0 14px;padding:12px;border:1px solid #cfe3d6;background:#f1f8f4}.wo-advance-rule.is-open{border-color:#f1d9a6;background:#fff7e6}.wo-advance-rule p{margin:0;line-height:1.55}.wo-advance-rule .pn-btn{margin:10px 8px 0 0;min-height:42px}</style>
+<style>.wo-advance-rule{margin:0 0 14px;padding:12px;border:1px solid #cfe3d6;background:#f1f8f4}.wo-advance-rule.is-open{border-color:#f1d9a6;background:#fff7e6}.wo-advance-rule p{margin:0;line-height:1.55}.wo-advance-rule h3{margin:0 0 8px;font-size:15px}.wo-advance-rule dl{margin:0 0 10px}.wo-advance-rule dl div{display:flex;justify-content:space-between;gap:10px;padding:4px 0}.wo-advance-rule dt{color:#5b6472}.wo-advance-rule dd{margin:0;font-weight:700;overflow-wrap:anywhere}.wo-advance-rule .pn-btn{margin:10px 8px 0 0;min-height:42px}</style>
 </head>
 <body class="pn-body wo-edit-page ov2">
   <div class="pn-app adm-shell">
@@ -447,30 +447,34 @@
       function paintAdvanceRule(o) {
         var box = $("oAdvanceRule"), r = o.advanceRule;
         if (!r) return; // a reply that does not carry it leaves the box as it is
-        var due = r.state === "DUE" || r.state === "CLAIMED", open = due || r.state === "REVIEW" || r.state === "CHECK";
+        var due = /^(DUE|CLAIMED|REJECTED)$/.test(r.state), open = due || r.state === "REVIEW" || r.state === "CHECK";
         var text = { DUE: "প্রথম অর্ডার: অগ্রিম " + MaPanel.money(r.amount) + " এখনো আসেনি। না আসা পর্যন্ত কুরিয়ারে যাবে না।",
-          CLAIMED: "কাস্টমার অগ্রিম " + MaPanel.money(r.amount) + " পাঠিয়েছেন বলেছেন" + (o.txn ? " (" + o.txn + ")" : "") + "। bKash/Nagad-এ মিলিয়ে নিন।",
+          CLAIMED: "নিজের bKash/Nagad অ্যাপে TrxID ও টাকা মিলিয়ে তারপর সিদ্ধান্ত দিন। স্ক্রিনশট বা কাস্টমারের লেখা TrxID প্রমাণ নয়।",
+          REJECTED: "এই পেমেন্ট বাতিল করা হয়েছে। অগ্রিম " + MaPanel.money(r.amount) + " এখনো বাকি।",
           REVIEW: "এই কাস্টমারের একাধিক পার্সেল আগে ফেরত বা ফেক হয়েছে। যাচাই করে সিদ্ধান্ত নিন।",
           CHECK: "কাস্টমারের আগের ইতিহাস দেখা যায়নি। যাচাই করে সিদ্ধান্ত নিন।",
           PAID: "✓ অগ্রিম " + MaPanel.money(r.amount) + " পাওয়া গেছে", WAIVED: "✓ অগ্রিম ছাড়াই পাঠানোর অনুমতি দেওয়া হয়েছে" }[r.state];
         box.hidden = !text;
         if (!text) return;
         box.className = open ? "wo-advance-rule is-open" : "wo-advance-rule";
-        box.innerHTML = "<p>" + esc(text) + "</p>" + (due ? '<button type="button" class="pn-btn pn-btn-primary" data-advance="received">টাকা পেয়েছি</button>' : "") +
+        var head = r.state === "CLAIMED" ? "<h3>Pending Payment Verification</h3>" : r.state === "REJECTED" ? "<h3>Payment rejected</h3>" : "";
+        var info = r.state === "CLAIMED" || r.state === "REJECTED" ? "<dl><div><dt>Order ID</dt><dd>" + esc(o.orderId) + "</dd></div><div><dt>Phone</dt><dd>" + esc(o.phone) + "</dd></div><div><dt>Amount</dt><dd>" + esc(MaPanel.money(r.amount)) + "</dd></div><div><dt>TrxID</dt><dd>" + esc(o.txn || "—") + "</dd></div></dl>" : "";
+        box.innerHTML = head + info + "<p>" + esc(text) + "</p>" + (due ? '<button type="button" class="pn-btn pn-btn-primary" data-advance="received">টাকা পেয়েছি</button>' : "") +
+          (r.state === "CLAIMED" ? '<button type="button" class="pn-btn" data-advance="reject">টাকা আসেনি, বাতিল করুন</button>' : "") +
           (open ? '<button type="button" class="pn-btn" data-advance="waive">' + (due ? "অগ্রিম ছাড়াই পাঠান" : "যাচাই হয়েছে, পাঠানো যাবে") + "</button>" : "");
       }
       $("oAdvanceRule").addEventListener("click", function (ev) {
         var b = ev.target.closest("[data-advance]");
         if (!b || !cur) return;
-        var got = b.getAttribute("data-advance") === "received";
-        if (!confirm(got ? "bKash/Nagad-এ " + MaPanel.money(cur.advanceRule.amount) + " এসেছে, মিলিয়ে দেখেছেন?" : "এই অর্ডার অগ্রিম ছাড়াই কুরিয়ারে পাঠানো যাবে। ঠিক আছে?")) return;
+        var decision = b.getAttribute("data-advance"), got = decision === "received", no = decision === "reject";
+        if (!confirm(got ? "আপনার bKash/Nagad-এ " + MaPanel.money(cur.advanceRule.amount) + " এসেছে, মিলিয়ে দেখেছেন?" : no ? "এই TrxID-তে টাকা আসেনি? বাতিল করলে কাস্টমার আবার সঠিক TrxID দিতে পারবেন।" : "এই অর্ডার অগ্রিম ছাড়াই কুরিয়ারে পাঠানো যাবে। ঠিক আছে?")) return;
         var all = $("oAdvanceRule").querySelectorAll("button");
         Array.prototype.forEach.call(all, function (x) { x.disabled = true; });
-        MaAdmin.call("AdminAdvanceDecision", { OrderId: orderId, Decision: got ? "received" : "waive" }).then(function (r) {
+        MaAdmin.call("AdminAdvanceDecision", { OrderId: orderId, Decision: decision }).then(function (r) {
           cur.advanceRule = r.order.advanceRule; cur.advance = r.order.advance; cur.payment = r.order.payment;
           $("fAdvance").value = r.order.advance;
           recalc(); captureFormSnapshot(); paintAdvanceRule(cur);
-          notify(got ? "অগ্রিম নেওয়া হয়েছে। এখন কুরিয়ারে পাঠাতে পারবেন।" : "এখন কুরিয়ারে পাঠাতে পারবেন।");
+          notify(got ? "অগ্রিম নেওয়া হয়েছে। এখন কুরিয়ারে পাঠাতে পারবেন।" : no ? "পেমেন্ট বাতিল করা হয়েছে। কাস্টমারকে জানিয়ে দিন।" : "এখন কুরিয়ারে পাঠাতে পারবেন।");
         }).catch(function (err) {
           Array.prototype.forEach.call(all, function (x) { x.disabled = false; });
           notify(err.message, true);
