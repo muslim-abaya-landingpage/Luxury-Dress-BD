@@ -2407,6 +2407,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         if (typeof rememberTrackOrder === 'function') rememberTrackOrder(orderId, phoneValue, eventId);
         if (typeof saveOrderNotes === 'function') saveOrderNotes(orderedLinesForNotes);
         try { sessionStorage.setItem('ma_watch_order', eventId + '|' + Date.now()); } catch (watchErr) {}
+        try { sessionStorage.setItem('ma_last_event_id', eventId); } catch (advErr) {}
         window.location.href = pageLink('/thank-you');
     }
 
@@ -4410,6 +4411,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     })();
 </script>
 <script src="checkout-payment-plan.js"></script>
+<script defer src="advance-notice.js"></script>
 <div id="site-footer-mount"></div>
 <script src="remove-confirm-modal.js?v=fc5c4faaf9bcbbe4"></script>
 <script src="site-footer-config.js?v=4997c01bf75eafe3"></script>
@@ -4425,16 +4427,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   var lastChecked = '';
   var timer = null;
   function check() {
-    var digits = String(input.value || '').replace(/\D/g, '');
+    var digits = String(input.value || '').replace(/[০-৯]/g, function (d) { return String(d.charCodeAt(0) - 0x09E6); }).replace(/\D/g, '').replace(/^0*880?(?=0?1[3-9]\d{8}$)/, '').replace(/^1/, '01');
     if (!/^01[3-9]\d{8}$/.test(digits)) { note.style.display = 'none'; return; }
     if (digits === lastChecked) return;
     lastChecked = digits;
     fetch('/_ma/repeat?phone=' + encodeURIComponent(digits), { credentials: 'omit' })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { note.style.display = (data && data.repeat) ? '' : 'none'; })
+      .then(function (data) {
+        if (digits !== lastChecked) return;
+        note.style.display = (data && data.repeat) ? '' : 'none';
+        if (window.maAdvance) window.maAdvance.hint(note, data);
+      })
       .catch(function () { note.style.display = 'none'; });
   }
-  input.addEventListener('input', function () { note.style.display = 'none'; clearTimeout(timer); timer = setTimeout(check, 500); });
+  input.addEventListener('input', function () { note.style.display = 'none'; lastChecked = ''; if (window.maAdvance) window.maAdvance.hint(note, null); clearTimeout(timer); timer = setTimeout(check, 500); });
   input.addEventListener('blur', check);
 })();
 </script>

@@ -2,6 +2,7 @@ import { scoreFraudRisk } from './fraud-risk.js';
 import { persistFraudReview } from './fraud-review.js';
 import { handleFraudAdmin } from './fraud-admin.js';
 import { checkOrderPairs, edgeErrorText } from './order-validate.js';
+import { advanceFor, rulePhone, handleAdvanceStatus, handleAdvanceClaim, syncCustomerRules } from './customer-rules.js';
 import { takeLanding, shopLanding, saveLandingOrder, markRejectedLandingOrders, firstProductId } from './landing-orders.js';
 import { handleTrackingAdmin, resolveTrackingProfile, encryptToken, decryptTrackingToken, claimTrackingEvent, releaseTrackingEvent, logTrackingEvent, enqueueTrackingRetry, decryptTrackingPayload } from './tracking-admin.js';
 // Muslim Abaya first-party tracking worker.
@@ -484,6 +485,12 @@ export default {
     if (path === '/_ma/repeat') {
       return handleRepeatCheck(request, env, url);
     }
+    if (path === '/_ma/advance' && request.method === 'GET') {
+      return handleAdvanceStatus(env, url);
+    }
+    if (path === '/_ma/advance/claim') {
+      return handleAdvanceClaim(request, env, ctx, env.ADMIN_API_URL || DEFAULT_ADMIN_API_URL);
+    }
     if (path === '/_ma/view') {
       return handleLiveView(request, env, url);
     }
@@ -609,6 +616,7 @@ export default {
   // Cron trigger: deliver queued orders that could not reach the Apps Script yet.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(processOrderQueue(env));
+    if (!env.IS_PREVIEW) ctx.waitUntil(syncCustomerRules(env, env.ADMIN_API_URL || DEFAULT_ADMIN_API_URL).catch((e) => console.log('customer_rules_sync_error', String(e).slice(0, 200))));
     if (!env.IS_PREVIEW) ctx.waitUntil(ensureTelegramHook(env).catch((e) => console.log('tg_hook_setup_error', String(e))));
     ctx.waitUntil(processTrackingRetryQueue(env));
     // Reliable clock for the website's scheduled jobs (sale start/end and scheduled-publish rebuilds, daily SEO
@@ -990,11 +998,12 @@ async function handleRepeatCheck(request, env, url) {
   const srcHost = hostOf(request.headers.get('Origin') || '') || hostOf(request.headers.get('Referer') || '');
   if (srcHost && !ORDER_HOSTS.includes(srcHost)) return textOut('Forbidden', 403);
   if (!env.DB) return jsonText({ ok: true, repeat: false });
-  const phone = localPhone(url.searchParams.get('phone') || '');
+  const phone = rulePhone(url.searchParams.get('phone') || '');
   if (!phone) return jsonText({ ok: true, repeat: false });
   try {
     const row = await env.DB.prepare("SELECT 1 AS x FROM order_ip_log WHERE phone = ? AND outcome <> 'blocked' LIMIT 1").bind(phone).first();
-    return jsonText({ ok: true, repeat: !!row });
+    const pay = await advanceFor(env, phone);
+    return jsonText(Object.assign({ ok: true, repeat: !!row }, pay.advance ? pay : {}));
   } catch (e) {
     console.log('repeat_check_error', String(e).slice(0, 150));
     return jsonText({ ok: true, repeat: false });

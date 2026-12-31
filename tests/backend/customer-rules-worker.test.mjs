@@ -1,0 +1,96 @@
+// Customer payment rule in the Worker: the D1 copy, what the browser is told, and the TrxID hand-over.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
+import { DatabaseSync } from 'node:sqlite';
+import { rulePhone, advanceFor, syncCustomerRules, handleAdvanceStatus, handleAdvanceClaim } from '../../cloudflare-worker/customer-rules.js';
+
+const API = 'https://sheet.test/exec';
+function makeEnv() {
+  const db = new DatabaseSync(':memory:');
+  db.exec('CREATE TABLE site_settings (key TEXT PRIMARY KEY, value TEXT, updated_at INTEGER, updated_by TEXT); CREATE TABLE order_inbox (event_id TEXT PRIMARY KEY, status TEXT, order_id TEXT, payload TEXT, phone TEXT, total TEXT)');
+  const prepare = (sql) => {
+    let args = [];
+    const api = {
+      bind(...a) { args = a; return api; },
+      async first() { return db.prepare(sql).get(...args) || null; },
+      async all() { return { results: db.prepare(sql).all(...args) }; },
+      async run() { return { meta: { changes: Number(db.prepare(sql).run(...args).changes) } }; }
+    };
+    return api;
+  };
+  return { TELEGRAM_BOT_TOKEN: 'bot', DB: { raw: db, prepare, batch: async (list) => { for (const s of list) await s.run(); } } };
+}
+const answer = (rows, on = true) => async () => ({ json: async () => ({ ok: true, on, dhaka: 80, outside: 150, rows }) });
+const addOrder = (env, id, phone, more = {}) => env.DB.raw.prepare('INSERT INTO order_inbox VALUES (?, ?, ?, ?, ?, ?)')
+  .run(id, more.status || 'saved', 'MA-1', JSON.stringify({ pairs: [['District', more.district || 'ঢাকা'], ['PaymentPlanChecked', more.plan || 'cod']] }), phone, '1250');
+const status = async (env, id) => (await handleAdvanceStatus(env, new URL('https://muslimabaya.com/_ma/advance?event=' + id))).json();
+
+test('the same number in every format', () => {
+  for (const p of ['01712345678', '+8801712345678', '8801712345678', '008801712345678', '1712345678', '০১৭১২৩৪৫৬৭৮']) assert.equal(rulePhone(p), '01712345678');
+  assert.equal(rulePhone('01212345678'), '');
+});
+
+test('sync: signed request, whole list replaced, then answers for new, known and risky numbers', async () => {
+  const env = makeEnv(); let sent;
+  const f = async (url, o) => { sent = o.body; return answer([['01712345678', 'cod'], ['01812345678', 'review'], ['01612345678', 'advance'], ['bad', 'cod']])(); };
+  assert.equal(await syncCustomerRules(env, API, { fetch: f }), 'synced');
+  assert.equal(sent.get('Signature'), 'sha256=' + crypto.createHmac('sha256', 'bot').update('customer-rules|' + sent.get('Payload')).digest('hex'));
+  assert.equal((await advanceFor(env, '+8801712345678')).advance, false);
+  assert.equal((await advanceFor(env, '01812345678')).advance, false, 'a risky customer is not told anything');
+  assert.equal((await advanceFor(env, '01612345678')).advance, true);
+  assert.deepEqual(await advanceFor(env, '01912345678'), { advance: true, dhaka: 80, outside: 150 });
+  assert.equal(await syncCustomerRules(env, API, { fetch: f }), 'fresh');
+  await syncCustomerRules(env, API, { fetch: answer([]), now: Date.now() + 3600000 });
+  assert.equal((await advanceFor(env, '01712345678')).advance, true);
+});
+
+test('an unchanged list is not written again', async () => {
+  const env = makeEnv(), rows = [['01712345678', 'cod'], ['01812345678', 'review']];
+  await syncCustomerRules(env, API, { fetch: answer(rows) });
+  let writes = 0; const prepare = env.DB.prepare;
+  env.DB.prepare = (sql) => { if (/customer_rules/.test(sql) && /^(DELETE|INSERT)/.test(sql)) writes++; return prepare(sql); };
+  await syncCustomerRules(env, API, { fetch: answer(rows.slice().reverse()), now: Date.now() + 3600000 });
+  assert.equal(writes, 0);
+  await syncCustomerRules(env, API, { fetch: answer(rows.slice(1)), now: Date.now() + 7200000 });
+  assert.equal(writes, 2);
+});
+
+test('switched off, old or failed copy: nobody is asked for money', async () => {
+  const env = makeEnv();
+  assert.equal((await advanceFor(env, '01912345678')).advance, false);
+  await syncCustomerRules(env, API, { fetch: answer([]) });
+  assert.equal((await advanceFor(env, '01912345678', Date.now() + 7 * 3600000)).advance, false);
+  await assert.rejects(syncCustomerRules(env, API, { now: Date.now() + 3600000, fetch: async () => ({ json: async () => ({ ok: false, error: 'FORBIDDEN' }) }) }));
+  assert.equal((await advanceFor(env, '01912345678')).advance, true, 'a failed refresh keeps the last copy');
+  await syncCustomerRules(env, API, { fetch: answer([], false), now: Date.now() + 3600000 });
+  assert.equal((await advanceFor(env, '01912345678')).advance, false);
+});
+
+test('after ordering: amount by zone, nothing for a paid plan, a rejected or an unknown order', async () => {
+  const env = makeEnv();
+  await syncCustomerRules(env, API, { fetch: answer([['01712345678', 'cod']]) });
+  addOrder(env, 'e1', '01912345678'); addOrder(env, 'e2', '01912345678', { district: 'ঢাকার বাইরে' });
+  addOrder(env, 'e3', '01912345678', { plan: 'percent' }); addOrder(env, 'e4', '01912345678', { status: 'rejected' }); addOrder(env, 'e5', '8801712345678');
+  assert.deepEqual(await status(env, 'e1'), { ok: true, required: true, amount: 80, orderId: 'MA-1', claimed: false });
+  assert.equal((await status(env, 'e2')).amount, 150);
+  for (const id of ['e3', 'e4', 'e5', 'nope', "x' OR 1=1"]) assert.equal((await status(env, encodeURIComponent(id))).required, false);
+});
+
+test('TrxID: checked, stored once, sent again by the cron until the sheet has the order', async () => {
+  const env = makeEnv(); addOrder(env, 'e1', '01912345678');
+  await syncCustomerRules(env, API, { fetch: answer([]) });
+  const jobs = []; const ctx = { waitUntil: (p) => jobs.push(p) }; let calls = 0;
+  const post = (b, origin = 'https://muslimabaya.com') => handleAdvanceClaim(new Request('https://muslimabaya.com/_ma/advance/claim', { method: 'POST', headers: { Origin: origin }, body: new URLSearchParams(b).toString() }), env, ctx, API, { fetch: async () => { calls++; return { json: async () => ({ ok: false, error: 'NOT_FOUND' }) }; } });
+  assert.equal((await post({ EventID: 'e1', Trx: '12' })).status, 400);
+  assert.equal((await post({ EventID: 'zzz', Trx: '9ABC12XYZ' })).status, 404);
+  assert.equal((await post({ EventID: 'e1', Trx: '9ABC12XYZ' }, 'https://evil.example')).status, 403);
+  assert.equal((await post({ EventID: 'e1', Trx: '9abc 12xyz', Method: 'Nagad' })).status, 200);
+  assert.equal((await post({ EventID: 'e1', Trx: 'OTHER12345' })).status, 200);
+  await Promise.all(jobs);
+  assert.equal(calls, 1);
+  assert.deepEqual({ ...env.DB.raw.prepare('SELECT trx, method, sent FROM advance_claims').get() }, { trx: '9ABC12XYZ', method: 'Nagad', sent: 0 });
+  assert.equal((await status(env, 'e1')).claimed, true);
+  await syncCustomerRules(env, API, { fetch: async () => ({ json: async () => ({ ok: true }) }) });
+  assert.equal(env.DB.raw.prepare('SELECT sent FROM advance_claims').get().sent, 1);
+});

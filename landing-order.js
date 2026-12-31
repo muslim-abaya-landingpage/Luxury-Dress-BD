@@ -245,6 +245,8 @@
     out.tabIndex = -1;
     add(out, "h2", "অর্ডার সফল হয়েছে");
     add(out, "p", "ধন্যবাদ! আমরা শীঘ্রই কল করে অর্ডার কনফার্ম করব।");
+    var pay = add(out, "div"), orderEvent = eventId;
+    withAdvance(function (a) { a.box(pay, orderEvent); });
     var dl = add(out, "dl");
     rows.forEach(function (r) { var row = add(dl, "div"); add(row, "dt", r[0]); add(row, "dd", r[1]); });
     if (D.whatsapp) {
@@ -317,6 +319,26 @@
       if (shot) shot.parentNode.scrollLeft = shot.offsetLeft - shot.parentNode.offsetLeft;
     }
     show();
+  });
+  // Customer payment rule (advance-notice.js): the note under the phone number and the "how to pay" box after ordering.
+  function withAdvance(run) {
+    if (!/^(www\.)?muslimabaya\.com$/i.test(location.hostname)) return;
+    if (window.maAdvance) { run(window.maAdvance); return; }
+    var s = document.createElement("script");
+    s.src = "/advance-notice.js?v=20270101a";
+    s.onload = function () { if (window.maAdvance) run(window.maAdvance); };
+    document.head.appendChild(s);
+  }
+  var asked = "";
+  form.phone.addEventListener("input", function () {
+    var phone = phoneOf(form.phone.value);
+    if (phone === asked) return;
+    asked = phone;
+    if (window.maAdvance) window.maAdvance.hint(form.phone, null);
+    if (!/^01[3-9]\d{8}$/.test(phone)) return;
+    fetch("/_ma/repeat?phone=" + encodeURIComponent(phone), { credentials: "omit" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (data) {
+      if (data && data.advance && phone === asked) withAdvance(function (a) { a.hint(form.phone, data); });
+    }).catch(function () {});
   });
   form.addEventListener("input", function (e) {
     bad(e.target.name, false);

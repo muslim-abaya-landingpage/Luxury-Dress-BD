@@ -46,6 +46,15 @@
   }
   function isValidBdPhone(p) { return /^01[3-9]\d{8}$/.test(p); }
 
+  // Customer payment rule (advance-notice.js): the note under the phone number and the "how to pay" box after ordering.
+  function withAdvance(run) {
+    if (window.maAdvance) { run(window.maAdvance); return; }
+    var s = document.createElement("script");
+    s.src = "/advance-notice.js?v=20270101a";
+    s.onload = function () { if (window.maAdvance) run(window.maAdvance); };
+    document.head.appendChild(s);
+  }
+
   // Repeat-customer welcome note: asks the worker (not Apps Script) whether this phone has a
   // past non-blocked order. Never blocks or changes the form; a failed/slow check just stays silent.
   var repeatCheckLast = "";
@@ -57,7 +66,12 @@
     repeatCheckLast = phone;
     fetch("/_ma/repeat?phone=" + encodeURIComponent(phone), { credentials: "omit" })
       .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (data) { if (root && root.isConnected) note.style.display = (data && data.repeat) ? "" : "none"; })
+      .then(function (data) {
+        if (!root || !root.isConnected || phone !== repeatCheckLast) return;
+        note.style.display = (data && data.repeat) ? "" : "none";
+        if (data && data.advance) withAdvance(function (a) { a.hint(note, data); });
+        else if (window.maAdvance) window.maAdvance.hint(note, null);
+      })
       .catch(function () {});
   }
 
@@ -672,6 +686,7 @@
       "<div class='ma-cop__tick' aria-hidden='true'>✓</div>" +
       "<h3 style='margin:0 0 4px;font-size:19px'>অর্ডার সফল হয়েছে</h3>" +
       "<p style='margin:0;color:#555;font-size:14px'>ধন্যবাদ! আমাদের টিম শীঘ্রই কল করে অর্ডার কনফার্ম করবে।</p>" +
+      "<div data-cop-advance></div>" +
       "<div class='ma-cop__oid'><span data-cop-oid>" + esc(shownId) + "</span><button type='button' class='ma-cop__copy' data-cop-copy>কপি</button></div>" +
       "<dl class='ma-cop__det'>" + rows.map(function (r) { return "<div><dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd></div>"; }).join("") + "</dl>" +
       (typeof window.orderNotesHtml === "function" && typeof window.orderNotesForLines === "function" ? window.orderNotesHtml(window.orderNotesForLines([line])) : "") +
@@ -682,6 +697,8 @@
       "</div></div>";
     $(".ma-cop__title", state.root).innerHTML = "<span class='ma-cop__homeico'>✓</span>অর্ডার সম্পন্ন";
     body.scrollTop = 0;
+    var eventId = state.eventId;
+    if (isLiveHost()) withAdvance(function (a) { a.box($("[data-cop-advance]", body), eventId); });
     var first = $("[data-cop-close]", body);
     if (first) try { first.focus(); } catch (e) {}
   }
@@ -794,6 +811,8 @@
     $("#ma-cop-phone", root).addEventListener("input", function () {
       var note = $("#ma-cop-repeat", root);
       if (note) note.style.display = "none";
+      repeatCheckLast = "";
+      if (window.maAdvance) window.maAdvance.hint(note, null);
       scheduleCheckpoint();
     });
     renderTotals();
