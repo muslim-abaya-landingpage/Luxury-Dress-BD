@@ -36,13 +36,15 @@ const LIGHTHOUSE_VERSION = '13.5.0';
 //   On the GitHub runner (first PR run) /abaya LCP was 5.9 s or ~7.75 s (two modes) with a median of 7.75 s, so the
 //   LCP budget sits above the upper mode. The first Lighthouse run of a job was also an outlier (home 80, TBT 430 ms),
 //   so one warm-up run is made and thrown away before measuring.
+//   31 Dec 2026: category pages arrive with their first products (scripts/build-category-prerender.mjs), so their
+//   budget went from 70 / 9 s to 85 / 4 s, and the two-piece page (ads) and one product page were added.
 // See docs/LIGHTHOUSE-SPEED-CHECK-BN.md. Raise a budget when a page gets faster; never lower one just to make a PR
 // pass without a reason written in the PR.
 const PAGES = [
   {name: 'Home', path: '/', minScore: 90, maxLcpMs: 3500, maxTbtMs: 600, maxCls: 0.1},
-  {name: 'Category (abaya)', path: '/abaya', minScore: 70, maxLcpMs: 9000, maxTbtMs: 600, maxCls: 0.1},
-  {name: 'Category (two-piece, ads)', path: '/premium-two-piece', minScore: 70, maxLcpMs: 9000, maxTbtMs: 600, maxCls: 0.1},
-  {name: 'Product (newest two-piece)', path: firstProduct('premium-two-piece.html'), minScore: 60, maxLcpMs: 9000, maxTbtMs: 600, maxCls: 0.1},
+  {name: 'Category (abaya)', path: '/abaya', minScore: 85, maxLcpMs: 4000, maxTbtMs: 600, maxCls: 0.1},
+  {name: 'Category (two-piece, ads)', path: '/premium-two-piece', minScore: 85, maxLcpMs: 4000, maxTbtMs: 600, maxCls: 0.1},
+  {name: 'Product (newest two-piece)', path: firstProduct('premium-two-piece.html'), minScore: 65, maxLcpMs: 6000, maxTbtMs: 600, maxCls: 0.1},
 ].filter((p) => p.path);
 
 /** Address of the first product card written into a category page at build (scripts/build-category-prerender.mjs). */

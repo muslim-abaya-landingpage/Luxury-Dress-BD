@@ -2609,6 +2609,7 @@ function closeProductQuickView(skipHistory) {
   var root = shopCartCtx.root;
   if (root && shopCartCtx.gridHtml) {
     root.innerHTML = shopCartCtx.gridHtml;
+    releasePhotos(root);
     root.className = shopCartCtx.gridClassName || "";
     shopCartCtx.gridHtml = null;
     shopCartCtx.gridClassName = "";
@@ -5173,18 +5174,58 @@ function categoryPageHtml(view, categoryKey, cards, filterHtml, shownCount) {
 function takePrerenderedPhotos(root) {
   if (!root.hasAttribute("data-prerendered")) return null;
   root.removeAttribute("data-prerendered");
-  return Array.prototype.slice.call(root.querySelectorAll(".card-img-picture img, .cat-tile-photo img"));
+  return Array.prototype.slice.call(root.querySelectorAll(".card-img-picture img:not([data-defer-src])"));
 }
 function putBackPhotos(root, photos) {
   (photos || []).forEach(function (img) {
-    var tile = !img.classList.contains("card-img-primary");
-    var same = Array.prototype.filter.call(root.querySelectorAll(tile ? ".cat-tile-photo img" : ".card-img-picture img"), function (el) {
-      return el !== img && el.getAttribute("src") === img.getAttribute("src") && el.alt === img.alt;
+    var same = Array.prototype.filter.call(root.querySelectorAll(".card-img-picture img"), function (el) {
+      return el !== img && (el.getAttribute("data-defer-src") || el.getAttribute("src")) === img.getAttribute("src") && el.alt === img.alt;
     })[0];
-    if (!same) return;
-    var from = tile ? img : img.parentNode, to = tile ? same : same.parentNode;
-    if (to && to.parentNode) to.parentNode.replaceChild(from, to);
+    if (same && same.parentNode.parentNode) same.parentNode.parentNode.replaceChild(img.parentNode, same.parentNode);
   });
+}
+/* The first photos get the whole connection: every other photo of the list (cards below, tiles, colour dots, hover
+   photos) waits until they are on the screen. On a slow phone connection they used to share it and all came late. */
+var PHOTO_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+/** html of the list with only the first `keep` card photos loading; releasePhotos() starts the rest. */
+function holdPhotos(html, keep) {
+  var left = keep;
+  return html
+    .replace(/<picture class="card-img-picture">[\s\S]*?<\/picture>/g, function (m) {
+      if (left-- > 0) return m;
+      return m.replace(' srcset="', ' data-defer-srcset="').replace(' src="', ' src="' + PHOTO_BLANK + '" data-defer-src="');
+    })
+    .replace(/<img class="card-img-hover" src="/g, '<img class="card-img-hover" data-defer-src="')
+    .replace(/(<span class='cat-tile-photo'><img) src='/g, "$1 src='" + PHOTO_BLANK + "' data-defer-src='")
+    .replace(/ style="--sw:url\(/g, ' data-defer-style="--sw:url(');
+}
+function releasePhotos(root) {
+  function move(sel, from, to) {
+    Array.prototype.forEach.call(root.querySelectorAll(sel + "[" + from + "]"), function (el) {
+      el.setAttribute(to, el.getAttribute(from));
+      el.removeAttribute(from);
+    });
+  }
+  move("source", "data-defer-srcset", "srcset");
+  move("img", "data-defer-src", "src");
+  move("", "data-defer-style", "style");
+}
+function releasePhotosAfterFirst(root) {
+  var wait = Array.prototype.filter.call(root.querySelectorAll(".card-img-primary:not([data-defer-src])"), function (img) { return !img.complete; });
+  var left = wait.length, done = false;
+  function go() {
+    if (done) return;
+    done = true;
+    // Two frames and a short pause: the first photos are on the screen before the others start.
+    window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { setTimeout(function () { releasePhotos(root); }, 100); }); });
+  }
+  if (!left) { go(); return; }
+  wait.forEach(function (img) {
+    var one = function () { if (--left < 1) go(); };
+    img.addEventListener("load", one, { once: true });
+    img.addEventListener("error", one, { once: true });
+  });
+  setTimeout(function () { done = true; releasePhotos(root); }, 3000);
 }
 /** Deploy only (scripts/build-category-prerender.mjs): the first screen of a category page as HTML, from the same code. */
 window.__maCategoryPrerender = function (categoryKey, cardCount) {
@@ -5197,7 +5238,7 @@ window.__maCategoryPrerender = function (categoryKey, cardCount) {
     left--;
     return buildProductCard(p, idx, view.waLink, false, categoryKey, view.products);
   }).join("");
-  return { html: categoryPageHtml(view, categoryKey, cards, categoryFilterHtml(visible), visible.length), css: CARD_ROW_CSS };
+  return { html: holdPhotos(categoryPageHtml(view, categoryKey, cards, categoryFilterHtml(visible), visible.length), 2), css: CARD_ROW_CSS };
 };
 function renderCategory(categoryKey) {
   ensureCategoryStyles();
@@ -5248,8 +5289,12 @@ return;
   return buildProductCard(p, idx, waLink, detailMode, categoryKey, products);
   }).join("");
   var firstPhotos = takePrerenderedPhotos(root);
-  root.innerHTML = categoryPageHtml(view, categoryKey, cards, "");
+  // A product's own page draws this list only to know its products: its photos are not loaded unless the list is shown.
+  var productPage = document.documentElement.hasAttribute("data-product-id");
+  var listHtml = categoryPageHtml(view, categoryKey, cards, "");
+  root.innerHTML = firstPhotos || productPage ? holdPhotos(listHtml, 0) : listHtml;
   putBackPhotos(root, firstPhotos);
+  if (firstPhotos) releasePhotosAfterFirst(root);
   fixShopPageLinks(root);
   showActiveCategoryTile(root);
   syncCategoryContent(categoryKey, root);
@@ -5276,6 +5321,7 @@ return;
     try {
       openProductFromLocationHash();
     } catch (hashErr) {}
+    if (productPage && !root.classList.contains("shop-product-detail")) releasePhotos(root);
   }
 }
 function bootShopPage(run) {

@@ -37,6 +37,18 @@ test('sold-out products are not in the first screen when the store hides them', 
   assert.doesNotMatch(part.html, /premium-card is-oos/);
 });
 
+test('only the first two photos load at once; the rest are started afterwards', async () => {
+  const { loadRenderer } = await pre();
+  const ctx = loadRenderer('premium-two-piece');
+  const { html } = ctx.__maCategoryPrerender('premium-two-piece', 6);
+  const pics = html.match(/<picture class="card-img-picture">[\s\S]*?<\/picture>/g);
+  assert.equal(pics.length, 6);
+  assert.deepEqual(pics.map((p) => p.includes('data-defer-src="')), [false, false, true, true, true, true]);
+  assert.doesNotMatch(html, /<span class='cat-tile-photo'><img src='(?!data:)/, 'tiles wait');
+  assert.doesNotMatch(html, / style="--sw:url\(/, 'photo colour dots wait');
+  assert.equal(ctx.holdPhotos('<b style="--sw:#111"></b>', 0), '<b style="--sw:#111"></b>', 'plain colour dots show at once');
+});
+
 test('/borka and an empty category', async () => {
   const { loadRenderer } = await pre();
   assert.match(loadRenderer('borka').__maCategoryPrerender('borka', 2).html, /<article /);
