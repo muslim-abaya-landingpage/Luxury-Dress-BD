@@ -453,7 +453,8 @@
           REJECTED: "এই পেমেন্ট বাতিল করা হয়েছে। অগ্রিম " + MaPanel.money(r.amount) + " এখনো বাকি।",
           REVIEW: "এই কাস্টমারের একাধিক পার্সেল আগে ফেরত বা ফেক হয়েছে। যাচাই করে সিদ্ধান্ত নিন।",
           CHECK: "কাস্টমারের আগের ইতিহাস দেখা যায়নি। যাচাই করে সিদ্ধান্ত নিন।",
-          PAID: "✓ অগ্রিম " + MaPanel.money(r.amount) + " পাওয়া গেছে", WAIVED: "✓ অগ্রিম ছাড়াই পাঠানোর অনুমতি দেওয়া হয়েছে" }[r.state];
+          PAID: "✓ অগ্রিম " + MaPanel.money(r.amount) + " পাওয়া গেছে", WAIVED: "✓ অগ্রিম ছাড়াই পাঠানোর অনুমতি দেওয়া হয়েছে",
+          COURIER_OK: "✓ আপনার দোকানে নতুন, কিন্তু কুরিয়ারে ডেলিভারি রেকর্ড ভালো। অগ্রিম লাগেনি, পুরো COD।" }[r.state];
         box.hidden = !text;
         if (!text) return;
         box.className = open ? "wo-advance-rule is-open" : "wo-advance-rule";

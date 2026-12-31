@@ -77,6 +77,24 @@ test('after ordering: amount by zone, nothing for a paid plan, a rejected or an 
   for (const id of ['e3', 'e4', 'e5', 'nope', "x' OR 1=1"]) assert.equal((await status(env, encodeURIComponent(id))).required, false);
 });
 
+test('after ordering the sheet decides: first "looking", then its answer; no answer keeps the advance', async () => {
+  const env = makeEnv(); addOrder(env, 'e1', '01912345678');
+  await syncCustomerRules(env, API, { fetch: answer([]) });
+  const ask = async (more, states) => {
+    let n = 0, sent = [];
+    const f = async (u, o) => { sent.push(JSON.parse(o.body.get('Payload'))); const s = states[Math.min(n++, states.length - 1)]; if (s === 'down') throw new Error('down'); return { json: async () => ({ ok: true, state: s, amount: s === 'DUE' ? 60 : 0 }) }; };
+    const r = await (await handleAdvanceStatus(env, new URL('https://muslimabaya.com/_ma/advance?event=e1' + more), API, { fetch: f, pauseMs: 1 })).json();
+    return { r, n, sent };
+  };
+  const first = await ask('', ['DUE']);
+  assert.deepEqual([first.r, first.n], [{ ok: true, required: false, checking: true }, 0]);
+  const good = await ask('&wait=1', ['PENDING', 'COURIER_OK']);
+  assert.deepEqual([good.r, good.n, good.sent[0].eventId, good.sent[0].phone], [{ ok: true, required: false }, 2, 'e1', '01912345678']);
+  assert.equal((await ask('&wait=1', ['DUE'])).r.amount, 60);
+  assert.equal((await ask('&wait=1', ['WAIVED'])).r.required, false);
+  for (const s of ['down', 'PENDING']) { const x = await ask('&wait=1', [s]); assert.deepEqual([x.r.required, x.r.amount, x.n], [true, 80, 4]); }
+});
+
 test('TrxID: checked, stored once, sent again by the cron until the sheet has the order', async () => {
   const env = makeEnv(); addOrder(env, 'e1', '01912345678');
   await syncCustomerRules(env, API, { fetch: answer([]) });

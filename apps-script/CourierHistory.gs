@@ -1,7 +1,8 @@
 /**
  * A customer's delivery record from the shop's OWN courier accounts (the keys already saved for booking parcels), so the
  * "সব কুরিয়ারে চেক করুন" button works without any other service. SmartPOS, when its key is saved, adds the couriers the
- * shop has no account with. Runs only when a person presses the button.
+ * shop has no account with. SmartPOS is asked only when a person presses the button; the customer payment rule asks
+ * Pathao and Steadfast once for a new customer's order (courierRecordForRule_).
  *
  * Steadfast  GET  /fraud_check/score/{phone}: ratios, a volume range ("2", "25+") and merchant reports. The older
  *            /fraud_check/{phone} was retired on 27 Sep 2026 and answers 0 for everybody, so it must not be used.
@@ -39,8 +40,8 @@ function courierHistorySteadfast_(phone) {
     code = r.getResponseCode();
     body = JSON.parse(r.getContentText() || '{}') || {};
   } catch (err) { if (!code) return { ok: false, courier: 'Steadfast', message: 'সংযোগ করা যায়নি' }; }
-  if (code === 429) return { ok: false, courier: 'Steadfast', message: 'আজকের চেকের সীমা শেষ' + (courierHistoryNum_(body.limit) ? ' (' + Number(body.limit) + 'টি)' : '') };
-  if (code === 401 || code === 403) return { ok: false, courier: 'Steadfast', message: 'key গ্রহণ করেনি' };
+  if (code === 429) return { ok: false, code: 429, courier: 'Steadfast', message: 'আজকের চেকের সীমা শেষ' + (courierHistoryNum_(body.limit) ? ' (' + Number(body.limit) + 'টি)' : '') };
+  if (code === 401 || code === 403) return { ok: false, code: 401, courier: 'Steadfast', message: 'key গ্রহণ করেনি' };
   var ratio = courierHistoryNum_(body.delivery_ratio), range = String(body.volume_range == null ? '' : body.volume_range).trim().slice(0, 12);
   if (code !== 200 || body.error || !('delivery_ratio' in body || 'volume_range' in body)) return { ok: false, courier: 'Steadfast', message: 'ফল দেয়নি (HTTP ' + code + ')' };
   var done = courierHistoryNum_(body.delivered_count), failed = courierHistoryNum_(body.cancelled_count);
@@ -55,7 +56,7 @@ function courierHistoryPathao_(phone) {
   var cfg = pathaoProps_();
   if (!cfg.clientId || !cfg.clientSecret || !cfg.username || !cfg.password) return { ok: false, off: true, courier: 'Pathao', message: 'key সেট করা নেই' };
   var code = 0, body = {}, token;
-  try { token = pathaoAccessToken_(); } catch (tokenErr) { return { ok: false, courier: 'Pathao', message: 'লগইন যাচাই হয়নি' }; }
+  try { token = pathaoAccessToken_(); } catch (tokenErr) { return { ok: false, code: 401, courier: 'Pathao', message: 'লগইন যাচাই হয়নি' }; }
   var urls = [cfg.baseUrl + '/aladdin/api/v1/user/success', 'https://merchant.pathao.com/api/v1/user/success'];
   for (var i = 0; i < urls.length; i++) {
     code = 0; body = {};
@@ -79,6 +80,53 @@ function courierHistoryPathao_(phone) {
   if (total == null && !rating) return { ok: false, courier: 'Pathao', message: 'এই অ্যাকাউন্টে কাস্টমারের তথ্য দেখায়নি' };
   return { ok: true, courier: 'Pathao', total: total, totalText: '', success: ok, cancelled: total != null && ok != null ? Math.max(0, total - ok) : null,
     successRate: total && ok != null ? Math.round(ok / total * 100) : null, returnRate: null, reports: 0, rating: rating };
+}
+
+var COURIER_GOOD_PARCELS_ = 3, COURIER_GOOD_RATE_ = 80;
+
+/** 'good' = at least 3 parcels and 80% delivered (or the courier's own good rating), 'bad', or '' = says too little. */
+function courierRecordVerdict_(r) {
+  if (!r || !r.ok) return '';
+  if (r.rating === 'fraud_customer' || r.reports > 0) return 'bad';
+  var n = r.total != null ? r.total : parseInt(String(r.totalText || '').replace(/[^\d].*$/, ''), 10) || 0;
+  if (n >= 2 && r.successRate != null && r.successRate < 60) return 'bad';
+  if (n >= COURIER_GOOD_PARCELS_ && r.successRate != null) return r.successRate >= COURIER_GOOD_RATE_ ? 'good' : '';
+  return n === 0 && r.total === 0 ? '' : /^(excellent|good)_customer$/.test(r.rating || '') ? 'good' : '';
+}
+
+function courierRecordText_(r) {
+  if (!r.ok) return r.courier + ': ' + r.message;
+  if (r.total === 0) return r.courier + ': আগের পার্সেল নেই';
+  var n = r.total != null ? r.total : r.totalText;
+  var parts = [n ? n + 'টি পার্সেল' : '', r.successRate != null ? Math.round(r.successRate) + '% সফল' : '', r.reports > 0 ? r.reports + 'টি অভিযোগ' : '',
+    !n && r.rating ? { excellent_customer: 'খুব ভালো কাস্টমার', good_customer: 'ভালো কাস্টমার', regular_customer: 'নিয়মিত কাস্টমার', new_customer: 'নতুন কাস্টমার', fraud_customer: 'ঝুঁকিপূর্ণ কাস্টমার' }[r.rating] : ''].filter(Boolean);
+  return r.courier + ': ' + (parts.join(', ') || 'তথ্য অসম্পূর্ণ');
+}
+
+/**
+ * One automatic question to one courier. After a failure it rests, because this runs without a person watching: ten
+ * refused keys at Steadfast would also stop parcel booking.
+ */
+function courierHistoryAuto_(name, phone, ask) {
+  var props = PropertiesService.getScriptProperties(), key = 'COURIER_AUTO_PAUSE_' + name;
+  if (Number(props.getProperty(key)) > Date.now()) return { ok: false, courier: name === 'pathao' ? 'Pathao' : 'Steadfast', message: 'আগের চেক ব্যর্থ হওয়ায় কিছুক্ষণ বিরতি' };
+  var r = courierHistoryCached_(name, phone, ask);
+  if (!r.ok && !r.off) props.setProperty(key, String(Date.now() + (r.code === 401 ? 6 * 3600000 : r.code === 429 ? 3600000 : 600000)));
+  return r;
+}
+
+/** For the customer payment rule: Pathao first; Steadfast (few free lookups a day) only when Pathao does not settle it. */
+function courierRecordForRule_(phone) {
+  var out = { verdict: '', text: '' }, said = [];
+  [['pathao', courierHistoryPathao_], ['steadfast', courierHistorySteadfast_]].forEach(function (c) {
+    if (out.verdict) return;
+    var r;
+    try { r = courierHistoryAuto_(c[0], phone, c[1]); } catch (err) { r = { ok: false, courier: c[0] === 'pathao' ? 'Pathao' : 'Steadfast', message: 'দেখা যায়নি' }; }
+    out.verdict = courierRecordVerdict_(r);
+    said.push(courierRecordText_(r));
+  });
+  out.text = said.join(' · ');
+  return out;
 }
 
 /** One answer from every connected courier, in the shape the pages already read (couriers, totals, risk). */

@@ -11,12 +11,12 @@ const SF = { status: 200, score: null, total_reports: 0, delivery_ratio: 92, can
 const PA = { code: 200, data: { show_count: true, customer: { successful_delivery: 3, total_delivery: 4 } } };
 
 function run({ sf = [200, SF], pa = [200, PA], keys = true, pathao = true, smart = null } = {}) {
-  const calls = [], cache = {};
+  const calls = [], cache = {}, props = {};
   const ctx = {
     JSON, Math, Object, String, Number, Array, Date, isFinite,
     CacheService: { getScriptCache: () => ({ get: (k) => cache[k] || null, put: (k, v) => { cache[k] = v; } }) },
     Utilities: { base64EncodeWebSafe: () => 'hash', computeDigest: () => [], DigestAlgorithm: {} },
-    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'SMARTPOS_FRAUD_API_KEY' && smart ? 'k' : '') }) },
+    PropertiesService: { getScriptProperties: () => ({ setProperty: (k, v) => { props[k] = v; }, getProperty: (k) => (k === 'SMARTPOS_FRAUD_API_KEY' && smart ? 'k' : props[k] || '') }) },
     getSteadfastKeys_: () => (keys ? { apiKey: 'AK', secretKey: 'SK' } : {}),
     pathaoProps_: () => (pathao ? { clientId: 'a', clientSecret: 'b', username: 'c', password: 'd', baseUrl: 'https://api-hermes.pathao.com' } : {}),
     pathaoAccessToken_: () => 'TOK', smartposCheckPhone_: () => smart,
@@ -24,7 +24,7 @@ function run({ sf = [200, SF], pa = [200, PA], keys = true, pathao = true, smart
   };
   vm.createContext(ctx);
   vm.runInContext(read('apps-script/CourierHistory.gs'), ctx);
-  return { calls, cache, ask: () => JSON.parse(JSON.stringify(ctx.courierCheckPhone_('01712345678'))) };
+  return { calls, cache, props, rule: () => JSON.parse(JSON.stringify(ctx.courierRecordForRule_('01712345678'))), ask: () => JSON.parse(JSON.stringify(ctx.courierCheckPhone_('01712345678'))) };
 }
 const box = { module: { exports: {} } };
 vm.createContext(box);
@@ -81,4 +81,31 @@ test('Pathao falls back to the merchant address, and SmartPOS only adds the othe
   const r = run({ smart: { ok: true, couriers: [{ courier: 'RedX', total: 2, success: 2, cancelled: 0, successRate: 100 }, { courier: 'Steadfast', total: 30, success: 27, cancelled: 3 }], communityReports: 0 } }).ask();
   assert.deepEqual(r.couriers.map((c) => [c.courier, c.total]), [['Steadfast', 30], ['Pathao', 4], ['RedX', 2]]);
   assert.equal(r.totalParcel, 36);
+});
+
+const pathao = (ok, total) => [200, { data: { show_count: true, customer: { successful_delivery: ok, total_delivery: total } } }];
+const steady = (o) => [200, { ...SF, ...o }];
+test('payment rule: Pathao settles it alone when it can; Steadfast is asked only when needed', () => {
+  const one = run({ pa: pathao(9, 10) });
+  assert.deepEqual(one.rule(), { verdict: 'good', text: 'Pathao: 10টি পার্সেল, 90% সফল' });
+  assert.equal(one.calls.length, 1);
+  assert.equal(run({ pa: pathao(1, 4) }).rule().verdict, 'bad');
+  const two = run({ pa: pathao(0, 0) });
+  assert.equal(two.rule().verdict, 'good', 'Steadfast says 25+ and 92%');
+  assert.equal(two.calls.length, 2);
+  assert.equal(run({ pa: [200, { data: { show_count: false, customer_rating: 'good_customer' } }] }).rule().verdict, 'good');
+  assert.equal(run({ pa: [200, { data: { show_count: false, customer_rating: 'fraud_customer' } }] }).rule().verdict, 'bad');
+});
+
+test('payment rule: too few parcels, a middling rate, a report or no answer never waive the advance', () => {
+  const zero = pathao(0, 0);
+  for (const sf of [steady({ volume_range: '2', delivery_ratio: 100 }), steady({ delivery_ratio: 70 }), steady({ total_reports: 1 }), steady({ volume_range: '0', delivery_ratio: 0, cancellation_ratio: 0 }), [500, '<html>'], [429, { limit: 18 }]]) assert.notEqual(run({ pa: zero, sf }).rule().verdict, 'good', JSON.stringify(sf));
+  assert.deepEqual(run({ keys: false, pathao: false }).rule().verdict, '');
+});
+
+test('payment rule: a refused key rests, so parcel booking is never locked', () => {
+  const h = run({ pa: pathao(0, 0), sf: [401, {}] });
+  for (let i = 0; i < 12; i++) h.rule();
+  assert.equal(h.calls.filter((c) => /packzy/.test(c.url)).length, 1);
+  assert.ok(Number(h.props.COURIER_AUTO_PAUSE_steadfast) > Date.now() + 5 * 3600000);
 });

@@ -24,7 +24,7 @@
       after.parentNode.insertBefore(el, after.nextSibling);
     }
     el.textContent = "প্রথম অর্ডারে শুধু ডেলিভারি চার্জ (ঢাকায় " + money(answer.dhaka) + ", বাইরে " + money(answer.outside) +
-      ") bKash-এ অগ্রিম দিতে হবে। আগে অর্ডার করুন, তারপর নম্বর দেখানো হবে। বাকি টাকা পণ্য হাতে পেয়ে।";
+      ") bKash-এ অগ্রিম লাগতে পারে। কুরিয়ারে আপনার আগের ডেলিভারি রেকর্ড ভালো হলে লাগবে না। আগে অর্ডার করুন, তারপর জানিয়ে দেব।";
   }
 
   function copy(text, btn) {
@@ -94,10 +94,18 @@
 
   function box(container, eventId) {
     if (!container || !eventId) return;
-    fetch("/_ma/advance?event=" + encodeURIComponent(eventId), { cache: "no-store", credentials: "same-origin" })
-      .then(function (r) { return r.ok ? r.json() : null; })
-      .then(function (a) { if (a && a.required && a.amount > 0 && container.isConnected) draw(container, eventId, a); })
-      .catch(function () {});
+    var ask = function (more) {
+      return fetch("/_ma/advance?event=" + encodeURIComponent(eventId) + more, { cache: "no-store", credentials: "same-origin" }).then(function (r) { return r.ok ? r.json() : null; });
+    };
+    ask("").then(function (a) {
+      if (!a || !a.checking) return a;
+      container.innerHTML = '<p data-ma-advance-wait role="status" style="margin:12px 0;padding:10px 12px;font-size:14px;line-height:1.6;color:#5c3d00;background:#fff7e6">আপনার অর্ডার সেভ হয়েছে। অগ্রিম লাগবে কি না দেখা হচ্ছে, কয়েক সেকেন্ড অপেক্ষা করুন…</p>';
+      return ask("&wait=1");
+    }).then(function (a) {
+      var wait = container.querySelector("[data-ma-advance-wait]");
+      if (a && a.required && a.amount > 0 && container.isConnected) draw(container, eventId, a);
+      else if (wait) wait.textContent = "✓ এখন অগ্রিম কিছু দিতে হবে না। বাকি টাকা পণ্য হাতে পেয়ে দেবেন।";
+    }).catch(function () { var wait = container.querySelector("[data-ma-advance-wait]"); if (wait) wait.remove(); });
   }
   window.maAdvance = { hint: hint, box: box };
 })();

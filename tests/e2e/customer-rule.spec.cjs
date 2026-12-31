@@ -7,13 +7,17 @@ const root = path.resolve(__dirname, '../..');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp' };
 const BLANK = '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><body><script>function getSiteApiUrl(){return "https://script.google.com/macros/s/AAAAAAAAAAAAAAAAAAAAAAAA/exec"}</script><script src="/cart-utils.js"></script><script src="/checkout-popup.js"></script>';
 
-async function shop(page, { advance = true, refused = false } = {}) {
+async function shop(page, { advance = true, refused = false, good = false } = {}) {
   const seen = { claims: [], repeats: [], orders: 0 };
   await page.route('**/*', async (route) => {
     const url = new URL(route.request().url()), body = route.request().postData() || '';
     if (url.hostname !== 'muslimabaya.com') return route.abort();
     if (url.pathname === '/_ma/repeat') { seen.repeats.push(url.searchParams.get('phone')); return route.fulfill({ json: advance ? { ok: true, repeat: false, advance: true, dhaka: 80, outside: 150 } : { ok: true, repeat: true } }); }
     if (url.pathname === '/_ma/order') { seen.orders++; return route.fulfill({ body: 'Success|MA-1' }); }
+    if (url.pathname === '/_ma/advance' && !refused && advance) {
+      if (url.searchParams.get('wait') !== '1') return route.fulfill({ json: { ok: true, required: false, checking: true } });
+      if (good) { await new Promise((r) => setTimeout(r, 400)); return route.fulfill({ json: { ok: true, required: false } }); }
+    }
     if (url.pathname === '/_ma/advance') return route.fulfill({ json: advance ? { ok: true, required: true, amount: 80, orderId: 'MA-1', claimed: false, refused } : { ok: true, required: false } });
     if (url.pathname === '/_ma/advance/claim') { seen.claims.push(Object.fromEntries(new URLSearchParams(body))); return seen.claims.length === 1 ? route.fulfill({ status: 409, json: { ok: false, error: 'TRX_USED', message: 'এই TrxID আগেই ব্যবহার করা হয়েছে' } }) : route.fulfill({ json: { ok: true } }); }
     if (url.pathname.startsWith('/_ma/')) return route.fulfill({ json: { ok: true, state: 'saved' } });
@@ -78,6 +82,18 @@ test('known customer: nothing about an advance, before or after', async ({ page 
   await expect(page.locator('[data-ma-advance-hint], [data-ma-advance]')).toHaveCount(0);
 });
 
+test('new here, good record at the couriers: told that no advance is needed', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await shop(page, { good: true });
+  await fill(page);
+  await expect(page.locator('[data-ma-advance-hint]')).toContainText('রেকর্ড ভালো হলে লাগবে না');
+  await page.locator('[data-cop-go]').click();
+  await expect(page.locator('[data-ma-advance-wait]')).toContainText('দেখা হচ্ছে');
+  await expect(page.locator('[data-ma-advance-wait]')).toContainText('অগ্রিম কিছু দিতে হবে না');
+  await expect(page.locator('[data-ma-advance]')).toHaveCount(0);
+  if (process.env.RULE_SHOT) await page.screenshot({ path: process.env.RULE_SHOT + '-good.png' });
+});
+
 test('thank-you page after /checkout shows how to pay', async ({ page }) => {
   await shop(page);
   await page.goto('https://muslimabaya.com/blank');
@@ -123,7 +139,7 @@ test('order settings: the switch asks first; one number can be looked up and cha
     calls.push([type, f]);
     if (f.On) on = f.On === '1';
     if (f.Mode) mode = f.Mode;
-    return { ok: true, on, list: mode === 'auto' ? [] : [{ phone: '01712345678', mode, note: '' }], customer: f.Phone ? { phone: '01712345678', delivered: 0, failed: 0, mode, auto: 'advance', rule: mode === 'auto' ? 'advance' : mode } : undefined };
+    return { ok: true, on, list: mode === 'auto' ? [] : [{ phone: '01712345678', mode, note: '' }], customer: f.Phone ? { courier: 'Pathao: 12টি পার্সেল, 92% সফল', phone: '01712345678', delivered: 0, failed: 0, mode, auto: 'advance', rule: mode === 'auto' ? 'advance' : mode } : undefined };
   });
   await page.goto('/admin-order-settings.html');
   await expect(page.locator('#crState')).toContainText('বন্ধ আছে');
@@ -137,6 +153,7 @@ test('order settings: the switch asks first; one number can be looked up and cha
   await page.fill('#crPhone', '+8801712345678');
   await page.click('#crFind');
   await expect(page.locator('#crResult')).toContainText('ডেলিভারি চার্জ অগ্রিম');
+  await expect(page.locator('#crResult')).toContainText('Pathao: 12টি পার্সেল, 92% সফল');
   await page.selectOption('#crMode', 'cod');
   await page.click('#crSave');
   await expect(page.locator('#crList')).toContainText('পুরো ক্যাশ অন ডেলিভারি');

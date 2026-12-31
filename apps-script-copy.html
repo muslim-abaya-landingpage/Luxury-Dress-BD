@@ -113,6 +113,7 @@ function doPost(e) {
     if (incomingType === 'WhatsAppTelegramReply') return handleWaTelegramReply_(e);
     // Customer payment rule: signed requests from the Worker (CustomerRules.gs).
     if (incomingType === 'CustomerRulesExport') return jsonOut_(customerRuleExport_(e));
+    if (incomingType === 'AdvanceState') return jsonOut_(customerRuleState_(e));
     if (incomingType === 'AdvanceClaim') return jsonOut_(customerRuleClaim_(e));
     if (e &amp;&amp; e.postData &amp;&amp; e.postData.contents &amp;&amp; e.postData.type &amp;&amp; String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);
@@ -13244,7 +13245,8 @@ function courierApprovalHandleInboundIfOwner_(fromPhoneRaw, rawText) {
 <textarea id="fileBox14" readonly>/**
  * A customer's delivery record from the shop's OWN courier accounts (the keys already saved for booking parcels), so the
  * "সব কুরিয়ারে চেক করুন" button works without any other service. SmartPOS, when its key is saved, adds the couriers the
- * shop has no account with. Runs only when a person presses the button.
+ * shop has no account with. SmartPOS is asked only when a person presses the button; the customer payment rule asks
+ * Pathao and Steadfast once for a new customer's order (courierRecordForRule_).
  *
  * Steadfast  GET  /fraud_check/score/{phone}: ratios, a volume range ("2", "25+") and merchant reports. The older
  *            /fraud_check/{phone} was retired on 27 Sep 2026 and answers 0 for everybody, so it must not be used.
@@ -13282,8 +13284,8 @@ function courierHistorySteadfast_(phone) {
     code = r.getResponseCode();
     body = JSON.parse(r.getContentText() || '{}') || {};
   } catch (err) { if (!code) return { ok: false, courier: 'Steadfast', message: 'সংযোগ করা যায়নি' }; }
-  if (code === 429) return { ok: false, courier: 'Steadfast', message: 'আজকের চেকের সীমা শেষ' + (courierHistoryNum_(body.limit) ? ' (' + Number(body.limit) + 'টি)' : '') };
-  if (code === 401 || code === 403) return { ok: false, courier: 'Steadfast', message: 'key গ্রহণ করেনি' };
+  if (code === 429) return { ok: false, code: 429, courier: 'Steadfast', message: 'আজকের চেকের সীমা শেষ' + (courierHistoryNum_(body.limit) ? ' (' + Number(body.limit) + 'টি)' : '') };
+  if (code === 401 || code === 403) return { ok: false, code: 401, courier: 'Steadfast', message: 'key গ্রহণ করেনি' };
   var ratio = courierHistoryNum_(body.delivery_ratio), range = String(body.volume_range == null ? '' : body.volume_range).trim().slice(0, 12);
   if (code !== 200 || body.error || !('delivery_ratio' in body || 'volume_range' in body)) return { ok: false, courier: 'Steadfast', message: 'ফল দেয়নি (HTTP ' + code + ')' };
   var done = courierHistoryNum_(body.delivered_count), failed = courierHistoryNum_(body.cancelled_count);
@@ -13298,7 +13300,7 @@ function courierHistoryPathao_(phone) {
   var cfg = pathaoProps_();
   if (!cfg.clientId || !cfg.clientSecret || !cfg.username || !cfg.password) return { ok: false, off: true, courier: 'Pathao', message: 'key সেট করা নেই' };
   var code = 0, body = {}, token;
-  try { token = pathaoAccessToken_(); } catch (tokenErr) { return { ok: false, courier: 'Pathao', message: 'লগইন যাচাই হয়নি' }; }
+  try { token = pathaoAccessToken_(); } catch (tokenErr) { return { ok: false, code: 401, courier: 'Pathao', message: 'লগইন যাচাই হয়নি' }; }
   var urls = [cfg.baseUrl + '/aladdin/api/v1/user/success', 'https://merchant.pathao.com/api/v1/user/success'];
   for (var i = 0; i &lt; urls.length; i++) {
     code = 0; body = {};
@@ -13322,6 +13324,53 @@ function courierHistoryPathao_(phone) {
   if (total == null &amp;&amp; !rating) return { ok: false, courier: 'Pathao', message: 'এই অ্যাকাউন্টে কাস্টমারের তথ্য দেখায়নি' };
   return { ok: true, courier: 'Pathao', total: total, totalText: '', success: ok, cancelled: total != null &amp;&amp; ok != null ? Math.max(0, total - ok) : null,
     successRate: total &amp;&amp; ok != null ? Math.round(ok / total * 100) : null, returnRate: null, reports: 0, rating: rating };
+}
+
+var COURIER_GOOD_PARCELS_ = 3, COURIER_GOOD_RATE_ = 80;
+
+/** 'good' = at least 3 parcels and 80% delivered (or the courier's own good rating), 'bad', or '' = says too little. */
+function courierRecordVerdict_(r) {
+  if (!r || !r.ok) return '';
+  if (r.rating === 'fraud_customer' || r.reports > 0) return 'bad';
+  var n = r.total != null ? r.total : parseInt(String(r.totalText || '').replace(/[^\d].*$/, ''), 10) || 0;
+  if (n >= 2 &amp;&amp; r.successRate != null &amp;&amp; r.successRate &lt; 60) return 'bad';
+  if (n >= COURIER_GOOD_PARCELS_ &amp;&amp; r.successRate != null) return r.successRate >= COURIER_GOOD_RATE_ ? 'good' : '';
+  return n === 0 &amp;&amp; r.total === 0 ? '' : /^(excellent|good)_customer$/.test(r.rating || '') ? 'good' : '';
+}
+
+function courierRecordText_(r) {
+  if (!r.ok) return r.courier + ': ' + r.message;
+  if (r.total === 0) return r.courier + ': আগের পার্সেল নেই';
+  var n = r.total != null ? r.total : r.totalText;
+  var parts = [n ? n + 'টি পার্সেল' : '', r.successRate != null ? Math.round(r.successRate) + '% সফল' : '', r.reports > 0 ? r.reports + 'টি অভিযোগ' : '',
+    !n &amp;&amp; r.rating ? { excellent_customer: 'খুব ভালো কাস্টমার', good_customer: 'ভালো কাস্টমার', regular_customer: 'নিয়মিত কাস্টমার', new_customer: 'নতুন কাস্টমার', fraud_customer: 'ঝুঁকিপূর্ণ কাস্টমার' }[r.rating] : ''].filter(Boolean);
+  return r.courier + ': ' + (parts.join(', ') || 'তথ্য অসম্পূর্ণ');
+}
+
+/**
+ * One automatic question to one courier. After a failure it rests, because this runs without a person watching: ten
+ * refused keys at Steadfast would also stop parcel booking.
+ */
+function courierHistoryAuto_(name, phone, ask) {
+  var props = PropertiesService.getScriptProperties(), key = 'COURIER_AUTO_PAUSE_' + name;
+  if (Number(props.getProperty(key)) > Date.now()) return { ok: false, courier: name === 'pathao' ? 'Pathao' : 'Steadfast', message: 'আগের চেক ব্যর্থ হওয়ায় কিছুক্ষণ বিরতি' };
+  var r = courierHistoryCached_(name, phone, ask);
+  if (!r.ok &amp;&amp; !r.off) props.setProperty(key, String(Date.now() + (r.code === 401 ? 6 * 3600000 : r.code === 429 ? 3600000 : 600000)));
+  return r;
+}
+
+/** For the customer payment rule: Pathao first; Steadfast (few free lookups a day) only when Pathao does not settle it. */
+function courierRecordForRule_(phone) {
+  var out = { verdict: '', text: '' }, said = [];
+  [['pathao', courierHistoryPathao_], ['steadfast', courierHistorySteadfast_]].forEach(function (c) {
+    if (out.verdict) return;
+    var r;
+    try { r = courierHistoryAuto_(c[0], phone, c[1]); } catch (err) { r = { ok: false, courier: c[0] === 'pathao' ? 'Pathao' : 'Steadfast', message: 'দেখা যায়নি' }; }
+    out.verdict = courierRecordVerdict_(r);
+    said.push(courierRecordText_(r));
+  });
+  out.text = said.join(' · ');
+  return out;
 }
 
 /** One answer from every connected courier, in the shape the pages already read (couriers, totals, risk). */
@@ -14033,7 +14082,7 @@ function waPostMessage_(to, body) {
  * Decided here from the order sheet when a website order is saved, so no browser field can change it.
  * Design: docs/superpowers/specs/2027-01-01-customer-payment-rule-design.md
  *
- * State of one order (column "Advance Rule", read in AdminOrders.gs): DUE:&lt;taka> | CLAIMED:&lt;taka> | REJECTED:&lt;taka> | PAID:&lt;taka> | WAIVED | REVIEW | CHECK | empty (COD)
+ * State of one order (column "Advance Rule", read in AdminOrders.gs): DUE:&lt;taka> | CLAIMED:&lt;taka> | REJECTED:&lt;taka> | PAID:&lt;taka> | WAIVED | COURIER_OK | REVIEW | CHECK | empty (COD, or not decided yet)
  */
 var CR_SHEET_ = 'Customer Rules';
 var CR_ON_KEY_ = 'CUSTOMER_RULE_ON';
@@ -14084,6 +14133,12 @@ function customerRuleDecide_(counts, mode) {
   return ok > 0 ? 'cod' : 'advance';
 }
 
+/** A customer who is new here and never refused a parcel here: what the couriers know from other shops may waive the advance. */
+function customerRuleCourier_(phone, counts, mode) {
+  if (mode === 'cod' || mode === 'advance' || (counts &amp;&amp; (counts.ok || counts.bad)) || typeof courierRecordForRule_ !== 'function') return null;
+  return courierRecordForRule_(phone);
+}
+
 function customerRuleSheet_() {
   return ensureSheet_(CR_SHEET_, ['Phone', 'Mode', 'Note', 'ChangedAt', 'ChangedBy']);
 }
@@ -14129,9 +14184,17 @@ function customerRuleOnNewOrder_(sheet, row, ctx) {
       state = 'REVIEW';
       line = '🔎 আগে একাধিক পার্সেল ফেরত/ফেক (' + ((counts &amp;&amp; counts.bad) || 0) + 'টি) — যাচাই করে সিদ্ধান্ত নিন';
     } else {
+      // Until the couriers have answered the order is marked CHECK, so nothing sends it if this run is cut off.
+      customerRuleWrite_(sheet, row, 'CHECK', 0);
+      SpreadsheetApp.flush();
+      var record = customerRuleCourier_(phone, counts, set &amp;&amp; set.mode);
+      if (record &amp;&amp; record.verdict === 'good') {
+        customerRuleWrite_(sheet, row, 'COURIER_OK', 0);
+        return '✅ আপনার দোকানে নতুন, কিন্তু কুরিয়ারে রেকর্ড ভালো (' + record.text + ') — অগ্রিম লাগেনি, পুরো COD';
+      }
       state = 'DUE';
       amount = customerRuleAmount_(ctx.district, ctx.total);
-      line = '💳 প্রথম অর্ডার: অগ্রিম ৳' + amount + ' বাকি — নিশ্চিত না করা পর্যন্ত কুরিয়ারে যাবে না';
+      line = '💳 প্রথম অর্ডার: অগ্রিম ৳' + amount + ' বাকি — নিশ্চিত না করা পর্যন্ত কুরিয়ারে যাবে না' + (record &amp;&amp; record.text ? '\n📦 ' + record.text : '');
     }
   } catch (err) {
     state = 'CHECK'; amount = 0;
@@ -14180,6 +14243,15 @@ function customerRuleSigned_(e, purpose) {
   var p = null;
   try { p = JSON.parse(raw); } catch (err) { return null; }
   return p &amp;&amp; Math.abs(Date.now() - Number(p.at)) &lt; 600000 ? p : null;
+}
+
+/** What was decided for one saved order, for the customer's own browser. PENDING = not saved or not decided yet. */
+function customerRuleState_(e) {
+  var p = customerRuleSigned_(e, 'advance-state');
+  if (!p) return { ok: false, error: 'FORBIDDEN' };
+  var sheet = admGetSheet_(), id = findSavedOrderInSheet_(sheet, p.eventId, p.phone), row = id ? admFindRow_(sheet, id) : 0;
+  var s = row ? customerRuleRead_(sheet, row) : { state: 'PENDING', amount: 0 };
+  return { ok: true, state: !s.state || s.state === 'CHECK' ? 'PENDING' : s.state, amount: s.amount };
 }
 
 /** Counts per phone for the Worker's copy. Nothing about orders, names or money. */
@@ -14287,7 +14359,9 @@ function adminCustomerRuleGet_(e) {
     var phone = customerRulePhone_(param_(e, 'Phone'));
     if (!phone) return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক মোবাইল নম্বর দিন।' };
     var c = customerRuleCounts_(admReadHistory_(admGetSheet_()), '')[phone] || { ok: 0, bad: 0 }, mode = (set[phone] &amp;&amp; set[phone].mode) || 'auto';
-    out.customer = { phone: phone, delivered: c.ok, failed: c.bad, mode: mode, auto: customerRuleDecide_(c, ''), rule: customerRuleDecide_(c, mode) };
+    var auto = customerRuleDecide_(c, ''), record = customerRuleCourier_(phone, c, '');
+    if (record &amp;&amp; record.verdict === 'good') auto = 'cod';
+    out.customer = { phone: phone, delivered: c.ok, failed: c.bad, mode: mode, auto: auto, rule: mode === 'auto' ? auto : mode, courier: record ? record.text : '' };
   }
   return out;
 }

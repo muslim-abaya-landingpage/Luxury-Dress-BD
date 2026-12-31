@@ -21,6 +21,17 @@ to tell the customer at once. If the copy is missing or old, the customer is tol
 **Not covered:** bKash/Nagad payments are checked by the owner. A phone number is not proven to be the customer's own
 unless the paid WhatsApp OTP is on. Orders staff type in by hand are not held.
 
+## Addendum: record at the couriers (other shops)
+
+- Only for a number that has no delivered, refused or fake order here and no choice by the owner: Pathao, then Steadfast if
+  Pathao does not settle it, through the shop's own free accounts. SmartPOS is not used by the rule.
+- 3 or more parcels with 80% delivered, or Pathao's good/excellent rating, and no report: full cash on delivery.
+  Anything else, also no answer: the delivery charge in advance.
+- Asked once, after the order is saved, never while a number is typed: few free lookups a day, and nobody can use the
+  checkout to look up other people. During the question the order is `CHECK`, so a cut-off run never sends it.
+- After a failure the courier is not asked again for a while (refused key 6 hours, limit 1 hour, other 10 minutes).
+- The browser asks the Worker, which asks the sheet for the decision of that one order.
+
 ## Addendum: bKash Personal Send Money
 
 - Personal account 01551642683, not a merchant account: no code can see a payment. A TrxID is a claim until the owner checks it.

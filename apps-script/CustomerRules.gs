@@ -3,7 +3,7 @@
  * Decided here from the order sheet when a website order is saved, so no browser field can change it.
  * Design: docs/superpowers/specs/2027-01-01-customer-payment-rule-design.md
  *
- * State of one order (column "Advance Rule", read in AdminOrders.gs): DUE:<taka> | CLAIMED:<taka> | REJECTED:<taka> | PAID:<taka> | WAIVED | REVIEW | CHECK | empty (COD)
+ * State of one order (column "Advance Rule", read in AdminOrders.gs): DUE:<taka> | CLAIMED:<taka> | REJECTED:<taka> | PAID:<taka> | WAIVED | COURIER_OK | REVIEW | CHECK | empty (COD, or not decided yet)
  */
 var CR_SHEET_ = 'Customer Rules';
 var CR_ON_KEY_ = 'CUSTOMER_RULE_ON';
@@ -54,6 +54,12 @@ function customerRuleDecide_(counts, mode) {
   return ok > 0 ? 'cod' : 'advance';
 }
 
+/** A customer who is new here and never refused a parcel here: what the couriers know from other shops may waive the advance. */
+function customerRuleCourier_(phone, counts, mode) {
+  if (mode === 'cod' || mode === 'advance' || (counts && (counts.ok || counts.bad)) || typeof courierRecordForRule_ !== 'function') return null;
+  return courierRecordForRule_(phone);
+}
+
 function customerRuleSheet_() {
   return ensureSheet_(CR_SHEET_, ['Phone', 'Mode', 'Note', 'ChangedAt', 'ChangedBy']);
 }
@@ -99,9 +105,17 @@ function customerRuleOnNewOrder_(sheet, row, ctx) {
       state = 'REVIEW';
       line = '🔎 আগে একাধিক পার্সেল ফেরত/ফেক (' + ((counts && counts.bad) || 0) + 'টি) — যাচাই করে সিদ্ধান্ত নিন';
     } else {
+      // Until the couriers have answered the order is marked CHECK, so nothing sends it if this run is cut off.
+      customerRuleWrite_(sheet, row, 'CHECK', 0);
+      SpreadsheetApp.flush();
+      var record = customerRuleCourier_(phone, counts, set && set.mode);
+      if (record && record.verdict === 'good') {
+        customerRuleWrite_(sheet, row, 'COURIER_OK', 0);
+        return '✅ আপনার দোকানে নতুন, কিন্তু কুরিয়ারে রেকর্ড ভালো (' + record.text + ') — অগ্রিম লাগেনি, পুরো COD';
+      }
       state = 'DUE';
       amount = customerRuleAmount_(ctx.district, ctx.total);
-      line = '💳 প্রথম অর্ডার: অগ্রিম ৳' + amount + ' বাকি — নিশ্চিত না করা পর্যন্ত কুরিয়ারে যাবে না';
+      line = '💳 প্রথম অর্ডার: অগ্রিম ৳' + amount + ' বাকি — নিশ্চিত না করা পর্যন্ত কুরিয়ারে যাবে না' + (record && record.text ? '\n📦 ' + record.text : '');
     }
   } catch (err) {
     state = 'CHECK'; amount = 0;
@@ -150,6 +164,15 @@ function customerRuleSigned_(e, purpose) {
   var p = null;
   try { p = JSON.parse(raw); } catch (err) { return null; }
   return p && Math.abs(Date.now() - Number(p.at)) < 600000 ? p : null;
+}
+
+/** What was decided for one saved order, for the customer's own browser. PENDING = not saved or not decided yet. */
+function customerRuleState_(e) {
+  var p = customerRuleSigned_(e, 'advance-state');
+  if (!p) return { ok: false, error: 'FORBIDDEN' };
+  var sheet = admGetSheet_(), id = findSavedOrderInSheet_(sheet, p.eventId, p.phone), row = id ? admFindRow_(sheet, id) : 0;
+  var s = row ? customerRuleRead_(sheet, row) : { state: 'PENDING', amount: 0 };
+  return { ok: true, state: !s.state || s.state === 'CHECK' ? 'PENDING' : s.state, amount: s.amount };
 }
 
 /** Counts per phone for the Worker's copy. Nothing about orders, names or money. */
@@ -257,7 +280,9 @@ function adminCustomerRuleGet_(e) {
     var phone = customerRulePhone_(param_(e, 'Phone'));
     if (!phone) return { ok: false, error: 'INVALID_PHONE', message: 'সঠিক মোবাইল নম্বর দিন।' };
     var c = customerRuleCounts_(admReadHistory_(admGetSheet_()), '')[phone] || { ok: 0, bad: 0 }, mode = (set[phone] && set[phone].mode) || 'auto';
-    out.customer = { phone: phone, delivered: c.ok, failed: c.bad, mode: mode, auto: customerRuleDecide_(c, ''), rule: customerRuleDecide_(c, mode) };
+    var auto = customerRuleDecide_(c, ''), record = customerRuleCourier_(phone, c, '');
+    if (record && record.verdict === 'good') auto = 'cod';
+    out.customer = { phone: phone, delivered: c.ok, failed: c.bad, mode: mode, auto: auto, rule: mode === 'auto' ? auto : mode, courier: record ? record.text : '' };
   }
   return out;
 }

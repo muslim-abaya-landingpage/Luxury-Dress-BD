@@ -188,6 +188,38 @@ test('the owner can fix one number either way; staff cannot; the export holds on
   assert.equal(load([], { role: 'staff' }).ctx.adminCustomerRuleSave_({ On: '1' }).error, 'FORBIDDEN');
 });
 
+test('new here but good at the couriers: full COD; a bad, unknown or failed answer keeps the advance', () => {
+  const go = (record, orders) => {
+    const t = load(orders || [order('A1', '01712345678', 'Pending', { 37: 'order_1_abc' })]); t.asked = [];
+    t.ctx.courierRecordForRule_ = (p) => { t.asked.push([p, t.state(t.os.rows.length)]); return record; };
+    t.line = place(t, t.os.rows.length);
+    t.now = t.state(t.os.rows.length);
+    return t;
+  };
+  const good = go({ verdict: 'good', text: 'Pathao: 12টি পার্সেল, 92% সফল' });
+  assert.deepEqual(good.asked, [['01712345678', 'CHECK']], 'held while the couriers are asked');
+  assert.equal(good.now, 'COURIER_OK');
+  assert.match(good.line, /92% সফল.*পুরো COD/);
+  assert.equal(good.ctx.customerRuleHold_(good.os, 2, true), '');
+  const say = (t) => plain(t.ctx.customerRuleState_(signed('advance-state', { eventId: 'order_1_abc', phone: '01712345678' })));
+  assert.deepEqual(say(good), { ok: true, state: 'COURIER_OK', amount: 0 });
+  for (const v of ['bad', '']) { const t = go({ verdict: v, text: 'Pathao: x' }); assert.equal(t.now, 'DUE:80'); assert.match(t.line, /📦 Pathao: x/); assert.deepEqual(say(t), { ok: true, state: 'DUE', amount: 80 }); }
+  assert.equal(go({ verdict: 'good', text: '' }, [order('A0', '01712345678', 'Fake'), order('A1', '01712345678', 'Pending')]).now, 'DUE:80', 'refused here once: other shops do not count');
+  const known = go({ verdict: 'bad', text: '' }, [order('A0', '01712345678', 'Delivered'), order('A1', '01712345678', 'Pending')]);
+  assert.deepEqual([known.now, known.asked], ['', []], 'known here: nobody is asked');
+  const undecided = load([order('A1', '01712345678', 'Pending', { 37: 'order_1_abc' })]);
+  assert.equal(say(undecided).state, 'PENDING');
+  assert.equal(undecided.ctx.customerRuleState_({ Payload: '{}', Signature: '' }).error, 'FORBIDDEN');
+  assert.equal(good.ctx.adminCustomerRuleGet_({ Phone: '01712345678' }).customer.rule, 'cod');
+});
+
+test('switched off: no courier is asked', () => {
+  const t = load([order('A1', '01712345678', 'Pending')], { on: false });
+  t.ctx.courierRecordForRule_ = () => { throw new Error('asked'); };
+  assert.equal(place(t, 2), '');
+  assert.equal(t.state(2), '');
+});
+
 test('rejected payment: no money, still held, the same TrxID is refused, a new one waits again', () => {
   const t = load([order('A1', '01712345678', 'Pending', { 15: 'bKash 9ABC12XYZ', 37: 'order_1_abc', 47: 'CLAIMED:80' })], { on: false });
   t.os.rows[0][47] = 'Advance Rule';

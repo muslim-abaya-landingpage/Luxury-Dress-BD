@@ -112,6 +112,7 @@ function doPost(e) {
     if (incomingType === 'WhatsAppTelegramReply') return handleWaTelegramReply_(e);
     // Customer payment rule: signed requests from the Worker (CustomerRules.gs).
     if (incomingType === 'CustomerRulesExport') return jsonOut_(customerRuleExport_(e));
+    if (incomingType === 'AdvanceState') return jsonOut_(customerRuleState_(e));
     if (incomingType === 'AdvanceClaim') return jsonOut_(customerRuleClaim_(e));
     if (e && e.postData && e.postData.contents && e.postData.type && String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);

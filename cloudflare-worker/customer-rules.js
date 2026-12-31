@@ -12,6 +12,8 @@ const SQL = [
   'CREATE TABLE IF NOT EXISTS customer_rules (phone TEXT PRIMARY KEY, rule TEXT NOT NULL)',
   'CREATE TABLE IF NOT EXISTS advance_claims (event_id TEXT PRIMARY KEY, phone TEXT NOT NULL, method TEXT NOT NULL, trx TEXT NOT NULL, created_at INTEGER NOT NULL, sent INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0)'
 ];
+const DECIDE_TRIES = 4;
+const DECIDE_PAUSE_MS = 2000;
 const EVENT_ID_RE = /^[A-Za-z0-9_.:-]{1,100}$/;
 
 /** Any way of writing a Bangladesh mobile number → 01XXXXXXXXX, else ''. Same as customerRulePhone_. */
@@ -98,8 +100,20 @@ async function orderOf(env, eventId) {
   return { row, field };
 }
 
-/** GET /_ma/advance?event=<EventID>: does this order still need the advance? Known only to the browser that ordered. */
-export async function handleAdvanceStatus(env, url) {
+/** The sheet's own decision for this order (it also looks at the couriers' records). null = no answer in time. */
+async function decidedInSheet(env, apiUrl, eventId, phone, fetchImpl, pauseMs) {
+  for (let i = 0; i < DECIDE_TRIES; i++) {
+    if (i) await new Promise((resolve) => setTimeout(resolve, pauseMs));
+    try {
+      const r = await askSheet(env, apiUrl, 'AdvanceState', 'advance-state', { eventId, phone }, (u, o) => fetchImpl(u, { ...o, signal: AbortSignal.timeout(8000) }));
+      if (r && r.ok && r.state !== 'PENDING') return { needed: ['DUE', 'CLAIMED', 'REJECTED'].includes(r.state), amount: Number(r.amount) || 0 };
+    } catch (e) { console.log('advance_state_error', String(e).slice(0, 150)); }
+  }
+  return null;
+}
+
+/** GET /_ma/advance?event=<EventID>[&wait=1]: does this order still need the advance? Known only to the browser that ordered. */
+export async function handleAdvanceStatus(env, url, apiUrl, { fetch: fetchImpl = fetch, pauseMs = DECIDE_PAUSE_MS } = {}) {
   const o = await orderOf(env, url.searchParams.get('event') || '');
   if (!o) return reply({ ok: true, required: false });
   const paid = o.field.PaymentPlanChecked && o.field.PaymentPlanChecked !== 'cod';
@@ -109,7 +123,16 @@ export async function handleAdvanceStatus(env, url) {
   const total = Math.round(Number(o.row.total) || 0);
   let claim = null;
   try { claim = await env.DB.prepare('SELECT sent FROM advance_claims WHERE event_id = ?').bind(url.searchParams.get('event')).first(); } catch (e) {}
-  return reply({ ok: true, required: true, amount: total > 0 ? Math.min(total, fee) : fee, orderId: o.row.order_id || '', claimed: !!claim && claim.sent !== 2, refused: !!claim && claim.sent === 2 });
+  let amount = total > 0 ? Math.min(total, fee) : fee;
+  if (!claim && apiUrl && env.TELEGRAM_BOT_TOKEN) {
+    const eventId = url.searchParams.get('event');
+    // Say at once that it is being looked at; the page asks again with wait=1.
+    if (url.searchParams.get('wait') !== '1') return reply({ ok: true, required: false, checking: true });
+    const d = await decidedInSheet(env, apiUrl, eventId, rulePhone(o.row.phone), fetchImpl, pauseMs);
+    if (d && !d.needed) return reply({ ok: true, required: false });
+    if (d && d.amount) amount = d.amount;
+  }
+  return reply({ ok: true, required: true, amount, orderId: o.row.order_id || '', claimed: !!claim && claim.sent !== 2, refused: !!claim && claim.sent === 2 });
 }
 
 /** 'ok' | 'used' | 'later' (the order is not in the sheet yet, or Google did not answer: the cron tries again). */

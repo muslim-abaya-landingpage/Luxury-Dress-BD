@@ -486,7 +486,7 @@ export default {
       return handleRepeatCheck(request, env, url);
     }
     if (path === '/_ma/advance' && request.method === 'GET') {
-      return handleAdvanceStatus(env, url);
+      return handleAdvanceStatus(env, url, env.ADMIN_API_URL || DEFAULT_ADMIN_API_URL);
     }
     if (path === '/_ma/advance/claim') {
       return handleAdvanceClaim(request, env, ctx, env.ADMIN_API_URL || DEFAULT_ADMIN_API_URL);
