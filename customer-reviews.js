@@ -58,8 +58,8 @@
   function reviewCard(r) {
     return (
       '<article class="ma-review-shot-card">' +
-      '<a class="ma-review-shot" href="/' + esc(r.image) + '" target="_blank" rel="noopener" aria-label="চ্যাটের স্ক্রিনশট বড় করে দেখুন">' +
-      '<img src="/' + esc(r.image) + '" width="' + r.w + '" height="' + r.h + '" alt="ক্রেতার চ্যাট: ' + esc(r.text) + '" loading="lazy" decoding="async" draggable="false"></a>' +
+      '<button type="button" class="ma-review-shot" aria-haspopup="dialog" aria-label="পুরো রিভিউ দেখুন">' +
+      '<img src="/' + esc(r.image) + '" width="' + r.w + '" height="' + r.h + '" alt="ক্রেতার চ্যাট: ' + esc(r.text) + '" loading="lazy" decoding="async" draggable="false"></button>' +
       '<div class="ma-review-shot-body">' +
       '<p class="ma-review-text">“' + esc(r.text) + '”</p>' +
       '<div class="ma-review-foot"><span class="ma-review-platform ' + platformClass(r.platform) + '">' + platformIcon(r.platform) + esc(r.platform) + "</span><span>Customer chat</span></div>" +
@@ -90,6 +90,54 @@
       '<div class="ma-reviews-cta"><a href="/reviews" class="ma-reviews-more">All reviews <span aria-hidden="true">&rarr;</span></a></div>' +
       "</div>"
     );
+  }
+
+  /* ---------- full review: opens when a card is pressed ---------- */
+  var popup = null, popAt = 0, popBack = null, popChanged = null;
+  function closeReview() {
+    if (!popup) return;
+    popup.remove(); popup = null;
+    document.removeEventListener("keydown", popKey, true);
+    document.body.style.overflow = "";
+    if (popBack && popBack.focus) popBack.focus({ preventScroll: true });
+    if (popChanged) popChanged();
+  }
+  function popKey(ev) {
+    if (ev.key === "Escape") { ev.stopPropagation(); closeReview(); }
+    else if (ev.key === "ArrowRight") showReview(popAt + 1);
+    else if (ev.key === "ArrowLeft") showReview(popAt - 1);
+    else if (ev.key === "Tab") {
+      var f = popup.querySelectorAll("button, a[href]"), first = f[0], last = f[f.length - 1];
+      if (ev.shiftKey && document.activeElement === first) { ev.preventDefault(); last.focus(); }
+      else if (!ev.shiftKey && document.activeElement === last) { ev.preventDefault(); first.focus(); }
+    }
+  }
+  function showReview(i) {
+    var n = REVIEWS.length, focus = popup && document.activeElement && document.activeElement.getAttribute("data-pop");
+    popAt = ((i % n) + n) % n;
+    var r = REVIEWS[popAt];
+    if (!popup) {
+      popBack = document.activeElement;
+      popup = document.createElement("div");
+      popup.className = "ma-review-pop";
+      popup.setAttribute("role", "dialog"); popup.setAttribute("aria-modal", "true"); popup.setAttribute("aria-label", "ক্রেতার রিভিউ");
+      popup.addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-pop]");
+        if (ev.target === popup || (b && b.getAttribute("data-pop") === "x")) closeReview();
+        else if (b) showReview(popAt + (b.getAttribute("data-pop") === "next" ? 1 : -1));
+      });
+      document.body.appendChild(popup);
+      document.body.style.overflow = "hidden";
+      document.addEventListener("keydown", popKey, true);
+    }
+    popup.innerHTML =
+      '<div class="ma-review-pop-card"><div class="ma-review-pop-photo"><span>' + esc(r.platform) + '</span><img src="/' + esc(r.image) + '" width="' + r.w + '" height="' + r.h + '" alt="ক্রেতার চ্যাট: ' + esc(r.text) + '"></div>' +
+      '<div class="ma-review-pop-main"><button type="button" class="ma-review-pop-x" data-pop="x" aria-label="বন্ধ করুন">&times;</button>' +
+      '<div class="ma-review-pop-who"><span class="ma-review-platform ' + platformClass(r.platform) + '">' + platformIcon(r.platform) + "</span><div><strong>" + esc(r.platform) + " চ্যাট</strong><small>ক্রেতার আসল চ্যাট, নাম গোপন রাখা</small></div></div>" +
+      '<p class="ma-review-pop-text">“' + esc(r.text) + '”</p><a class="ma-review-pop-all" href="/reviews">All reviews &rarr;</a>' +
+      '<div class="ma-review-pop-nav"><small>REVIEW ' + (popAt + 1) + " OF " + n + '</small><button type="button" data-pop="prev">&lsaquo; Prev</button><button type="button" data-pop="next">Next &rsaquo;</button></div></div></div>';
+    (popup.querySelector('[data-pop="' + (focus || "x") + '"]') || popup.querySelector("button")).focus({ preventScroll: true });
+    if (popChanged) popChanged();
   }
 
   // No review/rating structured data here: Google does not accept a store's own reviews about itself
@@ -134,7 +182,7 @@
     var dotTimer = 0;
 
     function isPausedNow() {
-      return isHoverPaused || isOffscreen || isHidden || dragging || !!glideRaf;
+      return isHoverPaused || !!popup || !!pushDir || isOffscreen || isHidden || dragging || !!glideRaf;
     }
 
     function wrap(i) {
@@ -242,6 +290,46 @@
       if (anim && anim.playState === "running") anim.pause();
       glideRaf = requestAnimationFrame(tick);
     }
+
+    // The mouse resting on an arrow keeps the row moving: right arrow = cards go left, left arrow = cards go right.
+    var PUSH_SPEED = 210, pushDir = 0, pushRaf = 0;
+    function push(dir) {
+      cancelAnimationFrame(pushRaf);
+      pushDir = marquee && anim ? dir : 0;
+      syncPlayState();
+      if (!pushDir) return;
+      var last = 0, speed = 0;
+      pushRaf = requestAnimationFrame(function tick(ts) {
+        var dt = last ? Math.min(0.05, (ts - last) / 1000) : 0;
+        last = ts;
+        speed = Math.min(PUSH_SPEED, speed + PUSH_SPEED * 3 * dt); // eases in
+        if (!glideRaf && !popup) shiftBy(pushDir * speed * dt);
+        pushRaf = requestAnimationFrame(tick);
+      });
+    }
+    function pushOn(btn, dir) {
+      if (!btn) return;
+      btn.addEventListener("pointerenter", function (ev) { if (ev.pointerType === "mouse") push(dir); });
+      btn.addEventListener("pointerleave", function () { if (pushDir) { push(0); index = nearestIndex(); updateDots(); } });
+    }
+    pushOn(prevBtn, -1);
+    pushOn(nextBtn, 1);
+
+    // Which review is under this point (the repeated copies are inert, so the browser cannot tell).
+    function reviewAt(x, y) {
+      var all = track.querySelectorAll(".ma-review-shot-card");
+      for (var c = 0; c < all.length; c++) {
+        var r = all[c].getBoundingClientRect();
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return c % n;
+      }
+      return -1;
+    }
+    popChanged = syncPlayState;
+    track.addEventListener("click", function (ev) {
+      if (anim && ev.detail) return; // a real press is handled where the drag ends
+      var i = allCards.indexOf(ev.target.closest(".ma-review-shot-card"));
+      if (i >= 0) showReview(i);
+    });
 
     function cardCenterOffset(card) {
       var r = card.getBoundingClientRect();
@@ -444,13 +532,15 @@
         while (next < duration) next += duration;
         anim.currentTime = next;
       });
-      function endDrag() {
+      function endDrag(ev) {
         if (!dragging) return;
+        var tapped = ev.type === "pointerup" && Math.abs(ev.clientX - startX) < 6 ? reviewAt(ev.clientX, ev.clientY) : -1;
         dragging = false;
         track.style.cursor = "grab";
         index = nearestIndex();
         updateDots();
         pauseThenResume();
+        if (tapped >= 0) showReview(tapped);
       }
       track.addEventListener("pointerup", endDrag);
       track.addEventListener("pointercancel", endDrag);
