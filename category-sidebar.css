@@ -3405,7 +3405,9 @@ body.pqv-sc-open {
   .premium-card .card-bottom-row .card-price {
     flex: 1 1 auto; font-size: 14px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden;
   }
-  .premium-card .card-bottom-row .card-price .ma-price-was { display: none; }
+  /* On sale: old price, small and crossed out, on its own line above the new price (the button keeps its room). */
+  .premium-card .card-bottom-row .card-price .ma-price-was { display: block; margin: 0; font-size: 12px; line-height: 1.25; }
+  .premium-card .card-bottom-row .card-price .ma-price-now { display: block; line-height: 1.25; }
   .premium-card .card-bottom-row .card-cta {
     flex: 0 0 auto; padding: 8px 11px; font-size: 12px; line-height: 1.1; border-radius: 999px; white-space: nowrap;
   }
@@ -3414,7 +3416,9 @@ body.pqv-sc-open {
 @media (min-width: 641px) and (max-width: 1180px) {
   .premium-card .card-bottom-row { gap: 6px; }
   .premium-card .card-bottom-row .card-price { flex: 1 1 auto; font-size: 17px; white-space: nowrap; overflow: hidden; }
-  .premium-card .card-bottom-row .card-price .ma-price-was { display: none; }
+  /* On sale: old price, small and crossed out, on its own line above the new price (the button keeps its room). */
+  .premium-card .card-bottom-row .card-price .ma-price-was { display: block; margin: 0; font-size: 12px; line-height: 1.25; }
+  .premium-card .card-bottom-row .card-price .ma-price-now { display: block; line-height: 1.25; }
   .premium-card .card-bottom-row .card-cta { padding: 8px 12px; font-size: 12px; }
 }
 @media (max-width: 340px) {

@@ -55,6 +55,25 @@ for (const width of [360, 1280]) {
   });
 }
 
+for (const width of [320, 360, 390, 768, 1024, 1280]) {
+  test('category cards: a sale shows the old price crossed out before the new one, nothing cut off, at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await shop(page, kaftans([item('deal', { price: 1450, regularPrice: 1650 }), item('plain')]));
+    await page.goto('/kaftan.html');
+    const row = page.locator('#productGrid .premium-card', { hasText: 'Test deal' }).locator('.card-bottom-row');
+    await expect(row.locator('.ma-price-was')).toBeVisible();
+    await expect(row.locator('.ma-price-was')).toHaveText('\u09F31650');
+    const r = await row.evaluate((e) => {
+      const box = (s) => e.querySelector(s).getBoundingClientRect();
+      const was = box('.ma-price-was'), now = box('.ma-price-now'), price = e.querySelector('.card-price'), cta = box('.card-cta'), all = e.getBoundingClientRect();
+      return { before: was.bottom <= now.top + 1 || was.right <= now.left + 1,
+        cut: price.scrollWidth > price.clientWidth + 1 || price.scrollHeight > price.clientHeight + 1,
+        fits: Math.max(was.right, now.right) <= cta.left + 1 && cta.right <= all.right + 1 };
+    });
+    expect(r).toEqual({ before: true, cut: false, fits: true });
+  });
+}
+
 test('homepage cards: every Sale badge has a crossed-out price', async ({ page }) => {
   await shop(page, '');
   await page.goto('/');
