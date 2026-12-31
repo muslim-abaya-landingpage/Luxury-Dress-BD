@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-30
+ * আপডেট: 2026-12-31
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -446,13 +446,13 @@ window.CATEGORY_PRODUCTS = {
       tags: ["Floral Three Piece","Cotton Three Piece","Floral Print","Printed Cotton Dress","Ladies Fashion","Premium Cotton","Muslim Fashion","Hijab Fashion","Maisha Cotton Fabrics","ফ্লোরাল থ্রি পিস","কটন থ্রি পিস","প্রিন্টেড ড্রেস","মেয়েদের পোশাক","সুতির পোশাক","নতুন কালেকশন"],
       brand: "Muslim Abaya",
       dateAdded: "2026-07-03",
+      addedAt: 1798665956881,
       seoTitle: "ফ্লোরাল প্রিন্টেড কটন থ্রি-পিস | মুসলিম আবায়া",
       seoDescription: "Maisha Cotton Fabrics-এর আকর্ষণীয় ফ্লোরাল প্রিন্টেড কটন থ্রি-পিস। সুন্দর কালার কম্বিনেশন, ম্যাচিং প্যান্ট ও আরামদায়ক ফেব্রিক। সাইজ ৩৮–৫০।",
       productUrl: "/",
       variationAttributes: ["color","body"],
       seoKeyword: "ফ্লোরাল প্রিন্টেড কটন থ্রি-পিস",
-      seoKeywords: ["কটন থ্রি-পিস","ফ্লোরাল ড্রেস","প্রিন্টেড ড্রেস","মেয়েদের পোশাক","সুতির থ্রি-পিস","হিজাব ফ্যাশন"],
-      addedAt: 1798665956881
+      seoKeywords: ["কটন থ্রি-পিস","ফ্লোরাল ড্রেস","প্রিন্টেড ড্রেস","মেয়েদের পোশাক","সুতির থ্রি-পিস","হিজাব ফ্যাশন"]
     },
     {
       id: "premium-black-white-check-pajama-set",
@@ -811,11 +811,11 @@ window.CATEGORY_PRODUCTS = {
       name: "China Popcorn Two-Piece Set for Women",
       image: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp",
       imageCard: "https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-card-51a1ab1b0ada501cc5b8.webp",
-      images: ["/images/uploads/tp-6-1793221132905-g4.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016351696-1-d11cf15d00a946da94e0.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016350607-0-3a629f97010e3edc0e7e.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797533408661-0-0067c4f7b16bffdc4858.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797619522115-0-19fa7307d8a06bbac34a.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797791048892-0-833a7133fd0c74e255e9.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1798542550262-0-d297de8a3aa793f23179.webp"],
+      images: ["/images/uploads/tp-6-1793221132905-g4.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016351696-1-d11cf15d00a946da94e0.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797016350607-0-3a629f97010e3edc0e7e.webp", "https://images.muslimabaya.com/images/uploads/tp-6-1797533408661-0-0067c4f7b16bffdc4858.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797619522115-0-19fa7307d8a06bbac34a.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797791048892-0-833a7133fd0c74e255e9.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1798542550262-0-d297de8a3aa793f23179.webp", "https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1798724715727-0-a2f1864b2ea2d4c6ed22.webp"],
       price: 1000,
       stock: 18,
-      color: "black-baby-pink-rust-brown-burgundy-maroon-white-olive-rose-charcoal-magenta",
-      colorLabel: "Black, Baby Pink, Rust Brown, Burgundy, Maroon, White, Olive, Rose, Charcoal, Magenta",
+      color: "black-baby-pink-rust-brown-burgundy-maroon-white-olive-rose-charcoal-magenta-teal",
+      colorLabel: "Black, Baby Pink, Rust Brown, Burgundy, Maroon, White, Olive, Rose, Charcoal, Magenta, Teal",
       fabric: "Popcorn Fabric",
       sizes: ["46 inch", "48 inch", "50 inch", "52 inch"],
       detailNote: "মুসলিম আবায়া নিয়ে এসেছে আরামদায়ক ও স্টাইলিশ ডিজাইনের প্রিমিয়াম চায়না পপকর্ন টু-পিস সেট। উন্নতমানের পপকর্ন কাপড়ে তৈরি এই পোশাকটি দৈনন্দিন ব্যবহার, ঘোরাঘুরি এবং ক্যাজুয়াল অনুষ্ঠানের জন্য উপযোগী।\n\nপণ্যের বিবরণ:\n\n• কাপড়: চায়না পপকর্ন\n\n• জামার লম্বা: ৪৬ ইঞ্চি\n\n• বডি সাইজ: ৪৬, ৪৮, ৫০ ও ৫২ ইঞ্চি\n\n• সালোয়ারের লম্বা: ৪০ ইঞ্চি\n\n• থাই: ২৯ ইঞ্চি\n\n• হাতার লম্বা: ১৮ ইঞ্চি\n\n• হাইট: ১৭–১৮ ইঞ্চি\n\nকালার: অলিভ গ্রিন, কালো, সাদা, বেবি পিংক, রাস্ট ব্রাউন, বারগান্ডি ও লাল।\n\nসারা বাংলাদেশে অনলাইনে অর্ডার করতে পারবেন।\n\nওয়েবসাইট: https://muslimabaya.com\n\nWhatsApp: 01551642683",
@@ -823,7 +823,7 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      colorVariants: [{"color":"black","colorLabel":"Black","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797619522115-0-19fa7307d8a06bbac34a.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"/images/uploads/tp-6-1793221132905-g4.webp"},{"color":"rust-brown","colorLabel":"Rust Brown","image":""},{"color":"burgundy","colorLabel":"Burgundy","image":""},{"color":"maroon","colorLabel":"Maroon","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797016350607-0-3a629f97010e3edc0e7e.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797791048892-0-833a7133fd0c74e255e9.webp"},{"color":"olive","colorLabel":"Olive","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797533408661-0-0067c4f7b16bffdc4858.webp"},{"color":"rose","colorLabel":"Rose","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797016351696-1-d11cf15d00a946da94e0.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp"},{"color":"magenta","colorLabel":"Magenta","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1798542550262-0-d297de8a3aa793f23179.webp"}],
+      colorVariants: [{"color":"black","colorLabel":"Black","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797619522115-0-19fa7307d8a06bbac34a.webp"},{"color":"baby-pink","colorLabel":"Baby Pink","image":"/images/uploads/tp-6-1793221132905-g4.webp"},{"color":"rust-brown","colorLabel":"Rust Brown","image":""},{"color":"burgundy","colorLabel":"Burgundy","image":""},{"color":"maroon","colorLabel":"Maroon","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797016350607-0-3a629f97010e3edc0e7e.webp"},{"color":"white","colorLabel":"White","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1797791048892-0-833a7133fd0c74e255e9.webp"},{"color":"olive","colorLabel":"Olive","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797533408661-0-0067c4f7b16bffdc4858.webp"},{"color":"rose","colorLabel":"Rose","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797016351696-1-d11cf15d00a946da94e0.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"https://images.muslimabaya.com/images/uploads/tp-6-1797533042328-0-7a8c00389bfee0c429cd.webp"},{"color":"magenta","colorLabel":"Magenta","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1798542550262-0-d297de8a3aa793f23179.webp"},{"color":"teal","colorLabel":"Teal","image":"https://images.muslimabaya.com/images/uploads/china-popcorn-two-piece-set-for-women-1798724715727-0-a2f1864b2ea2d4c6ed22.webp"}],
       bodySizes: ["48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["46"],
