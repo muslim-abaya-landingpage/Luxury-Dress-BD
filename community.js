@@ -1,6 +1,6 @@
 /* community.js — /community: customer posts (outfit reviews, styling looks, polls, questions) from /api/community.
-   Reading is public. Posting, reactions, votes, comments and saving need sign-in (the same customer account as
-   checkout). New posts are published after the owner approves them in Admin → Community. All counts are real. */
+   Every view opens without signing in. Sending a post, reactions, votes, comments and saving need the customer
+   account (same as checkout): a small box asks for it, and what was written is kept for after sign-in. New posts are published after the owner approves them in Admin → Community. All counts are real. */
 (function (g) {
   "use strict";
   var doc = g.document;
@@ -26,11 +26,28 @@
   function href(r) { return typeof g.siteHref === "function" ? g.siteHref(r) : r; }
   function session() { return auth && auth.getSession ? auth.getSession() : null; }
   function token() { var s = session(); return s && s.token; }
-  function requireLogin() {
+  function signinHref(next) { return "/signin?next=" + encodeURIComponent(next || "/community"); }
+  /* Signed out: a small box asks for sign-in; the page stays where it is. "next" is where sign-in returns to. */
+  var askFrom = null;
+  function requireLogin(why, next) {
     if (token()) return true;
-    g.location.href = "/signin?next=" + encodeURIComponent(g.location.pathname + g.location.search);
+    $("cfAskWhy").textContent = why || "এই কাজটির জন্য একবার লগইন করতে হবে।";
+    $("cfAskGo").href = signinHref(next);
+    askFrom = doc.activeElement;
+    $("cfAsk").hidden = false; doc.body.classList.add("cf-lock");
+    $("cfAskGo").focus();
     return false;
   }
+  function closeAsk() {
+    $("cfAsk").hidden = true;
+    if ($("cfComposer").hidden && $("cfDetail").hidden && $("cfNotify").hidden) doc.body.classList.remove("cf-lock");
+    if (askFrom && askFrom.focus) askFrom.focus();
+  }
+  function postPath(id) { return "/community?post=" + encodeURIComponent(id); }
+  /* What was being written, kept in this tab only while the visitor signs in. */
+  var DRAFT = "ma_cf_draft";
+  function putDraft(d) { try { g.sessionStorage.setItem(DRAFT, JSON.stringify(d)); } catch (e) {} }
+  function takeDraft() { try { var d = JSON.parse(g.sessionStorage.getItem(DRAFT) || "null"); g.sessionStorage.removeItem(DRAFT); return d; } catch (e) { return null; } }
   function initial(name) { var t = String(name || "?").trim(); return esc(t ? t.charAt(0).toUpperCase() : "?"); }
   function ago(ms) {
     if (!ms) return "";
@@ -50,7 +67,9 @@
       .then(function (j) {
         if (j && j.error === "AUTH_REQUIRED") {
           if (auth && auth.logout) auth.logout();
-          requireLogin();
+          // an expired sign-in found while only reading stays quiet
+          if (body.action === "create") askForPost();
+          else if (/^(react|vote|save|unsave|comment)$/.test(body.action)) requireLogin("", postPath(body.postId));
         }
         return j || { ok: false };
       });
@@ -151,15 +170,31 @@
       (p.body ? '<p class="cf-text" data-cf-open="' + esc(p.id) + '">' + textHtml(p.body) + "</p>" + (p.body.length > 150 ? '<button type="button" class="cf-readmore" data-cf-open="' + esc(p.id) + '">...আরও</button>' : "") : "") +
       videoHtml(p) + photosHtml(p, false) + pollHtml(p) + productHtml(p, false) + actionsHtml(p) + "</article>";
   }
+  /* Status line (loading, errors) and the card of an empty view. */
+  function setStatus(text) { var st = $("cfStatus"); st.className = "cf-status"; st.textContent = text; st.hidden = false; }
+  var ICON = {
+    saved: '<path d="M6 4h12v17l-6-4-6 4z"/>', reels: '<rect x="3.5" y="4" width="17" height="16" rx="3"/><path d="M3.5 9h17M8 4l2 5M14 4l2 5"/><path d="m10.5 12.5 4 2.3-4 2.3z"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>', post: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/>',
+    bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5h4"/>'
+  };
+  function emptyHtml(icon, title, text, buttons) {
+    return '<span class="cf-empty-ico"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICON[icon] + "</svg></span><strong>" + title + "</strong><p>" + text + '</p><div class="cf-empty-go">' + buttons + "</div>";
+  }
+  function goBtn(attr, label, light) { return '<button type="button" class="cf-create' + (light ? " is-light" : "") + '" ' + attr + ">" + label + "</button>"; }
+  function loginBtn() { return token() ? "" : '<a class="cf-create is-light" href="' + signinHref() + '">লগইন করুন</a>'; }
+  function showEmpty() {
+    var st = $("cfStatus");
+    st.className = "cf-status cf-empty"; st.hidden = false;
+    st.innerHTML = state.tab === "saved" ? emptyHtml("saved", "এখনো কিছু সেভ করেননি", "পোস্টের সেভ আইকনে চাপলে পোস্টটি এখানে থাকবে।", goBtn('data-cf-view="feed"', "ফিড দেখুন") + loginBtn()) :
+      state.q ? emptyHtml("search", "এই খোঁজে কোনো পোস্ট নেই", "অন্য শব্দ দিয়ে খুঁজে দেখুন।", goBtn('data-cf-view="feed"', "সব পোস্ট দেখুন")) :
+      state.view === "reels" ? emptyHtml("reels", "এখনো কোনো রিল নেই", "আনবক্সিং বা স্টাইলিংয়ের ছোট ভিডিও দিয়ে প্রথম রিলটা আপনিই দিন।", goBtn('data-cf-compose="look"', "+ প্রথম রিল দিন") + goBtn('data-cf-view="explore"', "লুক দেখুন", true)) :
+      emptyHtml("post", "এখনো কোনো পোস্ট প্রকাশ হয়নি", "নিজের লুক, রিভিউ বা প্রশ্ন দিয়ে প্রথম পোস্টটা আপনিই দিন।", goBtn('data-cf-compose="' + (/^(look|poll|question)$/.test(state.tab) ? state.tab : "review") + '"', "+ পোস্ট দিন"));
+  }
   function renderFeed() {
     var asGrid = state.view === "explore" && state.mode === "grid";
     $("cfGrid").className = "cf-feed" + (asGrid ? " is-grid" : state.view === "reels" ? " is-reels" : "");
     $("cfGrid").innerHTML = state.posts.map(asGrid ? tile : card).join("");
-    var empty = !state.posts.length;
-    $("cfStatus").textContent = empty
-      ? (state.view === "reels" ? "এখনো কোনো রিল নেই। আনবক্সিং বা স্টাইলিংয়ের ছোট ভিডিও দিয়ে প্রথম রিলটা আপনিই দিন!" : state.tab === "saved" ? "এখনো কিছু সেভ করেননি। পোস্টের 🔖 চাপলে এখানে থাকবে।" : state.q ? "এই খোঁজে কোনো পোস্ট নেই।" : "এখনো কোনো পোস্ট প্রকাশ হয়নি। প্রথম পোস্টটা আপনিই দিন!")
-      : "";
-    $("cfStatus").hidden = !empty;
+    if (state.posts.length) $("cfStatus").hidden = true; else showEmpty();
     $("cfMoreWrap").hidden = !state.next;
     $("cfMoreNote").textContent = state.total ? state.posts.length + " / " + state.total + " পোস্ট দেখানো হচ্ছে" : "";
   }
@@ -195,7 +230,6 @@
     Array.prototype.forEach.call(doc.querySelectorAll(".cf-side [data-cf-view], .cf-bnav [data-cf-view]"), function (b) { b.classList.toggle("is-active", b.getAttribute("data-cf-view") === now); });
   }
   function showView(view, q) {
-    if (view === "saved" && !requireLogin()) return;
     state.view = view === "saved" ? "feed" : view;
     setTab(view === "saved" ? "saved" : "all");
     state.q = q || "";
@@ -228,10 +262,10 @@
       var what = n.type === "reply" ? "<b>" + esc(n.name) + "</b> মন্তব্য করেছেন: " + esc(n.text) : n.type === "reaction" ? "আপনার পোস্টে <b>" + n.count + "</b>টি রিঅ্যাকশন" :
         n.status === "approved" ? "আপনার পোস্ট <b>প্রকাশ হয়েছে</b>" : "আপনার পোস্ট প্রকাশ করা হয়নি";
       return '<button type="button" class="cf-note" ' + (n.type === "status" && n.status !== "approved" ? "disabled" : 'data-cf-open="' + esc(n.postId) + '"') + "><span>" + what + "</span><small>" + (n.post ? esc(n.post) + " · " : "") + esc(ago(n.at)) + "</small></button>";
-    }).join("") : '<p class="cf-status">এখানে নতুন কিছু নেই।</p>';
+    }).join("") : '<div class="cf-status cf-empty is-plain">' + (token() ? emptyHtml("bell", "এখানে নতুন কিছু নেই", "আপনার পোস্টে মন্তব্য বা রিঅ্যাকশন এলে এখানে দেখাবে।", "") :
+      emptyHtml("bell", "এখানে নতুন কিছু নেই", "লগইন করলে আপনার পোস্টের মন্তব্য, রিঅ্যাকশন ও খবর এখানে দেখাবে।", loginBtn())) + "</div>";
   }
   function openNotes() {
-    if (!requireLogin()) return;
     $("cfNotify").hidden = false; doc.body.classList.add("cf-lock");
     $("cfNotifyList").innerHTML = '<p class="cf-status">লোড হচ্ছে…</p>';
     loadNotes().then(function () {
@@ -253,15 +287,15 @@
   var loadNo = 0;
   function load(append) {
     var no = ++loadNo; // a slow answer for an earlier tab is dropped
-    if (!append) { state.posts = []; state.next = ""; $("cfStatus").hidden = false; $("cfStatus").textContent = "লোড হচ্ছে…"; }
+    if (!append) { state.posts = []; state.next = ""; $("cfGrid").innerHTML = ""; $("cfMoreWrap").hidden = true; setStatus("লোড হচ্ছে…"); }
     if (state.tab === "saved") {
-      if (!requireLogin()) return;
+      if (!token()) { state.total = 0; renderFeed(); return; }
       return api({ action: "saved" }).then(function (j) {
         if (no !== loadNo) return;
         state.posts = j.ok ? j.posts || [] : [];
         state.total = state.posts.length;
         return loadState(state.posts.map(function (p) { return p.id; }));
-      }).then(function () { if (no === loadNo) renderFeed(); }).catch(function () { $("cfStatus").textContent = "লোড হয়নি। আবার চেষ্টা করুন।"; });
+      }).then(function () { if (no === loadNo) renderFeed(); }).catch(function () { if (no === loadNo) setStatus("লোড হয়নি। আবার চেষ্টা করুন।"); });
     }
     var qs = "?tab=" + encodeURIComponent(state.tab) + (state.q ? "&q=" + encodeURIComponent(state.q) : "") + (state.view === "explore" ? "&media=" + state.media : state.view === "reels" ? "&media=video" : "") + (append && state.next ? "&cursor=" + encodeURIComponent(state.next) : "");
     return fetch(API + qs).then(function (r) { return r.json(); }).then(function (j) {
@@ -274,7 +308,7 @@
       if (!append && j.stories) renderStories(j.stories);
       if (!append) renderSide(j);
       return loadState(page.map(function (p) { return p.id; }));
-    }).then(function () { if (no === loadNo) renderFeed(); }).catch(function () { if (no !== loadNo) return; $("cfStatus").hidden = false; $("cfStatus").textContent = "ফিড লোড হয়নি। একটু পরে আবার চেষ্টা করুন।"; });
+    }).then(function () { if (no === loadNo) renderFeed(); }).catch(function () { if (no !== loadNo) return; setStatus("ফিড লোড হয়নি। একটু পরে আবার চেষ্টা করুন।"); });
   }
   function loadMine() {
     if (!token()) return;
@@ -297,7 +331,7 @@
     if (state.detail && state.detail.id === id) renderDetail();
   }
   function react(id, reaction) {
-    if (!requireLogin()) return;
+    if (!requireLogin("রিঅ্যাকশন দিতে একবার লগইন করতে হবে।", postPath(id))) return;
     var p = state.byId[id];
     if (!p) return;
     var prev = state.mine.reactions[id] || "";
@@ -310,7 +344,7 @@
     });
   }
   function vote(id, option) {
-    if (!requireLogin()) return;
+    if (!requireLogin("ভোট দিতে একবার লগইন করতে হবে।", postPath(id))) return;
     var p = state.byId[id];
     api({ action: "vote", postId: id, option: option }).then(function (j) {
       if (!j.ok) { toast(ERR[j.error] || "ভোট হয়নি।"); return; }
@@ -319,7 +353,7 @@
     });
   }
   function save(id) {
-    if (!requireLogin()) return;
+    if (!requireLogin("পোস্ট সেভ করে রাখতে একবার লগইন করতে হবে।", postPath(id))) return;
     var on = !state.mine.saved[id];
     api({ action: on ? "save" : "unsave", postId: id }).then(function (j) {
       if (!j.ok) return;
@@ -379,7 +413,8 @@
     ev.preventDefault();
     var input = ev.target.elements.comment;
     var p = state.detail;
-    if (!p || !input.value.trim() || !requireLogin()) return;
+    if (!p || !input.value.trim()) return;
+    if (!token()) { putDraft({ post: p.id, comment: input.value }); requireLogin("মন্তব্য পাঠাতে একবার লগইন করতে হবে। আপনার লেখাটা থেকে যাবে।", postPath(p.id)); return; }
     var btn = ev.target.querySelector("button"); btn.disabled = true;
     api({ action: "comment", postId: p.id, body: input.value.trim() }).then(function (j) {
       btn.disabled = false;
@@ -404,8 +439,25 @@
     $("cfBody").placeholder = kind === "poll" ? "আপনার প্রশ্ন লিখুন (যেমন: বিয়ের দাওয়াতে কোন ফেব্রিক ভালো লাগে?)" :
       kind === "question" ? "সাইজ, ফেব্রিক বা স্টাইলিং নিয়ে প্রশ্ন লিখুন…" : "আপনার সৎ মতামত, সাইজের পরামর্শ বা স্টাইলিং আইডিয়া লিখুন…";
   }
+  /* Sending needs the account: the whole form is kept and comes back after sign-in. */
+  function askForPost(why) {
+    var f = $("cfComposeForm").elements, d = { kind: compose.kind, video: compose.video, product: compose.product, orderId: compose.orderId, tag: compose.tag, fields: {} };
+    DRAFT_FIELDS.forEach(function (k) { d.fields[k] = f[k].value; });
+    d.photos = compose.photos.map(function (p) { return p.url; }).filter(Boolean);
+    putDraft(d);
+    requireLogin(why || "পোস্ট পাঠাতে একবার লগইন করতে হবে। আপনার লেখা ও ছবি থেকে যাবে।", "/community?compose=draft");
+  }
+  var DRAFT_FIELDS = ["body", "size", "opt0", "opt1", "opt2", "opt3"];
+  function restorePost(d) {
+    var f = $("cfComposeForm").elements;
+    openComposer(KIND_LABEL[d.kind] ? d.kind : "review");
+    DRAFT_FIELDS.forEach(function (k) { f[k].value = d.fields[k] || ""; });
+    compose.photos = (d.photos || []).map(function (u) { return { preview: u, url: u }; });
+    renderThumbs();
+    if (d.video) { compose.video = d.video; showVideo('<span>✓ ভিডিও যোগ করা আছে</span><button type="button" class="cf-link" data-cf-unvideo="1">সরান</button>'); }
+    if (d.tag) { setTag({ product: d.tag, orderId: d.orderId }); }
+  }
   function openComposer(kind) {
-    if (!requireLogin()) return;
     setKind(kind || "review");
     $("cfComposer").hidden = false; doc.body.classList.add("cf-lock");
     $("cfFormMsg").textContent = "";
@@ -495,7 +547,13 @@
     all.forEach(function (p) { var pn = String(p.name).toLowerCase(); if (pn.length > bestLen && n.indexOf(pn) !== -1) { best = p; bestLen = pn.length; } });
     return best;
   }
+  $("cfVideo").addEventListener("click", function (ev) {
+    if (token()) return;
+    ev.preventDefault(); // the video upload needs the account
+    if (!compose.uploading) askForPost("ভিডিও দিতে একবার লগইন করতে হবে। আপনার লেখা ও ছবি থেকে যাবে।");
+  });
   $("cfPickOrder").addEventListener("click", function () {
+    if (!token()) { if (!compose.uploading) askForPost("নিজের অর্ডার দেখতে একবার লগইন করতে হবে। আপনার লেখা ও ছবি থেকে যাবে।"); return; }
     var box = $("cfOrders");
     if (!box.hidden) { box.hidden = true; return; }
     box.hidden = false; box.innerHTML = '<p class="cf-hint">আপনার অর্ডার আনা হচ্ছে…</p>';
@@ -519,6 +577,7 @@
   }
   function setTag(order) {
     compose.orderId = order ? String(order.orderId || "") : "";
+    compose.tag = order ? String(order.product || "") : "";
     var p = order ? catalogMatch(order.product) : null;
     compose.product = p ? { id: p.id, name: p.name, image: wornImage(p, order.product) || p.imageCard || p.image || "", price: p.price || 0 } : null;
     var tagged = $("cfTagged");
@@ -530,6 +589,7 @@
     ev.preventDefault();
     var f = ev.target, msg = $("cfFormMsg");
     if (compose.uploading) { msg.textContent = "আপলোড শেষ হওয়া পর্যন্ত একটু অপেক্ষা করুন।"; return; }
+    if (!token()) { askForPost(); return; }
     var post = { kind: compose.kind, body: f.elements.body.value.trim(), photos: compose.photos.map(function (p) { return p.url; }).filter(Boolean),
       product: compose.product, orderId: compose.orderId };
     if (compose.video && (compose.kind === "review" || compose.kind === "look")) post.video = compose.video;
@@ -600,7 +660,7 @@
     if (t.hasAttribute("data-cf-unphoto")) { compose.photos.splice(parseInt(t.getAttribute("data-cf-unphoto"), 10), 1); renderThumbs(); return; }
     if (t.hasAttribute("data-cf-order")) { setTag(($("cfOrders")._orders || [])[parseInt(t.getAttribute("data-cf-order"), 10)]); return; }
     if (t.hasAttribute("data-cf-untag")) { setTag(null); return; }
-    if (t.hasAttribute("data-cf-close")) { var c = t.getAttribute("data-cf-close"); if (c === "composer") closeComposer(); else if (c === "notify") closeNotes(); else closeDetail(); return; }
+    if (t.hasAttribute("data-cf-close")) { var c = t.getAttribute("data-cf-close"); if (c === "ask") closeAsk(); else if (c === "composer") closeComposer(); else if (c === "notify") closeNotes(); else closeDetail(); return; }
     if (t.hasAttribute("data-cf-search")) { var s = $("cfSearch"); s.hidden = !s.hidden; if (!s.hidden) s.elements.q.focus(); return; }
     if (t.hasAttribute("data-cf-tab")) {
       setTab(t.getAttribute("data-cf-tab"));
@@ -614,7 +674,7 @@
   $("cfExSearch").addEventListener("submit", function (ev) { ev.preventDefault(); state.q = ev.target.elements.q.value.trim(); load(false); });
   doc.addEventListener("keydown", function (ev) {
     if (ev.key !== "Escape") return;
-    if (!$("cfNotify").hidden) closeNotes(); else if (!$("cfComposer").hidden) closeComposer(); else if (!$("cfDetail").hidden) closeDetail();
+    if (!$("cfAsk").hidden) closeAsk(); else if (!$("cfNotify").hidden) closeNotes(); else if (!$("cfComposer").hidden) closeComposer(); else if (!$("cfDetail").hidden) closeDetail();
   });
 
   var s0 = session();
@@ -635,8 +695,16 @@
   loadMine();
   var deep = null;
   try { deep = new URLSearchParams(g.location.search).get("post"); } catch (e) {}
-  if (deep && /^[A-Za-z0-9-]{3,40}$/.test(deep)) openDetail(deep);
-  // "আপনার ছবি দিন" on the home page: open the composer (signed-out visitors go to sign-in first and come back here).
+  var draft = takeDraft();
+  if (deep && /^[A-Za-z0-9-]{3,40}$/.test(deep)) {
+    openDetail(deep);
+    if (draft && draft.post === deep) $("cfCommentForm").elements.comment.value = draft.comment || "";
+  }
+  if (/[?&]compose=draft(&|$)/.test(g.location.search)) {
+    if (draft && draft.fields) restorePost(draft);
+    try { g.history.replaceState(null, "", "/community"); } catch (e) {}
+  }
+  // "আপনার ছবি দিন" on the home page: open the composer.
   var want = /[?&]compose=(look|review)(&|$)/.exec(g.location.search);
   if (want) openComposer(want[1]);
 })(window);

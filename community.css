@@ -257,3 +257,17 @@ body.cf-lock { overflow: hidden; }
 .community-page { padding-top: 0 !important; margin: 0; }
 body.community-page main#maCommunity { margin-top: 0 !important; } /* site-footer.css adds 20px above main */
 @media (max-width: 768px) { .cf-ex-search input, .cf-search input, .cf-comment-bar input, .cf-sheet-card textarea, .cf-poll-edit input { font-size: 16px; } } /* smaller text makes iPhone zoom in */
+
+/* Empty views and the sign-in box */
+.cf-status.cf-empty { margin: 0; padding: 32px 20px; background: #fff; border: 1px solid #e2e2e2; border-radius: 18px; display: flex; flex-direction: column; align-items: center; }
+.cf-status.cf-empty.is-plain { border: 0; padding: 56px 12px; }
+.cf-empty-ico { width: 52px; height: 52px; border-radius: 50%; background: #f2f2f1; color: #777; display: inline-flex; align-items: center; justify-content: center; }
+.cf-empty strong { margin-top: 14px; font-size: 16px; color: #111; }
+.cf-empty p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: #666; }
+.cf-empty-go { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 16px; } .cf-empty-go:empty { display: none; }
+.cf-create.is-light { background: #efefef; color: #222; text-decoration: none; }
+@media (min-width: 700px) { .cf-ask .cf-sheet-card { max-width: 380px; } }
+.cf-ask .cf-sheet-card { padding-top: 24px; text-align: center; gap: 10px; }
+.cf-ask h2 { margin: 0; font-size: 19px; } .cf-ask p { margin: 0 0 8px; font-size: 15px; line-height: 1.65; color: #555; }
+.cf-ask .cf-submit { text-decoration: none; }
+.cf-ask-no { min-height: 44px; border: 0; background: none; color: #555; font: 600 14px "Hind Siliguri", system-ui, sans-serif; cursor: pointer; }
