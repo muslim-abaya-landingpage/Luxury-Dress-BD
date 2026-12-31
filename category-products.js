@@ -507,7 +507,7 @@ window.CATEGORY_PRODUCTS = {
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
       colorVariants: [{"color":"black","colorLabel":"BLACK","image":"https://images.muslimabaya.com/images/uploads/new-product-1797247556022-0-3c5284f7b7253087b139.webp"},{"color":"royal-blue","colorLabel":"Royal Blue","image":"https://images.muslimabaya.com/images/uploads/elegant-dubai-silk-long-shirt-for-women-1798311742981-1-dbff151ef754dfb84a5a.webp"}],
-      bodySizes: ["44","48","50","52"],
+      bodySizes: ["42","44","48","50","52"],
       sleeveSizes: ["18"],
       dressLengths: ["48"],
       palazzoLengths: ["40"],
