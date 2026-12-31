@@ -1400,20 +1400,17 @@ function runSafetyBackupNow() {
   try {
     var src = SpreadsheetApp.getActiveSpreadsheet();
     if (!src) return { ok: false, error: 'NO_SOURCE_SHEET' };
-    var stamp = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH-mm-ss');
-    // Native workbook copy preserves images, formulas and formatting. Never clear an older backup.
-    var backup = src.copy('Luxury Dress Safety Backup ' + stamp);
-    if (!backup || src.getId() === backup.getId()) throw new Error('BACKUP_COPY_FAILED');
-    var copied = [], totalRows = 0;
-    src.getSheets().forEach(function(source) {
-      var target = backup.getSheetByName(source.getName());
-      if (!target || source.getLastRow() !== target.getLastRow() || source.getLastColumn() !== target.getLastColumn()) {
-        throw new Error('BACKUP_VERIFICATION_FAILED');
+    var result = null;
+    for (var attempt = 1; !result; attempt++) {
+      try {
+        result = makeVerifiedBackupCopy_(src);
+      } catch (err) {
+        if (attempt >= 2) throw err;
+        console.log('SAFETY_BACKUP_RETRY ' + String(err && err.message || err));
+        Utilities.sleep(5000);
       }
-      var rows = Math.max(0, source.getLastRow() - 1);
-      copied.push({ name: source.getName(), rows: rows });
-      totalRows += rows;
-    });
+    }
+    var backup = result.backup, copied = result.copied, totalRows = result.totalRows;
     // Publish the new backup pointer only after every source tab has been verified.
     var props = PropertiesService.getScriptProperties();
     props.setProperties({ SAFETY_BACKUP_SPREADSHEET_ID: backup.getId(), OPS_LAST_BACKUP_AT: new Date().toISOString() });
@@ -1422,6 +1419,39 @@ function runSafetyBackupNow() {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Copies the workbook and checks that no tab lost rows or columns. Customers keep writing to the live
+ * sheet meanwhile, so each tab is measured before the copy, and again only if the copy differs: a good
+ * copy lies between the two. Comparing with the live sheet alone failed good backups (1 Jan 2027).
+ */
+function makeVerifiedBackupCopy_(src) {
+  var before = src.getSheets().map(function(sheet) {
+    return { name: sheet.getName(), rows: sheet.getLastRow(), cols: sheet.getLastColumn() };
+  });
+  var stamp = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH-mm-ss');
+  // Native workbook copy preserves images, formulas and formatting. Never clear an older backup.
+  var backup = src.copy('Luxury Dress Safety Backup ' + stamp);
+  if (!backup || src.getId() === backup.getId()) throw new Error('BACKUP_COPY_FAILED');
+  var copied = [], totalRows = 0;
+  before.forEach(function(was) {
+    var target = backup.getSheetByName(was.name);
+    var rows = target ? target.getLastRow() : -1, cols = target ? target.getLastColumn() : -1;
+    if (rows !== was.rows || cols !== was.cols) {
+      var live = src.getSheetByName(was.name);
+      if (!target && !live) return; // the tab was deleted or renamed while the backup ran
+      var liveRows = live ? live.getLastRow() : was.rows, liveCols = live ? live.getLastColumn() : was.cols;
+      if (!target || rows < Math.min(was.rows, liveRows) || rows > Math.max(was.rows, liveRows) ||
+          cols < Math.min(was.cols, liveCols) || cols > Math.max(was.cols, liveCols)) {
+        throw new Error('BACKUP_VERIFICATION_FAILED: ' + was.name + ' | copy ' + (target ? rows + 'x' + cols : 'missing') +
+          ' | before ' + was.rows + 'x' + was.cols + ' | now ' + liveRows + 'x' + liveCols);
+      }
+    }
+    copied.push({ name: was.name, rows: Math.max(0, rows - 1) });
+    totalRows += Math.max(0, rows - 1);
+  });
+  return { backup: backup, copied: copied, totalRows: totalRows };
 }
 
 function runSafetyBackupNowFromMenu() {

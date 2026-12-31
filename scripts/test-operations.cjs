@@ -203,7 +203,7 @@ const backupFunction=backend.slice(backend.indexOf('function runSafetyBackupNow(
 let published=null,released=0,copies=0,badCopy=false;
 const sourceTabs=[{getName:()=> 'Online Order',getLastRow:()=>53,getLastColumn:()=>40},{getName:()=> 'StockVariants',getLastRow:()=>4,getLastColumn:()=>10}];
 const backupCopy={getId:()=> 'new-backup',getUrl:()=> 'https://docs.google.com/spreadsheets/d/new-backup',getSheetByName:name=>badCopy?null:sourceTabs.find(s=>s.getName()===name)};
-const bc={console:{log:()=>{}},Date,JSON,Math,Error,LockService:{getUserLock:()=>({tryLock:()=>true,releaseLock:()=>released++})},SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=> 'source',getSheets:()=>sourceTabs,copy:()=>{copies++;return backupCopy;}})},Utilities:{formatDate:()=> '2026-10-16 07-20-00'},PropertiesService:{getScriptProperties:()=>({setProperties:p=>{published=p;}})}};
+const bc={console:{log:()=>{}},Date,JSON,Math,Error,LockService:{getUserLock:()=>({tryLock:()=>true,releaseLock:()=>released++})},SpreadsheetApp:{getActiveSpreadsheet:()=>({getId:()=> 'source',getSheets:()=>sourceTabs,getSheetByName:name=>sourceTabs.find(s=>s.getName()===name)||null,copy:()=>{copies++;return backupCopy;}})},Utilities:{formatDate:()=> '2026-10-16 07-20-00',sleep:()=>{}},PropertiesService:{getScriptProperties:()=>({setProperties:p=>{published=p;}})}};
 vm.createContext(bc);vm.runInContext(backupFunction,bc);
 assert.equal(bc.runSafetyBackupNow().totalRows,55);assert.equal(copies,1);assert.equal(published.SAFETY_BACKUP_SPREADSHEET_ID,'new-backup');assert.ok(published.OPS_LAST_BACKUP_AT);assert.equal(released,1);
 published=null;badCopy=true;assert.throws(()=>bc.runSafetyBackupNow(),/BACKUP_VERIFICATION_FAILED/);assert.equal(published,null);assert.equal(released,2);

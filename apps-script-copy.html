@@ -1401,20 +1401,17 @@ function runSafetyBackupNow() {
   try {
     var src = SpreadsheetApp.getActiveSpreadsheet();
     if (!src) return { ok: false, error: 'NO_SOURCE_SHEET' };
-    var stamp = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH-mm-ss');
-    // Native workbook copy preserves images, formulas and formatting. Never clear an older backup.
-    var backup = src.copy('Luxury Dress Safety Backup ' + stamp);
-    if (!backup || src.getId() === backup.getId()) throw new Error('BACKUP_COPY_FAILED');
-    var copied = [], totalRows = 0;
-    src.getSheets().forEach(function(source) {
-      var target = backup.getSheetByName(source.getName());
-      if (!target || source.getLastRow() !== target.getLastRow() || source.getLastColumn() !== target.getLastColumn()) {
-        throw new Error('BACKUP_VERIFICATION_FAILED');
+    var result = null;
+    for (var attempt = 1; !result; attempt++) {
+      try {
+        result = makeVerifiedBackupCopy_(src);
+      } catch (err) {
+        if (attempt >= 2) throw err;
+        console.log('SAFETY_BACKUP_RETRY ' + String(err &amp;&amp; err.message || err));
+        Utilities.sleep(5000);
       }
-      var rows = Math.max(0, source.getLastRow() - 1);
-      copied.push({ name: source.getName(), rows: rows });
-      totalRows += rows;
-    });
+    }
+    var backup = result.backup, copied = result.copied, totalRows = result.totalRows;
     // Publish the new backup pointer only after every source tab has been verified.
     var props = PropertiesService.getScriptProperties();
     props.setProperties({ SAFETY_BACKUP_SPREADSHEET_ID: backup.getId(), OPS_LAST_BACKUP_AT: new Date().toISOString() });
@@ -1423,6 +1420,39 @@ function runSafetyBackupNow() {
   } finally {
     lock.releaseLock();
   }
+}
+
+/**
+ * Copies the workbook and checks that no tab lost rows or columns. Customers keep writing to the live
+ * sheet meanwhile, so each tab is measured before the copy, and again only if the copy differs: a good
+ * copy lies between the two. Comparing with the live sheet alone failed good backups (1 Jan 2027).
+ */
+function makeVerifiedBackupCopy_(src) {
+  var before = src.getSheets().map(function(sheet) {
+    return { name: sheet.getName(), rows: sheet.getLastRow(), cols: sheet.getLastColumn() };
+  });
+  var stamp = Utilities.formatDate(new Date(), 'Asia/Dhaka', 'yyyy-MM-dd HH-mm-ss');
+  // Native workbook copy preserves images, formulas and formatting. Never clear an older backup.
+  var backup = src.copy('Luxury Dress Safety Backup ' + stamp);
+  if (!backup || src.getId() === backup.getId()) throw new Error('BACKUP_COPY_FAILED');
+  var copied = [], totalRows = 0;
+  before.forEach(function(was) {
+    var target = backup.getSheetByName(was.name);
+    var rows = target ? target.getLastRow() : -1, cols = target ? target.getLastColumn() : -1;
+    if (rows !== was.rows || cols !== was.cols) {
+      var live = src.getSheetByName(was.name);
+      if (!target &amp;&amp; !live) return; // the tab was deleted or renamed while the backup ran
+      var liveRows = live ? live.getLastRow() : was.rows, liveCols = live ? live.getLastColumn() : was.cols;
+      if (!target || rows &lt; Math.min(was.rows, liveRows) || rows > Math.max(was.rows, liveRows) ||
+          cols &lt; Math.min(was.cols, liveCols) || cols > Math.max(was.cols, liveCols)) {
+        throw new Error('BACKUP_VERIFICATION_FAILED: ' + was.name + ' | copy ' + (target ? rows + 'x' + cols : 'missing') +
+          ' | before ' + was.rows + 'x' + was.cols + ' | now ' + liveRows + 'x' + liveCols);
+      }
+    }
+    copied.push({ name: was.name, rows: Math.max(0, rows - 1) });
+    totalRows += Math.max(0, rows - 1);
+  });
+  return { backup: backup, copied: copied, totalRows: totalRows };
 }
 
 function runSafetyBackupNowFromMenu() {
@@ -16986,10 +17016,10 @@ function getOrderSyncStatus_() {
 /**
  * Health of the last 24 h from the automation log. A sync error that a later sync recovered from
  * (Google's short outages) is counted but does not fail the check; it fails only when the latest sync
- * failed, no sync succeeded for over an hour, or a backup failed.
+ * failed, no sync succeeded for over an hour, or the latest backup failed.
  */
 function summarizeAutomationHealth_(rows, cutoff, now) {
-  var syncOk = 0, syncError = 0, backupOk = 0, backupError = 0, lastSyncOkAt = 0, lastSyncStatus = '';
+  var syncOk = 0, syncError = 0, backupOk = 0, backupError = 0, lastSyncOkAt = 0, lastSyncStatus = '', lastBackupStatus = '';
   for (var i = 1; i &lt; rows.length; i++) {
     var when = rows[i][0] instanceof Date ? rows[i][0].getTime() : 0;
     if (when &lt; cutoff) continue;
@@ -17002,11 +17032,12 @@ function summarizeAutomationHealth_(rows, cutoff, now) {
     }
     if (type === 'BACKUP' &amp;&amp; status === 'OK') backupOk++;
     if (type === 'BACKUP' &amp;&amp; status !== 'OK') backupError++;
+    if (type === 'BACKUP') lastBackupStatus = status;
   }
   var staleSync = !lastSyncOkAt || now - lastSyncOkAt > 60 * 60 * 1000;
   var unrecovered = lastSyncStatus !== '' &amp;&amp; lastSyncStatus !== 'OK';
   return {
-    ok: !unrecovered &amp;&amp; !staleSync &amp;&amp; backupError === 0,
+    ok: !unrecovered &amp;&amp; !staleSync &amp;&amp; (lastBackupStatus === '' || lastBackupStatus === 'OK'),
     syncOk: syncOk,
     syncError: syncError,
     syncErrorRecovered: unrecovered ? Math.max(0, syncError - 1) : syncError,
@@ -17032,12 +17063,19 @@ function scanAndAlertAutomationErrors() {
   var rows = log.getDataRange().getValues();
   var cutoff = Date.now() - 24 * 60 * 60 * 1000;
   var errors = [];
+  // These types report a state, so only their latest result counts: an error that a later run fixed
+  // stays in the log but is not alerted. Every other type is a single event and is always alerted.
+  var latest = { SYNC: 0, BACKUP: 0, VERIFY: 0 };
+  for (var j = 1; j &lt; rows.length; j++) {
+    if (latest.hasOwnProperty(String(rows[j][1] || ''))) latest[String(rows[j][1])] = j;
+  }
 
   for (var i = 1; i &lt; rows.length; i++) {
     var when = parseAutomationLogDate_(rows[i][0]);
     var type = String(rows[i][1] || '');
     var status = String(rows[i][2] || '');
     if (!when || when.getTime() &lt; cutoff || status !== 'ERROR') continue;
+    if (i &lt; (latest[type] || 0) &amp;&amp; (type === 'VERIFY' || String(rows[latest[type]][2] || '') === 'OK')) continue;
     errors.push({
       timestamp: Utilities.formatDate(when, 'Asia/Dhaka', 'dd-MM-yyyy HH:mm:ss'),
       type: type,

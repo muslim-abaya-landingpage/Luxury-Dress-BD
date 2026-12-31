@@ -1049,10 +1049,10 @@ function getOrderSyncStatus_() {
 /**
  * Health of the last 24 h from the automation log. A sync error that a later sync recovered from
  * (Google's short outages) is counted but does not fail the check; it fails only when the latest sync
- * failed, no sync succeeded for over an hour, or a backup failed.
+ * failed, no sync succeeded for over an hour, or the latest backup failed.
  */
 function summarizeAutomationHealth_(rows, cutoff, now) {
-  var syncOk = 0, syncError = 0, backupOk = 0, backupError = 0, lastSyncOkAt = 0, lastSyncStatus = '';
+  var syncOk = 0, syncError = 0, backupOk = 0, backupError = 0, lastSyncOkAt = 0, lastSyncStatus = '', lastBackupStatus = '';
   for (var i = 1; i < rows.length; i++) {
     var when = rows[i][0] instanceof Date ? rows[i][0].getTime() : 0;
     if (when < cutoff) continue;
@@ -1065,11 +1065,12 @@ function summarizeAutomationHealth_(rows, cutoff, now) {
     }
     if (type === 'BACKUP' && status === 'OK') backupOk++;
     if (type === 'BACKUP' && status !== 'OK') backupError++;
+    if (type === 'BACKUP') lastBackupStatus = status;
   }
   var staleSync = !lastSyncOkAt || now - lastSyncOkAt > 60 * 60 * 1000;
   var unrecovered = lastSyncStatus !== '' && lastSyncStatus !== 'OK';
   return {
-    ok: !unrecovered && !staleSync && backupError === 0,
+    ok: !unrecovered && !staleSync && (lastBackupStatus === '' || lastBackupStatus === 'OK'),
     syncOk: syncOk,
     syncError: syncError,
     syncErrorRecovered: unrecovered ? Math.max(0, syncError - 1) : syncError,
@@ -1095,12 +1096,19 @@ function scanAndAlertAutomationErrors() {
   var rows = log.getDataRange().getValues();
   var cutoff = Date.now() - 24 * 60 * 60 * 1000;
   var errors = [];
+  // These types report a state, so only their latest result counts: an error that a later run fixed
+  // stays in the log but is not alerted. Every other type is a single event and is always alerted.
+  var latest = { SYNC: 0, BACKUP: 0, VERIFY: 0 };
+  for (var j = 1; j < rows.length; j++) {
+    if (latest.hasOwnProperty(String(rows[j][1] || ''))) latest[String(rows[j][1])] = j;
+  }
 
   for (var i = 1; i < rows.length; i++) {
     var when = parseAutomationLogDate_(rows[i][0]);
     var type = String(rows[i][1] || '');
     var status = String(rows[i][2] || '');
     if (!when || when.getTime() < cutoff || status !== 'ERROR') continue;
+    if (i < (latest[type] || 0) && (type === 'VERIFY' || String(rows[latest[type]][2] || '') === 'OK')) continue;
     errors.push({
       timestamp: Utilities.formatDate(when, 'Asia/Dhaka', 'dd-MM-yyyy HH:mm:ss'),
       type: type,
