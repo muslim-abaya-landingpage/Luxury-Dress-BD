@@ -21,6 +21,7 @@
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
   <link rel="stylesheet" href="admin-order-settings.css?v=20261211-page1">
   <link rel="stylesheet" href="admin-suite.css?v=1">
+<style>#customer-rule .os-section-head{grid-column:1/-1}#customer-rule .pn-btn{margin-top:10px;min-height:42px}#customer-rule ul{margin:0;padding:0;list-style:none}#customer-rule li{margin:0 0 6px}#customer-rule h4{margin:16px 0 4px}#crResult p{margin:12px 0}</style>
 </head>
 <body class="adm-body ms-page os-page">
   <div class="adm-shell">
@@ -148,7 +149,16 @@
               <article class="os-card"><div class="os-card-top"><div><h3>Courier protection</h3><p>ঝুঁকিপূর্ণ কাস্টমারের অর্ডার ম্যানুয়াল যাচাইয়ে রাখা</p></div><label class="os-switch"><input type="checkbox" name="courierProtection"><span></span></label></div><div class="os-field"><label for="courierSuccessRatio">Minimum delivery success ratio (%)</label><input id="courierSuccessRatio" name="courierSuccessRatio" type="number" min="0" max="100" value="50" required></div></article>
             </div>
           </section>
-          <section id="advance-payment" class="os-section"><div class="os-section-head"><div><h2>Advance payment</h2><p>চেকআউটে কাস্টমার এখন কত টাকা দেবে — যেগুলো চালু থাকবে শুধু সেগুলোই দেখাবে</p></div></div> <div class="os-grid"> <article class="os-card"><div class="os-card-top"><div><h3>Cash on delivery (0%)</h3><p>অগ্রিম ছাড়া, পুরো টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="codAllowed" checked><span></span></label></div><div class="os-foot">কুইক-অর্ডার পপআপ ও ল্যান্ডিং পেজ সবসময় COD-ই থাকবে</div></article> <article class="os-card"><div class="os-card-top"><div><h3>Delivery charge in advance</h3><p>শুধু ডেলিভারি চার্জ আগে, বাকি টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="advanceDelivery" checked><span></span></label></div><div class="os-foot">ফ্রি ডেলিভারির অর্ডারে এই অপশন দেখাবে না</div></article> <article class="os-card"><div class="os-card-top"><div><h3>% in advance</h3><p>মোট টাকার একটি অংশ আগে</p></div><label class="os-switch"><input type="checkbox" name="advancePercentEnabled" checked><span></span></label></div><div class="os-field"><label for="advancePercent">Advance percent (5–90%)</label><input id="advancePercent" name="advancePercent" type="number" min="5" max="90" step="1" value="30" required></div></article> <article class="os-card"><div class="os-card-top"><div><h3>Full payment in advance</h3><p>পুরো টাকা আগে (100%)</p></div><label class="os-switch"><input type="checkbox" name="advanceFull" checked><span></span></label></div><div class="os-foot">অগ্রিম পেমেন্ট bKash / Nagad / ব্যাংকে, Transaction ID দিয়ে — অর্ডারে "অগ্রিম" ও "বাকি" নিজে থেকে লেখা হয়; কুরিয়ার শুধু বাকি টাকা নেবে</div></article> </div> </section> <div class="os-savebar"><span id="osMessage" role="status" aria-live="polite">পরিবর্তনগুলো Save করুন</span><button class="adm-btn adm-btn-primary" type="submit" id="osSave">Save settings</button></div>
+          <section id="customer-rule" class="os-section"><div class="os-section-head"><div><h2>Automatic customer rule</h2><p>ফোন নম্বরের আগের অর্ডার দেখে নিজে থেকেই ঠিক হয় কে অগ্রিম দেবে, কে পুরো COD পাবে</p></div></div>
+            <div class="os-grid">
+              <article class="os-card"><div class="os-card-top"><div><h3>New customers pay delivery first</h3><p>প্রথম অর্ডারে ডেলিভারি চার্জ অগ্রিম · আগে সফল ডেলিভারি থাকলে পুরো COD · ২+ ফেরত/ফেক হলে আপনার রিভিউতে</p></div><label class="os-switch"><input type="checkbox" id="crOn" aria-label="Automatic customer rule" disabled><span></span></label></div><div class="os-foot" id="crState" role="status">লোড হচ্ছে…</div></article>
+              <article class="os-card"><h3>Check or change one customer</h3>
+                <div class="os-field"><label for="crPhone">Phone number</label><input id="crPhone" type="tel" inputmode="tel" maxlength="20" placeholder="01XXXXXXXXX"></div>
+                <button type="button" class="pn-btn" id="crFind">দেখুন</button>
+                <div id="crResult" aria-live="polite"></div>
+                <div id="crList"></div></article>
+            </div></section>
+          <section id="advance-payment" class="os-section"><div class="os-section-head"><div><h2>Advance payment</h2><p>চেকআউটে কাস্টমার এখন কত টাকা দেবে — যেগুলো চালু থাকবে শুধু সেগুলোই দেখাবে</p></div></div> <div class="os-grid"> <article class="os-card"><div class="os-card-top"><div><h3>Cash on delivery (0%)</h3><p>অগ্রিম ছাড়া, পুরো টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="codAllowed" checked><span></span></label></div><div class="os-foot">কুইক-অর্ডার পপআপ ও ল্যান্ডিং পেজে শুধু COD; উপরের Automatic customer rule চালু থাকলে নতুন কাস্টমার অর্ডারের পর অগ্রিম দেবে</div></article> <article class="os-card"><div class="os-card-top"><div><h3>Delivery charge in advance</h3><p>শুধু ডেলিভারি চার্জ আগে, বাকি টাকা ডেলিভারিতে</p></div><label class="os-switch"><input type="checkbox" name="advanceDelivery" checked><span></span></label></div><div class="os-foot">ফ্রি ডেলিভারির অর্ডারে এই অপশন দেখাবে না</div></article> <article class="os-card"><div class="os-card-top"><div><h3>% in advance</h3><p>মোট টাকার একটি অংশ আগে</p></div><label class="os-switch"><input type="checkbox" name="advancePercentEnabled" checked><span></span></label></div><div class="os-field"><label for="advancePercent">Advance percent (5–90%)</label><input id="advancePercent" name="advancePercent" type="number" min="5" max="90" step="1" value="30" required></div></article> <article class="os-card"><div class="os-card-top"><div><h3>Full payment in advance</h3><p>পুরো টাকা আগে (100%)</p></div><label class="os-switch"><input type="checkbox" name="advanceFull" checked><span></span></label></div><div class="os-foot">অগ্রিম পেমেন্ট bKash / Nagad / ব্যাংকে, Transaction ID দিয়ে — অর্ডারে "অগ্রিম" ও "বাকি" নিজে থেকে লেখা হয়; কুরিয়ার শুধু বাকি টাকা নেবে</div></article> </div> </section> <div class="os-savebar"><span id="osMessage" role="status" aria-live="polite">পরিবর্তনগুলো Save করুন</span><button class="adm-btn adm-btn-primary" type="submit" id="osSave">Save settings</button></div>
         </form>
       </main>
     </div>
@@ -182,6 +192,28 @@
 
 })();
 </script>
+  <script>
+/* Automatic customer rule: saved in the order sheet server at once (not with the Save button below). */
+(function(){
+ const $=id=>document.getElementById(id), esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+ const NAME={cod:"পুরো ক্যাশ অন ডেলিভারি",advance:"ডেলিভারি চার্জ অগ্রিম",review:"অর্ডার আপনার রিভিউতে থাকবে"};
+ function state(on,ready){$("crOn").checked=!!on;$("crOn").disabled=!ready;$("crState").textContent=on?"চালু আছে। চেকআউটে বদল দেখাতে সর্বোচ্চ ১০ মিনিট লাগে।":"বন্ধ আছে। সবাই এখন অগ্রিম ছাড়া অর্ডার করতে পারে।";}
+ function list(r){$("crList").innerHTML=r.list.length?"<h4>আপনার ঠিক করা নম্বর</h4><ul>"+r.list.map(x=>"<li><button type='button' class='pn-btn pn-btn-sm' data-cr-phone='"+esc(x.phone)+"'>"+esc(x.phone)+"</button> "+esc(NAME[x.mode])+(x.note?" · "+esc(x.note):"")+"</li>").join("")+"</ul>":"";}
+ function show(r){const c=r.customer;if(!c)return;$("crResult").innerHTML="<p><b>"+esc(c.phone)+"</b><br>সফল ডেলিভারি: "+Number(c.delivered)+" · ফেরত/ফেক: "+Number(c.failed)+"<br>এখন: <b>"+esc(NAME[c.rule])+"</b></p><div class='os-field'><label for='crMode'>এই নম্বরের নিয়ম</label><select id='crMode'><option value='auto'>Automatic ("+esc(NAME[c.auto])+")</option><option value='cod'>সবসময় COD</option><option value='advance'>সবসময় অগ্রিম</option></select></div><div class='os-field'><label for='crNote'>Note (optional)</label><input id='crNote' maxlength='200'></div><button type='button' class='pn-btn' id='crSave' data-phone='"+esc(c.phone)+"'>এই নম্বরের নিয়ম সেভ করুন</button>";$("crMode").value=c.mode;const s=r.list.find(x=>x.phone===c.phone);$("crNote").value=s?s.note:"";}
+ const fail=e=>{$("crResult").innerHTML="<p style='color:#b42318'>"+esc(e.message||"আবার চেষ্টা করুন")+"</p>";};
+ function find(phone){$("crResult").textContent="দেখা হচ্ছে…";return MaAdmin.call("AdminCustomerRuleGet",{Phone:phone}).then(r=>{list(r);show(r);}).catch(fail);}
+ $("crFind").addEventListener("click",()=>find($("crPhone").value));
+ $("crPhone").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();find($("crPhone").value);}});
+ $("customer-rule").addEventListener("click",e=>{const p=e.target.closest("[data-cr-phone]"),s=e.target.closest("#crSave");
+  if(p){$("crPhone").value=p.dataset.crPhone;find(p.dataset.crPhone);}
+  if(s){const phone=s.dataset.phone;s.disabled=true;MaAdmin.call("AdminCustomerRuleSave",{Phone:phone,Mode:$("crMode").value,Note:$("crNote").value}).then(()=>find(phone)).catch(fail);}});
+ $("crOn").addEventListener("change",()=>{const on=$("crOn").checked;
+  if(on&&!confirm("চালু করলে নতুন কাস্টমারদের ডেলিভারি চার্জ অগ্রিম দিতে হবে। চালু করবেন?")){$("crOn").checked=false;return;}
+  $("crOn").disabled=true;$("crState").textContent="সেভ হচ্ছে…";
+  MaAdmin.call("AdminCustomerRuleSave",{On:on?"1":"0"}).then(r=>state(r.on,true)).catch(e=>{state(!on,true);$("crState").textContent=e.message||"সেভ হয়নি";});});
+ MaAdminGuard.require().then(s=>{if(!s)return;MaAdmin.call("AdminCustomerRuleGet",{}).then(r=>{state(r.on,true);list(r);}).catch(e=>{$("crState").textContent="লোড হয়নি: "+(e.message||"");});});
+})();
+  </script>
   <script src="admin-page-shell.js"></script>
   <script src="admin-search.js" defer></script><script src="admin-app.js" defer></script><script src="admin-wp.js?v=20261230-navy1" defer></script>
 <script src="admin-mobile.js?v=20261225-1" defer></script>

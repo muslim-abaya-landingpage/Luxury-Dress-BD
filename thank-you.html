@@ -120,6 +120,7 @@
         <div class="icon"><i class="fas fa-check"></i></div>
         <p class="thank-message">Thank you! Your order has been received. We will contact you shortly to confirm delivery.</p>
         <p id="orderIdLine" class="order-id-line"></p>
+        <div id="advanceBox"></div>
         <div id="orderNotes"></div>
         <p class="thank-sub">Save your order ID, or press Track Order to see how far your order has come.</p>
         <div class="actions">
@@ -160,5 +161,13 @@
     <script src="site-api-config.js?v=b4eb7cb7438aad24"></script>
     <script src="site-footer.js?v=f71efd1257c38eed"></script>
     <script defer src="order-status-watch.js?v=20261219a"></script>
+    <script defer src="advance-notice.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            var id = '';
+            try { id = sessionStorage.getItem('ma_last_event_id') || ''; } catch (e) {}
+            if (id && window.maAdvance) window.maAdvance.box(document.getElementById('advanceBox'), id);
+        });
+    </script>
 </body>
 </html>

@@ -110,6 +110,9 @@ function doPost(e) {
     adminCurrentRequestType_ = String(incomingType || '');
     if (incomingType === 'WhatsAppWebhook') return handleWhatsAppWebhookRelay_(e);
     if (incomingType === 'WhatsAppTelegramReply') return handleWaTelegramReply_(e);
+    // Customer payment rule: signed requests from the Worker (CustomerRules.gs).
+    if (incomingType === 'CustomerRulesExport') return jsonOut_(customerRuleExport_(e));
+    if (incomingType === 'AdvanceClaim') return jsonOut_(customerRuleClaim_(e));
     if (e && e.postData && e.postData.contents && e.postData.type && String(e.postData.type).indexOf('json') !== -1) {
       var webhookBody = JSON.parse(e.postData.contents);
       if (webhookBody && webhookBody.object === 'page') return messengerWebhook_(e);
@@ -169,7 +172,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminPartialDeliverySave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminPartialDeliverySave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck', 'AdminAdvanceDecision', 'AdminCustomerRuleGet', 'AdminCustomerRuleSave'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1032,7 +1035,7 @@ function adminHasPermission_(session, permission) {
  */
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
-  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
+  { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList', 'AdminAdvanceDecision', 'AdminCustomerRuleGet'] },
   { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminPartialDeliverySave', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice', 'InboxSync'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
@@ -2449,6 +2452,11 @@ function handleOnlineOrderPost_(e) {
   var riskLine = '';
   if (!testOrder) {
     try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
+    // Who pays the delivery charge first (CustomerRules.gs). Before the alert and before any courier step.
+    if (typeof customerRuleOnNewOrder_ === 'function') {
+      var ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance });
+      if (ruleLine) riskLine = riskLine ? ruleLine + '\n' + riskLine : ruleLine;
+    }
   }
 
   try {
@@ -3336,6 +3344,11 @@ function tryAutoCourierForOrder_(ctx) {
   try {
     if (!ctx || !ctx.sheet || !ctx.row) return { ok: false, reason: 'CTX_MISSING' };
     if (!isAutoCourierEnabled_()) return { ok: false, reason: 'AUTO_OFF' };
+    var advanceHold = typeof customerRuleHold_ === 'function' ? customerRuleHold_(ctx.sheet, ctx.row, true) : '';
+    if (advanceHold) {
+      appendAutoCourierNote_(ctx.sheet, ctx.row, 'AUTO_COURIER_HELD: ' + advanceHold.slice(0, 50));
+      return { ok: false, reason: 'ADVANCE_HOLD' };
+    }
 
     // Same WhatsApp approval gate adminSendCourierCore_ (AdminOrders.gs) checks before a manual
     // admin-panel send — without this, a risky order moved to "Confirmed" (or any other
@@ -3889,6 +3902,11 @@ function steadfastSendActiveRow() {
   }
   if (tracking) {
     SpreadsheetApp.getUi().alert('Tracking already exists: ' + tracking);
+    return;
+  }
+  var advanceHold = customerRuleHold_(sheet, row, false);
+  if (advanceHold) {
+    SpreadsheetApp.getUi().alert(advanceHold);
     return;
   }
   if (address.length > 250) address = address.slice(0, 250);

@@ -24,6 +24,7 @@
 <link rel="apple-touch-icon" href="/images/admin/admin-icon-192.png">
   <link rel="stylesheet" href="admin-order.css?v=20261214-testorder1">
   <link rel="stylesheet" href="admin-suite.css?v=1">
+<style>.wo-advance-rule{margin:0 0 14px;padding:12px;border:1px solid #cfe3d6;background:#f1f8f4}.wo-advance-rule.is-open{border-color:#f1d9a6;background:#fff7e6}.wo-advance-rule p{margin:0;line-height:1.55}.wo-advance-rule .pn-btn{margin:10px 8px 0 0;min-height:42px}</style>
 </head>
 <body class="pn-body wo-edit-page ov2">
   <div class="pn-app adm-shell">
@@ -204,6 +205,7 @@
         <div class="wo-sidebar-column">
           <section class="pn-card wo-pricing-card">
             <h2><i>💳</i> Order totals</h2>
+            <div id="oAdvanceRule" hidden></div>
             <div class="pn-field"><label for="fCharge">Shipping Charge (৳)</label><input class="pn-in" id="fCharge" type="number" min="0" step="1"></div>
             <div class="pn-field"><label for="fAdvance">Advance (৳)</label><input class="pn-in" id="fAdvance" type="number" min="0" step="1"></div>
             <div class="pn-field"><label for="fDiscount">Discount (৳)</label><input class="pn-in" id="fDiscount" type="number" min="0" step="1"></div>
@@ -421,6 +423,7 @@
         $("fDiscount").value = o.discount;
         $("fSource").value = o.source;
         $("oPayment").textContent = "Payment: " + (o.payment || "—") + (o.txn ? " · Txn: " + o.txn : "");
+        paintAdvanceRule(o);
         fillSelect($("fStatus"), (meta && meta.statuses) || [], o.status);
         fillSelect($("fCourier"), (meta && meta.couriers) || ["Steadfast"], o.courier);
         var cbtn = $("btnCourierSend"), cval = String($("fCourier").value || "Steadfast");
@@ -439,6 +442,40 @@
         recalc();
         captureFormSnapshot();
       }
+
+      // Customer payment rule: what is still to be decided about the advance (CustomerRules.gs).
+      function paintAdvanceRule(o) {
+        var box = $("oAdvanceRule"), r = o.advanceRule;
+        if (!r) return; // a reply that does not carry it leaves the box as it is
+        var due = r.state === "DUE" || r.state === "CLAIMED", open = due || r.state === "REVIEW" || r.state === "CHECK";
+        var text = { DUE: "প্রথম অর্ডার: অগ্রিম " + MaPanel.money(r.amount) + " এখনো আসেনি। না আসা পর্যন্ত কুরিয়ারে যাবে না।",
+          CLAIMED: "কাস্টমার অগ্রিম " + MaPanel.money(r.amount) + " পাঠিয়েছেন বলেছেন" + (o.txn ? " (" + o.txn + ")" : "") + "। bKash/Nagad-এ মিলিয়ে নিন।",
+          REVIEW: "এই কাস্টমারের একাধিক পার্সেল আগে ফেরত বা ফেক হয়েছে। যাচাই করে সিদ্ধান্ত নিন।",
+          CHECK: "কাস্টমারের আগের ইতিহাস দেখা যায়নি। যাচাই করে সিদ্ধান্ত নিন।",
+          PAID: "✓ অগ্রিম " + MaPanel.money(r.amount) + " পাওয়া গেছে", WAIVED: "✓ অগ্রিম ছাড়াই পাঠানোর অনুমতি দেওয়া হয়েছে" }[r.state];
+        box.hidden = !text;
+        if (!text) return;
+        box.className = open ? "wo-advance-rule is-open" : "wo-advance-rule";
+        box.innerHTML = "<p>" + esc(text) + "</p>" + (due ? '<button type="button" class="pn-btn pn-btn-primary" data-advance="received">টাকা পেয়েছি</button>' : "") +
+          (open ? '<button type="button" class="pn-btn" data-advance="waive">' + (due ? "অগ্রিম ছাড়াই পাঠান" : "যাচাই হয়েছে, পাঠানো যাবে") + "</button>" : "");
+      }
+      $("oAdvanceRule").addEventListener("click", function (ev) {
+        var b = ev.target.closest("[data-advance]");
+        if (!b || !cur) return;
+        var got = b.getAttribute("data-advance") === "received";
+        if (!confirm(got ? "bKash/Nagad-এ " + MaPanel.money(cur.advanceRule.amount) + " এসেছে, মিলিয়ে দেখেছেন?" : "এই অর্ডার অগ্রিম ছাড়াই কুরিয়ারে পাঠানো যাবে। ঠিক আছে?")) return;
+        var all = $("oAdvanceRule").querySelectorAll("button");
+        Array.prototype.forEach.call(all, function (x) { x.disabled = true; });
+        MaAdmin.call("AdminAdvanceDecision", { OrderId: orderId, Decision: got ? "received" : "waive" }).then(function (r) {
+          cur.advanceRule = r.order.advanceRule; cur.advance = r.order.advance; cur.payment = r.order.payment;
+          $("fAdvance").value = r.order.advance;
+          recalc(); captureFormSnapshot(); paintAdvanceRule(cur);
+          notify(got ? "অগ্রিম নেওয়া হয়েছে। এখন কুরিয়ারে পাঠাতে পারবেন।" : "এখন কুরিয়ারে পাঠাতে পারবেন।");
+        }).catch(function (err) {
+          Array.prototype.forEach.call(all, function (x) { x.disabled = false; });
+          notify(err.message, true);
+        });
+      });
 
       function paintBlock(blocked) {
         if (cur) cur.blocked = !!blocked;
