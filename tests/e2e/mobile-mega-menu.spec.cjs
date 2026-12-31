@@ -13,6 +13,7 @@ test.describe('desktop category bar', () => {
     expect(keys.length).toBeGreaterThanOrEqual(6);
     for (const key of keys) {
       const top = page.locator(`.desktop-menu a[data-mega="${key}"]`);
+      if (!(await top.isVisible())) continue; // a sold-out category leaves the menu once the live stock is known
       await top.hover();
       await expect(top).toHaveAttribute('aria-expanded', 'true');
       await expect(mega.locator('.mega-head a')).toHaveAttribute('href', await top.getAttribute('href'));
@@ -37,6 +38,7 @@ test.describe('desktop category bar', () => {
     const keys = await page.locator('.desktop-menu a[data-mega]').evaluateAll((a) => a.filter((x) => x.offsetParent).map((x) => x.dataset.mega));
     for (const key of keys) {
       const top = page.locator(`.desktop-menu a[data-mega="${key}"]`);
+      if (!(await top.isVisible())) continue; // a sold-out category leaves the menu once the live stock is known
       await top.hover();
       await expect(top).toHaveAttribute('aria-expanded', 'true');
       const links = page.locator('#maMega .mega-list a');
