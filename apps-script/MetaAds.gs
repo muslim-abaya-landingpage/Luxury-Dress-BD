@@ -84,13 +84,14 @@ function adsRange_(preset, now) {
 /** This store's orders inside the range: all (minus cancelled/fake) and delivered. */
 function adsSiteSales_(range) {
   var out = { orders: 0, revenue: 0, delivered: 0, deliveredRevenue: 0, cancelled: 0, from: range.from, to: range.to };
-  var rows = admReadHistory_(admGetSheet_());
+  var rows = readOnlineOrderRows_(admGetSheet_()).slice(1); // all columns: the test-order mark is in the last one
   for (var i = 0; i < rows.length; i++) {
     var r = rows[i];
+    if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
     var dk = dayKeyFromCell_(r[0]);
     if (!dk || dk < range.from || dk >= range.to) continue;
     var status = String(r[9] || 'Pending');
-    if (status === 'Cancelled' || status === 'Fake') { out.cancelled++; continue; }
+    if (/cancel|return|refund|fake|fraud/i.test(status)) { out.cancelled++; continue; }
     var total = admNum_(r[7]);
     out.orders++; out.revenue += total;
     if (status === 'Delivered' || String(r[12] || '').toLowerCase() === 'delivered') { out.delivered++; out.deliveredRevenue += total; }

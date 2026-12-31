@@ -43,7 +43,7 @@ function productProfitFromRows_(rows, bounds, range, basis, costs) {
     if (range === 'all') { if (dk && dk > bounds.toKey) continue; }
     else if (!dk || dk < bounds.fromKey || dk > bounds.toKey) continue;
     var status = String(r[9] || '').trim().toLowerCase();
-    var counted = status === 'delivered' || (basis === 'confirmed' && (status === 'confirmed' || status.indexOf('ship') !== -1));
+    var counted = status === 'delivered' || (basis === 'confirmed' && (status === 'confirmed' || status === 'processing' || status.indexOf('ship') !== -1));
     if (!counted) continue;
     var items = [];
     try { items = JSON.parse(String(r[32] || '').trim() || '[]'); } catch (pe) { items = []; }
@@ -163,10 +163,24 @@ function adminProductCostsSave_(e) {
  * price is set), expenses recorded for that day, and net = sales − product cost − expenses.
  * Orders whose products have no buying price are counted in sales and flagged, never guessed.
  */
-function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
-  var days = {};
+/**
+ * What the courier charges for a sent parcel, from the owner's own rates (Courier → Courier fee). '' = no rate saved.
+ * An estimate: the real bill can differ by weight and by return rules.
+ */
+function pnlCourierCost_(r, rates) {
+  if (!rates || !(String(r[10] || '').trim() || String(r[11] || '').trim())) return 0;
+  var name = String(r[45] || 'Steadfast').trim().toLowerCase() || 'steadfast', d = String(r[13] || '').trim().toLowerCase();
+  var inside = /ভিতরে|inside/.test(d) || /^(ঢাকা|dhaka)$/.test(d);
+  var rate = rates[name + (inside ? 'Inside' : 'Outside')];
+  return rate === '' || rate == null || !isFinite(Number(rate)) ? '' : Number(rate);
+}
+
+function dailyPnlFromRows_(rows, bounds, range, costs, expenses, rates) {
+  var days = {}, courierByHand = {};
+  // A month in which the owner writes the courier bill as an expense uses that bill, not the estimate.
+  (expenses || []).forEach(function (x) { if (/courier|shipping|কুরিয়ার/i.test(String(x.category || ''))) courierByHand[String(x.date || '').slice(0, 7)] = true; });
   function day(k) {
-    if (!days[k]) days[k] = { date: k, orders: 0, sales: 0, productCost: 0, expense: 0, uncostedOrders: 0 };
+    if (!days[k]) days[k] = { date: k, orders: 0, sales: 0, productCost: 0, courier: 0, expense: 0, uncostedOrders: 0, unratedParcels: 0 };
     return days[k];
   }
   function inRange(k) {
@@ -178,11 +192,19 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
     var r = rows[i];
     if (typeof admIsTestOrderDataRow_ === 'function' && admIsTestOrderDataRow_(r)) continue;
     if (!r[1] && !r[2]) continue;
-    if (String(r[9] || '').trim().toLowerCase() !== 'delivered') continue;
+    var status = String(r[9] || '').trim().toLowerCase(), delivered = status === 'delivered';
+    // A parcel that came back earned nothing but its courier charge was still paid.
+    var cameBack = !delivered && /cancel|return/.test(status) && /cancel|return/i.test(String(r[12] || ''));
+    if (!delivered && !cameBack) continue;
     var dk = dayKeyFromCell_(r[0]);
     if (dk && !bdIsValidDateKey_(dk)) dk = '';
     if (!inRange(dk)) continue;
     var d = day(dk);
+    if (!courierByHand[dk.slice(0, 7)]) {
+      var fee = pnlCourierCost_(r, rates);
+      if (fee === '') d.unratedParcels++; else d.courier += fee;
+    }
+    if (!delivered) continue;
     d.orders++;
     d.sales += Number(String(r[7] == null ? '' : r[7]).replace(/[^\d.\-]/g, '')) || 0;
     var items = [];
@@ -207,13 +229,14 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
     d.sales = Math.round(d.sales);
     d.productCost = Math.round(d.productCost);
     d.expense = Math.round(d.expense);
-    d.net = d.sales - d.productCost - d.expense;
+    d.courier = Math.round(d.courier);
+    d.net = d.sales - d.productCost - d.courier - d.expense;
     return d;
   });
   var totals = list.reduce(function (t, d) {
-    t.orders += d.orders; t.sales += d.sales; t.productCost += d.productCost; t.expense += d.expense; t.net += d.net; t.uncostedOrders += d.uncostedOrders;
+    t.orders += d.orders; t.sales += d.sales; t.productCost += d.productCost; t.courier += d.courier; t.unratedParcels += d.unratedParcels; t.expense += d.expense; t.net += d.net; t.uncostedOrders += d.uncostedOrders;
     return t;
-  }, { orders: 0, sales: 0, productCost: 0, expense: 0, net: 0, uncostedOrders: 0 });
+  }, { orders: 0, sales: 0, productCost: 0, courier: 0, unratedParcels: 0, expense: 0, net: 0, uncostedOrders: 0 });
   return { days: list, totals: totals };
 }
 
@@ -228,7 +251,7 @@ function adminDailyPnl_(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   var rows = sheet ? readOnlineOrderRows_(sheet) : [];
   var exp = listAdminExpenses_(e);
-  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp && exp.ok ? exp.expenses : []);
+  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp && exp.ok ? exp.expenses : [], getAdminCourierRates_(e).rates);
   result.ok = true;
   result.range = range;
   result.from = bounds.fromKey;

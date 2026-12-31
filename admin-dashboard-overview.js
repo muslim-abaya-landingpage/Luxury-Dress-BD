@@ -90,7 +90,20 @@
     };
   }
 
-  var api = { compare: compare, statusRows: statusRows, axis: axis, productFinder: productFinder };
+  /** Rows of the same shop product (old name, earlier ID, new ID) become one before the best sellers are chosen. */
+  function mergeRows(rows, find) {
+    var byId = {}, out = [];
+    rows.forEach(function (row) {
+      var p = find(row), key = p && p.id;
+      if (key && byId[key]) { byId[key].qty += num(row.qty); return; }
+      var copy = { productId: row.productId, name: row.name, qty: num(row.qty) };
+      if (key) byId[key] = copy;
+      out.push(copy);
+    });
+    return out.sort(function (a, b) { return b.qty - a.qty; });
+  }
+
+  var api = { mergeRows: mergeRows, compare: compare, statusRows: statusRows, axis: axis, productFinder: productFinder };
   if (typeof module === "object" && module.exports) { module.exports = api; return; }
 
   var doc = root.document;
@@ -199,7 +212,7 @@
       var table = el("table", "dv-table"), head = el("thead"), tr = el("tr"), body = el("tbody");
       ["Image", "Name", "Sold", "Price"].forEach(function (h) { var th = el("th", "", h); th.scope = "col"; tr.appendChild(th); });
       head.appendChild(tr);
-      rows.slice(0, 6).forEach(function (row) {
+      mergeRows(rows, find).slice(0, 6).forEach(function (row) {
         var p = find(row), line = el("tr"), pic = el("td"), thumb = el("span", "dv-thumb"), name = el("td", "dv-name");
         var src = p && (p.image || (Array.isArray(p.images) && p.images[0]));
         if (src) { var im = new Image(); im.alt = ""; im.loading = "lazy"; im.decoding = "async"; im.onerror = function () { im.remove(); thumb.classList.add("is-none"); }; im.src = src; thumb.appendChild(im); }

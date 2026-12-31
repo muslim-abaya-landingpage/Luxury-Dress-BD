@@ -522,7 +522,8 @@
           '<td><span class="cm-badge ' + (o.kind === 'partial' ? 'shipped' : 'pending') + '">' + returnKindLabel(o.kind) + '</span></td>' +
           '<td>' + esc(o.courierStatus || o.status || '—') + '</td>' +
           '<td><select class="cm-ret-cond" data-ret-cond="' + esc(o.orderId) + '" aria-label="পার্সেলের অবস্থা"><option>ভালো</option><option>ড্যামেজ</option><option>কিছু পণ্য মিসিং</option></select></td>' +
-          '<td><button class="cm-action cm-settle" type="button" data-ret="' + esc(o.orderId) + '">বুঝে পেয়েছি</button></td></tr>';
+          '<td>' + (o.needsAmount ? '<button class="cm-action cm-settle" type="button" data-partial="' + esc(o.orderId) + '">হিসাব মেলান</button> ' : '') +
+          (o.received ? '' : '<button class="cm-action cm-settle" type="button" data-ret="' + esc(o.orderId) + '">বুঝে পেয়েছি</button>') + '</td></tr>';
       }).join('') : '<tr><td colspan="7" class="cm-empty">বুঝে পাওয়া বাকি এমন কোনো ফেরত পার্সেল নেই।</td></tr>';
       var rec = Array.isArray(res.received) ? res.received : [];
       $('cmReturnRecent').innerHTML = rec.length ? rec.map(function (o) {
@@ -532,6 +533,40 @@
       }).join('') : '<tr><td colspan="5" class="cm-empty">এখনো কোনো ফেরত বুঝে পাওয়া হয়নি।</td></tr>';
     }).catch(function (err) {
       $('cmReturnRows').innerHTML = '<tr><td colspan="7" class="cm-empty">লোড হয়নি: ' + esc(err.message) + '</td></tr>';
+    });
+  }
+  // Partial delivery: what the customer kept and paid. Until this is saved the order is not counted as a sale.
+  function openPartial(id) {
+    var o = (state.returnOrders || []).find(function (x) { return String(x.orderId) === id; });
+    if (!o) return;
+    state.partialOrder = o;
+    var lines = o.lines && o.lines.length ? o.lines : [{ name: 'এই অর্ডারের মোট পণ্য', size: '', qty: Math.max(1, Number(o.qty) || 1), price: 0 }];
+    $('cmPartialOrder').textContent = o.orderId + ' · ' + (o.customer || '') + ' · মোট ' + money(o.total);
+    $('cmPartialLines').innerHTML = lines.map(function (l, i) {
+      return '<label>' + esc(l.name) + (l.size ? ' (' + esc(l.size) + ')' : '') + ' — ' + l.qty + 'টির মধ্যে রেখেছে' +
+        '<input type="number" inputmode="numeric" min="0" max="' + Number(l.qty) + '" step="1" required data-kept="' + i + '"></label>';
+    }).join('');
+    $('cmPartialAmount').value = '';
+    $('cmPartialAmount').max = Math.max(0, Number(o.total || 0) - Number(o.advance || 0));
+    $('cmPartialHint').textContent = 'ডেলিভারি চার্জসহ কুরিয়ার কাস্টমারের কাছ থেকে যত টাকা নিয়েছে।' + (Number(o.advance) > 0 ? ' আগে নেওয়া অ্যাডভান্স ' + money(o.advance) + ' এখানে লিখবেন না।' : '');
+    $('cmPartialMessage').textContent = '';
+    $('cmPartialSave').disabled = false;
+    $('cmPartialDialog').showModal();
+  }
+  function savePartial(event) {
+    event.preventDefault();
+    var o = state.partialOrder;
+    if (!o) return;
+    var kept = Array.prototype.map.call(document.querySelectorAll('[data-kept]'), function (x) { return Number(x.value); });
+    $('cmPartialSave').disabled = true;
+    $('cmPartialMessage').textContent = 'সংরক্ষণ হচ্ছে…';
+    MaAdmin.call('AdminPartialDeliverySave', { OrderId: o.orderId, Kept: JSON.stringify(kept), Collected: $('cmPartialAmount').value }, { maxAgeMs: 0, timeoutMs: 60000 }).then(function (res) {
+      $('cmPartialDialog').close();
+      if (res.stock === 'REVIEW') window.alert('হিসাব মেলানো হয়েছে। এই অর্ডারের স্টক আগে পুরো বিক্রি ধরা ছিল, ফেরত পণ্য স্টকে নিজে যোগ করুন।');
+      return loadReturns();
+    }).catch(function (err) {
+      $('cmPartialMessage').textContent = 'সংরক্ষণ হয়নি: ' + err.message;
+      $('cmPartialSave').disabled = false;
     });
   }
   function receiveReturn(btn) {
@@ -656,6 +691,9 @@
     $('cmReturnRows').addEventListener('click', function (e) { var b = e.target.closest('[data-ret]'); if (b && !b.disabled) receiveReturn(b); });
     $('cmSettlementRows').addEventListener('click', function (e) { var b = e.target.closest('[data-settle]'); if (!b) return; var o = state.settlementOrders.find(function (x) { return String(x.orderId) === b.getAttribute('data-settle'); }); if (o && Number(o.remaining) > 0) openSettlement(o); });
     $('cmSettlementForm').addEventListener('submit', saveSettlement);
+    $('cmReturnRows').addEventListener('click', function (e) { var b = e.target.closest('[data-partial]'); if (b) openPartial(b.getAttribute('data-partial')); });
+    $('cmPartialForm').addEventListener('submit', savePartial);
+    ['cmPartialClose', 'cmPartialCancel'].forEach(function (id) { $(id).addEventListener('click', function () { $('cmPartialDialog').close(); }); });
     $('cmSettlementClose').addEventListener('click', function () { $('cmSettlementDialog').close(); });
     $('cmSettlementCancel').addEventListener('click', function () { $('cmSettlementDialog').close(); });
     $('cmLoadMore').addEventListener('click', function () { load(true); });

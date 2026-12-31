@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, ChatOrder.gs, ChatOrderCore.gs, CourierApproval.gs, CourierHistory.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InboxSync.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, ChatOrder.gs, ChatOrderCore.gs, CourierApproval.gs, CourierHistory.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InboxSync.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderSync.gs, OrderTrack.gs, PartialDelivery.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -170,7 +170,7 @@ function doPost(e) {
     }
 
     // Every order-panel action verifies the admin/staff token inside its handler.
-    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
+    var orderPanelTypes = ['AdminOrderList', 'AdminOrderGet', 'AdminOrderUpdate', 'AdminFraudCheck', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminReturnList', 'AdminPartialDeliverySave', 'AdminBlockCustomer', 'AdminSendCourier', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderStaff', 'AdminCourierTracking', 'AdminManualOrderCreate', 'AdminOrderCreate', 'AdminCustomerLookup', 'AdminCouponCheck'];
     if (orderPanelTypes.indexOf(type) !== -1) {
       if (type === 'AdminSmartPosFraudCheck' || type === 'AdminSmartPosPhoneCheck') adminRateLimit_(param_(e, 'Token') || 'admin_global');
       var panelResult = handleAdminOrderRequest_(type, e);
@@ -1034,7 +1034,7 @@ function adminHasPermission_(session, permission) {
 var STAFF_PERMISSIONS_ = [
   { key: 'orders.view', label: 'অর্ডার দেখা', types: ['AdminOrderList', 'AdminOrderGet', 'AdminOrders', 'AdminTodayStats', 'AdminCustomerLookup', 'AdminOrderStaff', 'AdminReturnList', 'AdminCourierTracking', 'AdminFraudCheck'] },
   { key: 'orders.manage', label: 'অর্ডার কনফার্ম, এডিট ও নতুন অর্ডার', types: ['AdminOrderGet', 'AdminOrderUpdate', 'AdminWaConfirmSend', 'AdminWaInvoiceSend', 'AdminOrderCreate', 'AdminManualOrderCreate', 'AdminCouponCheck', 'AdminBlockCustomer', 'AdminSmartPosFraudCheck', 'AdminSmartPosPhoneCheck', 'AdminStockVariantsList'] },
-  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
+  { key: 'orders.fulfil', label: 'কুরিয়ারে পাঠানো ও কুরিয়ার হিসাব', types: ['AdminSendCourier', 'AdminCourierSettlementList', 'AdminCourierSettlementSave', 'AdminPartialDeliverySave', 'AdminCourierPerformance', 'AdminCourierBalance', 'AdminCourierRatesGet', 'AdminCourierZonesGet', 'AdminCourierTracking'] },
   { key: 'inbox.reply', label: 'Messenger/WhatsApp ইনবক্স', types: ['InboxList', 'InboxThread', 'InboxReply', 'InboxUpdate', 'InboxProfile', 'InboxPhoto', 'InboxProductCard', 'InboxQuickGet', 'InboxQuickSave', 'InboxTeach', 'InboxReact', 'InboxAds', 'InboxAdProduct', 'InboxVoice', 'InboxSync'] },
   { key: 'stock.manage', label: 'স্টক দেখা ও বদলানো', types: ['AdminStockGet', 'AdminStockSet', 'AdminStockVariantsList', 'AdminStockVariantSave', 'AdminStockLedgerList', 'AdminStockCsvCommit', 'AdminStockQuickAdjust', 'AdminLiveStockList', 'AdminLiveStockSet'] },
   { key: 'reports.view', label: 'রিপোর্ট, অ্যানালিটিক্স ও গ্রোথ', types: ['AdminTodayStats', 'AdminAnalytics', 'AdminAnalyticsV2', 'AdminGrowthData', 'AdminGrowthDismiss'] },
@@ -2940,7 +2940,9 @@ function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var s = normalizeSteadfastDeliveryStatus_(courierStatus);
   var cur = String(currentStatus || '').trim();
   if (!s) return cur || 'Pending';
-  if (s === 'delivered' || s === 'partial_delivered') return 'Delivered';
+  if (s === 'delivered') return 'Delivered';
+  // Some items were kept, some come back: not a full sale. It stays Shipped until staff enter what was kept
+  // (PartialDelivery.gs).
   // "hold" is a pause (customer unreachable, asked for another day), not a cancellation: the parcel is still with the courier.
   if (s === 'cancelled' || s === 'returned') return /^fake$/i.test(cur) ? cur : 'Cancelled';
   // An order staff closed (Fake / Cancelled / Returned) stays closed: a passing courier word such as "unknown" or
@@ -5058,15 +5060,18 @@ function sendDailySummaryEmail_() {
     var data = readOnlineOrderRows_(sheet);
     var yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
     var yKey = Utilities.formatDate(yesterday, 'GMT+6', 'yyyy-MM-dd');
-    var orders = 0, revenue = 0, pending = 0, delivered = 0;
+    var orders = 0, revenue = 0, pending = 0, delivered = 0, cancelled = 0, fake = 0;
     for (var i = 1; i &lt; data.length; i++) {
       var r = data[i];
       if (typeof admIsTestOrderDataRow_ === 'function' &amp;&amp; admIsTestOrderDataRow_(r)) continue;
       var dk = dayKeyFromCell_(r[0]);
       if (dk !== yKey) continue;
+      var status = String(r[9] || '').trim().toLowerCase();
+      if (status === 'fake' || status === 'fraud') { fake++; continue; }
       orders++;
+      // The same rule as the dashboard: a cancelled or returned order is an order, not a sale.
+      if (/cancel|return|refund|বাতিল|ফেরত/.test(status)) { cancelled++; continue; }
       revenue += parseSignedOrderAmount_(r[7]);
-      var status = String(r[9] || '').toLowerCase();
       if (!status || status.indexOf('pending') !== -1 || status === 'no response') pending++;
       if (status.indexOf('deliver') !== -1) delivered++;
     }
@@ -5074,7 +5079,9 @@ function sendDailySummaryEmail_() {
       '📦 মোট অর্ডার: ' + orders + '\n' +
       '💰 মোট বিক্রি: ৳' + revenue.toLocaleString('en-US') + '\n' +
       '⏳ Pending অর্ডার: ' + pending + '\n' +
-      '✅ Delivered অর্ডার: ' + delivered + '\n\n' +
+      '✅ Delivered অর্ডার: ' + delivered + '\n' +
+      (cancelled ? '❌ বাতিল/ফেরত: ' + cancelled + ' (বিক্রিতে ধরা হয়নি)\n' : '') +
+      (fake ? '🚫 Fake: ' + fake + ' (অর্ডার ও বিক্রিতে ধরা হয়নি)\n' : '') + '\n' +
       'বিস্তারিত দেখতে Admin Dashboard এ যান।';
     var stuck = [];
     try { stuck = findStuckOrders_(data, Date.now()); } catch (stuckErr) {}
@@ -5131,6 +5138,8 @@ function findStuckOrders_(data, nowMs) {
     var total = parseSignedOrderAmount_(r[7]);
     if ((st === 'pending' || st === 'no response' || st === 'confirmed' || st === 'processing') &amp;&amp; !sent &amp;&amp; age >= STUCK_UNSENT_DAYS_) {
       out.push({ orderId: id, total: total, age: age, why: age + ' দিন ধরে ' + (st === 'pending' ? 'Pending' : st === 'no response' ? 'No Response' : (st === 'processing' ? 'Processing' : 'Confirmed')) + ', কুরিয়ারে পাঠানো হয়নি' });
+    } else if (/partial/.test(courier) &amp;&amp; st === 'shipped') {
+      out.push({ orderId: id, total: total, age: age, why: 'আংশিক ডেলিভারি — কাস্টমার কী রেখেছে ও কত টাকা দিয়েছে তা Courier → Returned parcels-এ বসান' });
     } else if (sent &amp;&amp; age >= STUCK_COURIER_DAYS_ &amp;&amp; !/^(delivered|partial_delivered|cancelled)$/.test(courier) &amp;&amp; st !== 'cancelled' &amp;&amp; st !== 'fake') {
       out.push({ orderId: id, total: total, age: age, why: age + ' দিন আগে কুরিয়ারে গেছে, Steadfast স্ট্যাটাস এখনো "' + (courier || 'নেই') + '"' });
     }
@@ -10723,7 +10732,7 @@ function admCourierSettlementList_(e) {
   var sheet = admGetSheet_();
   var rows = admReadAll_(sheet);
   var ledger = admCourierSettlementData_();
-  var paid = {}, recent = [], totalDue = 0, totalReceived = 0;
+  var paid = {}, recent = [], totalDue = 0, totalReceived = 0, partialDone = partialSettled_();
   ledger.forEach(function (r) {
     var id = String(r[1] || '').trim();
     var amount = admNum_(r[6]);
@@ -10747,6 +10756,7 @@ function admCourierSettlementList_(e) {
     var status = String(o.status || '').toLowerCase();
     var courierStatus = String(o.courierStatus || '').toLowerCase();
     var isDelivered = status === 'delivered' || courierStatus === 'delivered';
+    if (partialIsCourier_(o.courierStatus) &amp;&amp; !partialDone[o.orderId]) return; // the amount collected is not known yet
     var isClosedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
     var payment = String(o.payment || '').trim();
     // Courier-collected cash: COD orders and partial-advance (bKash/Nagad) orders with a due.
@@ -10859,7 +10869,7 @@ function admReturnList_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
   var rows = admReadAll_(admGetSheet_());
-  var pending = [], received = [];
+  var pending = [], received = [], settled = partialSettled_(), unsettled = 0;
   rows.forEach(function (r, i) {
     if (!r[1] &amp;&amp; !r[2]) return;
     var o = admRowToOrder_(r, i + 2);
@@ -10870,11 +10880,17 @@ function admReturnList_(e) {
       tracking: o.tracking, consignmentId: o.consignmentId, status: o.status, courierStatus: o.courierStatus,
       kind: kind, total: o.total, items: o.items.slice(0, 4), adminNote: o.adminNote
     };
-    (admReturnReceived_(o.adminNote) ? received : pending).push(item);
+    item.received = admReturnReceived_(o.adminNote);
+    // Partial: what was kept and paid must also be entered, else sales and stock stay wrong.
+    if (kind === 'partial' &amp;&amp; !settled[o.orderId] &amp;&amp; !/cancel|return|fake/i.test(o.status)) {
+      item.needsAmount = true; unsettled++;
+      item.lines = partialLines_(r[32]); item.qty = o.qty; item.charge = o.charge; item.advance = o.advance;
+    }
+    (item.received &amp;&amp; !item.needsAmount ? received : pending).push(item);
   });
   pending.reverse();
   received.reverse();
-  return { ok: true, pending: pending, received: received.slice(0, 50), summary: { pending: pending.length, received: received.length } };
+  return { ok: true, pending: pending, received: received.slice(0, 50), summary: { pending: pending.length, received: received.length, unsettled: unsettled } };
 }
 
 // ── Staff ──
@@ -10918,6 +10934,7 @@ function handleAdminOrderRequest_(type, e) {
       case 'AdminCourierTracking': return adminCourierTracking_(e);
       case 'AdminCourierSettlementList': return admCourierSettlementList_(e);
       case 'AdminReturnList': return admReturnList_(e);
+      case 'AdminPartialDeliverySave': return adminPartialDeliverySave_(e);
       case 'AdminCourierSettlementSave': return admCourierSettlementSave_(e);
       case 'AdminOrderList': return adminOrderList_(e);
       case 'AdminOrderGet': return adminOrderGet_(e);
@@ -11324,7 +11341,7 @@ var adminActivityDone_ = false;
 var ADMIN_ACTIVITY_SHEET_ = 'Admin Activity';
 var ADMIN_ACTIVITY_HEADERS_ = ['Time', 'Admin', 'Role', 'Action', 'Target', 'Details'];
 var ADMIN_ACTIVITY_LABELS_ = {
-  AdminOrderUpdate: 'অর্ডার আপডেট', AdminOrderCreate: 'নতুন অর্ডার', AdminManualOrderCreate: 'নতুন অর্ডার (ম্যানুয়াল)',
+  AdminPartialDeliverySave: 'আংশিক ডেলিভারির হিসাব', AdminOrderUpdate: 'অর্ডার আপডেট', AdminOrderCreate: 'নতুন অর্ডার', AdminManualOrderCreate: 'নতুন অর্ডার (ম্যানুয়াল)',
   AdminWaConfirmSend: 'WhatsApp কনফার্ম মেসেজ', AdminWaInvoiceSend: 'WhatsApp-এ ইনভয়েস', AdminWaConfirmSet: 'WhatsApp কনফার্ম (টাকা) সুইচ',
   AdminSendCourier: 'কুরিয়ারে পাঠানো', AdminBlockCustomer: 'কাস্টমার ব্লক/আনব্লক',
   AdminCatalogPublish: 'পণ্য পাবলিশ', AdminPublishFile: 'ফাইল পাবলিশ', AdminUploadImage: 'ছবি আপলোড', AdminDeleteImage: 'ছবি মুছে ফেলা',
@@ -14932,13 +14949,14 @@ function adsRange_(preset, now) {
 /** This store's orders inside the range: all (minus cancelled/fake) and delivered. */
 function adsSiteSales_(range) {
   var out = { orders: 0, revenue: 0, delivered: 0, deliveredRevenue: 0, cancelled: 0, from: range.from, to: range.to };
-  var rows = admReadHistory_(admGetSheet_());
+  var rows = readOnlineOrderRows_(admGetSheet_()).slice(1); // all columns: the test-order mark is in the last one
   for (var i = 0; i &lt; rows.length; i++) {
     var r = rows[i];
+    if (typeof admIsTestOrderDataRow_ === 'function' &amp;&amp; admIsTestOrderDataRow_(r)) continue;
     var dk = dayKeyFromCell_(r[0]);
     if (!dk || dk &lt; range.from || dk >= range.to) continue;
     var status = String(r[9] || 'Pending');
-    if (status === 'Cancelled' || status === 'Fake') { out.cancelled++; continue; }
+    if (/cancel|return|refund|fake|fraud/i.test(status)) { out.cancelled++; continue; }
     var total = admNum_(r[7]);
     out.orders++; out.revenue += total;
     if (status === 'Delivered' || String(r[12] || '').toLowerCase() === 'delivered') { out.delivered++; out.deliveredRevenue += total; }
@@ -16973,8 +16991,130 @@ function orderChangeRequest_(e) {
 }
 </textarea><br>
 <button type="button" id="copyFile33">OrderTrack.gs কপি</button>
-<h2>34. PathaoCourier.gs</h2>
+<h2>34. PartialDelivery.gs</h2>
 <textarea id="fileBox34" readonly>/**
+ * Partial delivery (the customer kept some of the items): the courier only says "partial", not what was kept nor how
+ * much was paid. Such an order stays Shipped and is not counted as a sale until staff enter both on
+ * Courier → Returned parcels (AdminPartialDeliverySave). Then the order total, quantity, cart and stock follow what was
+ * really sold, the order becomes Delivered, and the order as it was is kept in the "Partial Deliveries" sheet.
+ */
+var PARTIAL_SHEET_ = 'Partial Deliveries';
+var PARTIAL_HEADERS_ = ['Time', 'Order ID', 'Old Total', 'Collected', 'New Total', 'Old Qty', 'Kept Qty', 'Old Status', 'Old CartJSON', 'Kept', 'By', 'State'];
+
+function partialIsCourier_(courierStatus) { return /partial/i.test(String(courierStatus || '')); }
+
+/** Order IDs already settled. */
+function partialSettled_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(PARTIAL_SHEET_), done = {};
+  if (!sh || sh.getLastRow() &lt; 2) return done;
+  sh.getRange(2, 1, sh.getLastRow() - 1, 12).getValues().forEach(function (r) { if (String(r[11]) === 'DONE') done[String(r[1]).trim()] = true; });
+  return done;
+}
+
+function partialCart_(cell) {
+  var list = [];
+  try { list = JSON.parse(String(cell || '').trim() || '[]'); } catch (err) {}
+  return (Array.isArray(list) ? list : []).filter(function (it) { return it &amp;&amp; (parseInt(it.qty, 10) || 0) > 0; });
+}
+
+/** Lines for the form. */
+function partialLines_(cell) {
+  return partialCart_(cell).map(function (it) {
+    return { name: String(it.name || it.id || '').slice(0, 160), size: String(it.size || '').slice(0, 80), qty: parseInt(it.qty, 10), price: Number(it.price) || 0 };
+  });
+}
+
+/** Pure: splits a cart by the kept quantities. Throws a CODE when they do not fit. */
+function partialSplit_(cart, kept) {
+  if (!Array.isArray(kept) || kept.length !== cart.length) throw new Error('INVALID_KEPT');
+  var out = { kept: [], returned: [], keptQty: 0, returnedQty: 0 };
+  cart.forEach(function (it, i) {
+    var all = parseInt(it.qty, 10), k = Number(kept[i]);
+    if (Math.floor(k) !== k || k &lt; 0 || k > all) throw new Error('INVALID_KEPT');
+    if (k > 0) out.kept.push(Object.assign({}, it, { qty: k }));
+    if (all - k > 0) out.returned.push(Object.assign({}, it, { qty: all - k }));
+    out.keptQty += k; out.returnedQty += all - k;
+  });
+  if (!out.keptQty) throw new Error('NOTHING_KEPT');
+  return out;
+}
+
+/** Kept items become sold; the others go back to stock (they were reserved for this order). */
+function partialStock_(sheet, row, orderId, cart, split) {
+  var cell = sheet.getRange(row, onlineOrderColumn_(sheet, 36)), stage = String(cell.getValue() || '').trim().toUpperCase();
+  if (!stage || stage === 'LEGACY_SKIPPED') return 'LEGACY';
+  if (stage === 'RESERVED') {
+    assertStockRequirementsReserved_(reservedStockRequirements_(cart, ensureStockVariantsSheet_().getDataRange().getValues()));
+    finalizeSoldStockForOrderItems_(split.kept, orderId, 'partial-delivery');
+    if (split.returned.length) releaseStockForOrderItems_(split.returned, orderId, 'partial-delivery');
+  } else if (stage === 'SOLD') {
+    // Counted as fully sold before this page existed: the usual rule for goods that come back after a sale.
+    if (split.returned.length) appendStockLedger_({ productId: '', variant: '', changeType: 'RETURN_REVIEW_NEEDED', reason: 'আংশিক ডেলিভারি — ' + split.returnedQty + ' পিস ফেরত; আগে পুরো অর্ডার SOLD ধরা ছিল, স্টক ম্যানুয়ালি যোগ করুন', orderId: orderId, admin: 'system' });
+    return 'REVIEW';
+  } else {
+    finalizeSoldDirectStockForOrderItems_(split.kept, orderId, 'partial-delivery');
+  }
+  cell.setValue('SOLD');
+  return 'OK';
+}
+
+function adminPartialDeliverySave_(e) {
+  var v = verifyAdminSession_(param_(e, 'Token'));
+  if (!v.ok) return v;
+  var orderId = String(param_(e, 'OrderId') || '').trim();
+  var rawAmount = String(param_(e, 'Collected') || '').trim();
+  if (!/^\d+(\.\d{1,2})?$/.test(rawAmount) || Number(rawAmount) > 1000000) return { ok: false, error: 'INVALID_AMOUNT', message: 'কাস্টমার কত টাকা দিয়েছে, সঠিক সংখ্যা দিন।' };
+  var collected = Number(rawAmount), kept;
+  try { kept = JSON.parse(String(param_(e, 'Kept') || '[]')); } catch (err) { kept = null; }
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    SpreadsheetApp.flush();
+    var sheet = admGetSheet_(), row = admFindRow_(sheet, orderId);
+    if (!row) return { ok: false, error: 'NOT_FOUND', message: 'অর্ডার পাওয়া যায়নি।' };
+    var vals = readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0];
+    if (!partialIsCourier_(vals[12])) return { ok: false, error: 'NOT_PARTIAL', message: 'কুরিয়ার এই অর্ডারকে আংশিক ডেলিভারি দেখায়নি।' };
+    if (/cancel|return|fake/i.test(String(vals[9] || ''))) return { ok: false, error: 'ORDER_CLOSED', message: 'অর্ডারটি বাতিল/Fake করা আছে।' };
+    if (partialSettled_()[orderId]) return { ok: false, error: 'ALREADY_SETTLED', message: 'এই অর্ডারের হিসাব আগেই মেলানো হয়েছে।' };
+    var oldTotal = admNum_(vals[7]), oldQty = admNum_(vals[3]), advance = admNum_(vals[ADM_COL_ADVANCE - 1]);
+    var total = Math.round((collected + advance) * 100) / 100;
+    if (total > oldTotal) return { ok: false, error: 'AMOUNT_TOO_HIGH', message: 'টাকা অর্ডারের মোট (৳' + oldTotal + ')-এর বেশি হতে পারে না।' };
+    var cart = partialCart_(vals[32]), split;
+    try {
+      // An old order without a saved cart: only the number of pieces is known.
+      split = partialSplit_(cart.length ? cart : [{ qty: Math.max(1, oldQty) }], kept);
+    } catch (splitErr) {
+      return { ok: false, error: String(splitErr.message), message: splitErr.message === 'NOTHING_KEPT' ? 'কিছুই না রাখলে অর্ডারটি Cancelled করুন।' : 'কোন পণ্য কয়টি রেখেছে, ঠিক করে দিন।' };
+    }
+    // Written first, so the order as it was is never lost.
+    var log = ensureSheet_(PARTIAL_SHEET_, PARTIAL_HEADERS_), by = String(v.name || v.email || v.phone || 'admin');
+    var logRow = log.getLastRow() + 1;
+    log.getRange(logRow, 1, 1, 12).setValues([[new Date(), orderId, oldTotal, collected, total, oldQty, split.keptQty, String(vals[9] || ''), String(vals[32] || ''), JSON.stringify(kept), admCellText_(by, 80), 'STARTED']]);
+    var stock = 'NONE';
+    try {
+      if (cart.length &amp;&amp; !admIsTestOrderRow_(sheet, row)) stock = partialStock_(sheet, row, orderId, cart, split);
+    } catch (stockErr) {
+      log.getRange(logRow, 12).setValue('FAILED');
+      return { ok: false, error: 'STOCK_UPDATE_FAILED', message: 'স্টকের হিসাব মেলেনি, তাই অর্ডারে কিছু বদলানো হয়নি। Stock Ledger মিলিয়ে আবার চেষ্টা করুন।' };
+    }
+    var note = 'আংশিক ডেলিভারি: রেখেছে ' + split.keptQty + ' পিস, ফেরত ' + split.returnedQty + ' পিস, নেওয়া ৳' + collected + ' (আগে মোট ৳' + oldTotal + ')';
+    var oldNote = String(vals[ADM_COL_ADMIN_NOTE - 1] || '').slice(0, 495 - note.length);
+    sheet.getRange(row, onlineOrderColumn_(sheet, 4)).setValue(split.keptQty);
+    sheet.getRange(row, onlineOrderColumn_(sheet, 8)).setValue(String(total));
+    sheet.getRange(row, onlineOrderColumn_(sheet, 10)).setValue('Delivered');
+    if (cart.length) sheet.getRange(row, onlineOrderColumn_(sheet, 33)).setValue(JSON.stringify(split.kept));
+    sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADMIN_NOTE)).setValue(admCellText_(oldNote ? oldNote + ' | ' + note : note, 500));
+    log.getRange(logRow, 12).setValue('DONE');
+    SpreadsheetApp.flush();
+    return { ok: true, orderId: orderId, total: total, keptQty: split.keptQty, returnedQty: split.returnedQty, stock: stock };
+  } finally {
+    lock.releaseLock();
+  }
+}
+</textarea><br>
+<button type="button" id="copyFile34">PartialDelivery.gs কপি</button>
+<h2>35. PathaoCourier.gs</h2>
+<textarea id="fileBox35" readonly>/**
  * Pathao Courier adapter.
  * Credentials must live in Apps Script Script Properties; never return or log them.
  * Required properties: PATHAO_CLIENT_ID, PATHAO_CLIENT_SECRET, PATHAO_USERNAME,
@@ -17170,9 +17310,9 @@ function pathaoOrderStatus_(consignmentId) {
   return { ok: !!label, label: String(label), courierStatus: pathaoStatusToCourierStatus_(label) };
 }
 </textarea><br>
-<button type="button" id="copyFile34">PathaoCourier.gs কপি</button>
-<h2>35. ProductHelp.gs</h2>
-<textarea id="fileBox35" readonly>/**
+<button type="button" id="copyFile35">PathaoCourier.gs কপি</button>
+<h2>36. ProductHelp.gs</h2>
+<textarea id="fileBox36" readonly>/**
  * Messenger sales answers: what most customers ask right after seeing an ad ("বোরকা এর দাম কি?", "নতুন ডিজাইন আছে কি?",
  * a photo + "price", "কটন?", "সাইজ কত") gets product cards with photo, price, fabric and size at once, and then one
  * short question. Prices, sizes and stock come only from the published catalog, never from a guess.
@@ -17474,9 +17614,9 @@ function phHealthCheck_() {
   return out.join(' ');
 }
 </textarea><br>
-<button type="button" id="copyFile35">ProductHelp.gs কপি</button>
-<h2>36. ProductPicker.html</h2>
-<textarea id="fileBox36" readonly>&lt;!DOCTYPE html>
+<button type="button" id="copyFile36">ProductHelp.gs কপি</button>
+<h2>37. ProductPicker.html</h2>
+<textarea id="fileBox37" readonly>&lt;!DOCTYPE html>
 &lt;html>
 &lt;head>
   &lt;base target="_top">
@@ -17687,9 +17827,9 @@ function phHealthCheck_() {
 &lt;/body>
 &lt;/html>
 </textarea><br>
-<button type="button" id="copyFile36">ProductPicker.html কপি</button>
-<h2>37. ProductProfit.gs</h2>
-<textarea id="fileBox37" readonly>/**
+<button type="button" id="copyFile37">ProductPicker.html কপি</button>
+<h2>38. ProductProfit.gs</h2>
+<textarea id="fileBox38" readonly>/**
  * Per-product profit (owner only).
  * Buying prices are private, so they live in the "Product Costs" sheet — never in the public catalog.
  * AdminProductProfit: for a date range, sold quantity, sales and (when a buying price is set) profit per product,
@@ -17734,7 +17874,7 @@ function productProfitFromRows_(rows, bounds, range, basis, costs) {
     if (range === 'all') { if (dk &amp;&amp; dk > bounds.toKey) continue; }
     else if (!dk || dk &lt; bounds.fromKey || dk > bounds.toKey) continue;
     var status = String(r[9] || '').trim().toLowerCase();
-    var counted = status === 'delivered' || (basis === 'confirmed' &amp;&amp; (status === 'confirmed' || status.indexOf('ship') !== -1));
+    var counted = status === 'delivered' || (basis === 'confirmed' &amp;&amp; (status === 'confirmed' || status === 'processing' || status.indexOf('ship') !== -1));
     if (!counted) continue;
     var items = [];
     try { items = JSON.parse(String(r[32] || '').trim() || '[]'); } catch (pe) { items = []; }
@@ -17854,10 +17994,24 @@ function adminProductCostsSave_(e) {
  * price is set), expenses recorded for that day, and net = sales − product cost − expenses.
  * Orders whose products have no buying price are counted in sales and flagged, never guessed.
  */
-function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
-  var days = {};
+/**
+ * What the courier charges for a sent parcel, from the owner's own rates (Courier → Courier fee). '' = no rate saved.
+ * An estimate: the real bill can differ by weight and by return rules.
+ */
+function pnlCourierCost_(r, rates) {
+  if (!rates || !(String(r[10] || '').trim() || String(r[11] || '').trim())) return 0;
+  var name = String(r[45] || 'Steadfast').trim().toLowerCase() || 'steadfast', d = String(r[13] || '').trim().toLowerCase();
+  var inside = /ভিতরে|inside/.test(d) || /^(ঢাকা|dhaka)$/.test(d);
+  var rate = rates[name + (inside ? 'Inside' : 'Outside')];
+  return rate === '' || rate == null || !isFinite(Number(rate)) ? '' : Number(rate);
+}
+
+function dailyPnlFromRows_(rows, bounds, range, costs, expenses, rates) {
+  var days = {}, courierByHand = {};
+  // A month in which the owner writes the courier bill as an expense uses that bill, not the estimate.
+  (expenses || []).forEach(function (x) { if (/courier|shipping|কুরিয়ার/i.test(String(x.category || ''))) courierByHand[String(x.date || '').slice(0, 7)] = true; });
   function day(k) {
-    if (!days[k]) days[k] = { date: k, orders: 0, sales: 0, productCost: 0, expense: 0, uncostedOrders: 0 };
+    if (!days[k]) days[k] = { date: k, orders: 0, sales: 0, productCost: 0, courier: 0, expense: 0, uncostedOrders: 0, unratedParcels: 0 };
     return days[k];
   }
   function inRange(k) {
@@ -17869,11 +18023,19 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
     var r = rows[i];
     if (typeof admIsTestOrderDataRow_ === 'function' &amp;&amp; admIsTestOrderDataRow_(r)) continue;
     if (!r[1] &amp;&amp; !r[2]) continue;
-    if (String(r[9] || '').trim().toLowerCase() !== 'delivered') continue;
+    var status = String(r[9] || '').trim().toLowerCase(), delivered = status === 'delivered';
+    // A parcel that came back earned nothing but its courier charge was still paid.
+    var cameBack = !delivered &amp;&amp; /cancel|return/.test(status) &amp;&amp; /cancel|return/i.test(String(r[12] || ''));
+    if (!delivered &amp;&amp; !cameBack) continue;
     var dk = dayKeyFromCell_(r[0]);
     if (dk &amp;&amp; !bdIsValidDateKey_(dk)) dk = '';
     if (!inRange(dk)) continue;
     var d = day(dk);
+    if (!courierByHand[dk.slice(0, 7)]) {
+      var fee = pnlCourierCost_(r, rates);
+      if (fee === '') d.unratedParcels++; else d.courier += fee;
+    }
+    if (!delivered) continue;
     d.orders++;
     d.sales += Number(String(r[7] == null ? '' : r[7]).replace(/[^\d.\-]/g, '')) || 0;
     var items = [];
@@ -17898,13 +18060,14 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses) {
     d.sales = Math.round(d.sales);
     d.productCost = Math.round(d.productCost);
     d.expense = Math.round(d.expense);
-    d.net = d.sales - d.productCost - d.expense;
+    d.courier = Math.round(d.courier);
+    d.net = d.sales - d.productCost - d.courier - d.expense;
     return d;
   });
   var totals = list.reduce(function (t, d) {
-    t.orders += d.orders; t.sales += d.sales; t.productCost += d.productCost; t.expense += d.expense; t.net += d.net; t.uncostedOrders += d.uncostedOrders;
+    t.orders += d.orders; t.sales += d.sales; t.productCost += d.productCost; t.courier += d.courier; t.unratedParcels += d.unratedParcels; t.expense += d.expense; t.net += d.net; t.uncostedOrders += d.uncostedOrders;
     return t;
-  }, { orders: 0, sales: 0, productCost: 0, expense: 0, net: 0, uncostedOrders: 0 });
+  }, { orders: 0, sales: 0, productCost: 0, courier: 0, unratedParcels: 0, expense: 0, net: 0, uncostedOrders: 0 });
   return { days: list, totals: totals };
 }
 
@@ -17919,7 +18082,7 @@ function adminDailyPnl_(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   var rows = sheet ? readOnlineOrderRows_(sheet) : [];
   var exp = listAdminExpenses_(e);
-  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp &amp;&amp; exp.ok ? exp.expenses : []);
+  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp &amp;&amp; exp.ok ? exp.expenses : [], getAdminCourierRates_(e).rates);
   result.ok = true;
   result.range = range;
   result.from = bounds.fromKey;
@@ -17927,9 +18090,9 @@ function adminDailyPnl_(e) {
   return result;
 }
 </textarea><br>
-<button type="button" id="copyFile37">ProductProfit.gs কপি</button>
-<h2>38. ReviewPhotos.gs</h2>
-<textarea id="fileBox38" readonly>/**
+<button type="button" id="copyFile38">ProductProfit.gs কপি</button>
+<h2>39. ReviewPhotos.gs</h2>
+<textarea id="fileBox39" readonly>/**
  * Photo reviews: verified buyers may add up to 3 photos (uploaded first to images.muslimabaya.com/reviews/
  * by /api/review-photo). Nothing is public until the owner approves it in Admin → Reviews.
  * Sheet "Reviews": … col 9 VerifiedPurchase, col 10 VerifiedOrderId, col 11 Photos (JSON array of URLs).
@@ -18035,9 +18198,9 @@ function adminReviewStatus_(e) {
   return { ok: false, error: 'NO_REVIEW', message: 'রিভিউ পাওয়া যায়নি।' };
 }
 </textarea><br>
-<button type="button" id="copyFile38">ReviewPhotos.gs কপি</button>
-<h2>39. ServerConversions.gs</h2>
-<textarea id="fileBox39" readonly>/**
+<button type="button" id="copyFile39">ReviewPhotos.gs কপি</button>
+<h2>40. ServerConversions.gs</h2>
+<textarea id="fileBox40" readonly>/**
  * Server-side conversions that run after an order's status changes.
  *
  * 1) GA4 Purchase (Measurement Protocol): sent once, when an order becomes Confirmed,
@@ -18334,9 +18497,9 @@ function scParseTrackingInfo_(raw) {
   } catch (err) { return {}; }
 }
 </textarea><br>
-<button type="button" id="copyFile39">ServerConversions.gs কপি</button>
-<h2>40. SetupStatus.gs</h2>
-<textarea id="fileBox40" readonly>/**
+<button type="button" id="copyFile40">ServerConversions.gs কপি</button>
+<h2>41. SetupStatus.gs</h2>
+<textarea id="fileBox41" readonly>/**
  * Admin → "Setup ও স্ট্যাটাস" page backend.
  * AdminSetupStatus: which connections and automatic jobs are ready (owner only).
  *   Only says whether a secret is SET — never returns any key, token or ID.
@@ -19237,9 +19400,9 @@ function saveAdminSmsSettings_(e) {
   return { ok: true, settings: smsMasked_(settings), hasKey: !!settings.apiKey, ready: !problem, problem: problem };
 }
 </textarea><br>
-<button type="button" id="copyFile40">SetupStatus.gs কপি</button>
-<h2>41. SizeCore.gs</h2>
-<textarea id="fileBox41" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
+<button type="button" id="copyFile41">SetupStatus.gs কপি</button>
+<h2>42. SizeCore.gs</h2>
+<textarea id="fileBox42" readonly>// AUTO-GENERATED by scripts/build-size-core.mjs from size-core.js — do not edit by hand.
 /* Size Manager core: turns the published size configuration (from D1, served by /api/size-config) into the
    measurement fields one product shows, and checks a customer's choices against them.
    The same file runs in the browser (window.maSizeCore) and in Apps Script (apps-script/SizeCore.gs is
@@ -19392,9 +19555,9 @@ function saveAdminSmsSettings_(e) {
   };
 })(typeof window !== "undefined" ? window : this);
 </textarea><br>
-<button type="button" id="copyFile41">SizeCore.gs কপি</button>
-<h2>42. SmartPosFraud.gs</h2>
-<textarea id="fileBox42" readonly>/**
+<button type="button" id="copyFile42">SizeCore.gs কপি</button>
+<h2>43. SmartPosFraud.gs</h2>
+<textarea id="fileBox43" readonly>/**
  * SmartPOS Fraud Checker integration.
  * API keys live only in Script Properties; customer phones/results are not logged or persisted.
  * A staff member must explicitly click the check button for one ready order.
@@ -19642,9 +19805,9 @@ function smartposCheckPhone_(phone) {
   }
 }
 </textarea><br>
-<button type="button" id="copyFile42">SmartPosFraud.gs কপি</button>
-<h2>43. TrackingStatus.gs</h2>
-<textarea id="fileBox43" readonly>/**
+<button type="button" id="copyFile43">SmartPosFraud.gs কপি</button>
+<h2>44. TrackingStatus.gs</h2>
+<textarea id="fileBox44" readonly>/**
  * Admin → Tracking settings: health of the order-side ad tracking (Meta / TikTok Purchase sent from
  * this script), so the owner can see whether sales reach the ad accounts without opening the sheet.
  * Owner only. Tokens are never returned, only whether one is set and its first/last 4 characters.
@@ -19991,9 +20154,9 @@ function trackingPurchaseLogMap_() {
   return out;
 }
 </textarea><br>
-<button type="button" id="copyFile43">TrackingStatus.gs কপি</button>
-<h2>44. WhatsAppAlways.gs</h2>
-<textarea id="fileBox44" readonly>/**
+<button type="button" id="copyFile44">TrackingStatus.gs কপি</button>
+<h2>45. WhatsAppAlways.gs</h2>
+<textarea id="fileBox45" readonly>/**
  * WhatsApp alerts to the staff phones: free now, "always" (paid) later with one switch.
  *
  * Free (default): WhatsApp lets us write to a staff phone only for 24 hours after that phone last wrote. Before that
@@ -20166,9 +20329,9 @@ function waAlwaysAdmin_(type, on) {
   return { ok: true, whatsapp: waAlwaysState_() };
 }
 </textarea><br>
-<button type="button" id="copyFile44">WhatsAppAlways.gs কপি</button>
-<h2>45. WhatsAppAssistant.gs</h2>
-<textarea id="fileBox45" readonly>/**
+<button type="button" id="copyFile45">WhatsAppAlways.gs কপি</button>
+<h2>46. WhatsAppAssistant.gs</h2>
+<textarea id="fileBox46" readonly>/**
  * WhatsApp সহকারী — the real version of what the (now removed) "AI ফিচার সেটআপ" marketing
  * catalog described for the 'whatsapp-assistant' card: "নতুন অর্ডার, অভিযোগ, অসম্পূর্ণ অর্ডার,
  * নোট ও রিমাইন্ডার পান।" This file is what actually makes that true, end to end, over the
@@ -20555,9 +20718,9 @@ function waAssistantAdminHandle_(type, e) {
   return { ok: false, error: 'UNKNOWN_TYPE' };
 }
 </textarea><br>
-<button type="button" id="copyFile45">WhatsAppAssistant.gs কপি</button>
-<h2>46. WhatsAppCatalogBot.gs</h2>
-<textarea id="fileBox46" readonly>/**
+<button type="button" id="copyFile46">WhatsAppAssistant.gs কপি</button>
+<h2>47. WhatsAppCatalogBot.gs</h2>
+<textarea id="fileBox47" readonly>/**
  * WhatsApp product-recognition bot: on top of the existing WhatsApp webhook relay
  * (handleWhatsAppWebhookRelay_ in Code.gs), this adds:
  *   1. Catalog search — finds products by name/tags/category from a customer's free-text
@@ -21042,9 +21205,9 @@ function msgrBuildSmartReply_(pageId, psid, rawText) {
   return { text: built.text, imagesSent: 0, specific: built.specific };
 }
 </textarea><br>
-<button type="button" id="copyFile46">WhatsAppCatalogBot.gs কপি</button>
-<h2>47. WhatsAppConfirm.gs</h2>
-<textarea id="fileBox47" readonly>/**
+<button type="button" id="copyFile47">WhatsAppCatalogBot.gs কপি</button>
+<h2>48. WhatsAppConfirm.gs</h2>
+<textarea id="fileBox48" readonly>/**
  * Order confirmation on WhatsApp, sent by the API number with one click on the order page (admin-order.html):
  * the ordered product's photo, the order's details and two buttons. When the customer answers "হ্যাঁ" (a tap or a
  * typed yes) a thank-you goes back by itself and the owner is told on Telegram.
@@ -21344,9 +21507,9 @@ function waConfirmAdmin_(type, on) {
   return { ok: true, confirm: waConfirmState_() };
 }
 </textarea><br>
-<button type="button" id="copyFile47">WhatsAppConfirm.gs কপি</button>
-<h2>48. WhatsAppRelay.gs</h2>
-<textarea id="fileBox48" readonly>/**
+<button type="button" id="copyFile48">WhatsAppConfirm.gs কপি</button>
+<h2>49. WhatsAppRelay.gs</h2>
+<textarea id="fileBox49" readonly>/**
  * Answer a WhatsApp customer from anywhere. The customer always sees the shop's API number.
  *
  *  - Telegram: every new WhatsApp message is alerted by the bot; a Reply to that alert reaches the Worker
@@ -21623,7 +21786,7 @@ function handleWaTelegramReply_(e) {
   return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
 }
 </textarea><br>
-<button type="button" id="copyFile48">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile49">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -21670,4 +21833,5 @@ bind('copyFile44', 'fileBox44');
 bind('copyFile45', 'fileBox45');
 bind('copyFile46', 'fileBox46');
 bind('copyFile47', 'fileBox47');
-bind('copyFile48', 'fileBox48');</script></body></html>
+bind('copyFile48', 'fileBox48');
+bind('copyFile49', 'fileBox49');</script></body></html>
