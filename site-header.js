@@ -394,35 +394,110 @@ function buildNavMenuItems() {
     return items;
 }
 
-  /** ডেস্কটপ মেনু আইটেম — সাবক্যাটাগরি থাকলে hover-এ ড্রপডাউন দেখায় (শুধু আসল সাবক্যাটাগরি, Abaya) */
-  function renderDesktopMenuItem(it, items) {
-    var label = String(it.label || "");
+  /* ---------- Desktop: a wide bar under the menu for every category ----------
+   * Left: the category's own sub-categories, then its newest products. Right: its newest product as a picture.
+   * Everything comes from the live catalog when the bar opens, so a new product is there by itself.
+   * Borka is shown inside Abaya on desktop; phones keep it in their menu. */
+  var MEGA_ROWS = 9;
+  function megaSubs(key, items) {
+    var keys = subcatKeysFor(key).concat(key === "abaya" ? ["borka"] : []);
+    return keys.map(function (k) { return items.filter(function (x) { return x.key === k && x.enabled !== false; })[0]; }).filter(Boolean);
+  }
+  function megaProducts(key) {
+    var seen = {};
+    return ((window.CATEGORY_PRODUCTS || {})[key] || []).filter(function (p) {
+      if (!p || !p.id || !p.name || p.isImageView === true || seen[p.id]) return false;
+      if (p.soldOut === true || p.stock === 0 || p.inStock === false) return false;
+      seen[p.id] = 1;
+      return true;
+    });
+  }
+  function megaPhoto(p) {
+    var u = String((p && (p.imageCard || p.image)) || "");
+    if (u && window.maCatalog && typeof window.maCatalog.resolveImageUrl === "function") u = window.maCatalog.resolveImageUrl(u) || u;
+    return /^(https?:\/\/|\/(?!\/))/i.test(u) ? u : u && !/^[a-z][a-z0-9+.-]*:/i.test(u) ? "/" + u.replace(/^[./]+/, "") : "";
+  }
+  function megaLink(url, text) {
+    return '<li><a href="' + escHtml(url) + '"><span>' + escHtml(text) + '</span><i aria-hidden="true">&rarr;</i></a></li>';
+  }
+  function megaHtml(it, items) {
+    var subs = megaSubs(it.key, items), products = megaProducts(it.key), top = products.filter(megaPhoto)[0];
+    var label = String(it.label || ""), all = siteHref(it.href);
+    var list = products.slice(0, Math.max(3, MEGA_ROWS - subs.length));
+    if (!subs.length && !list.length) return "";
+    return '<div class="mega-in"><div class="mega-main">' +
+      '<div class="mega-head"><strong>' + escHtml(label) + ' COLLECTIONS</strong><a href="' + escHtml(all) + '">EXPLORE ALL ' + escHtml(label) + ' <span aria-hidden="true">&rarr;</span></a></div>' +
+      (subs.length ? '<ul class="mega-list mega-subs">' + subs.map(function (x) { return megaLink(siteHref(x.href), x.label); }).join("") + "</ul>" : "") +
+      (list.length ? '<ul class="mega-list">' + list.map(function (p) { return megaLink("/product/" + encodeURIComponent(p.id), p.name); }).join("") + "</ul>" : "") + "</div>" +
+      (top ? '<a class="mega-card" href="/product/' + encodeURIComponent(top.id) + '"><img src="' + escHtml(megaPhoto(top)) + '" alt="' + escHtml(top.name) + '" decoding="async">' +
+        '<span class="mega-tag">NEW</span><span class="mega-text"><small>' + escHtml(label) + "</small><b>" + escHtml(top.name) + "</b><em>" + (Number(top.price) > 0 ? "৳" + Number(top.price).toLocaleString("en-IN") + " · " : "") + "View product &rarr;</em></span></a>" : "") +
+      "</div>";
+  }
+  var megaItems = [], megaOpenKey = "", megaTimer = 0;
+  function megaBox() {
+    var box = document.getElementById("maMega"), bar = document.querySelector(".header-middle-nav");
+    if (!box && bar) {
+      box = document.createElement("div");
+      box.id = "maMega"; box.className = "mega"; box.hidden = true;
+      box.addEventListener("mouseenter", function () { clearTimeout(megaTimer); });
+      box.addEventListener("mouseleave", function () { megaLater("", 180); });
+      box.addEventListener("focusout", function (ev) { if (!box.contains(ev.relatedTarget)) megaLater("", 60); });
+      bar.appendChild(box);
+    }
+    return box;
+  }
+  function megaTop(key) { return key ? document.querySelector('.desktop-menu a[data-mega="' + key + '"]') : null; }
+  function megaShow(key) {
+    clearTimeout(megaTimer);
+    if (key === megaOpenKey) return;
+    var box = megaBox(), was = megaTop(megaOpenKey), it = megaItems.filter(function (x) { return x.key === key; })[0];
+    if (was) was.setAttribute("aria-expanded", "false");
+    var html = it && box ? megaHtml(it, megaItems) : "";
+    megaOpenKey = html ? key : "";
+    if (!box) return;
+    box.innerHTML = html;
+    box.hidden = !html;
+    if (html) megaTop(key).setAttribute("aria-expanded", "true");
+  }
+  function megaLater(key, ms) { clearTimeout(megaTimer); megaTimer = setTimeout(function () { megaShow(key); }, ms); }
+  function bindMega(nav) {
+    if (nav.__maMega) return;
+    nav.__maMega = true;
+    function keyOf(ev) { var a = ev.target.closest && ev.target.closest("li") && ev.target.closest("li").querySelector("a"); return a ? a.getAttribute("data-mega") || "" : null; }
+    nav.addEventListener("mouseover", function (ev) { var k = keyOf(ev); if (k !== null) megaLater(k, megaOpenKey ? 60 : 130); });
+    nav.addEventListener("mouseleave", function () { megaLater("", 180); });
+    // Keyboard: ↓ opens the bar and goes into it, Esc closes it and returns to the menu.
+    nav.addEventListener("keydown", function (ev) {
+      var k = keyOf(ev);
+      if (ev.key !== "ArrowDown" || !k) return;
+      ev.preventDefault();
+      megaShow(k);
+      var first = megaOpenKey && megaBox().querySelector("a");
+      if (first) first.focus();
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key !== "Escape" || !megaOpenKey) return;
+      var back = megaTop(megaOpenKey), inside = megaBox().contains(document.activeElement);
+      megaShow("");
+      if (back && inside) back.focus();
+    });
+    window.addEventListener("resize", fitNav);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitNav);
+  }
+  /* The menu always fits: tighter gaps first, then no arrows, then no FEED badge. */
+  function fitNav() {
+    var nav = document.querySelector(".desktop-menu");
+    if (!nav) return;
+    nav.classList.remove("fit-1", "fit-2", "fit-3");
+    for (var i = 1; i <= 3 && nav.offsetParent && nav.scrollWidth > nav.clientWidth + 1; i++) nav.classList.add("fit-" + i);
+  }
+  function renderDesktopMenuItem(it) {
+    var label = escHtml(it.label || "");
     if (it.enabled === false) {
       return '<li><span class="nav-link-soon" aria-disabled="true" title="Coming Soon">' + label + "</span></li>";
     }
-    var href = siteHref(it.href);
-    var subKeys = subcatKeysFor(it.key);
-    var subs = subKeys
-      .map(function (k) {
-        return items.filter(function (x) { return x.key === k && x.enabled !== false; })[0];
-      })
-      .filter(Boolean);
-    if (!subs.length) {
-      return '<li><a href="' + href + '">' + label + "</a></li>";
-    }
-    var subLinksHtml = subs
-      .map(function (s) {
-        return '<a href="' + siteHref(s.href) + '">' + escHtml(s.label) + "</a>";
-      })
-      .join("");
-    return (
-      '<li class="nav-has-sub">' +
-      '<a href="' + href + '">' + label + ' <span class="nav-chev" aria-hidden="true">&#9662;</span></a>' +
-      '<div class="nav-submenu">' +
-      '<a href="' + href + '" class="nav-submenu-all">সব ' + escHtml(label) + "</a>" +
-      subLinksHtml +
-      "</div></li>"
-    );
+    return '<li class="nav-has-sub"><a href="' + siteHref(it.href) + '" data-mega="' + escHtml(it.key) + '" aria-expanded="false">' + label +
+      ' <svg class="nav-chev" width="9" height="9" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 4.2 4 4 4-4"/></svg></a></li>';
   }
 
   /**
@@ -544,9 +619,11 @@ function buildNavMenuItems() {
     if (!items.length) return;
     var desktop = document.querySelector(".desktop-menu ul");
     if (desktop) {
-      desktop.innerHTML = items.map(function (it) {
-        return renderDesktopMenuItem(it, items);
-      }).join("");
+      megaItems = items;
+      desktop.innerHTML = items.filter(function (it) { return it.key !== "borka"; }).map(renderDesktopMenuItem).join("") +
+        '<li><a class="nav-community" href="' + siteHref("/community") + '">COMMUNITY <span class="nav-feed">FEED</span></a></li>';
+      bindMega(desktop.parentNode);
+      fitNav();
     }
     var mobile = document.getElementById("mnpBody");
     if (mobile) {
