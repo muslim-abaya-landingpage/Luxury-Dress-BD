@@ -1,6 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const { product, pinFirst } = require('./_catalog.cjs');
 const vm = require('node:vm');
+const fs = require('node:fs');
+const path = require('node:path');
+
+const DR8 = product('DR-8').id; // its link code changes when the owner renames it
 
 async function stub(page) {
   await pinFirst(page, 'ABY-MAROON-1');
@@ -506,7 +510,11 @@ test('Copy to a new draft duplicates the product in the editor; leaving an empty
 });
 
 test('replacing the main photo moves its colour to the new photo; the old photo is not kept in the gallery', async ({ page }) => {
+  const id = DR8;
   await stub(page);
+  // One colour on the main photo, whatever colours the owner has given this product since.
+  const text = fs.readFileSync(path.join(__dirname, '../../category-products.js'), 'utf8') + '\nwindow.CATEGORY_PRODUCTS["premium-two-piece"].forEach(function(p){if(p.id===' + JSON.stringify(id) + ')p.colorVariants=[{color:"black",colorLabel:"Black",image:p.image}];});';
+  await page.route(/\/category-products\.js/, (r) => r.fulfill({ contentType: 'application/javascript', body: text }));
   page.on('dialog', (d) => d.accept());
   await page.goto('/product-manager.html');
   await page.waitForTimeout(500);
@@ -518,10 +526,10 @@ test('replacing the main photo moves its colour to the new photo; the old photo 
       publish: (files) => { window.__published = files; return Promise.resolve({ ok: true }); }
     });
   });
-  await page.fill('#pmAllSearch', 'DR-8');
+  await page.fill('#pmAllSearch', id);
   await page.click('#pmAllSearchBtn');
-  await page.locator('#pmAllRows tr').filter({ hasText: 'DR-8' }).first().locator('.pm-row-title').click();
-  const before = await page.evaluate(() => { const p = (window.CATEGORY_PRODUCTS['premium-two-piece'] || []).find((x) => x.id === 'DR-8'); return { image: p.image, images: (p.images || []).slice() }; });
+  await page.locator('#pmAllRows tr').filter({ hasText: id }).first().locator('.pm-row-title').click();
+  const before = await page.evaluate((id) => { const p = (window.CATEGORY_PRODUCTS['premium-two-piece'] || []).find((x) => x.id === id); return { image: p.image, images: (p.images || []).slice() }; }, id);
   // The colour points to the current main photo.
   await page.click('[data-etab="attributes"]');
   await page.locator('.pm-color-variation-row').first().locator('.pm-color-photo-opt').first().click();
@@ -538,7 +546,7 @@ test('replacing the main photo moves its colour to the new photo; the old photo 
   const file = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
   const context = { window: {} };
   vm.runInNewContext(file, context);
-  const product = context.window.CATEGORY_PRODUCTS['premium-two-piece'].find((p) => p.id === 'DR-8');
+  const product = context.window.CATEGORY_PRODUCTS['premium-two-piece'].find((p) => p.id === id);
   expect(product.image).toBe(newMain);
   expect(product.colorVariants.map((c) => c.image)).toEqual([newMain]);
   expect(product.images || []).not.toContain(before.image);

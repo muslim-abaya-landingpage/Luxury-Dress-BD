@@ -4,6 +4,7 @@ const { test, expect } = require('@playwright/test');
 const { product } = require('./_catalog.cjs');
 
 const DR01 = product('DR-01').id;
+const DR8 = product('DR-8').id;
 const fs = require('fs');
 const path = require('path');
 
@@ -87,14 +88,14 @@ test('product page Related Products falls back from a failed card image to the f
   // The related row holds only the category's first few products, so hide the others. (Do not reorder them: photo
   // lists are matched to products by position.)
   await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: catalog +
-    '\nwindow.CATEGORY_PRODUCTS["premium-two-piece"].forEach(function(p){if(p.id!=="DR-8"&&p.id!==' + JSON.stringify(DR01) + ')p.catalogVisibility="hidden";});' }));
+    '\nwindow.CATEGORY_PRODUCTS["premium-two-piece"].forEach(function(p){if(p.id!==' + JSON.stringify(DR8) + '&&p.id!==' + JSON.stringify(DR01) + ')p.catalogVisibility="hidden";});' }));
   let thumbRequestFailed = false;
   // DR-01's card photo is its uploaded imageCard (kept by catalog normalisation); make that request fail.
   await page.route('**/images/uploads/dr-01-1793126083919-card.webp*', (route) => {
     thumbRequestFailed = true;
     return route.fulfill({ status: 404, body: '' });
   });
-  await page.goto('/product/DR-8');
+  await page.goto('/product/' + DR8);
   const image = page.locator('.pqv-home-related .ah-card[data-pid="' + DR01 + '"] img').first();
   await image.scrollIntoViewIfNeeded();
   await expect.poll(() => thumbRequestFailed).toBe(true);
@@ -298,7 +299,7 @@ const BAG_CASES = [
   { pid: 'ABY-MAROON-1' },
   { pid: 'ABY-MAROON-1', pick: '.pqv-type-opt', nth: 1 },
   { pid: DR01 },
-  { pid: 'DR-8', pick: '.pqv-body-opt', nth: 2 },
+  { pid: DR8, pick: '.pqv-body-opt', nth: 2 },
   { pid: 'P-197025F0B8FF4107', pick: '.pqv-color-opt', nth: 2 },
 ];
 for (const { pid, pick, nth } of BAG_CASES) {
@@ -351,7 +352,7 @@ test('home page: a short one-line name sits close to the price, no big empty gap
 
 test('product page Related Products cards work like the homepage cards: category, name, price + one "অর্ডার করুন" to the product page', async ({ page }) => {
   await useCatalog(page);
-  await page.goto('/product/DR-8');
+  await page.goto('/product/' + DR8);
   const cards = page.locator('.pqv-home-related article.ah-card');
   await cards.first().scrollIntoViewIfNeeded();
   const n = await cards.count();
