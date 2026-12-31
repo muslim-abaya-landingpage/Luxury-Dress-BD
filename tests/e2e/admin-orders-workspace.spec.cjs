@@ -97,7 +97,7 @@ test('admin menu: groups open in place, one at a time, and every page is reachab
   await expect(group('Users').locator('.adm-nav-top')).toHaveAttribute('aria-expanded', 'true');
   await expect(group('Orders').locator('.adm-nav-children')).toBeHidden();
   const top = await page.locator('.adm-sidebar-nav > a, .adm-nav-top').allInnerTexts();
-  expect(top.map((t) => t.trim())).toEqual(['Dashboard', 'Orders', 'Product', 'Users', 'Reports', 'Courier', 'SMS', 'Accounting', 'Messages', 'Landing Pages', 'Settings']);
+  expect(top.map((t) => t.trim())).toEqual(['Dashboard', "Today's work", 'Orders', 'Product', 'Users', 'Reports', 'Courier', 'SMS', 'Accounting', 'Messages', 'Landing Pages', 'Settings']);
   // From the icon-only menu a group brings the full menu back, opened there.
   await page.locator('#admCollapse').click();
   await expect(group('Reports').locator('.adm-nav-children')).toBeHidden();
