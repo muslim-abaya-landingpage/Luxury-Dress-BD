@@ -518,11 +518,12 @@ html.category-ready #list {
   vertical-align: top;
 }
 
+/* Bottom-left of the photo: at the top it covered the model's face. */
 .product-sale-badge {
   position: absolute;
-  top: 8px;
+  top: auto;
   left: 8px;
-  bottom: auto;
+  bottom: 8px;
   right: auto;
   z-index: 3;
   display: inline-flex !important;
@@ -549,9 +550,9 @@ html.category-ready #list {
 .premium-card .product-sale-badge,
 .premium-card .img-wrap .product-sale-badge,
 .premium-card .detail-media .product-sale-badge {
-  top: 8px;
+  top: auto;
   left: 8px;
-  bottom: auto;
+  bottom: 8px;
 }
 
 .product-instock-badge {

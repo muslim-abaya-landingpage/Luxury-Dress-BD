@@ -38,6 +38,23 @@ test('category cards: Sale badge only next to a higher old price', async ({ page
   await expect(card(0).locator('.product-sale-badge')).toHaveCount(0);
 });
 
+for (const width of [360, 1280]) {
+  test('category cards: the badge sits at the bottom of the photo, never over the face, at ' + width + 'px', async ({ page }) => {
+    await page.setViewportSize({ width, height: 850 });
+    await shop(page, kaftans([item('deal', { regularPrice: 700 })]));
+    await page.goto('/kaftan.html');
+    const badge = page.locator('#productGrid .premium-card .product-sale-badge').first();
+    await expect(badge).toBeVisible();
+    const gap = await badge.evaluate((e) => {
+      const b = e.getBoundingClientRect(), photo = e.closest('.img-wrap').getBoundingClientRect();
+      return { left: b.left - photo.left, bottom: photo.bottom - b.bottom, top: (b.top - photo.top) / photo.height };
+    });
+    expect(gap.left).toBeCloseTo(8, 0);
+    expect(gap.bottom).toBeCloseTo(8, 0);
+    expect(gap.top).toBeGreaterThan(0.75);
+  });
+}
+
 test('homepage cards: every Sale badge has a crossed-out price', async ({ page }) => {
   await shop(page, '');
   await page.goto('/');
