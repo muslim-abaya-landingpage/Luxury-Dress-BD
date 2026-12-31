@@ -10,11 +10,13 @@ const read = (f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f)
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const TOKEN = 'bot-token';
 
-function sheet(name, rows) {
+function sheet(name, rows, max = 60) {
   const s = {
-    rows, getName: () => name, getLastRow: () => rows.length, getMaxColumns: () => 60, getLastColumn: () => 60,
+    rows, getName: () => name, getLastRow: () => rows.length, getMaxColumns: () => max, insertColumnsAfter: (_, n) => { max += n; },
+    getLastColumn: () => Math.max(...rows.map((r) => r.reduce((n, v, i) => (v === '' || v === undefined ? n : i + 1), 0))),
     appendRow: (r) => { rows.push(r.slice()); }, deleteRow: (n) => { rows.splice(n - 1, 1); },
     getRange(r, c, h = 1, w = 1) {
+      if (c + w - 1 > max) throw new Error('Those columns are out of bounds.');
       return {
         getValues: () => Array.from({ length: h }, (_, i) => Array.from({ length: w }, (_, j) => { const v = (rows[r - 1 + i] || [])[c - 1 + j]; return v === undefined ? '' : v; })),
         getValue() { return this.getValues()[0][0]; },
@@ -243,4 +245,20 @@ test('an order waiting for payment verification cannot be confirmed; it can be c
   assert.equal(t.os.rows[1][9], 'Pending');
   t.ctx.adminAdvanceDecision_({ OrderId: 'A1', Decision: 'received' });
   assert.notEqual((set('Confirmed') || {}).error, 'PAYMENT_NOT_VERIFIED');
+});
+
+test('the owner\'s own column after ours is left alone: ours goes last and is found by its name', () => {
+  // The live sheet: 49 columns with the size column, and "QA Check" where this column was expected.
+  const t = load([order('A1', '01712345678', 'Pending'), order('A2', '01812345678', 'Pending')]);
+  t.ctx.onlineOrderHasSizeColumn_ = () => true;
+  const rows = t.os.rows.map((r) => { const x = r.slice(0, 46); x.splice(7, 0, ''); while (x.length < 49) x.push(''); return x; });
+  rows[0][47] = 'Size auto'; rows[0][48] = 'QA Check'; rows[1][48] = 'ADDRESS missing';
+  const live = sheet('Online Order', rows, 49);
+  assert.equal(t.ctx.customerRuleColumn_(live, false), 0);
+  assert.equal(t.ctx.customerRuleHold_(live, 2, false), '', 'orders can be confirmed and sent');
+  assert.deepEqual(plain(t.ctx.customerRuleRejected_(live)), []);
+  t.ctx.customerRuleWrite_(live, 2, 'DUE', 80);
+  t.ctx.customerRuleWrite_(live, 3, 'DUE', 150);
+  assert.deepEqual([rows[0][48], rows[0][49], rows[1][48], rows[1][49], rows[2][49]], ['QA Check', 'Advance Rule', 'ADDRESS missing', 'DUE:80', 'DUE:150']);
+  assert.equal(t.ctx.customerRuleRead_(live, 3).amount, 150);
 });

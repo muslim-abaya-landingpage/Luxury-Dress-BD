@@ -2455,7 +2455,10 @@ function handleOnlineOrderPost_(e) {
     try { riskLine = flagNewOrderRisk_(sheet, newRow, validated.phone, orderId); } catch (riskErr) {}
     // Who pays the delivery charge first (CustomerRules.gs). Before the alert and before any courier step.
     if (typeof customerRuleOnNewOrder_ === 'function') {
-      var ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance, txn: txn });
+      var ruleLine = '';
+      // The order is already saved: a failure here must not stop the alert or make the customer order again.
+      try { ruleLine = customerRuleOnNewOrder_(sheet, newRow, { orderId: orderId, phone: validated.phone, district: district, total: verifiedTotal, advance: payPlan.advance, txn: txn }); }
+      catch (ruleErr) { ruleLine = '⚠️ পেমেন্টের নিয়ম লেখা যায়নি — কুরিয়ারে পাঠানোর আগে যাচাই করুন'; console.error('CUSTOMER_RULE_WRITE_FAILED ' + String(ruleErr && ruleErr.message || ruleErr)); }
       if (ruleLine) riskLine = riskLine ? ruleLine + '\n' + riskLine : ruleLine;
     }
   }
