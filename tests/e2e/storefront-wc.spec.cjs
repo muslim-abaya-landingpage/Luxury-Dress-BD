@@ -84,6 +84,9 @@ test('product page: sale on the first option, plain price on an option without a
 
 test('product page Related Products falls back from a failed card image to the full product image', async ({ page }) => {
   await useCatalog(page);
+  // The related row holds only the category's first few products, so put this one at the front.
+  await page.route(/\/category-products\.js(\?.*)?$/, (r) => r.fulfill({ contentType: 'application/javascript', body: catalog +
+    '\n(function(){var l=window.CATEGORY_PRODUCTS["premium-two-piece"],i=l.findIndex(function(p){return p.id===' + JSON.stringify(DR01) + ';});l.unshift(l.splice(i,1)[0]);})();' }));
   let thumbRequestFailed = false;
   // DR-01's card photo is its uploaded imageCard (kept by catalog normalisation); make that request fail.
   await page.route('**/images/uploads/dr-01-1793126083919-card.webp*', (route) => {
@@ -98,6 +101,8 @@ test('product page Related Products falls back from a failed card image to the f
   await expect.poll(() => image.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
   await expect.poll(() => image.evaluate((img) => img.currentSrc)).toContain('/images/uploads/dr-01-1793126083919.webp');
   await expect.poll(() => image.evaluate((img) => img.currentSrc)).not.toContain('-card.webp');
+  await page.waitForTimeout(1200); // the late retry of the failed photo must not replace the full photo again
+  await expect(image).toHaveAttribute('src', '/images/uploads/dr-01-1793126083919.webp');
 });
 
 test('a Draft product is not sold: no card, not in search, product page shows no product view', async ({ page }) => {

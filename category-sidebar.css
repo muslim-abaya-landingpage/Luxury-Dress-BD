@@ -3332,6 +3332,11 @@ body.pqv-sc-open {
 #list .pqv-muslim-abaya .pqv-opt-btn.pqv-swatch.is-soldout { opacity:.55; background:linear-gradient(135deg,transparent 46%,#fff 46%,#fff 54%,transparent 54%),var(--sw); }
 #list .pqv-muslim-abaya .pqv-size-grid[data-cols="3"] .pqv-opt-group { display:flex; flex-wrap:wrap; gap:8px; }
 #list .pqv-muslim-abaya .pqv-size-grid[data-cols="3"] .pqv-opt-btn { flex:1 1 auto; min-width:0; padding:0 8px; }
+/* Phones: exactly three sizes (48 50 52) stay on one line instead of dropping the third below. */
+@media (max-width:560px) {
+  #list .pqv-muslim-abaya .pqv-size-grid[data-cols="3"] .pqv-opt-group:has(> .pqv-opt-btn:nth-child(3):last-child) { gap:5px; }
+  #list .pqv-muslim-abaya .pqv-size-grid[data-cols="3"] .pqv-opt-group:has(> .pqv-opt-btn:nth-child(3):last-child) > .pqv-opt-btn { padding:0 3px; letter-spacing:0; }
+}
 /* Description boxes, Muslim Abaya look: closed = light grey border, grey dot, small "+" box;
    open = thick black border, black dot, black "×" box, thin line under the heading. */
 #list .pqv-muslim-abaya .pqv-acc-item { border:1px solid #ececec; transition:border-color .2s ease; }

@@ -5393,7 +5393,8 @@ window.addEventListener("load", function () {
     if (!img.__maRetry) {
       img.__maRetry = 1;
       var sep = src.indexOf("?") === -1 ? "?" : "&";
-      setTimeout(function () { img.src = src + sep + "rcb=" + Date.now(); }, 800);
+      // Only while the failed photo is still there: the image's own fallback may already show the full photo.
+      setTimeout(function () { if (img.getAttribute("src") === src) img.src = src + sep + "rcb=" + Date.now(); }, 800);
       return;
     }
     var thumb = img.closest && img.closest(".pqv-thumb, .pd-thumb");

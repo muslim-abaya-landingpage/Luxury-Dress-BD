@@ -1,8 +1,9 @@
 const { test, expect } = require('@playwright/test');
-const { product } = require('./_catalog.cjs');
+const { product, pinFirst } = require('./_catalog.cjs');
 const vm = require('node:vm');
 
 async function stub(page) {
+  await pinFirst(page, 'ABY-MAROON-1');
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
   await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}};' }));
 }
@@ -126,7 +127,8 @@ test('edit screen: option prices keep the card price in step, and a new option (
   await page.click('#pmEditUpdate');
   await expect.poll(() => page.evaluate(() => !!window.__published)).toBe(true);
   const file = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
-  const block = file.slice(file.indexOf('"ABY-MAROON-1"'), file.indexOf('"ABY-MAROON-1"') + 900);
+  const at = file.indexOf('"ABY-MAROON-1"');
+  const block = file.slice(at, file.indexOf('\n    }', at)); // the whole product, however long its texts are
   expect(block).toContain('price: 1799');
   expect(block).toMatch(/types: \[[^\]]*"Hijab"\]/);
   expect(block).toContain('"Hijab": 450');
@@ -342,7 +344,7 @@ test('edit screen: changing the main image URL removes the old card thumbnail', 
   await page.route('**/category-products.js*', async (route) => {
     const response = await route.fetch();
     const source = await response.text();
-    await route.fulfill({ response, body: source + '\nwindow.CATEGORY_PRODUCTS.abaya[0].imageCard = "/images/stale-main-card.webp";\n' });
+    await route.fulfill({ response, body: source + '\nwindow.CATEGORY_PRODUCTS.abaya.find(function (p) { return p.id === "ABY-MAROON-1"; }).imageCard = "/images/stale-main-card.webp";\n' });
   });
   await page.goto('/product-manager.html');
   await page.waitForTimeout(500);

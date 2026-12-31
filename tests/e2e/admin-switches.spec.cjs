@@ -1,6 +1,8 @@
 // Admin: on/off settings are shown as switches (role=switch); row/category pick boxes stay checkboxes.
 const { test, expect } = require('@playwright/test');
+const { pinFirst } = require('./_catalog.cjs');
 async function stub(page) {
+  await pinFirst(page, 'ABY-MAROON-1');
   await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin"});}};' }));
   await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdmin={getSession:function(){return {token:"t",role:"admin"}},isLoggedIn:function(){return true},call:function(){return Promise.resolve({ok:true})},cached:function(){return null}};' }));
 }

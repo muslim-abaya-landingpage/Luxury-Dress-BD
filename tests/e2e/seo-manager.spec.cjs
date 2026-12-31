@@ -81,6 +81,9 @@ test('Product Manager: ?edit= opens the product; "Use suggestion" approves the a
   await page.evaluate(() => { window.MaCatalogPublisher = Object.assign({}, window.MaCatalogPublisher, { isReady: () => true, publish: (files) => { window.__published = files; return Promise.resolve({ ok: true }); } }); });
   const ph = await page.locator('#pmSeoTitle').getAttribute('placeholder');
   expect(ph).toBe('Maroon Abaya Set | Muslim Abaya Bangladesh');
+  // A title or description the owner already saved is never replaced; the suggestion only fills empty boxes.
+  await page.locator('#pmSeoTitle').fill('');
+  await page.locator('#pmSeoDesc').fill('');
   await page.click('#pmSeoApprove');
   await expect(page.locator('#pmSeoTitle')).toHaveValue(ph);
   await expect(page.locator('#pmSeoDesc')).not.toHaveValue('');
