@@ -314,17 +314,21 @@
     "#maChatPanel .ma-chat-foot:focus-within .ma-chat-send[aria-disabled=true]{background:#efefed;color:#aaa}" +
     "#maChatPanel .ma-chat-note{display:block;width:max-content;max-width:100%;margin:7px auto 0;padding:3px 9px;border:1px solid #f0eee9;border-radius:999px;background:#faf9f6;color:#89857c;font-size:10px;line-height:1.4;text-align:center}" +
     /* Muslim Abaya brand presentation with its own logo and gold identity. */
-    ".ma-chat-fab{height:54px;min-width:0;padding:0 5px 0 18px;gap:13px;overflow:visible;border:1px solid #e9e6df;background:#fff;color:#171717;box-shadow:0 8px 26px rgba(25,22,16,.13);font:800 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase}" +
-    ".ma-chat-fab:hover{background:#fff;box-shadow:0 12px 30px rgba(25,22,16,.18);transform:translateY(-2px)}" +
+    // Two separate floating pieces, like the reference store: the words in their own white pill and the logo in its own gold circle.
+    // The button itself is only an invisible holder, so the page shows through the gap between them.
+    ".ma-chat-fab.ma-chat-fab{height:56px;min-width:0;min-height:0;padding:0;gap:10px;overflow:visible;border:0;background:transparent;color:#171717;box-shadow:none}" +
+    ".ma-chat-fab.ma-chat-fab:hover{background:transparent;box-shadow:none;transform:none}" +
     ".ma-chat-fab:focus-visible{outline:3px solid rgba(201,162,77,.45);outline-offset:3px}" +
-    // Only the round badge by default, so it does not cover the order buttons of product cards; the words slide out on hover / keyboard focus.
-    ".ma-chat-fab .ma-chat-fab-label{display:inline;white-space:nowrap;color:#171717;max-width:0;opacity:0;overflow:hidden;transition:max-width .22s ease,opacity .18s ease}" +
-    ".ma-chat-fab.ma-chat-fab{padding:0 5px;gap:0}" +
-    "@media (hover:hover){.ma-chat-fab.ma-chat-fab:hover{padding-left:18px;gap:13px}.ma-chat-fab:hover .ma-chat-fab-label{max-width:190px;opacity:1}}" +
-    ".ma-chat-fab.ma-chat-fab:focus-visible{padding-left:18px;gap:13px}.ma-chat-fab:focus-visible .ma-chat-fab-label{max-width:190px;opacity:1}" +
-    ".ma-chat-fab-badge{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:0 0 44px;border:2px solid #c9a24d;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fff}" +
-    ".ma-chat-fab-badge img{display:block;width:30px;height:30px;object-fit:contain}" +
-    ".ma-chat-fab .ma-chat-dot{top:1px;right:1px;width:9px;height:9px;border:2px solid #fff;background:#22c55e}" +
+    ".ma-chat-fab .ma-chat-fab-label{display:none;align-items:center;gap:9px;height:36px;box-sizing:border-box;padding:0 15px;border:1px solid rgba(230,230,230,.8);border-radius:999px;background:#fff;color:#171717;box-shadow:0 8px 24px rgba(0,0,0,.12);font:900 11px/1 Inter,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;transition:transform .3s ease}" +
+    ".ma-chat-fab-badge{position:relative;display:grid;place-items:center;box-sizing:border-box;width:56px;height:56px;flex:0 0 56px;border:2px solid #c9a24d;border-radius:50%;background:#fff;box-shadow:0 12px 32px rgba(0,0,0,.18);transition:transform .3s ease}" +
+    ".ma-chat-fab-badge img{display:block;width:52px;height:52px;border-radius:50%;object-fit:contain}" +
+    ".ma-chat-fab:hover .ma-chat-fab-label,.ma-chat-fab:hover .ma-chat-fab-badge{transform:scale(1.05)}" +
+    // Online lights: a solid green dot with a ring of light that keeps spreading out of it.
+    ".ma-chat-fab .ma-chat-dot{top:1px;right:1px;box-sizing:border-box;width:14px;height:14px;border:2px solid #fff;background:#10b981}" +
+    ".ma-chat-fab-live{position:relative;width:8px;height:8px;flex:none;border-radius:50%;background:#10b981}" +
+    ".ma-chat-fab .ma-chat-dot,.ma-chat-fab-live{animation:ma-chat-light 1.5s ease-out infinite}" +
+    "@keyframes ma-chat-light{0%{box-shadow:0 0 0 0 rgba(16,185,129,.7),0 0 6px 1px rgba(16,185,129,.6)}75%,100%{box-shadow:0 0 0 10px rgba(16,185,129,0),0 0 12px 6px rgba(16,185,129,0)}}" +
+    "@media (prefers-reduced-motion:reduce){.ma-chat-fab .ma-chat-dot,.ma-chat-fab-live{animation:none}.ma-chat-fab-label,.ma-chat-fab-badge{transition:none}}" +
     "#maChatPanel .ma-chat-panel{background:#fff}" +
     "#maChatPanel .ma-chat-head{background:#fff;color:#171717;border-bottom:1px solid #eeeae3;padding:12px 15px;gap:11px}" +
     "#maChatPanel .ma-chat-head .ma-chat-title strong{font-family:Inter,system-ui,sans-serif;font-size:14px;font-weight:800;letter-spacing:.12em;color:#171717}" +
@@ -340,8 +344,8 @@
     "#maChatPanel .ma-chat-empty p{margin:5px 0 14px;color:#777;font-size:13.5px;line-height:1.6}" +
     "#maChatPanel .ma-chat-online{padding:7px 13px;border:1px solid #e9e7e2;border-radius:999px;background:#fafafa;color:#626262;font-size:11.5px}" +
     "#maChatPanel .ma-chat-foot{background:#fff;border-top:1px solid #eeeae3}" +
-    "@media (min-width:769px){.ma-chat-fab{right:22px;bottom:22px}.ma-chat-panel{width:min(420px,calc(100vw - 28px));height:min(620px,calc(100vh - 110px));max-height:min(620px,calc(100vh - 110px))}}" +
-    "@media (max-width:560px){.ma-chat-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px));height:52px;padding-left:14px;gap:10px;font-size:9.5px;letter-spacing:.11em}.ma-chat-fab-badge{width:42px;height:42px;flex-basis:42px}.ma-chat-fab-badge img{width:28px;height:28px}#maChatPanel .ma-chat-body{min-height:0;padding:18px 12px}#maChatPanel .ma-chat-brand{margin-bottom:13px}#maChatPanel .ma-chat-brand img{width:min(164px,62vw)}#maChatPanel .ma-chat-empty strong{font-size:19px}}" +
+    "@media (min-width:769px){.ma-chat-fab{right:22px;bottom:22px}.ma-chat-fab .ma-chat-fab-label{display:inline-flex}.ma-chat-panel{width:min(420px,calc(100vw - 28px));height:min(620px,calc(100vh - 110px));max-height:min(620px,calc(100vh - 110px))}}" +
+    "@media (max-width:560px){.ma-chat-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}.ma-chat-fab.ma-chat-fab{height:50px}.ma-chat-fab-badge{width:50px;height:50px;flex-basis:50px}.ma-chat-fab-badge img{width:46px;height:46px}#maChatPanel .ma-chat-body{min-height:0;padding:18px 12px}#maChatPanel .ma-chat-brand{margin-bottom:13px}#maChatPanel .ma-chat-brand img{width:min(164px,62vw)}#maChatPanel .ma-chat-empty strong{font-size:19px}}" +
     /* Final restraint: one brand wordmark only, followed by the support title. */
     "#maChatPanel .ma-chat-brand{margin:0 auto 14px;max-width:100%}" +
     "#maChatPanel .ma-chat-brand img{width:min(176px,64vw);height:auto;max-height:52px;object-fit:contain}" +
@@ -421,7 +425,9 @@
     fab.setAttribute("aria-expanded", "false");
     fab.setAttribute("aria-controls", "maChatPanel");
     fab.setAttribute("aria-label", "সাহায্যের জন্য চ্যাট খুলুন");
-    var fabLabel = el("span", "ma-chat-fab-label", "CUSTOMER SUPPORT");
+    var fabLabel = el("span", "ma-chat-fab-label");
+    fabLabel.appendChild(el("span", "ma-chat-fab-live"));
+    fabLabel.appendChild(doc.createTextNode("CUSTOMER SUPPORT"));
     var fabBadge = el("span", "ma-chat-fab-badge");
     var fabLogo = doc.createElement("img");
     fabLogo.src = logo;
