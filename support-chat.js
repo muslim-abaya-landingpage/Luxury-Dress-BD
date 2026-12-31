@@ -344,7 +344,8 @@
     "#maChatPanel .ma-chat-empty p{margin:5px 0 14px;color:#777;font-size:13.5px;line-height:1.6}" +
     "#maChatPanel .ma-chat-online{padding:7px 13px;border:1px solid #e9e7e2;border-radius:999px;background:#fafafa;color:#626262;font-size:11.5px}" +
     "#maChatPanel .ma-chat-foot{background:#fff;border-top:1px solid #eeeae3}" +
-    "@media (min-width:769px){.ma-chat-fab{right:22px;bottom:22px}.ma-chat-fab .ma-chat-fab-label{display:inline-flex}.ma-chat-panel{width:min(420px,calc(100vw - 28px));height:min(620px,calc(100vh - 110px));max-height:min(620px,calc(100vh - 110px))}}" +
+    // Product page: only the round logo, so the words do not lie over the order button; they come out on hover / keyboard focus.
+    "@media (min-width:769px){.ma-chat-fab{right:22px;bottom:22px}.ma-chat-fab .ma-chat-fab-label{display:inline-flex}body:has(.pqv-act-buy) .ma-chat-fab:not(:hover):not(:focus-visible) .ma-chat-fab-label{display:none}.ma-chat-panel{width:min(420px,calc(100vw - 28px));height:min(620px,calc(100vh - 110px));max-height:min(620px,calc(100vh - 110px))}}" +
     "@media (max-width:560px){.ma-chat-fab{right:12px;bottom:calc(76px + env(safe-area-inset-bottom,0px))}.ma-chat-fab.ma-chat-fab{height:50px}.ma-chat-fab-badge{width:50px;height:50px;flex-basis:50px}.ma-chat-fab-badge img{width:46px;height:46px}#maChatPanel .ma-chat-body{min-height:0;padding:18px 12px}#maChatPanel .ma-chat-brand{margin-bottom:13px}#maChatPanel .ma-chat-brand img{width:min(164px,62vw)}#maChatPanel .ma-chat-empty strong{font-size:19px}}" +
     /* Final restraint: one brand wordmark only, followed by the support title. */
     "#maChatPanel .ma-chat-brand{margin:0 auto 14px;max-width:100%}" +

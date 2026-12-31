@@ -39,3 +39,18 @@ test('visitors who turned motion off see still lights', async ({ page }) => {
   await load(page);
   expect(await page.locator('.ma-chat-fab-live').evaluate((e) => getComputedStyle(e).animationName)).toBe('none');
 });
+
+test('product page on a computer: only the round logo; the words come out on hover', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.route('https://cdn.jsdelivr.net/**', (r) => r.abort());
+  await page.goto('/product/DR-8');
+  await page.waitForSelector('.pqv-act-buy');
+  await page.waitForSelector('#maChatFab', { state: 'attached', timeout: 20000 });
+  await expect(page.locator('.ma-chat-fab-badge')).toBeVisible();
+  await expect(page.locator('.ma-chat-fab-label')).toBeHidden();
+  expect((await page.locator('#maChatFab').boundingBox()).width).toBeLessThan(60);
+  await page.locator('#maChatFab').hover();
+  await expect(page.locator('.ma-chat-fab-label')).toBeVisible();
+  await page.mouse.move(100, 100);
+  await expect(page.locator('.ma-chat-fab-label')).toBeHidden();
+});
