@@ -101,3 +101,11 @@ test('desktop: Explore collection button under the row, View All beside the titl
   const view = await sec.locator('.home-section-viewall').boundingBox();
   expect(view.x).toBeGreaterThan(title.x + title.width);
 });
+
+test('front card has no line around it at any screen width', async ({ page }) => {
+  for (const width of [360, 900, 1280, 1600]) {
+    await open(page, width);
+    const card = page.locator('.ms-card.is-active');
+    expect(await card.evaluate((e) => getComputedStyle(e).borderTopWidth + ' ' + getComputedStyle(e).outlineStyle), `width ${width}`).toBe('0px none');
+  }
+});

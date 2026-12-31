@@ -218,6 +218,13 @@ export async function listFeed(db, request, opts = {}, deps = {}) {
     tags: topTags(all), published: all.length,
     media: all.flatMap((p) => p.photos.map((photo) => ({ id: p.id, photo }))).slice(0, 9),
   } : {};
+  // /reviews: outfit reviews and looks only, with totals worked out from them.
+  if (opts.reviews) {
+    all = all.filter((p) => p.kind === 'review' || p.kind === 'look');
+    const rated = all.filter((p) => p.rating > 0);
+    if (offset === 0) first.stats = { total: all.length, photos: all.filter((p) => p.photos.length || p.video).length, verified: all.filter((p) => p.verified).length,
+      rated: rated.length, average: rated.length ? Math.round(rated.reduce((n, p) => n + p.rating, 0) / rated.length * 10) / 10 : 0 };
+  }
   if (opts.media === 'any') all = all.filter((p) => p.photos.length || p.video);
   if (opts.media === 'photo') all = all.filter((p) => p.photos.length);
   if (opts.media === 'video') all = all.filter((p) => p.video);

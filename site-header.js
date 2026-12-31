@@ -240,6 +240,7 @@
     '/signin': 'signin.html',
     '/account': 'account.html',
     '/community': 'community.html',
+    '/reviews': 'reviews.html',
     '/wishlist': 'wishlist.html',
     '/signup': 'signup.html',
     '/terms': 'terms.html',

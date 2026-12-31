@@ -637,5 +637,6 @@
   try { deep = new URLSearchParams(g.location.search).get("post"); } catch (e) {}
   if (deep && /^[A-Za-z0-9-]{3,40}$/.test(deep)) openDetail(deep);
   // "আপনার ছবি দিন" on the home page: open the composer (signed-out visitors go to sign-in first and come back here).
-  if (/[?&]compose=look(&|$)/.test(g.location.search)) openComposer("look");
+  var want = /[?&]compose=(look|review)(&|$)/.exec(g.location.search);
+  if (want) openComposer(want[1]);
 })(window);
