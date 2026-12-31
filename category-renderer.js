@@ -3814,7 +3814,8 @@ function escapeHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;"); // many attributes here are written in single quotes
 }
 function splitProductColorFilterLabels(value) {
   return String(value || "").split(/[,，;；|]/).map(function (label) {

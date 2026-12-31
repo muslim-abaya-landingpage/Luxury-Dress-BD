@@ -49,6 +49,11 @@ test('only the first two photos load at once; the rest are started afterwards', 
   assert.equal(ctx.holdPhotos('<b style="--sw:#111"></b>', 0), '<b style="--sw:#111"></b>', 'plain colour dots show at once');
 });
 
+test('a quote in a photo address or name cannot break out of an attribute', async () => {
+  const { loadRenderer } = await pre();
+  assert.equal(loadRenderer('abaya').escapeHtml(`a' onerror='x" <b>`), 'a&#39; onerror=&#39;x&quot; &lt;b&gt;');
+});
+
 test('/borka and an empty category', async () => {
   const { loadRenderer } = await pre();
   assert.match(loadRenderer('borka').__maCategoryPrerender('borka', 2).html, /<article /);
