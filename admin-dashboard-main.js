@@ -39,7 +39,7 @@
   window.printInvoice = function (o) { window.MaInvoice.print(o); };
   window.downloadInvoice = function (o) { window.MaInvoice.download(o); };
 
-  var STATUS_COLORS = { pending: "#c9831a", confirmed: "#2a55a8", shipped: "#5b3aa6", delivered: "#16794a", cancelled: "#c0362c", returned: "#c0362c", fake: "#6b2121", other: "#9aa0a9" };
+  var STATUS_COLORS = { pending: "#c9831a", confirmed: "#2a55a8", shipped: "#5b3aa6", delivered: "#16794a", cancelled: "#c0362c", returned: "#c0362c", returning: "#b4540a", fake: "#6b2121", other: "#9aa0a9" };
 
   // Order of checks matters: "Delivery failed", "Not delivered" or "Return (delivered back)" must not count as delivered.
   function statusKey(s) {
@@ -74,8 +74,9 @@
   var recentOrders = [];
   // Status tabs over the recent orders; they filter the orders already loaded.
   var recentGroup = "all";
-  var GROUPS = [["all", "সব"], ["pending", "অপেক্ষমাণ"], ["confirmed", "নিশ্চিত"], ["shipped", "কুরিয়ারে"], ["delivered", "ডেলিভারি"], ["cancelled", "বাতিল / ফেরত"]];
-  function groupOf(o) { var k = statusKey(o.status); return k === "returned" || k === "fake" ? "cancelled" : k; }
+  var GROUPS = [["all", "সব"], ["pending", "অপেক্ষমাণ"], ["confirmed", "নিশ্চিত"], ["shipped", "কুরিয়ারে"], ["delivered", "ডেলিভারি"], ["returning", "ফেরত আসছে"], ["cancelled", "বাতিল / ফেরত"]];
+  function isReturning(o) { return /^(coming|amount)$/.test(MaOrderStatus.returnState(o)); }
+  function groupOf(o) { if (isReturning(o)) return "returning"; var k = statusKey(o.status); return k === "returned" || k === "fake" ? "cancelled" : k; }
   function renderGroups() {
     var counts = { all: recentOrders.length };
     recentOrders.forEach(function (o) { var k = groupOf(o); counts[k] = (counts[k] || 0) + 1; });
@@ -122,6 +123,10 @@
       if (st.badOutcome >= 2) tags += '<em class="bad">⚠️ রিস্কি</em>';
       var key = statusKey(o.status);
       var displayStatus = MaOrderStatus.describe(o);
+      var back = MaOrderStatus.returnState(o), returning = isReturning(o);
+      var chipKey = returning ? "returning" : back === "received" && key === "cancelled" ? "returned" : key;
+      var chipLabel = returning ? "ফেরত আসছে" : chipKey === "returned" ? "ফেরত" : dashboardStatusLabel(displayStatus.orderRaw);
+      var backNote = back === "amount" ? "কত টাকা আদায় হয়েছে লেখা বাকি" : back === "items" ? "কিছু পণ্য ফেরত আসছে" : "";
       var hasTotal = !o.totalMissing && o.total !== null && typeof o.total !== "undefined" && String(o.total).trim() !== "" && !(Number(o.total) === 0 && !o.orderId);
       var totalLabel = hasTotal ? "৳" + num(o.total).toLocaleString("en-US") : "মূল্য সংরক্ষিত নেই";
       var confirmMsg = "আসসালামু আলাইকুম " + (o.name || "") + ", আপনার অর্ডার #" + (o.orderId || "") + (hasTotal ? " (" + totalLabel + ")" : "") + " কনফার্ম হয়েছে। শীঘ্রই ডেলিভারি করা হবে, ধন্যবাদ।";
@@ -136,8 +141,8 @@
         '<td class="adm-recent-customer"><strong>' + escapeHtml(o.name || "—") + '</strong><small>' + escapeHtml(o.phone || "—") + '</small>' + (tags ? '<span class="adm-recent-tags">' + tags + '</span>' : '') + '</td>' +
         '<td class="adm-recent-products">' + escapeHtml(productText) + '</td>' +
         '<td class="adm-recent-total"><strong>' + escapeHtml(totalLabel) + '</strong><small>' + escapeHtml(o.payment || "") + (o.district ? " · " + escapeHtml(o.district) : "") + '</small></td>' +
-        '<td class="adm-recent-status" title="' + escapeHtml(displayStatus.note) + '"><span class="dz-chip ' + key + '">' + escapeHtml(dashboardStatusLabel(displayStatus.orderRaw)) + '</span><small class="adm-courier-state">কুরিয়ার: ' + escapeHtml(displayStatus.hasCourier ? dashboardStatusLabel(displayStatus.courierLabel) : 'পাঠানো হয়নি') + '</small></td>' +
-        '<td><div class="dz-row-actions">' + (wa ? '<a target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a>' : '') + '<button type="button" onclick="printInvoice(window.__admOrdersById[\'' + rowId + '\'])">প্রিন্ট</button><button type="button" onclick="downloadInvoice(window.__admOrdersById[\'' + rowId + '\'])">PDF</button>' + actionButton + '</div></td>' +
+        '<td class="adm-recent-status" title="' + escapeHtml(displayStatus.note) + '"><span class="dz-chip ' + chipKey + '">' + escapeHtml(chipLabel) + '</span><small class="adm-courier-state">কুরিয়ার: ' + escapeHtml(displayStatus.hasCourier ? dashboardStatusLabel(displayStatus.courierLabel) : 'পাঠানো হয়নি') + '</small>' + (backNote ? '<small class="adm-courier-state">' + backNote + '</small>' : '') + '</td>' +
+        '<td><div class="dz-row-actions">' + (wa ? '<a target="_blank" rel="noopener" href="' + wa + '">WhatsApp</a>' : '') + '<button type="button" onclick="printInvoice(window.__admOrdersById[\'' + rowId + '\'])">প্রিন্ট</button><button type="button" onclick="downloadInvoice(window.__admOrdersById[\'' + rowId + '\'])">PDF</button>' + (returning ? '<a href="courier-management.html#returns">' + (back === "amount" ? "হিসাব মেলান" : "বুঝে নিন") + '</a>' : '') + actionButton + '</div></td>' +
         '</tr>';
     }).join("");
   }
@@ -164,10 +169,11 @@
     orders.forEach(function (o) {
       var amt = num(o.total);
       var k = statusKey(o.status);
-      counts[k] = (counts[k] || 0) + 1;
+      var split = isReturning(o) ? "returning" : k;
+      counts[split] = (counts[split] || 0) + 1;
       if (k === "fake") return;
       realOrders++;
-      var isSale = k !== "cancelled" && k !== "returned";
+      var isSale = k !== "cancelled" && k !== "returned" && split !== "returning";
       if (isSale) revenue += amt;
       if (k === "pending") pending++;
       if (k === "delivered") delivered++;
@@ -211,8 +217,8 @@
       return '<div class="dz-bar' + (x.key === todayKey ? " is-today" : "") + '"><em>' + x.n + '</em><div style="height:' + Math.max(3, Math.round(x.n / max * 100)) + '%"></div><span>' + names[x.date.getUTCDay()] + "</span></div>";
     }).join("");
 
-    var order = ["pending", "confirmed", "shipped", "delivered", "cancelled", "returned", "fake", "other"];
-    var labels = { pending: "অপেক্ষমাণ", confirmed: "নিশ্চিত", shipped: "কুরিয়ারে পাঠানো", delivered: "ডেলিভারি সম্পন্ন", cancelled: "বাতিল", returned: "ফেরত", fake: "ভুয়া (হিসাবের বাইরে)", other: "অন্যান্য" };
+    var order = ["pending", "confirmed", "shipped", "delivered", "returning", "cancelled", "returned", "fake", "other"];
+    var labels = { pending: "অপেক্ষমাণ", confirmed: "নিশ্চিত", shipped: "কুরিয়ারে পাঠানো", delivered: "ডেলিভারি সম্পন্ন", returning: "ফেরত আসছে", cancelled: "বাতিল", returned: "ফেরত", fake: "ভুয়া (হিসাবের বাইরে)", other: "অন্যান্য" };
     var present = order.filter(function (k) { return counts[k]; });
     document.getElementById("dzSplit").innerHTML = present.map(function (k) {
       return '<i style="width:' + (counts[k] / orders.length * 100) + "%;background:" + STATUS_COLORS[k] + '"></i>';

@@ -548,7 +548,7 @@
     }).join('');
     $('cmPartialAmount').value = '';
     $('cmPartialAmount').max = Math.max(0, Number(o.total || 0) - Number(o.advance || 0));
-    $('cmPartialHint').textContent = 'ডেলিভারি চার্জসহ কুরিয়ার কাস্টমারের কাছ থেকে যত টাকা নিয়েছে।' + (Number(o.advance) > 0 ? ' আগে নেওয়া অ্যাডভান্স ' + money(o.advance) + ' এখানে লিখবেন না।' : '');
+    $('cmPartialHint').textContent = 'কাস্টমার কিছুই না রাখলে সব ঘরে 0 লিখুন, আর শুধু ডেলিভারি চার্জ দিলে সেই টাকাটা লিখুন। ডেলিভারি চার্জসহ কুরিয়ার কাস্টমারের কাছ থেকে যত টাকা নিয়েছে।' + (Number(o.advance) > 0 ? ' আগে নেওয়া অ্যাডভান্স ' + money(o.advance) + ' এখানে লিখবেন না।' : '');
     $('cmPartialMessage').textContent = '';
     $('cmPartialSave').disabled = false;
     $('cmPartialDialog').showModal();
@@ -558,6 +558,7 @@
     var o = state.partialOrder;
     if (!o) return;
     var kept = Array.prototype.map.call(document.querySelectorAll('[data-kept]'), function (x) { return Number(x.value); });
+    if (!kept.some(function (n) { return n > 0; }) && !window.confirm('কাস্টমার কোনো পণ্য রাখেননি, পুরো পার্সেল ফেরত আসছে। আদায় হয়েছে শুধু ' + money($('cmPartialAmount').value) + '। ঠিক আছে?')) return;
     $('cmPartialSave').disabled = true;
     $('cmPartialMessage').textContent = 'সংরক্ষণ হচ্ছে…';
     MaAdmin.call('AdminPartialDeliverySave', { OrderId: o.orderId, Kept: JSON.stringify(kept), Collected: $('cmPartialAmount').value }, { maxAgeMs: 0, timeoutMs: 60000 }).then(function (res) {
@@ -569,17 +570,20 @@
       $('cmPartialSave').disabled = false;
     });
   }
+  // The saved note holds 500 characters: the older text is shortened so the "received" words always fit.
+  function keepNote(old) { old = String(old || ''); return old ? old.slice(0, 340) + ' | ' : ''; }
   function receiveReturn(btn) {
     var id = btn.getAttribute('data-ret');
     var o = (state.returnOrders || []).find(function (x) { return String(x.orderId) === id; });
     if (!o) return;
     var condEl = document.querySelector('[data-ret-cond="' + (window.CSS && CSS.escape ? CSS.escape(id) : id) + '"]');
     var cond = condEl ? condEl.value : 'ভালো';
-    var note = (o.adminNote ? o.adminNote + ' | ' : '') + 'ফেরত বুঝে পাওয়া গেছে (' + returnKindLabel(o.kind) + ', অবস্থা: ' + cond + ') ' + localDate();
+    var note = keepNote(o.adminNote) + 'ফেরত বুঝে পাওয়া গেছে (' + returnKindLabel(o.kind) + ', অবস্থা: ' + cond + ') ' + localDate();
     var payload = { OrderId: o.orderId, AdminNote: note };
     if (o.kind === 'full' && /^shipped$/i.test(o.status || '')) payload.Status = 'Cancelled';
     btn.disabled = true; btn.textContent = 'সেভ হচ্ছে…';
     MaAdmin.call('AdminOrderUpdate', payload).then(function () {
+      if (cond !== 'ভালো' && o.kind === 'full') window.alert('সেভ হয়েছে। অর্ডারের সব পণ্য স্টকে যোগ হয়ে থাকলে নষ্ট বা হারানো পণ্যটি Stock Analytics থেকে নিজে বাদ দিন।');
       return loadReturns();
     }).catch(function (err) {
       btn.disabled = false; btn.textContent = 'বুঝে পেয়েছি';
@@ -657,14 +661,20 @@
         });
       }
       // Scan to Return
-      if (/^(cancelled|fake)$/i.test(o.status)) {
+      // The courier already cancelled it, but the parcel itself was not received yet: this scan receives it.
+      var waiting = /^cancelled$/i.test(o.status) && MaOrderStatus.returnState(o) === 'coming';
+      if (!waiting && /^(cancelled|fake)$/i.test(o.status)) {
         throw Object.assign(new Error('ইতিমধ্যে ফেরত/বাতিল হিসেবে রেকর্ড করা আছে — আবার স্ক্যান করার দরকার নেই'), { soft: true });
       }
       var wasDelivered = /^delivered$/i.test(o.status);
       var reason = $('cmReturnReason') ? $('cmReturnReason').value : '';
-      var note = (o.adminNote ? o.adminNote + ' | ' : '') + 'ফেরত' + (reason ? ' (' + reason + ')' : '') + ': কুরিয়ার থেকে প্যাকেজ ফেরত এসেছে (স্ক্যান)';
+      var note = keepNote(o.adminNote) + 'ফেরত' + (reason ? ' (' + reason + ')' : '') + ': কুরিয়ার থেকে প্যাকেজ ফেরত এসেছে (স্ক্যান)';
       var soft = !(o.tracking || o.consignmentId || /shipped/i.test(o.status)) ? 'এই অর্ডার আগে কুরিয়ারে পাঠানো হয়েছে বলে রেকর্ড নেই — তবুও ' : '';
-      return MaAdmin.call('AdminOrderUpdate', { OrderId: o.orderId, Status: 'Cancelled', AdminNote: note }).then(function () {
+      // Partial delivery with the money not entered: closing it here would lose what the customer paid.
+      var needsAmount = MaOrderStatus.returnState(o) === 'amount', fields = { OrderId: o.orderId, AdminNote: note };
+      if (!needsAmount) fields.Status = 'Cancelled';
+      return MaAdmin.call('AdminOrderUpdate', fields).then(function () {
+        if (needsAmount) return { o: o, message: 'পার্সেল বুঝে পাওয়া হলো। এখন “ফেরত পার্সেল” থেকে হিসাব মেলান, কত টাকা আদায় হয়েছে লিখুন', revert: { status: o.status, adminNote: o.adminNote } };
         var msg = soft + 'ফেরত হিসেবে রেকর্ড হয়েছে (Status: Cancelled)';
         if (wasDelivered) msg += ' · ⚠️ এই অর্ডার আগে Delivered ছিল — স্টক স্বয়ংক্রিয়ভাবে ফেরত আসেনি, দরকার হলে ম্যানুয়ালি Stock Ledger-এ সমন্বয় করুন।';
         return { o: o, message: msg, revert: { status: o.status, adminNote: o.adminNote } };

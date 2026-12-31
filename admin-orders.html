@@ -572,6 +572,8 @@
           var courierCell = cStatus.hasCourier
             ? (o.courier ? '<span class="od-main">' + esc(o.courier) + '</span>' : '') + '<span class="sub">' + esc(/^[\x20-\x7e]+$/.test(courierText) ? courierText.replace(/_/g, " ") : "No status yet") + '</span>'
             : '<span class="sub">Not sent</span>';
+          var back = MaOrderStatus.returnState(o);
+          if (back && back !== "received") courierCell += '<a class="sub" href="courier-management.html#returns"><b>' + (back === "amount" ? "Return coming · enter amount" : back === "items" ? "Some items coming back" : "Return coming") + '</b></a>';
           var assigned = String(o.assignedTo || "").trim();
           var href = "admin-order.html?id=" + encodeURIComponent(o.orderId || "");
           return (

@@ -100,7 +100,7 @@ test('lifetime analytics includes all dated and undated orders and groups valid 
     STOCK_LOW_DEFAULT_THRESHOLD_: 5,
     normalizePhone_: value => String(value || '').replace(/\D/g, '')
   };
-  vm.runInNewContext(helpers[0] + '\n' + signedAmount[0] + '\n' + analytics[0] + '\nthis.runAnalytics = getAdminAnalyticsV2_;', testSandbox);
+  vm.runInNewContext(helpers[0] + '\n' + signedAmount[0] + '\n' + source.match(/function partialAmountUnknown_\(r\)[\s\S]*?^\}/m)[0] + '\n' + analytics[0] + '\nthis.runAnalytics = getAdminAnalyticsV2_;', testSandbox);
   const result = testSandbox.runAnalytics({ Token: 'valid', Range: 'all' });
   assert.equal(result.ok, true);
   assert.equal(result.summary.totalOrders, 4);
@@ -167,7 +167,7 @@ test('lifetime best sellers include legacy Design lines and Processing orders', 
     STOCK_LOW_DEFAULT_THRESHOLD_: 5,
     normalizePhone_: value => String(value || '').replace(/\D/g, '')
   };
-  vm.runInNewContext(helpers[0] + '\n' + signedAmount[0] + '\n' + analytics[0] + '\nthis.runAnalytics = getAdminAnalyticsV2_;', testSandbox);
+  vm.runInNewContext(helpers[0] + '\n' + signedAmount[0] + '\n' + source.match(/function partialAmountUnknown_\(r\)[\s\S]*?^\}/m)[0] + '\n' + analytics[0] + '\nthis.runAnalytics = getAdminAnalyticsV2_;', testSandbox);
   const result = testSandbox.runAnalytics({ Token: 'valid', Range: 'all' });
   const quantities = Object.fromEntries(result.topProducts.map(product => [product.name, product.qty]));
   assert.equal(quantities['Black Polka Dot'], 2);

@@ -61,6 +61,7 @@
 .dz-chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:700;background:var(--adm-warn-wash);color:var(--adm-warn)}
 .dz-chip.confirmed{background:#e7eefb;color:#2a55a8}
 .dz-chip.shipped{background:#efe9fb;color:#5b3aa6}
+.dz-chip.returning{background:#fdeedd;color:#9a4508}
 .dz-chip.delivered{background:var(--adm-ok-wash);color:var(--adm-ok)}
 .dz-chip.cancelled,.dz-chip.returned{background:var(--adm-danger-wash);color:var(--adm-danger)}
 .dz-tags{display:flex;gap:6px;margin-top:4px;flex-wrap:wrap}

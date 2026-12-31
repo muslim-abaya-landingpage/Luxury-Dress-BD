@@ -36,3 +36,28 @@ test('Returned parcels: a partial delivery is settled with what was kept and pai
   expect(sent).toEqual({ OrderId: 'MA-1', Kept: '[1,0]', Collected: '1100' });
   expect(errors).toEqual([]);
 });
+
+test('Dashboard: a parcel on its way back has its own tab and label, not "sent"', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(String(e)));
+  const o = (id, x) => ({ orderId: id, time: '30-12-2026 17:50', name: 'Customer ' + id, phone: '01700000000', design: '1. Dubai Silk Shirt × 1', total: 980, payment: 'Cash On Delivery', district: 'ঢাকা', ...x });
+  const orders = [o('P', { status: 'Shipped', tracking: 'T1', courierStatus: 'partial_delivered' }), o('C', { status: 'Cancelled', tracking: 'T2', courierStatus: 'cancelled' }),
+    o('R', { status: 'Cancelled', tracking: 'T3', courierStatus: 'cancelled', adminNote: 'ফেরত বুঝে পাওয়া গেছে (পুরো ফেরত)' }), o('S', { status: 'Shipped', tracking: 'T4', courierStatus: 'in_review' }), o('X', { status: 'Cancelled' })];
+  await page.route('**/admin-guard.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: 'window.MaAdminGuard={require:function(){return Promise.resolve({ok:true,role:"admin",name:"Owner"});}};' }));
+  await page.route('**/admin-api.js*', (r) => r.fulfill({ contentType: 'application/javascript', body: `var O=${JSON.stringify(orders)};window.MaAdmin=new Proxy({getSession:()=>({token:'t',role:'admin',name:'Owner'}),cached:()=>null,fetchOrders:()=>Promise.resolve({ok:true,orders:O,count:O.length})},{get:(t,k)=>k in t?t[k]:()=>Promise.resolve({ok:true,orders:O,items:[],contacts:[],stats:{},summary:{},counts:{all:O.length}})});` }));
+  await page.goto('/admin-dashboard.html');
+  const row = (id) => page.locator('tr[data-order-id="' + id + '"]');
+  await expect(row('P').locator('.dz-chip')).toHaveText('ফেরত আসছে');
+  await expect(row('P')).toContainText('কত টাকা আদায় হয়েছে লেখা বাকি');
+  await expect(row('C').locator('.dz-chip')).toHaveText('ফেরত আসছে');
+  await expect(row('R').locator('.dz-chip')).toHaveText('ফেরত');
+  await expect(row('S').locator('.dz-chip')).toHaveText('কুরিয়ারে পাঠানো');
+  await expect(row('X').locator('.dz-chip')).toHaveText('বাতিল');
+  await page.locator('.adm-recent-table').screenshot({ path: '/tmp/dash.png' });
+  const tab = page.locator('[data-group="returning"]');
+  await expect(tab).toContainText('2');
+  await tab.click();
+  await expect(page.locator('#admOrdersBody tr')).toHaveCount(2);
+  await expect(row('P').getByRole('link', { name: 'হিসাব মেলান' })).toHaveAttribute('href', 'courier-management.html#returns');
+  expect(errors).toEqual([]);
+});

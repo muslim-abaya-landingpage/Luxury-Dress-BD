@@ -2942,6 +2942,11 @@ function normalizeSteadfastDeliveryStatus_(status) {
   return s;
 }
 
+/** A partial delivery whose collected money is not entered yet: its old full total is not a sale. */
+function partialAmountUnknown_(r) {
+  return /partial/i.test(String(r[12] || '')) && String(r[9] || '').trim().toLowerCase() === 'shipped';
+}
+
 function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var s = normalizeSteadfastDeliveryStatus_(courierStatus);
   var cur = String(currentStatus || '').trim();
@@ -8621,7 +8626,7 @@ function applyStockLifecycleForStatusChange_(sheet, row, newStatus) {
   }
 }
 
-function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
+function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus, goodsBack) {
   ensureOnlineOrderStockStageHeader_(sheet);
   var rawStage = String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase();
   var isLegacyOrder = !rawStage || rawStage === 'LEGACY_SKIPPED';
@@ -8655,6 +8660,7 @@ function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
   }
 
   if (currentStage === target) return;
+  if (target === 'RELEASED' && currentStage === 'RESERVED' && statusLower === 'cancelled' && !goodsBack && parcelStillOut_(sheet, row)) return;
   var orderIdCell = sheet.getRange(row, onlineOrderColumn_(sheet, 9)).getValue();
   var orderId = String(orderIdCell || ('row' + row));
   var cartJsonCell = String(sheet.getRange(row, onlineOrderColumn_(sheet, 33)).getValue() || '').trim();
@@ -8697,6 +8703,17 @@ function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
   }
 
   sheet.getRange(row, onlineOrderColumn_(sheet, 36)).setValue(target);
+}
+
+/**
+ * A cancelled order whose parcel the courier still holds: its pieces stay reserved, so they cannot be sold again
+ * before they are back. They are released when the parcel is received (Courier → Returned parcels, or Scan to Return).
+ * Every such order is on that list (admReturnKind_), so nothing stays reserved unseen.
+ */
+function parcelStillOut_(sheet, row) {
+  if (typeof admReturnReceived_ !== 'function') return false;
+  var sent = [11, 12].some(function (col) { return String(sheet.getRange(row, onlineOrderColumn_(sheet, col)).getValue() || '').trim(); });
+  return sent && !admReturnReceived_(sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADMIN_NOTE)).getValue());
 }
 
 function isReturnKeywordStatus_(statusText) {
@@ -9117,7 +9134,7 @@ function getAdminAnalyticsV2_(e) {
       var dk = dayKeyFromCell_(r[0]);
       if (dk && !bdIsValidDateKey_(dk)) dk = '';
       if (dk && (r[1] || r[2]) && String(r[9] || '').trim().toLowerCase() !== 'fake') {
-        var kept = !isReturnKeywordStatus_(String(r[9] || '').trim().toLowerCase()) && !isPlainCancelStatus_(String(r[9] || '').trim().toLowerCase());
+        var kept = !partialAmountUnknown_(r) && !isReturnKeywordStatus_(String(r[9] || '').trim().toLowerCase()) && !isPlainCancelStatus_(String(r[9] || '').trim().toLowerCase());
         if (activityByDay[dk]) { activityByDay[dk].orders++; if (kept) activityByDay[dk].sales += parseSignedOrderAmount_(r[7]); }
         if (previous && dk >= previous.from && dk <= previous.to) {
           previous.totalOrders++;
@@ -9161,7 +9178,7 @@ function getAdminAnalyticsV2_(e) {
       if (isReturn) summary.returnedCount++;
       else if (isPlainCancel) summary.cancelledCount++;
       // Sales value = orders that were not cancelled or returned (the "মোট বিক্রি" card).
-      if (!isReturn && !isPlainCancel) { summary.netOrderValue += total; summary.itemCount += Math.max(0, parseInt(r[3], 10) || 0); }
+      if (!isReturn && !isPlainCancel && !partialAmountUnknown_(r)) { summary.netOrderValue += total; summary.itemCount += Math.max(0, parseInt(r[3], 10) || 0); }
 
       if (status === 'confirmed') summary.confirmedCount++;
       if (!status || status.indexOf('pend') !== -1 || status === 'no response') summary.pendingCount++;
@@ -10510,6 +10527,7 @@ function adminOrderUpdate_(e) {
       if (ADM_STATUSES.indexOf(st) === -1) return { ok: false, error: 'INVALID_STATUS', message: 'অবৈধ স্ট্যাটাস।' };
       vals[9] = st;
     }
+    var wasReceived = admReturnReceived_(vals[ADM_COL_ADMIN_NOTE - 1]);
     if (admHasParam_(e, 'AdminNote')) vals[ADM_COL_ADMIN_NOTE - 1] = admCellText_(param_(e, 'AdminNote'), 500);
     if (admHasParam_(e, 'CourierNote')) vals[ADM_COL_COURIER_NOTE - 1] = admCellText_(param_(e, 'CourierNote'), 300);
     if (admHasParam_(e, 'AssignedTo')) vals[ADM_COL_ASSIGNED - 1] = admCellText_(param_(e, 'AssignedTo'), 80);
@@ -10521,11 +10539,14 @@ function adminOrderUpdate_(e) {
     var callVerified = String(param_(e, 'CallVerified') || '') === '1';
     if (!callVerified && !isTestOrder && admHasParam_(e, 'Status') && isPurchaseStatus_(newStatus) &&
         orderNeedsCallCheck_(vals[38], vals[16], newStatus)) return callCheckRequiredResponse_(vals[8]);
+    // A cancelled parcel that has just come back: its pieces were kept reserved until now (parcelStillOut_).
+    var goodsBack = newStatus === 'Cancelled' && !wasReceived && admReturnReceived_(vals[ADM_COL_ADMIN_NOTE - 1]);
+    var releaseHeld = goodsBack && !isTestOrder && newStatus === prevStatus && String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() === 'RESERVED';
     var testStockStage = isTestOrder ? String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase() : '';
     var releaseTestReservation = isTestOrder && testStockStage === 'RESERVED' && (newStatus === 'Cancelled' || newStatus === 'Fake');
-    if ((!isTestOrder || releaseTestReservation) && newStatus !== prevStatus && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
+    if ((!isTestOrder || releaseTestReservation) && (newStatus !== prevStatus || releaseHeld) && typeof applyStockLifecycleForStatusChangeLocked_ === 'function') {
       try {
-        applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus);
+        applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus, goodsBack);
         stockHook = isTestOrder ? 'TEST_RESERVATION_RELEASED' : 'OK';
       } catch (stockErr) {
         var stockMessage = String(stockErr && stockErr.message || stockErr);
@@ -10737,7 +10758,7 @@ function admCourierSettlementList_(e) {
   var sheet = admGetSheet_();
   var rows = admReadAll_(sheet);
   var ledger = admCourierSettlementData_();
-  var paid = {}, recent = [], totalDue = 0, totalReceived = 0, partialDone = partialSettled_();
+  var paid = {}, recent = [], totalDue = 0, totalReceived = 0, partialDone = partialSettled_(), refusedPaid = partialRefused_();
   ledger.forEach(function (r) {
     var id = String(r[1] || '').trim();
     var amount = admNum_(r[6]);
@@ -10763,6 +10784,8 @@ function admCourierSettlementList_(e) {
     var isDelivered = status === 'delivered' || courierStatus === 'delivered';
     if (partialIsCourier_(o.courierStatus) && !partialDone[o.orderId]) return; // the amount collected is not known yet
     var isClosedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
+    // Nothing kept, but the delivery charge was paid to the courier: that money is still due to the shop.
+    if (refusedPaid[o.orderId] && status === 'cancelled') { isDelivered = true; isClosedBad = false; }
     var payment = String(o.payment || '').trim();
     // Courier-collected cash: COD orders and partial-advance (bKash/Nagad) orders with a due.
     var courierDue = admCourierCashDue_(o);
@@ -10813,6 +10836,7 @@ function admCourierSettlementSave_(e) {
     var courierStatus = String(order.courierStatus || '').toLowerCase();
     var delivered = status === 'delivered' || courierStatus === 'delivered';
     var closedBad = /cancel|return|fake/.test(status) || /cancel|return|fake/.test(courierStatus);
+    if (status === 'cancelled' && partialRefused_()[orderId]) { delivered = true; closedBad = false; }
     var isCod = admCourierCashDue_(order) > 0;
     if (!delivered || closedBad) return { ok: false, error: 'NOT_DELIVERED', message: 'শুধু Delivered এবং Return/Cancel নয়—এমন অর্ডারের COD জমা নেওয়া যাবে।' };
     if (!isCod) return { ok: false, error: 'NOT_COD', message: 'এটি Cash on Delivery অর্ডার নয়।' };
@@ -10864,7 +10888,7 @@ function admReturnKind_(o) {
   if (!shipped) return '';
   var cs = String(o.courierStatus || '').toLowerCase();
   var st = String(o.status || '').toLowerCase();
-  if (cs.indexOf('partial') !== -1) return 'partial';
+  if (cs.indexOf('partial') !== -1) return st === 'cancelled' ? 'full' : 'partial'; // cancelled = nothing was kept
   if (cs.indexOf('return') !== -1 || cs.indexOf('cancel') !== -1) return 'full';
   if (st === 'cancelled') return 'full';
   return '';

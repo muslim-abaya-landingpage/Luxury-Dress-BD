@@ -13,7 +13,20 @@
       badgeKey: badgeKey,
       note: 'কুরিয়ার থেকে পাওয়া মূল স্ট্যাটাস। পোর্টালের ধাপ বা অবস্থান অনুমান করা হয় না; সর্বশেষ ট্র্যাকিং দেখতে অর্ডার খুলুন।' };
   }
-  var api = { describe: describe };
+  /* Same rule as the Returned parcels list on the server (admReturnKind_ / admReturnReceived_).
+     'amount' = partial delivery whose money is not entered yet, 'coming' = the parcel is not in hand yet,
+     'items' = delivered, but some pieces are still coming back, 'received' = in hand, '' = nothing comes back. */
+  function returnState(order) {
+    order = order || {};
+    var status = String(order.status || '').trim().toLowerCase(), courier = String(order.courierStatus || '').toLowerCase();
+    if (!(order.tracking || order.consignmentId) || status === 'fake') return '';
+    var partial = courier.indexOf('partial') !== -1;
+    if (!partial && !/return|cancel/.test(courier) && status !== 'cancelled') return '';
+    if (partial && !/^(delivered|cancelled|returned)$/.test(status)) return 'amount';
+    if (/ফেরত বুঝে পাওয়া গেছে|কুরিয়ার থেকে প্যাকেজ ফেরত এসেছে/.test(String(order.adminNote || ''))) return 'received';
+    return status === 'delivered' ? (partial ? 'items' : '') : 'coming';
+  }
+  var api = { describe: describe, returnState: returnState };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.MaOrderStatus = api;
 })(typeof window !== 'undefined' ? window : this);

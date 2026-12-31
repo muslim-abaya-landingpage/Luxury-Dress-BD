@@ -66,7 +66,7 @@ test('settling a partial delivery: total, quantity, cart, stock and status follo
 });
 
 test('settling refuses wrong input and changes nothing when the stock does not match', () => {
-  for (const [kept, amount, error] of [[[3, 0], 100, 'INVALID_KEPT'], [[1], 100, 'INVALID_KEPT'], [[0, 0], 0, 'NOTHING_KEPT'], [[1, 0], 2301, 'AMOUNT_TOO_HIGH'], [[1, 0], '', 'INVALID_AMOUNT'], [[1, 0], -5, 'INVALID_AMOUNT']]) {
+  for (const [kept, amount, error] of [[[3, 0], 100, 'INVALID_KEPT'], [[1], 100, 'INVALID_KEPT'], [[1, 0], 2301, 'AMOUNT_TOO_HIGH'], [[1, 0], '', 'INVALID_AMOUNT'], [[1, 0], -5, 'INVALID_AMOUNT']]) {
     const h = partial(), before = JSON.stringify(h.order());
     assert.equal(h.save(kept, amount).error, error);
     assert.equal(JSON.stringify(h.order()), before);

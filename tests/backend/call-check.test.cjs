@@ -46,9 +46,9 @@ function setup(order) {
     courierApprovalGate_: () => ({ gate: 'proceed' }), courierCodAmount_: () => 1330, buildCourierItemDescription_: () => '',
     steadfastPlaceOrder_: () => { calls.push('parcel'); return { consignment: { tracking_code: 'T', consignment_id: '9' } }; },
   };
-  const constants = adm.match(/^var ADM_(?:COL_\w+|LAST_COL|STATUSES) = .*$/gm).join('\n');
+  const constants = adm.match(/^var ADM_(?:COL_\w+|LAST_COL|STATUSES|RETURN_RECEIVED_MARKERS) = .*$/gm).join('\n');
   vm.runInNewContext([constants, pick(sc, 'isPurchaseStatus_'), ...NEEDED.map((n) => pick(code, n)),
-    ...['admHasParam_', 'admNum_', 'admCellText_', 'admMoneyParam_', 'admRowToOrder_', 'admOrderWithCourier_', 'adminOrderUpdate_', 'admRunConfirmedHooks_', 'adminSendCourier_', 'adminSendCourierCore_'].map((n) => pick(adm, n))].join('\n'), ctx);
+    ...['admHasParam_', 'admNum_', 'admCellText_', 'admMoneyParam_', 'admRowToOrder_', 'admOrderWithCourier_', 'admReturnReceived_', 'adminOrderUpdate_', 'admRunConfirmedHooks_', 'adminSendCourier_', 'adminSendCourierCore_'].map((n) => pick(adm, n))].join('\n'), ctx);
   ctx.row = rows[1];
   return ctx;
 }

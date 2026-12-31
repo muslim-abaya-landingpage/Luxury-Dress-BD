@@ -2935,6 +2935,11 @@ function normalizeSteadfastDeliveryStatus_(status) {
   return s;
 }
 
+/** A partial delivery whose collected money is not entered yet: its old full total is not a sale. */
+function partialAmountUnknown_(r) {
+  return /partial/i.test(String(r[12] || '')) && String(r[9] || '').trim().toLowerCase() === 'shipped';
+}
+
 function sheetOrderStatusFromCourier_(courierStatus, currentStatus) {
   var s = normalizeSteadfastDeliveryStatus_(courierStatus);
   var cur = String(currentStatus || '').trim();
@@ -8614,7 +8619,7 @@ function applyStockLifecycleForStatusChange_(sheet, row, newStatus) {
   }
 }
 
-function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
+function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus, goodsBack) {
   ensureOnlineOrderStockStageHeader_(sheet);
   var rawStage = String(sheet.getRange(row, onlineOrderColumn_(sheet, 36)).getValue() || '').trim().toUpperCase();
   var isLegacyOrder = !rawStage || rawStage === 'LEGACY_SKIPPED';
@@ -8648,6 +8653,7 @@ function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
   }
 
   if (currentStage === target) return;
+  if (target === 'RELEASED' && currentStage === 'RESERVED' && statusLower === 'cancelled' && !goodsBack && parcelStillOut_(sheet, row)) return;
   var orderIdCell = sheet.getRange(row, onlineOrderColumn_(sheet, 9)).getValue();
   var orderId = String(orderIdCell || ('row' + row));
   var cartJsonCell = String(sheet.getRange(row, onlineOrderColumn_(sheet, 33)).getValue() || '').trim();
@@ -8690,6 +8696,17 @@ function applyStockLifecycleForStatusChangeLocked_(sheet, row, newStatus) {
   }
 
   sheet.getRange(row, onlineOrderColumn_(sheet, 36)).setValue(target);
+}
+
+/**
+ * A cancelled order whose parcel the courier still holds: its pieces stay reserved, so they cannot be sold again
+ * before they are back. They are released when the parcel is received (Courier → Returned parcels, or Scan to Return).
+ * Every such order is on that list (admReturnKind_), so nothing stays reserved unseen.
+ */
+function parcelStillOut_(sheet, row) {
+  if (typeof admReturnReceived_ !== 'function') return false;
+  var sent = [11, 12].some(function (col) { return String(sheet.getRange(row, onlineOrderColumn_(sheet, col)).getValue() || '').trim(); });
+  return sent && !admReturnReceived_(sheet.getRange(row, onlineOrderColumn_(sheet, ADM_COL_ADMIN_NOTE)).getValue());
 }
 
 function isReturnKeywordStatus_(statusText) {
@@ -9110,7 +9127,7 @@ function getAdminAnalyticsV2_(e) {
       var dk = dayKeyFromCell_(r[0]);
       if (dk && !bdIsValidDateKey_(dk)) dk = '';
       if (dk && (r[1] || r[2]) && String(r[9] || '').trim().toLowerCase() !== 'fake') {
-        var kept = !isReturnKeywordStatus_(String(r[9] || '').trim().toLowerCase()) && !isPlainCancelStatus_(String(r[9] || '').trim().toLowerCase());
+        var kept = !partialAmountUnknown_(r) && !isReturnKeywordStatus_(String(r[9] || '').trim().toLowerCase()) && !isPlainCancelStatus_(String(r[9] || '').trim().toLowerCase());
         if (activityByDay[dk]) { activityByDay[dk].orders++; if (kept) activityByDay[dk].sales += parseSignedOrderAmount_(r[7]); }
         if (previous && dk >= previous.from && dk <= previous.to) {
           previous.totalOrders++;
@@ -9154,7 +9171,7 @@ function getAdminAnalyticsV2_(e) {
       if (isReturn) summary.returnedCount++;
       else if (isPlainCancel) summary.cancelledCount++;
       // Sales value = orders that were not cancelled or returned (the "মোট বিক্রি" card).
-      if (!isReturn && !isPlainCancel) { summary.netOrderValue += total; summary.itemCount += Math.max(0, parseInt(r[3], 10) || 0); }
+      if (!isReturn && !isPlainCancel && !partialAmountUnknown_(r)) { summary.netOrderValue += total; summary.itemCount += Math.max(0, parseInt(r[3], 10) || 0); }
 
       if (status === 'confirmed') summary.confirmedCount++;
       if (!status || status.indexOf('pend') !== -1 || status === 'no response') summary.pendingCount++;

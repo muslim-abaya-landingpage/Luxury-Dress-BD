@@ -175,7 +175,7 @@ function pnlCourierCost_(r, rates) {
   return rate === '' || rate == null || !isFinite(Number(rate)) ? '' : Number(rate);
 }
 
-function dailyPnlFromRows_(rows, bounds, range, costs, expenses, rates) {
+function dailyPnlFromRows_(rows, bounds, range, costs, expenses, rates, refused) {
   var days = {}, courierByHand = {};
   // A month in which the owner writes the courier bill as an expense uses that bill, not the estimate.
   (expenses || []).forEach(function (x) { if (/courier|shipping|কুরিয়ার/i.test(String(x.category || ''))) courierByHand[String(x.date || '').slice(0, 7)] = true; });
@@ -194,7 +194,7 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses, rates) {
     if (!r[1] && !r[2]) continue;
     var status = String(r[9] || '').trim().toLowerCase(), delivered = status === 'delivered';
     // A parcel that came back earned nothing but its courier charge was still paid.
-    var cameBack = !delivered && /cancel|return/.test(status) && /cancel|return/i.test(String(r[12] || ''));
+    var cameBack = !delivered && /cancel|return/.test(status) && /cancel|return|partial/i.test(String(r[12] || ''));
     if (!delivered && !cameBack) continue;
     var dk = dayKeyFromCell_(r[0]);
     if (dk && !bdIsValidDateKey_(dk)) dk = '';
@@ -204,9 +204,12 @@ function dailyPnlFromRows_(rows, bounds, range, costs, expenses, rates) {
       var fee = pnlCourierCost_(r, rates);
       if (fee === '') d.unratedParcels++; else d.courier += fee;
     }
+    var money = Number(String(r[7] == null ? '' : r[7]).replace(/[^\d.\-]/g, '')) || 0;
+    // Nothing kept, but the delivery charge was paid (PartialDelivery.gs): that money came in, no product was sold.
+    if (cameBack && refused && refused[String(r[8] || '').trim()]) d.sales += money;
     if (!delivered) continue;
     d.orders++;
-    d.sales += Number(String(r[7] == null ? '' : r[7]).replace(/[^\d.\-]/g, '')) || 0;
+    d.sales += money;
     var items = [];
     try { items = JSON.parse(String(r[32] || '').trim() || '[]'); } catch (pe) { items = []; }
     var costed = Array.isArray(items) && items.length > 0;
@@ -251,7 +254,7 @@ function adminDailyPnl_(e) {
   var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Online Order');
   var rows = sheet ? readOnlineOrderRows_(sheet) : [];
   var exp = listAdminExpenses_(e);
-  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp && exp.ok ? exp.expenses : [], getAdminCourierRates_(e).rates);
+  var result = dailyPnlFromRows_(rows, bounds, range, productCostMap_(), exp && exp.ok ? exp.expenses : [], getAdminCourierRates_(e).rates, partialRefused_());
   result.ok = true;
   result.range = range;
   result.from = bounds.fromKey;
