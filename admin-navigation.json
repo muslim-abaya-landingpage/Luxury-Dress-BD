@@ -6,6 +6,12 @@
     "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M3 11l9-8 9 8v10h-6v-6H9v6H3z\"/></svg>"
   },
   {
+    "label": "Today's work",
+    "tone": "#facc15",
+    "href": "admin-today.html",
+    "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M4 4h16v16H4zM8 9l1.5 1.5L12 8M8 15l1.5 1.5L12 14M15 10h2M15 16h2\"/></svg>"
+  },
+  {
     "label": "Orders",
     "tone": "#2dd4bf",
     "icon": "<svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M6 4h12v17H6zM9 2h6v4H9zM9 11h6M9 15h6\"/></svg>",

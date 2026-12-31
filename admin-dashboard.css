@@ -822,3 +822,4 @@ html.wp-admin-shell body.adm-body .adm-main:not(#z) .adm-dashboard-reports:not(#
 html.wp-admin-shell body.adm-body .adm-main:not(#z)>:is(.dv-top,.dv-todo,.dv-activity,.dv-status){align-self:stretch!important}
 html.wp-admin-shell body.adm-body .adm-main:not(#z) #secReports>summary::after{content:""!important;display:block!important;position:static!important;flex:none;width:8px!important;height:8px!important;margin:0 4px 0 auto!important;border:0!important;border-right:2px solid var(--dv-muted)!important;border-bottom:2px solid var(--dv-muted)!important;background:none!important;transform:rotate(45deg)!important}
 html.wp-admin-shell body.adm-body .adm-main:not(#z) #secReports[open]>summary::after{transform:rotate(-135deg)!important}
+.dv-today{display:inline-flex;align-items:center;min-height:44px;color:#9b1220;font-size:14px;font-weight:700;text-decoration:none}.dv-today:hover{text-decoration:underline}html[data-admin-theme="dark"] .dv-today{color:#ffb3bc}

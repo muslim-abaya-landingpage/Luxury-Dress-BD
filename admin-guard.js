@@ -55,6 +55,7 @@
   // menu tidy and sends the staff member to a page they can use.
   var PAGE_PERMISSIONS = {
     "admin-dashboard.html": ["orders.view", "reports.view"],
+    "admin-today.html": ["orders.view"],
     "admin-orders.html": ["orders.view"], "admin-order.html": ["orders.view", "orders.manage"],
     "admin-order-new.html": ["orders.manage"], "admin-customers.html": ["orders.view"],
     "admin-fraud.html": ["orders.manage"], "courier-management.html": ["orders.fulfil"],
@@ -99,7 +100,7 @@
 
   // ── Who is online: a small badge, refreshed about once a minute while the tab is visible ──────
   var PAGE_LABELS = {
-    "admin-dashboard.html": "ড্যাশবোর্ড", "admin-orders.html": "অর্ডার তালিকা", "admin-order.html": "একটি অর্ডার",
+    "admin-dashboard.html": "ড্যাশবোর্ড", "admin-today.html": "আজকের কাজ", "admin-orders.html": "অর্ডার তালিকা", "admin-order.html": "একটি অর্ডার",
     "admin-order-new.html": "নতুন অর্ডার", "admin-inbox.html": "ইনবক্স", "courier-management.html": "কুরিয়ার",
     "stock-analytics.html": "স্টক", "product-manager.html": "প্রোডাক্ট", "admin-customers.html": "কাস্টমার",
     "admin-reports.html": "রিপোর্ট", "admin-staff.html": "স্টাফ", "admin-setup.html": "সেটিংস"
