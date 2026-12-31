@@ -1,6 +1,7 @@
 // Floating support button: on computers the words and the logo are two separate pieces with a gap, always shown,
 // and the green online lights spread. Tablets/phones keep only the round logo.
 const { test, expect } = require('@playwright/test');
+const { product } = require('./_catalog.cjs');
 
 async function load(page) {
   await page.route('https://cdn.jsdelivr.net/**', (r) => r.abort());
@@ -43,7 +44,7 @@ test('visitors who turned motion off see still lights', async ({ page }) => {
 test('product page on a computer: only the round logo; the words come out on hover', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.route('https://cdn.jsdelivr.net/**', (r) => r.abort());
-  await page.goto('/product/DR-8');
+  await page.goto('/product/' + product('DR-8').id);
   await page.waitForSelector('.pqv-act-buy');
   await page.waitForSelector('#maChatFab', { state: 'attached', timeout: 20000 });
   await expect(page.locator('.ma-chat-fab-badge')).toBeVisible();

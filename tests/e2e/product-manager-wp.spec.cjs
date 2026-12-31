@@ -518,10 +518,20 @@ test('replacing the main photo moves its colour to the new photo; the old photo 
       publish: (files) => { window.__published = files; return Promise.resolve({ ok: true }); }
     });
   });
-  await page.fill('#pmAllSearch', 'DR-8');
+  // Any product with one colour that uses the main photo; no fixed product, the owner replaces them often.
+  const { cat, id } = await page.evaluate(() => {
+    const cats = window.CATEGORY_PRODUCTS;
+    for (const cat of Object.keys(cats)) {
+      const p = cats[cat].find((x) => x.isImageView !== true && (x.colorVariants || []).length === 1 && x.colorVariants[0].image === x.image);
+      if (p) return { cat, id: p.id };
+    }
+    return {};
+  });
+  expect(id, 'a product with one colour').toBeTruthy();
+  await page.fill('#pmAllSearch', id);
   await page.click('#pmAllSearchBtn');
-  await page.locator('#pmAllRows tr').filter({ hasText: 'DR-8' }).first().locator('.pm-row-title').click();
-  const before = await page.evaluate(() => { const p = (window.CATEGORY_PRODUCTS['premium-two-piece'] || []).find((x) => x.id === 'DR-8'); return { image: p.image, images: (p.images || []).slice() }; });
+  await page.locator('#pmAllRows tr').filter({ hasText: id }).first().locator('.pm-row-title').click();
+  const before = await page.evaluate(({ cat, id }) => { const p = window.CATEGORY_PRODUCTS[cat].find((x) => x.id === id); return { image: p.image, images: (p.images || []).slice() }; }, { cat, id });
   // The colour points to the current main photo.
   await page.click('[data-etab="attributes"]');
   await page.locator('.pm-color-variation-row').first().locator('.pm-color-photo-opt').first().click();
@@ -538,7 +548,7 @@ test('replacing the main photo moves its colour to the new photo; the old photo 
   const file = await page.evaluate(() => window.__published.find((f) => f.path === 'category-products.js').content);
   const context = { window: {} };
   vm.runInNewContext(file, context);
-  const product = context.window.CATEGORY_PRODUCTS['premium-two-piece'].find((p) => p.id === 'DR-8');
+  const product = context.window.CATEGORY_PRODUCTS[cat].find((p) => p.id === id);
   expect(product.image).toBe(newMain);
   expect(product.colorVariants.map((c) => c.image)).toEqual([newMain]);
   expect(product.images || []).not.toContain(before.image);
