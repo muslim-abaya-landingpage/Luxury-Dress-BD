@@ -53,6 +53,8 @@ export function renderHomeParts() {
   };
   ctx.window = ctx; ctx.self = ctx; ctx.globalThis = ctx;
   vm.createContext(ctx);
+  // Small photo copies for the colour dots (scripts/build-fast-photos.mjs); only there at deploy.
+  if (fs.existsSync(path.join(root, 'fast-photos.js'))) vm.runInContext(read('fast-photos.js'), ctx, {filename: 'fast-photos.js'});
   for (const f of SCRIPTS) vm.runInContext(read(f), ctx, {filename: f});
   if (typeof ctx.__maHomePrerender !== 'function') throw new Error('home-render.min.js has no __maHomePrerender hook (rebuild with scripts/build-home-speed.mjs)');
   const parts = ctx.__maHomePrerender();
@@ -170,7 +172,7 @@ export async function selfHostLcpPhoto(html, parts, {fetchImpl = globalThis.fetc
 
 // sharp (free, open source) resizes the photo. It is not a site dependency, so the build installs it into a temp
 // folder when it is missing. Any failure just keeps the original photo.
-async function loadSharp() {
+export async function loadSharp() {
   try { return (await import('sharp')).default; } catch (e) { /* not installed */ }
   const prefix = path.join(os.tmpdir(), 'ma-build-sharp');
   try {

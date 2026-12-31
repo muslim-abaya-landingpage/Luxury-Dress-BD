@@ -210,6 +210,9 @@ export async function serveProductPage(request, env, id, next) {
         const name = state.names && state.names[id] || id;
         const title = name + ' | Muslim Abaya Bangladesh';
         const page = (await tplRes.text())
+          // The first screen written into /abaya at deploy (scripts/build-category-prerender.mjs) belongs to that page only.
+          .replace(/<!--ma-prerender-->[\s\S]*?<!--\/ma-prerender-->/g, '').replace(' data-prerendered="1"', '')
+          .replace(/(<html\b[^>]*?) class="category-ready[^"]*"/, '$1')
           .replace(/data-shop-category="abaya"/g, 'data-shop-category="' + esc(category) + '"')
           .replace(/<html\b([^>]*)>/, (m, attrs) => '<html' + attrs.replace(/\s+data-(seo-managed|product-id)="[^"]*"/g, '') + ' data-seo-managed="full" data-product-id="' + esc(id) + '">')
           .replace(/\s*<section class="seo-category-intro"[\s\S]*?<\/section>/, '')

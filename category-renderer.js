@@ -62,11 +62,7 @@ function stockImageBadgeHtml(p) {
   return isOnSale(p, listingCardPrice(p)) ? '<span class="product-sale-badge">Sale</span>' : "";
 }
 
-function ensureCategoryStyles() {
-  if (!document.getElementById("ma-card-btn-row")) {
-    var btnCss = document.createElement("style");
-    btnCss.id = "ma-card-btn-row";
-    btnCss.textContent =
+var CARD_ROW_CSS =
       // Even cards (do not remove; tests/e2e/card-alignment.spec.cjs checks it): same height per row, the
       // price/order row sits at the bottom. The title keeps its own natural height (1 or 2 lines, whatever it
       // needs) instead of always reserving 2 lines, so a short name does not leave an empty gap above the price.
@@ -85,6 +81,11 @@ function ensureCategoryStyles() {
       "body.shop-page .wrap{padding-left:12px!important;padding-right:12px!important}" +
       "}" +
       "@media(max-width:360px){body.shop-page .product-grid{gap:7px!important}body.shop-page .product-grid>.card .card-cta{font-size:11px!important;min-height:38px!important;padding:0 10px!important}}";
+function ensureCategoryStyles() {
+  if (!document.getElementById("ma-card-btn-row")) {
+    var btnCss = document.createElement("style");
+    btnCss.id = "ma-card-btn-row";
+    btnCss.textContent = CARD_ROW_CSS;
     document.head.appendChild(btnCss);
   }
   // ⚠️ SPEED FIX — this used to unconditionally overwrite .href on links
@@ -1340,11 +1341,14 @@ function pqvLocalPhotoPath(src) {
 }
 function pqvSmallPhoto(src) {
   var p = pqvLocalPhotoPath(src);
-  return p ? p.prefix + "images/card/" + p.path + ".webp" : "";
+  return p ? p.prefix + "images/card/" + p.path + ".webp" : fastPhoto(src, "t");
 }
 function pqvPhoneSrcset(src) {
   var p = pqvLocalPhotoPath(src);
-  if (!p) return "";
+  if (!p) {
+    var fast = fastPhoto(src, "m");
+    return fast ? fast + " 900w, " + src + " 1600w" : "";
+  }
   // 1600w is only a selection hint for the original; phones (340 px slot) pick the 900 px copy.
   return encodeCardSrcsetUrl(p.prefix + "images/m900/" + p.path + ".webp") + " 900w, " + encodeCardSrcsetUrl(src) + " 1600w";
 }
@@ -1373,7 +1377,7 @@ function buildPqvThumbsHtml(images, altText, product) {
         escapeHtml(pqvSmallPhoto(src) || src) +
         '" data-full="' +
         esc +
-        '"' + (i > 3 ? ' loading="lazy"' : '') + ' decoding="async" width="96" height="120" onerror="var f=this.getAttribute(\'data-full\');if(f&&this.src.indexOf(\'images/card/\')!==-1){this.src=f}else{this.onerror=null}" alt="' +
+        '"' + (i > 3 ? ' loading="lazy"' : '') + ' decoding="async" width="96" height="120" onerror="var f=this.getAttribute(\'data-full\');if(f&&(this.src.indexOf(\'images/card/\')!==-1||this.src.indexOf(\'images/fast/\')!==-1)){this.src=f}else{this.onerror=null}" alt="' +
         escapeHtml(alt || "") +
         '"></button>'
       );
@@ -1588,7 +1592,7 @@ function pqvHomeCardHtml(p) {
     "' alt='" +
     escapeHtml(p.name) +
     "' width='480' height='600' loading='lazy' decoding='async'" +
-    " onerror=\"var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&av.type==='image/avif'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}var f=this.getAttribute('data-full');var a=(this.currentSrc||this.src).split('?')[0];if(a.indexOf(location.origin)===0)a=a.slice(location.origin.length);var b=f?f.split('?')[0]:'';if(f&&a!==b){this.src=f;return}this.onerror=null;this.src='/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
+    " onerror=\"var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}var f=this.getAttribute('data-full');var a=(this.currentSrc||this.src).split('?')[0];if(a.indexOf(location.origin)===0)a=a.slice(location.origin.length);var b=f?f.split('?')[0]:'';if(f&&a!==b){this.src=f;return}this.onerror=null;this.src='/images/Baby-Pink-Floral-Print-Muslim-Abaya.jpeg'\">" +
     "</picture>" +
     "</a>" +
     "<div class='ah-card-body'>" +
@@ -1989,7 +1993,7 @@ function openPqvAllPhotos(modal) {
     '<div class="pqv-all-photos-grid">' + items.map(function (it) {
       return '<button type="button" class="pqv-all-photo' + (it.active ? " is-active" : "") + '" data-slide="' + it.i + '">' +
         '<img src="' + escapeHtml(pqvSmallPhoto(it.src) || it.src) + '" data-full="' + escapeHtml(it.src) + '" alt="' + escapeHtml(it.alt) + '" loading="lazy" decoding="async" ' +
-        'onerror="var f=this.getAttribute(\'data-full\');if(f&&this.src.indexOf(\'images/card/\')!==-1){this.src=f}else{this.onerror=null}"></button>';
+        'onerror="var f=this.getAttribute(\'data-full\');if(f&&(this.src.indexOf(\'images/card/\')!==-1||this.src.indexOf(\'images/fast/\')!==-1)){this.src=f}else{this.onerror=null}"></button>';
     }).join("") + "</div></div>";
   function close() {
     document.removeEventListener("keydown", onKey, true);
@@ -2523,9 +2527,9 @@ function initStickyOrderBar(root) {
     el(".sob-pick").classList.toggle("is-missing", pick.missing);
 
     var photo = root.querySelector("#pqvMainImg");
-    var src = photo ? photo.currentSrc || photo.src : "";
+    var src = photo ? fastPhoto(photo.getAttribute("src"), "t") || photo.currentSrc || photo.src : "";
     var img = el(".sob-img");
-    if (src && img.src !== src) { img.src = src; img.hidden = false; }
+    if (src && img.src !== src && img.getAttribute("src") !== src) { img.src = src; img.hidden = false; }
 
     var chat = root.querySelector(".pqv-act-chat");
     ["name", "price", "img", "url", "stock", "cat"].forEach(function (k) {
@@ -2605,6 +2609,7 @@ function closeProductQuickView(skipHistory) {
   var root = shopCartCtx.root;
   if (root && shopCartCtx.gridHtml) {
     root.innerHTML = shopCartCtx.gridHtml;
+    releasePhotos(root);
     root.className = shopCartCtx.gridClassName || "";
     shopCartCtx.gridHtml = null;
     shopCartCtx.gridClassName = "";
@@ -3738,6 +3743,8 @@ function getShopBootSpec() {
 function isShopCategoryRendered() {
   var list = document.getElementById("list");
   if (!list) return false;
+  // Cards written at deploy (scripts/build-category-prerender.mjs) are only the first paint: still draw the real list.
+  if (list.hasAttribute("data-prerendered")) return false;
   if (list.classList.contains("shop-product-detail")) return true;
   return !!(
     list.querySelector("#productGrid .premium-card") ||
@@ -3784,7 +3791,7 @@ window.addEventListener("pageshow", function () {
   if (!spec) return;
   if (!isShopCategoryRendered()) {
     resetShopCartContext();
-    document.documentElement.classList.remove("category-ready");
+    if (!document.querySelector("#list[data-prerendered]")) document.documentElement.classList.remove("category-ready");
     scheduleShopCategoryBoot(true);
   }
 });
@@ -3807,7 +3814,8 @@ function escapeHtml(str) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;"); // many attributes here are written in single quotes
 }
 function splitProductColorFilterLabels(value) {
   return String(value || "").split(/[,，;；|]/).map(function (label) {
@@ -4069,10 +4077,10 @@ function refreshCategoryFilter(root) {
   }
   applyCategoryFilter(root);
 }
-function categoryBarHtml(productCount) {
+function categoryBarHtml(productCount, filterHtml) {
   return (
     "<div class='cat-bar'>" +
-    "<div class='cat-filter-options'></div>" +
+    "<div class='cat-filter-options'>" + (filterHtml || "") + "</div>" +
     (productCount > 1
       ? "<label class='cat-sort'><span>Sort</span>" +
         "<select id='shopSort' aria-label='Sort products'>" +
@@ -4108,7 +4116,7 @@ function categoryTilesHtml(categoryKey) {
     var on = e.key === categoryKey;
     return "<a class='cat-tile" + (on ? " is-active" : "") + "' href='" + escapeHtml(shopHref(e.href)) + "'" + (on ? " aria-current='page'" : "") + ">" +
       "<span class='cat-tile-photo'>" +
-      (e.image ? "<img src='" + escapeHtml(e.image) + "' alt=''" + (i > 4 ? " loading='lazy'" : "") + " decoding='async'>" : "") + "</span>" +
+      (e.image ? "<img src='" + escapeHtml(fastPhoto(e.image, "t") || e.image) + "' alt=''" + (i > 4 ? " loading='lazy'" : "") + " fetchpriority='low' decoding='async'>" : "") + "</span>" +
       "<span class='cat-tile-name' lang='en'>" + escapeHtml(catTileLabel(e.label)).replace(/\//g, "/<wbr>") + "</span></a>";
   }).join("") + "</nav>";
 }
@@ -4129,6 +4137,10 @@ function resolveCardHoverImage(p, allProducts) {
    SECTION 11 ★: প্রোডাক্ট কার্ডের ছবি ব্লক
    কার্ডের উপরের ছবি (হোভার করলে দ্বিতীয় ছবি দেখানো, sale ব্যাজ ইত্যাদি)।
    ---------------------------------------------------------------------- */
+/** Small copy of a photo, or "" (product-utils.js maFastPhoto). */
+function fastPhoto(src, kind) {
+  return typeof window.maFastPhoto === "function" ? window.maFastPhoto(src, kind) : "";
+}
 /* 480px card thumbnail: images/card/<original path>.webp (falls back to the original on 404) */
 function deriveCardThumbSrc(src) {
   if (!src || /^(https?:)?\/\//i.test(src) || /[?#]/.test(src)) return "";
@@ -4171,14 +4183,16 @@ function buildCardImageBlock(p, idx, categoryKey, allProducts) {
   // Keep the sharp card-sized WebP source, with a mobile AVIF option and full-photo fallback.
   var primary = hasCard ? card : thumb || main;
   var mobileAvif = deriveMobileCardAvifSrc(primary);
-  var avifErrorFallback = mobileAvif
-    ? "var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&av.type==='image/avif'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}"
+  var mobileFast = mobileAvif ? "" : fastPhoto(primary, "c");
+  var avifErrorFallback = mobileAvif || mobileFast
+    ? "var pic=this.parentNode;var av=pic&&pic.tagName==='PICTURE'&&pic.firstElementChild;if(av&&av.tagName==='SOURCE'&&!this.hasAttribute('data-tried-avif')){this.setAttribute('data-tried-avif','1');av.remove();var c=this.getAttribute('data-card-src');if(c){this.src=c;return}}"
     : "";
   var errOn = avifErrorFallback + (primary !== main
     ? "var f=this.getAttribute('data-full');if(f&&!this.hasAttribute('data-tried-full')){this.setAttribute('data-tried-full','1');this.removeAttribute('srcset');this.src=f;return}this.onerror=null;this.removeAttribute('srcset');this.src='" + fb + "'"
     : "this.onerror=null;this.removeAttribute('srcset');this.src='" + fb + "'");
   var eager = idx < 2 && document.documentElement.hasAttribute("data-shop-category");
-  var hoverHtml = hover
+  // Phones have no hover, so the second photo would only be downloaded and never seen.
+  var hoverHtml = hover && !(window.matchMedia && window.matchMedia("(hover: none)").matches)
     ? '<img class="card-img-hover" src="' +
       escapeHtml(hover) +
       '" alt="" loading="lazy" decoding="async" aria-hidden="true" onerror="this.removeAttribute(\'src\')">'
@@ -4194,6 +4208,7 @@ function buildCardImageBlock(p, idx, categoryKey, allProducts) {
     '<span class="card-img-stack">' +
     '<picture class="card-img-picture">' +
     (mobileAvif ? '<source media="(max-width: 767px)" type="image/avif" srcset="' + escapeHtml(encodeCardSrcsetUrl(mobileAvif)) + '">' : "") +
+    (mobileFast ? '<source media="(max-width: 767px)" type="image/webp" srcset="' + mobileFast + '">' : "") +
     '<img class="card-img-primary" src="' +
     escapeHtml(primary) +
     '" data-card-src="' + escapeHtml(primary) + '"' +
@@ -5131,6 +5146,101 @@ function renderAllCategories() {
   fixShopPageLinks(root);
   markCategoryReady();
 }
+/** The whole list area of a category page. filterHtml and shownCount are only given at deploy (__maCategoryPrerender). */
+function categoryPageHtml(view, categoryKey, cards, filterHtml, shownCount) {
+  var products = view.products, searchQ = view.searchQ, title = view.title;
+  var count = shownCount == null ? products.length : shownCount;
+  var shopTitleTag = document.documentElement.hasAttribute('data-product-id') ? 'h2' : 'h1';
+  return view.breadcrumb +
+    categoryTilesHtml(searchQ ? "" : categoryKey) +
+    "<div class='shop-layout cat-shop" + (categoryKey && !searchQ ? " is-one-category" : "") + "'>" +
+    "<section class='shop-main'>" +
+    // The category name is the page's main heading; on a product page the product name is.
+    "<div class='shop-top'><" + shopTitleTag + " class='shop-title'>" +
+    escapeHtml(title) +
+    "</" + shopTitleTag + "><p class='shop-count' id='shopCount' aria-live='polite'>" +
+    count + (count === 1 ? " product" : " products") + "</p></div>" +
+    categoryBarHtml(products.length, filterHtml) +
+"<div class='product-grid" + (view.detailMode ? " product-grid-detail" : "") + "' id='productGrid'>" +
+(cards ||
+  "<p class='filter-empty'>" +
+  (searchQ
+    ? 'No products found for "' + escapeHtml(searchQ) + '". Try another keyword or browse categories.'
+    : "No products have been added to this category yet.") +
+  "</p>") +
+"</div></section></div>" +
+"";
+}
+/** Photos already on the screen from the deployed page stay in place when the list is drawn, so nothing blinks. */
+function takePrerenderedPhotos(root) {
+  if (!root.hasAttribute("data-prerendered")) return null;
+  root.removeAttribute("data-prerendered");
+  return Array.prototype.slice.call(root.querySelectorAll(".card-img-picture img:not([data-defer-src])"));
+}
+function putBackPhotos(root, photos) {
+  (photos || []).forEach(function (img) {
+    var same = Array.prototype.filter.call(root.querySelectorAll(".card-img-picture img"), function (el) {
+      return el !== img && (el.getAttribute("data-defer-src") || el.getAttribute("src")) === img.getAttribute("src") && el.alt === img.alt;
+    })[0];
+    if (same && same.parentNode.parentNode) same.parentNode.parentNode.replaceChild(img.parentNode, same.parentNode);
+  });
+}
+/* The first photos get the whole connection: every other photo of the list (cards below, tiles, colour dots, hover
+   photos) waits until they are on the screen. On a slow phone connection they used to share it and all came late. */
+var PHOTO_BLANK = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+/** html of the list with only the first `keep` card photos loading; releasePhotos() starts the rest. */
+function holdPhotos(html, keep) {
+  var left = keep;
+  return html
+    .replace(/<picture class="card-img-picture">[\s\S]*?<\/picture>/g, function (m) {
+      if (left-- > 0) return m;
+      return m.replace(' srcset="', ' data-defer-srcset="').replace(' src="', ' src="' + PHOTO_BLANK + '" data-defer-src="');
+    })
+    .replace(/<img class="card-img-hover" src="/g, '<img class="card-img-hover" data-defer-src="')
+    .replace(/(<span class='cat-tile-photo'><img) src='/g, "$1 src='" + PHOTO_BLANK + "' data-defer-src='")
+    .replace(/ style="--sw:url\(/g, ' data-defer-style="--sw:url(');
+}
+function releasePhotos(root) {
+  function move(sel, from, to) {
+    Array.prototype.forEach.call(root.querySelectorAll(sel + "[" + from + "]"), function (el) {
+      el.setAttribute(to, el.getAttribute(from));
+      el.removeAttribute(from);
+    });
+  }
+  move("source", "data-defer-srcset", "srcset");
+  move("img", "data-defer-src", "src");
+  move("", "data-defer-style", "style");
+}
+function releasePhotosAfterFirst(root) {
+  var wait = Array.prototype.filter.call(root.querySelectorAll(".card-img-primary:not([data-defer-src])"), function (img) { return !img.complete; });
+  var left = wait.length, done = false;
+  function go() {
+    if (done) return;
+    done = true;
+    // Two frames and a short pause: the first photos are on the screen before the others start.
+    window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { setTimeout(function () { releasePhotos(root); }, 100); }); });
+  }
+  if (!left) { go(); return; }
+  wait.forEach(function (img) {
+    var one = function () { if (--left < 1) go(); };
+    img.addEventListener("load", one, { once: true });
+    img.addEventListener("error", one, { once: true });
+  });
+  setTimeout(function () { done = true; releasePhotos(root); }, 3000);
+}
+/** Deploy only (scripts/build-category-prerender.mjs): the first screen of a category page as HTML, from the same code. */
+window.__maCategoryPrerender = function (categoryKey, cardCount) {
+  var view = collectCategoryViewData(categoryKey), left = cardCount;
+  var hidden = !!(window.SITE_LINKS && window.SITE_LINKS.hideOutOfStock === true);
+  var visible = view.products.filter(function (p) { return !hidden || productIsInStock(p); });
+  if (!visible.length) return null;
+  var cards = view.products.map(function (p, idx) {
+    if (left < 1 || visible.indexOf(p) === -1) return "";
+    left--;
+    return buildProductCard(p, idx, view.waLink, false, categoryKey, view.products);
+  }).join("");
+  return { html: holdPhotos(categoryPageHtml(view, categoryKey, cards, categoryFilterHtml(visible), visible.length), 2), css: CARD_ROW_CSS };
+};
 function renderCategory(categoryKey) {
   ensureCategoryStyles();
   var root = document.getElementById("list");
@@ -5179,27 +5289,13 @@ return;
   var cards = products.map(function (p, idx) {
   return buildProductCard(p, idx, waLink, detailMode, categoryKey, products);
   }).join("");
-  var shopTitleTag = document.documentElement.hasAttribute('data-product-id') ? 'h2' : 'h1';
-  root.innerHTML =
-    breadcrumb +
-    categoryTilesHtml(searchQ ? "" : categoryKey) +
-    "<div class='shop-layout cat-shop" + (categoryKey && !searchQ ? " is-one-category" : "") + "'>" +
-    "<section class='shop-main'>" +
-    // The category name is the page's main heading; on a product page the product name is.
-    "<div class='shop-top'><" + shopTitleTag + " class='shop-title'>" +
-    escapeHtml(title) +
-    "</" + shopTitleTag + "><p class='shop-count' id='shopCount' aria-live='polite'>" +
-    products.length + (products.length === 1 ? " product" : " products") + "</p></div>" +
-    categoryBarHtml(products.length) +
-"<div class='product-grid" + (detailMode ? " product-grid-detail" : "") + "' id='productGrid'>" +
-(cards ||
-  "<p class='filter-empty'>" +
-  (searchQ
-    ? 'No products found for "' + escapeHtml(searchQ) + '". Try another keyword or browse categories.'
-    : "No products have been added to this category yet.") +
-  "</p>") +
-"</div></section></div>" +
-"";
+  var firstPhotos = takePrerenderedPhotos(root);
+  // A product's own page draws this list only to know its products: its photos are not loaded unless the list is shown.
+  var productPage = document.documentElement.hasAttribute("data-product-id");
+  var listHtml = categoryPageHtml(view, categoryKey, cards, "");
+  root.innerHTML = firstPhotos || productPage ? holdPhotos(listHtml, 0) : listHtml;
+  putBackPhotos(root, firstPhotos);
+  if (firstPhotos) releasePhotosAfterFirst(root);
   fixShopPageLinks(root);
   showActiveCategoryTile(root);
   syncCategoryContent(categoryKey, root);
@@ -5226,6 +5322,7 @@ return;
     try {
       openProductFromLocationHash();
     } catch (hashErr) {}
+    if (productPage && !root.classList.contains("shop-product-detail")) releasePhotos(root);
   }
 }
 function bootShopPage(run) {

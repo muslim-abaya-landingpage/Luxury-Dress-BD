@@ -8,7 +8,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const ctx = { window: {}, console };
 vm.createContext(ctx);
-for (const file of ['product-config.js', 'product-utils.js', 'category-products.js', 'product-links-data.js', 'product-catalog-sync.js']) {
+for (const file of [...(fs.existsSync(path.join(root, 'fast-photos.js')) ? ['fast-photos.js'] : []), 'product-config.js', 'product-utils.js', 'category-products.js', 'product-links-data.js', 'product-catalog-sync.js']) {
   vm.runInContext(read(file), ctx, { filename: file });
 }
 const w = ctx.window;
@@ -51,7 +51,9 @@ for (const [category, rows] of Object.entries(catalog)) {
     const encPath = u => u.split('/').map((part, i) => i < 3 ? part : encodeURIComponent(decodeURIComponent(part))).join('/');
     const rel = image && image.startsWith(site + '/images/') ? decodeURIComponent(image.slice(site.length + 1)) : '';
     const phoneCopy = rel && !/^images\/(card|card-avif|m900|hero-banner)\//.test(rel) && fs.existsSync(path.join(root, 'images/m900', rel + '.webp'))
-      ? `${site}/images/m900/${rel}.webp` : '';
+      ? `${site}/images/m900/${rel}.webp`
+      // Photos on the image host: the 900 px copy made at this deploy (scripts/build-fast-photos.mjs).
+      : !rel && w.maFastPhoto(image, 'm') ? site + w.maFastPhoto(image, 'm') : '';
     const mainSrcset = phoneCopy ? `${encPath(phoneCopy)} 900w, ${encPath(image)} 1600w` : '';
     const MAIN_SIZES = '(max-width: 700px) 340px, 1600px';
     const preload = image ? `<link rel="preload" as="image" fetchpriority="high" href="${esc(image)}"${mainSrcset ? ` imagesrcset="${esc(mainSrcset)}" imagesizes="${MAIN_SIZES}"` : ''}>\n` : '';
