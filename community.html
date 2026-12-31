@@ -113,7 +113,7 @@
     <div class="cf-only-reels cf-reel-head" hidden><div><h2>Muslim Abaya Reels</h2><p>ছোট আনবক্সিং ও স্টাইলিং ভিডিও</p></div><button type="button" class="cf-create" data-cf-compose="look">+ Share Reel</button></div>
 
     <section class="cf-mine" id="cfMine" hidden></section>
-    <p class="cf-status" id="cfStatus" aria-live="polite">লোড হচ্ছে…</p>
+    <div class="cf-status" id="cfStatus" aria-live="polite">লোড হচ্ছে…</div>
     <div class="cf-feed" id="cfGrid"></div>
     <div class="cf-more-wrap" id="cfMoreWrap" hidden>
       <button type="button" class="cf-more" id="cfMore">আরও লুক দেখুন <span aria-hidden="true">⌄</span></button>
@@ -193,6 +193,16 @@
       <input name="comment" maxlength="500" placeholder="সুন্দর একটা মন্তব্য লিখুন…" aria-label="মন্তব্য" autocomplete="off">
       <button type="submit" aria-label="পাঠান">➤</button>
     </form>
+  </div>
+
+  <div class="cf-sheet cf-ask" id="cfAsk" role="dialog" aria-modal="true" aria-labelledby="cfAskTitle" aria-describedby="cfAskWhy" hidden>
+    <div class="cf-sheet-back" data-cf-close="ask"></div>
+    <div class="cf-sheet-card">
+      <h2 id="cfAskTitle">লগইন করুন</h2>
+      <p id="cfAskWhy"></p>
+      <a class="cf-submit" id="cfAskGo" href="/signin?next=%2Fcommunity">লগইন / অ্যাকাউন্ট খুলুন</a>
+      <button type="button" class="cf-ask-no" data-cf-close="ask">এখন না</button>
+    </div>
   </div>
 
   <div id="site-footer-mount"></div>

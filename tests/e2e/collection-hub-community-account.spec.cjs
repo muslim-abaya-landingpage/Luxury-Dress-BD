@@ -68,11 +68,62 @@ test.describe('community feed', () => {
     await page.locator('[data-cf-tab="poll"]').click();
     await expect(page.locator('.cf-post')).toHaveCount(1);
     await expect(page.locator('#mobile-bottom-nav [data-mbn-route="community"]')).toHaveClass(/is-active/);
-    // signed out: a like sends the visitor to sign in
+    // signed out: a like asks for sign-in in a box and the page stays
     await page.locator('[data-cf-tab="all"]').click();
     await page.locator('[data-cf-like="p1"]').click();
-    await page.waitForURL(/\/signin/);
+    await expect(page.locator('#cfAsk')).toBeVisible();
+    await expect(page.locator('#cfAskGo')).toHaveAttribute('href', '/signin?next=' + encodeURIComponent('/community?post=p1'));
+    await page.locator('.cf-ask-no').click();
+    await expect(page.locator('#cfAsk')).toBeHidden();
+    expect(page.url()).toContain('/community');
     expect(calls.length).toBe(0);
+  });
+
+  for (const width of [390, 1280]) {
+    test(`signed out: Saved, Notifications and the post form open; the draft survives sign-in @${width}px`, async ({ page }) => {
+      const calls = [];
+      await mock(page, calls);
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/community.html');
+      await expect(page.locator('.cf-post')).toHaveCount(2);
+      await page.locator('[data-cf-tab="saved"]').click();
+      await expect(page.locator('#cfStatus')).toContainText('এখনো কিছু সেভ করেননি');
+      await expect(page.locator('.cf-post')).toHaveCount(0);
+      await page.locator('#cfStatus [data-cf-view="feed"]').click();
+      await expect(page.locator('.cf-post')).toHaveCount(2);
+      await expect(page.locator('#cfStatus')).toBeHidden();
+      await page.locator('.cf-hero-tools [data-cf-notify]').click();
+      await expect(page.locator('#cfNotifyList a')).toHaveAttribute('href', /^\/signin\?next=/);
+      await page.keyboard.press('Escape');
+      await page.locator('.cf-prompt').click();
+      await page.locator('[data-cf-kind="poll"]').click();
+      await page.locator('#cfBody').fill('কোন রং ভালো?');
+      await page.locator('[name="opt0"]').fill('কালো');
+      await page.locator('#cfSubmit').click();
+      await expect(page.locator('#cfAsk')).toBeVisible();
+      expect(await page.evaluate(() => { const b = document.querySelector('#cfAskGo').getBoundingClientRect(); return document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2).id; })).toBe('cfAskGo'); // above the form
+      expect(calls.length).toBe(0);
+      const next = new URL(await page.locator('#cfAskGo').getAttribute('href'), 'https://x.test').searchParams.get('next');
+      expect(next).toBe('/community?compose=draft');
+      await page.evaluate(() => localStorage.setItem('ma_auth_session', JSON.stringify({ token: 't1', name: 'Ayesha', expires: Date.now() + 864e5 })));
+      await page.goto('/community.html?compose=draft');
+      await expect(page.locator('#cfBody')).toHaveValue('কোন রং ভালো?');
+      await expect(page.locator('[name="opt0"]')).toHaveValue('কালো');
+      await page.locator('#cfSubmit').click();
+      await expect(page.locator('#cfComposer')).toBeHidden();
+      expect(calls.find((c) => c.action === 'create').post).toMatchObject({ kind: 'poll', body: 'কোন রং ভালো?' });
+    });
+  }
+
+  test('an expired sign-in stays quiet while reading', async ({ page }) => {
+    await mock(page, []);
+    await page.route('**/api/community', (r) => (r.request().method() === 'POST' ? r.fulfill({ json: { ok: false, error: 'AUTH_REQUIRED' } }) : r.fallback()));
+    await page.goto('/index.html');
+    await page.evaluate(() => localStorage.setItem('ma_auth_session', JSON.stringify({ token: 'old', name: 'Ayesha', expires: Date.now() + 864e5 })));
+    await page.goto('/community.html');
+    await expect(page.locator('.cf-post')).toHaveCount(2);
+    await expect(page.locator('#cfAsk')).toBeHidden();
+    expect(page.url()).toContain('/community');
   });
 
   test('signed in: react, vote, save, comment and create a post', async ({ page }) => {
