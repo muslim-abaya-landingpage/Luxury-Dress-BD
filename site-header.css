@@ -1324,3 +1324,33 @@ body.site-search-open .site-search-drawer {
   .ah-card .ah-card-body { padding-top: 10px !important; padding-bottom: 10px !important; }
   .premium-card .card-foot { padding: 10px 10px 10px !important; }
 }
+
+/* ===== Desktop: wide category bar under the menu, and COMMUNITY FEED (site-header.js, megaHtml) ===== */
+.header-middle-nav { position: relative; }
+.header-middle-nav .desktop-menu .nav-has-sub { padding-bottom: 0; margin-bottom: 0; }
+.header-middle-nav .desktop-menu .nav-chev { margin-left: 4px; transition: transform .18s; } .header-middle-nav .desktop-menu [aria-expanded="true"] .nav-chev { transform: rotate(180deg); }
+.nav-feed { display: inline-block; margin-left: 5px; padding: 4px 7px; border-radius: 999px; background: #141312; color: #fff; font: 700 9px/1 Inter, system-ui, sans-serif; letter-spacing: .03em; }
+@media (min-width: 1200px) {
+  .header-middle-nav .desktop-menu.fit-1 ul { gap: 0 7px !important; }
+  .header-middle-nav .desktop-menu.fit-2 .nav-chev, .header-middle-nav .desktop-menu.fit-3 .nav-feed { display: none; }
+}
+.mega { position: absolute; top: 100%; left: 0; right: 0; z-index: 210; background: #faf8f5; border-top: 1px solid #e6e1d9; border-bottom: 1px solid #e6e1d9; box-shadow: 0 18px 34px rgba(20, 19, 18, .1); animation: mega-in .18s ease-out; }
+.mega[hidden] { display: none; }
+@keyframes mega-in { from { opacity: 0; transform: translateY(-6px); } }
+.mega-in { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; max-width: 1240px; margin: 0 auto; padding: 28px 24px 32px; box-sizing: border-box; }
+.mega-head { display: flex; justify-content: space-between; align-items: center; gap: 20px; padding-bottom: 12px; border-bottom: 1px solid #e3ddd3; }
+.mega-head strong { font: 800 12.5px/1.4 Inter, system-ui, sans-serif; letter-spacing: .12em; color: #141312; } .mega-head a { font: 700 12px/1.4 Inter, system-ui, sans-serif; letter-spacing: .08em; color: #86642b; text-decoration: none; white-space: nowrap; }
+.mega-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 30px; }
+.mega-subs { padding-bottom: 10px; border-bottom: 1px solid #ece7df; } .mega-subs a { font-weight: 700; }
+.mega-list a { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 40px; color: #26231f; font: 500 14px/1.4 "Hind Siliguri", Inter, system-ui, sans-serif; text-decoration: none; } .mega-list .mega-subs a, .mega-subs.mega-list a { font-weight: 700; }
+.mega-list span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .mega-list i { flex: none; font-style: normal; color: #b8b0a4; transition: transform .18s, color .18s; }
+.mega-list a:hover, .mega-head a:hover { color: #86642b; } .mega-list a:hover i { transform: translateX(4px); color: #86642b; }
+.mega-card { position: relative; display: block; height: 270px; overflow: hidden; background: #e9e3d9; color: #fff; text-decoration: none; }
+.mega-card img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; display: block; transition: transform .5s; } .mega-card:hover img { transform: scale(1.04); }
+.mega-card::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(to top, rgba(15, 13, 11, .86), rgba(15, 13, 11, 0)); }
+.mega-tag { position: absolute; z-index: 1; left: 12px; top: 12px; background: rgba(20, 19, 18, .82); padding: 5px 10px; font: 700 10.5px/1.2 Inter, system-ui, sans-serif; letter-spacing: .1em; }
+.mega-text { position: absolute; z-index: 1; left: 16px; right: 16px; bottom: 14px; } .mega-text small { display: block; font: 700 11px/1.4 Inter, system-ui, sans-serif; letter-spacing: .1em; color: #e8c98d; }
+.mega-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 2px 0 4px; font: 700 16px/1.35 "Hind Siliguri", Inter, system-ui, sans-serif; } .mega-text em { font: 600 13px/1.4 Inter, system-ui, sans-serif; }
+.mega a:focus-visible { outline: 2px solid #ab8048; outline-offset: 2px; }
+@media (max-width: 1199px) { .mega { display: none; } }
+@media (prefers-reduced-motion: reduce) { .mega { animation: none; } .mega-card img, .mega-list i, .nav-chev { transition: none !important; } }

@@ -1,19 +1,45 @@
 const { test, expect } = require('@playwright/test');
 
-test.describe('desktop ABAYA dropdown', () => {
-  test('hovering ABAYA shows real subcategories; a category with none has no dropdown', async ({ page }) => {
+test.describe('desktop category bar', () => {
+  test('every category opens a bar with its own links and newest product; the menu fits', async ({ page }) => {
+    for (const width of [1200, 1280, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto('/index.html');
+      await expect(page.locator('.desktop-menu .nav-community')).toHaveAttribute('href', /\/community/);
+      expect(await page.locator('.desktop-menu').evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    const mega = page.locator('#maMega');
+    const keys = await page.locator('.desktop-menu a[data-mega]').evaluateAll((a) => a.filter((x) => x.offsetParent).map((x) => x.dataset.mega));
+    expect(keys.length).toBeGreaterThanOrEqual(6);
+    for (const key of keys) {
+      const top = page.locator(`.desktop-menu a[data-mega="${key}"]`);
+      await top.hover();
+      await expect(top).toHaveAttribute('aria-expanded', 'true');
+      await expect(mega.locator('.mega-head a')).toHaveAttribute('href', await top.getAttribute('href'));
+      const wrong = await page.evaluate((k) => {
+        const own = window.CATEGORY_PRODUCTS[k].map((p) => '/product/' + encodeURIComponent(p.id));
+        return [...document.querySelectorAll('#maMega a[href^="/product/"]')].map((a) => a.getAttribute('href')).filter((h) => !own.includes(h));
+      }, key);
+      expect(wrong, key).toEqual([]);
+      await expect(mega.locator('.mega-card')).toBeVisible();
+    }
+    await page.locator('.desktop-menu a[data-mega="abaya"]').hover();
+    await expect(mega.locator('.mega-subs')).toContainText('EMBROIDERY');
+    await expect(mega.locator('.mega-subs')).toContainText('BORKA');
+    await page.mouse.move(700, 850);
+    await expect(mega).toBeHidden();
+  });
+
+  test('keyboard: arrow down goes into the bar, Escape comes back', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/index.html');
-    const abayaItem = page.locator('.desktop-menu li.nav-has-sub', { hasText: 'ABAYA' });
-    await expect(abayaItem).toBeVisible();
-    await abayaItem.hover();
-    const submenu = abayaItem.locator('.nav-submenu');
-    await expect(submenu).toBeVisible();
-    await expect(submenu).toContainText('EMBROIDERY');
-    await expect(submenu.locator('a').first()).toHaveAttribute('href', /\/abaya/);
-
-    const hijabItem = page.locator('.desktop-menu li', { hasText: 'HIJAB' });
-    await expect(hijabItem.locator('.nav-submenu')).toHaveCount(0);
+    const top = page.locator('.desktop-menu a[data-mega="tops-kurti"]');
+    await top.focus();
+    await page.keyboard.press('ArrowDown');
+    await expect(page.locator('#maMega .mega-head a')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#maMega')).toBeHidden();
+    await expect(top).toBeFocused();
   });
 });
 
