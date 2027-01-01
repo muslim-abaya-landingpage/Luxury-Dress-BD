@@ -48,7 +48,7 @@ function setup(order) {
   };
   const constants = adm.match(/^var ADM_(?:COL_\w+|LAST_COL|STATUSES|RETURN_RECEIVED_MARKERS) = .*$/gm).join('\n');
   vm.runInNewContext([constants, pick(sc, 'isPurchaseStatus_'), ...NEEDED.map((n) => pick(code, n)),
-    ...['admHasParam_', 'admNum_', 'admCellText_', 'admMoneyParam_', 'admRowToOrder_', 'admOrderWithCourier_', 'admReturnReceived_', 'adminOrderUpdate_', 'admRunConfirmedHooks_', 'adminSendCourier_', 'adminSendCourierCore_'].map((n) => pick(adm, n))].join('\n'), ctx);
+    ...['admHasParam_', 'admNum_', 'admCellText_', 'admMoneyParam_', 'admRowToOrder_', 'admOrderWithCourier_', 'admReturnReceived_', 'adminOrderUpdate_', 'admRunConfirmedHooks_', 'adminSendCourier_', 'admTellShipped_', 'adminSendCourierCore_'].map((n) => pick(adm, n))].join('\n'), ctx);
   ctx.row = rows[1];
   return ctx;
 }

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, ChatOrder.gs, ChatOrderCore.gs, CourierApproval.gs, CourierHistory.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, CustomerRules.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InboxSync.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderMessage.gs, OrderSync.gs, OrderTrack.gs, PartialDelivery.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
+<!DOCTYPE html><html lang="bn"><head><meta charset="UTF-8"><title>Apps Script কোড</title><style>body { font-family: system-ui, sans-serif; margin: 16px; max-width: 960px; } textarea { width: 100%; height: 52vh; font: 11px Consolas, monospace; } button { margin-top: 10px; padding: 12px 20px; font-size: 15px; cursor: pointer; } .step { background: #fff8e1; border: 1px solid #f0d58a; padding: 10px 14px; border-radius: 6px; }</style></head><body><h1>Apps Script কোড (সম্পূর্ণ project)</h1><p>এই page-এ canonical project-এর সব source file আছে: Code.gs, AdminOrders.gs, FixSheetHeaders.gs, ActivityLog.gs, AdminAudience.gs, AdminPasswordRecovery.gs, AdminRoles.gs, AudienceSync.gs, BoostAutoDate.gs, CatalogPublish.gs, ChatOrder.gs, ChatOrderCore.gs, CourierApproval.gs, CourierHistory.gs, CourierIntegrationAudit.gs, CustomerAccount.gs, CustomerAccountCodes.gs, CustomerHelp.gs, CustomerRules.gs, DataFixes.gs, Fix-doGet.gs, GithubApp.gs, InboxSales.gs, InboxSync.gs, InstallDateTrigger.gs, LiveStock.gs, MessengerLabels.gs, MetaAds.gs, MetaTokenCheck.gs, Monitor.gs, Operations.gs, OrderDateRepair.gs, OrderMessage.gs, OrderSync.gs, OrderTrack.gs, PartialDelivery.gs, PathaoCourier.gs, ProductHelp.gs, ProductPicker.html, ProductProfit.gs, ReviewPhotos.gs, ServerConversions.gs, SetupStatus.gs, SizeCore.gs, SmartPosFraud.gs, TrackingStatus.gs, WhatsAppAlways.gs, WhatsAppAssistant.gs, WhatsAppCatalogBot.gs, WhatsAppConfirm.gs, WhatsAppRelay.gs, WhatsAppShipped.gs</p><div class="step"><p><strong>গুরুত্বপূর্ণ:</strong> Admin dashboard-এর সব API চালাতে নিচের সব ফাইল একই Apps Script project-এ রাখতে হবে। <code>.gs</code> ফাইলের জন্য <strong>＋ → Script</strong>, আর <code>.html</code> ফাইলের জন্য <strong>＋ → HTML</strong> ব্যবহার করুন; একই নাম রেখে প্রতিটি কোড সংশ্লিষ্ট ফাইলে কপি করুন। একাধিক <code>doGet</code> function রাখবেন না—canonical router শুধু <code>Code.gs</code>-এ।</p><ol><li>প্রতিটি source file-এর নাম অনুযায়ী Apps Script file তৈরি বা update করুন।</li><li><strong>Save</strong> চাপুন এবং <code>npm run test:backend</code> parity test পাস হয়েছে কি নিশ্চিত করুন।</li><li><strong>Deploy → Manage deployments → Edit → Version: New version → Deploy</strong> করে বিদ্যমান Web App URL রাখুন।</li></ol></div><h2>1. Code.gs</h2>
 <textarea id="codeBox" readonly>/**
  * Muslim Abaya — সম্পূর্ণ Web App (এক ফাইলে পেস্ট করুন)
  * Code.gs → Ctrl+A → Ctrl+V → Save → Deploy → New version
@@ -3461,6 +3461,7 @@ function tryAutoCourierForOrder_(ctx) {
       c.consignment_id || '',
       normalizeSteadfastDeliveryStatus_(c.status || 'in_review')
     ]]);
+    if (typeof waShippedNotifyRow_ === 'function') waShippedNotifyRow_(ctx.sheet, ctx.row);
     return {
       ok: true,
       tracking: c.tracking_code || '',
@@ -4004,6 +4005,7 @@ function steadfastSendActiveRow() {
     c.consignment_id || '',
     normalizeSteadfastDeliveryStatus_(c.status || 'in_review')
   ]]);
+  if (typeof waShippedNotifyRow_ === 'function') waShippedNotifyRow_(sheet, row);
   SpreadsheetApp.getUi().alert(
     'Steadfast-এ পার্সেল তৈরি হয়েছে!\n\nTracking: ' + (c.tracking_code || '—') +
       '\nConsignment: ' + (c.consignment_id || '—') +
@@ -10751,13 +10753,19 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'), String(param_(e, 'CallVerified') || '') === '1' ? 'yes' : 'ask');
+  return admTellShipped_(adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'), String(param_(e, 'CallVerified') || '') === '1' ? 'yes' : 'ask'));
 }
 
 /** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
  * (courierApprovalDecide_, CourierApproval.gs) after the owner approves a held, risky order. */
 function adminSendCourierByOrderId_(orderId) {
-  return adminSendCourierCore_(orderId);
+  return admTellShipped_(adminSendCourierCore_(orderId));
+}
+
+/** After the lock is released: the customer's WhatsApp message with the tracking number (WhatsAppShipped.gs). */
+function admTellShipped_(res) {
+  if (res &amp;&amp; res.ok &amp;&amp; typeof waShippedNotify_ === 'function') res.customerMessage = waShippedNotify_(res.order);
+  return res;
 }
 
 // callCheck: 'ask' = refuse until the phone check is done, 'yes' = staff just confirmed it,
@@ -20991,6 +20999,7 @@ function waAssistantEnabled_() { return waAssistantToggle_('WA_ASSISTANT_ON'); }
 function waAssistantNewOrderEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_NEW_ORDER_ON'); }
 function waAssistantAbandonedEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_ABANDONED_ON'); }
 function waAssistantComplaintEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_COMPLAINT_ON'); }
+function waAssistantShippedEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_SHIPPED_ON'); }
 function waAssistantNotesEnabled_() { return waAssistantEnabled_() &amp;&amp; waAssistantToggle_('WA_ASSISTANT_NOTES_ON'); }
 
 var WA_ASSISTANT_TOGGLE_KEYS_ = {
@@ -20998,7 +21007,8 @@ var WA_ASSISTANT_TOGGLE_KEYS_ = {
   newOrder: 'WA_ASSISTANT_NEW_ORDER_ON',
   abandoned: 'WA_ASSISTANT_ABANDONED_ON',
   complaint: 'WA_ASSISTANT_COMPLAINT_ON',
-  notes: 'WA_ASSISTANT_NOTES_ON'
+  notes: 'WA_ASSISTANT_NOTES_ON',
+  shipped: 'WA_ASSISTANT_SHIPPED_ON'
 };
 
 function waAssistantGetToggles_() {
@@ -21007,7 +21017,8 @@ function waAssistantGetToggles_() {
     newOrder: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.newOrder),
     abandoned: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.abandoned),
     complaint: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.complaint),
-    notes: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.notes)
+    notes: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.notes),
+    shipped: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.shipped)
   };
 }
 
@@ -22405,7 +22416,59 @@ function handleWaTelegramReply_(e) {
   return out({ ok: true, to: '+' + customer.replace(/\D/g, '') });
 }
 </textarea><br>
-<button type="button" id="copyFile51">WhatsAppRelay.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
+<button type="button" id="copyFile51">WhatsAppRelay.gs কপি</button>
+<h2>52. WhatsAppShipped.gs</h2>
+<textarea id="fileBox52" readonly>/**
+ * "আপনার পার্সেল কুরিয়ারে বুক করা হয়েছে" on WhatsApp: goes to the customer by itself, once, when an order gets its
+ * courier tracking number (order page, automatic courier, the owner's WhatsApp approval or the sheet's menu).
+ *
+ * Free only: WhatsApp allows plain text within 24 hours of the customer's own last message to our number. Outside it
+ * nothing is sent, and no paid template is ever used here. Switch: admin-whatsapp-assistant.html ("shipped").
+ */
+var WA_SHIPPED_ONCE_SECONDS_ = 21600;
+
+function waShippedText_(o) {
+  var due = courierCodAmount_(o.payment, o.total, o.advance); // exactly what the courier was told to collect
+  return 'আসসালামু আলাইকুম' + (o.name ? ' ' + String(o.name).trim().slice(0, 60) : '') + ',\n\n' +
+    'আপনার পার্সেল কুরিয়ারে বুক করা হয়েছে, শিগগিরই পৌঁছে যাবে ইনশাআল্লাহ। 🚚\n\n' +
+    '📦 অর্ডার: ' + o.orderId + '\n' +
+    'কুরিয়ার: ' + (/^pathao$/i.test(String(o.courier || '')) ? 'Pathao' : 'Steadfast') + '\n' +
+    'ট্র্যাকিং নম্বর: ' + (o.tracking || o.consignmentId) + '\n' +
+    (due > 0 ? 'ডেলিভারির সময় দেবেন: ' + waConfirmMoney_(due) + ' টাকা\n' : '') +
+    '\nসময়: ঢাকায় ২-৩ দিন, ঢাকার বাইরে ৩-৫ দিন।\nঅর্ডারের খবর দেখুন: ' + CUST_TRACK_URL_ +
+    '\n\nপার্সেল পেয়ে কোনো সমস্যা হলে ২৪ ঘণ্টার মধ্যে এখানেই জানাবেন।\nMuslim Abaya-র সাথে থাকার জন্য ধন্যবাদ। 🌸';
+}
+
+/** o: an order as admRowToOrder_ gives it, tracking included. Returns what happened. Never throws: the parcel is already booked. */
+function waShippedNotify_(o) {
+  try {
+    if (!waAssistantShippedEnabled_()) return 'off';
+    if (!o || !o.orderId || !(o.tracking || o.consignmentId)) return 'no_tracking';
+    var to = waConfirmPhone_(o.phone), props = PropertiesService.getScriptProperties();
+    if (!to) return 'bad_phone';
+    if (!props.getProperty('WHATSAPP_ACCESS_TOKEN') || !props.getProperty('WHATSAPP_PHONE_NUMBER_ID')) return 'not_set_up';
+    if (!waCustomerOpen_(to)) return 'window_closed';
+    // The last free messages of the month are kept for answers to customers.
+    if (waCount_().free >= WA_FREE_MONTHLY_ - WA_FREE_RESERVE_) return 'free_used_up';
+    var cache = CacheService.getScriptCache(), key = 'wa_shipped_' + o.orderId + '_' + (o.tracking || o.consignmentId);
+    if (cache.get(key)) return 'already_sent';
+    cache.put(key, '1', WA_SHIPPED_ONCE_SECONDS_);
+    var text = waShippedText_(o), sent = waPostMessage_(to, { type: 'text', text: { preview_url: false, body: text } });
+    if (!sent.ok &amp;&amp; !sent.unsure) return 'failed';
+    try { msgrRecordMessage_(WA_CHANNEL_ID_, to, 'out', text, sent.messageId || '', 'Bot', '', [], o.name); } catch (inboxErr) {}
+    return sent.unsure ? 'unsure' : 'sent';
+  } catch (e) { return 'failed'; }
+}
+
+/** The same for a row of the order sheet that has just been given its tracking number. */
+function waShippedNotifyRow_(sheet, row) {
+  try {
+    if (admIsTestOrderRow_(sheet, row)) return 'test_order';
+    return waShippedNotify_(admRowToOrder_(readOnlineOrderRows_(sheet, row, 1, ADM_LAST_COL)[0], row));
+  } catch (e) { return 'failed'; }
+}
+</textarea><br>
+<button type="button" id="copyFile52">WhatsAppShipped.gs কপি</button><script>function bind(btn, box) { document.getElementById(btn).onclick = function () { var t = document.getElementById(box).value; navigator.clipboard.writeText(t).then(function () { alert("কপি হয়েছে!"); }); }; }bind('copyBtn', 'codeBox');
 bind('copyAdm', 'admBox');
 bind('copyFix', 'fixBox');
 bind('copyFile4', 'fileBox4');
@@ -22455,4 +22518,5 @@ bind('copyFile47', 'fileBox47');
 bind('copyFile48', 'fileBox48');
 bind('copyFile49', 'fileBox49');
 bind('copyFile50', 'fileBox50');
-bind('copyFile51', 'fileBox51');</script></body></html>
+bind('copyFile51', 'fileBox51');
+bind('copyFile52', 'fileBox52');</script></body></html>

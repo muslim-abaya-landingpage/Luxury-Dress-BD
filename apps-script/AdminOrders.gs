@@ -887,13 +887,19 @@ function admRunConfirmedHooks_(sheet, row) {
 function adminSendCourier_(e) {
   var v = verifyAdminSession_(param_(e, 'Token'));
   if (!v.ok) return v;
-  return adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'), String(param_(e, 'CallVerified') || '') === '1' ? 'yes' : 'ask');
+  return admTellShipped_(adminSendCourierCore_(param_(e, 'OrderId'), param_(e, 'Courier'), String(param_(e, 'CallVerified') || '') === '1' ? 'yes' : 'ask'));
 }
 
 /** Internal entry point — no admin-session check. Used by the WhatsApp owner-approval flow
  * (courierApprovalDecide_, CourierApproval.gs) after the owner approves a held, risky order. */
 function adminSendCourierByOrderId_(orderId) {
-  return adminSendCourierCore_(orderId);
+  return admTellShipped_(adminSendCourierCore_(orderId));
+}
+
+/** After the lock is released: the customer's WhatsApp message with the tracking number (WhatsAppShipped.gs). */
+function admTellShipped_(res) {
+  if (res && res.ok && typeof waShippedNotify_ === 'function') res.customerMessage = waShippedNotify_(res.order);
+  return res;
 }
 
 // callCheck: 'ask' = refuse until the phone check is done, 'yes' = staff just confirmed it,

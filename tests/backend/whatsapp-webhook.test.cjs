@@ -22,7 +22,7 @@ const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/What
 const helpSource = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
 const botSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
 const alwaysSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppAlways.gs'), 'utf8');
-const confirmSource = ['WhatsAppConfirm.gs', 'OrderMessage.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
+const confirmSource = ['WhatsAppConfirm.gs', 'OrderMessage.gs', 'WhatsAppShipped.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const alertSource = ['OrderSync.gs', 'WhatsAppAssistant.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
@@ -720,4 +720,50 @@ test('invoice PDF: only a real PDF, only inside 24 hours, once a minute', () => 
   assert.equal(send().ok, true);
   const p = h.outgoing[0].payload; assert.equal(p.to, CUSTOMER); assert.equal(p.document.filename, 'Invoice MA-1.pdf'); assert.equal(p.document.id, 'up-1');
   assert.equal(send().error, 'BUSY'); assert.equal(h.outgoing.length, 1);
+});
+
+// ---- tracking number to the customer when the parcel is booked (WhatsAppShipped.gs) ----
+
+function shippedContext(options = {}) {
+  const h = confirmContext(options);
+  h.ctx.waAssistantShippedEnabled_ = () => !options.off;
+  vm.runInContext(/function courierCodAmount_\([\s\S]*?\n\}/.exec(fs.readFileSync(path.join(__dirname, '../../apps-script/AdminOrders.gs'), 'utf8').replace(/\r\n/g, '\n'))[0], h.ctx);
+  h.parcel = { orderId: 'MA-1', name: 'Rahima', phone: '01700000000', courier: 'Steadfast', tracking: 'SFR123', consignmentId: '99', payment: 'Cash On Delivery', total: 2535, advance: 150 };
+  h.tell = (more) => h.ctx.waShippedNotify_({ ...h.parcel, ...more });
+  return h;
+}
+
+test('shipped message: nothing is sent, and nothing paid, when the customer has not written in 24 hours', () => {
+  const h = shippedContext(); h.props.WA_CONFIRM_PAID_ON = 'true'; h.props.WA_ALWAYS_ON = 'true';
+  assert.equal(h.tell(), 'window_closed'); assert.equal(h.outgoing.length, 0);
+});
+
+test('shipped message: free text once, with tracking number and the amount the courier collects', () => {
+  const h = shippedContext(); h.open();
+  const seen = h.messages.rows.map((r) => r[5]); assert.ok(seen.includes('out-mid-1'), 'the greeting used this id');
+  h.messages.rows.length = 1; // open() restarts the fake ids, and the inbox keeps one row per id
+  assert.equal(h.tell(), 'sent'); assert.equal(h.tell(), 'already_sent'); assert.equal(h.outgoing.length, 1);
+  const p = h.outgoing[0].payload; assert.equal(p.type, 'text'); assert.equal(p.to, CUSTOMER);
+  assert.match(p.text.body, /MA-1[\s\S]*Steadfast[\s\S]*SFR123[\s\S]*2,385 টাকা[\s\S]*order-track/);
+  const row = h.messages.rows.at(-1); assert.equal(row[3], 'out'); assert.match(row[4], /SFR123/);
+  assert.equal(h.tell({ tracking: 'SFR124', courier: 'Pathao' }), 'sent', 'booked again with a new number');
+  assert.match(h.outgoing[1].payload.text.body, /Pathao/);
+});
+
+test('shipped message: switch, missing tracking, bad phone and the free limit stop it; a failure never throws', () => {
+  const off = shippedContext({ off: true }); off.open(); assert.equal(off.tell(), 'off');
+  const h = shippedContext(); h.open();
+  assert.equal(h.tell({ tracking: '', consignmentId: '' }), 'no_tracking'); assert.equal(h.tell({ phone: '123' }), 'bad_phone');
+  assert.equal(h.ctx.waShippedNotify_(null), 'no_tracking');
+  const count = h.ctx.waCount_; h.ctx.waCount_ = () => ({ free: 800, paid: 0 }); assert.equal(h.tell(), 'free_used_up'); h.ctx.waCount_ = count;
+  h.ctx.waPostMessage_ = () => { throw new Error('down'); }; assert.equal(h.tell(), 'failed'); assert.equal(h.outgoing.length, 0);
+  h.ctx.admIsTestOrderRow_ = () => true; assert.equal(h.ctx.waShippedNotifyRow_({}, 2), 'test_order');
+});
+
+test('shipped message: every way a parcel is booked calls it, after the booking is saved', () => {
+  const adm = fs.readFileSync(path.join(__dirname, '../../apps-script/AdminOrders.gs'), 'utf8');
+  assert.equal((adm.match(/return admTellShipped_\(adminSendCourierCore_\(/g) || []).length, 2);
+  assert.equal((adm.match(/adminSendCourierCore_\(/g) || []).length, 3, 'a new caller must tell the customer too');
+  assert.equal((gasSource.match(/waShippedNotifyRow_\(/g) || []).length, 2);
+  assert.equal((gasSource.match(/= steadfastPlaceOrder_\(/g) || []).length, 2, 'a new booking path must tell the customer too');
 });

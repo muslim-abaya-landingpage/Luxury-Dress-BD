@@ -98,7 +98,7 @@ function waContext(options = {}) {
 
 test('toggles default ON when no property is set, and reflect saved values', () => {
   const { ctx } = waContext();
-  assert.deepEqual(plain(ctx.waAssistantGetToggles_()), { master: true, newOrder: true, abandoned: true, complaint: true, notes: true });
+  assert.deepEqual(plain(ctx.waAssistantGetToggles_()), { master: true, newOrder: true, abandoned: true, complaint: true, notes: true, shipped: true });
   ctx.waAssistantSetToggle_('WA_ASSISTANT_NEW_ORDER_ON', false);
   assert.equal(ctx.waAssistantGetToggles_().newOrder, false);
   assert.equal(ctx.waAssistantNewOrderEnabled_(), false);
@@ -252,7 +252,7 @@ test('admin API: Get requires a valid session, and Save only changes the toggles
   const got = ctx.waAssistantAdminHandle_('AdminWaAssistantGet', { Token: 'good-token' });
   assert.equal(got.ok, true);
   assert.equal(got.ownerPhone, '01971642683, 01551642683');
-  assert.deepEqual(plain(got.toggles), { master: true, newOrder: true, abandoned: true, complaint: true, notes: true });
+  assert.deepEqual(plain(got.toggles), { master: true, newOrder: true, abandoned: true, complaint: true, notes: true, shipped: true });
 
   const saved = ctx.waAssistantAdminHandle_('AdminWaAssistantSave', { Token: 'good-token', Toggles: JSON.stringify({ complaint: false }) });
   assert.equal(saved.ok, true);

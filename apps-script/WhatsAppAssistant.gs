@@ -46,6 +46,7 @@ function waAssistantEnabled_() { return waAssistantToggle_('WA_ASSISTANT_ON'); }
 function waAssistantNewOrderEnabled_() { return waAssistantEnabled_() && waAssistantToggle_('WA_ASSISTANT_NEW_ORDER_ON'); }
 function waAssistantAbandonedEnabled_() { return waAssistantEnabled_() && waAssistantToggle_('WA_ASSISTANT_ABANDONED_ON'); }
 function waAssistantComplaintEnabled_() { return waAssistantEnabled_() && waAssistantToggle_('WA_ASSISTANT_COMPLAINT_ON'); }
+function waAssistantShippedEnabled_() { return waAssistantEnabled_() && waAssistantToggle_('WA_ASSISTANT_SHIPPED_ON'); }
 function waAssistantNotesEnabled_() { return waAssistantEnabled_() && waAssistantToggle_('WA_ASSISTANT_NOTES_ON'); }
 
 var WA_ASSISTANT_TOGGLE_KEYS_ = {
@@ -53,7 +54,8 @@ var WA_ASSISTANT_TOGGLE_KEYS_ = {
   newOrder: 'WA_ASSISTANT_NEW_ORDER_ON',
   abandoned: 'WA_ASSISTANT_ABANDONED_ON',
   complaint: 'WA_ASSISTANT_COMPLAINT_ON',
-  notes: 'WA_ASSISTANT_NOTES_ON'
+  notes: 'WA_ASSISTANT_NOTES_ON',
+  shipped: 'WA_ASSISTANT_SHIPPED_ON'
 };
 
 function waAssistantGetToggles_() {
@@ -62,7 +64,8 @@ function waAssistantGetToggles_() {
     newOrder: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.newOrder),
     abandoned: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.abandoned),
     complaint: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.complaint),
-    notes: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.notes)
+    notes: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.notes),
+    shipped: waAssistantToggle_(WA_ASSISTANT_TOGGLE_KEYS_.shipped)
   };
 }
 

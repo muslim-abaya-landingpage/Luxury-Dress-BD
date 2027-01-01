@@ -3460,6 +3460,7 @@ function tryAutoCourierForOrder_(ctx) {
       c.consignment_id || '',
       normalizeSteadfastDeliveryStatus_(c.status || 'in_review')
     ]]);
+    if (typeof waShippedNotifyRow_ === 'function') waShippedNotifyRow_(ctx.sheet, ctx.row);
     return {
       ok: true,
       tracking: c.tracking_code || '',
@@ -4003,6 +4004,7 @@ function steadfastSendActiveRow() {
     c.consignment_id || '',
     normalizeSteadfastDeliveryStatus_(c.status || 'in_review')
   ]]);
+  if (typeof waShippedNotifyRow_ === 'function') waShippedNotifyRow_(sheet, row);
   SpreadsheetApp.getUi().alert(
     'Steadfast-এ পার্সেল তৈরি হয়েছে!\n\nTracking: ' + (c.tracking_code || '—') +
       '\nConsignment: ' + (c.consignment_id || '—') +
