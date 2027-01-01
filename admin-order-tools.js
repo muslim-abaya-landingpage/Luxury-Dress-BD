@@ -50,23 +50,75 @@
     return l ? '<span class="ot-type' + (l.full ? " is-full" : "") + '">' + l.text.replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }) + "</span>" : "";
   }
 
-  function confirmMessage(o) {
-    var total = num(o.total), advance = num(o.advance);
-    var due = o.due != null ? num(o.due) : Math.max(0, total - advance);
-    var lines = ["আসসালামু আলাইকুম" + (text(o.name) ? " " + text(o.name) : "") + ",",
-      "Muslim Abaya থেকে বলছি। আপনার অর্ডারটি পাঠানোর আগে একবার মিলিয়ে নিতে চাই:", "",
-      "অর্ডার নম্বর: " + (text(o.orderId) || "—")];
-    var items = itemsOf(o);
-    if (items.length) { lines.push("পণ্য:"); items.forEach(function (it) { lines.push("• " + it); }); }
-    var all = items.join(" "), sizes = String(o.size || "").split(/\n/).map(function (x) { return x.replace(/^\s*\d+\.\s*/, "").trim(); }).filter(Boolean);
-    if (sizes.some(function (x) { return all.indexOf(x) === -1; })) lines.push("সাইজ: " + text(o.size));
-    lines.push("মোট: " + money(total) + " (ডেলিভারি চার্জসহ)");
-    if (advance > 0) lines.push("অগ্রিম পেয়েছি: " + money(advance) + " · ডেলিভারির সময় দেবেন: " + money(due));
-    else lines.push("ডেলিভারির সময় দেবেন: " + money(due));
-    if (text(o.address)) lines.push("ঠিকানা: " + text(o.address) + (text(o.district) && text(o.address).indexOf(text(o.district)) === -1 ? ", " + text(o.district) : ""));
-    lines.push("", "সব ঠিক থাকলে \"হ্যাঁ\" লিখে জানান। কিছু বদলাতে চাইলে এখানেই বলুন। ধন্যবাদ।");
-    return lines.join("\n");
+  /* ORDER-MESSAGE-START — also used on the server: scripts/build-order-message.mjs copies this part to apps-script/OrderMessage.gs. */
+  /** One ordered product as the customer should read it: { name, type, color, size, qty, price (null = not known) }. */
+  function orderMessageLines(o) {
+    var clean = function (v) { return String(v == null ? "" : v).replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim(); };
+    var raw = o.items && o.items.length ? o.items : String(o.design || "").split(/\n/);
+    raw = raw.map(function (x) { return clean(x).replace(/^\d+\.\s+/, ""); }).filter(Boolean);
+    var cart = (o.cartItems || []).filter(function (c) { return c && (c.name || c.id); });
+    var sizes = String(o.size || "").split(/\n/).map(clean).filter(Boolean);
+    var sizeOf = function (i) {
+      if (raw.length === 1 && sizes.length) return sizes.join(" · ").replace(/^1\.\s*/, "");
+      var hit = sizes.filter(function (l) { return l.indexOf((i + 1) + ".") === 0; })[0];
+      return hit ? hit.replace(/^\d+\.\s*/, "") : "";
+    };
+    return raw.map(function (line, i) {
+      var c = cart.length === raw.length ? cart[i] : {}, m, t = line, r = { name: "", type: clean(c.productType), color: "", size: clean(c.size), qty: Number(c.qty) || 0, price: null };
+      if ((m = /=\s*৳\s*([\d,]+(?:\.\d+)?)\s*$/.exec(t))) { r.price = Number(m[1].replace(/,/g, "")); t = t.slice(0, m.index).trim(); }
+      if ((m = /[×x]\s*(\d+)\s*(?:pcs?|টি|পিস)?\s*$/i.exec(t)) || (m = /\(\s*(\d+)\s*(?:টি|pcs?|পিস)?\s*\)\s*$/i.exec(t))) { r.qty = r.qty || Number(m[1]); t = t.slice(0, m.index).trim(); }
+      if (r.price == null && Number(c.price) > 0) r.price = Number(c.price) * (r.qty || 1);
+      if ((m = /\[Color:\s*([^\]]+)\]/i.exec(t))) { r.color = m[1].trim(); t = t.replace(m[0], "").replace(/\s+/g, " ").trim(); }
+      else r.color = clean(c.color);
+      // The type and size have their own lines below the name.
+      var tail = [r.type, r.size].filter(Boolean).join(" · ");
+      if (tail && t.slice(-(tail.length + 2)) === "(" + tail + ")") t = t.slice(0, -(tail.length + 2)).trim();
+      if (!r.size && t.indexOf("Body ") === -1) r.size = sizeOf(i);
+      if (/সংরক্ষিত নেই|নির্বাচন করা হয়নি/.test(r.size)) r.size = "";
+      r.name = t; r.qty = r.qty || 1;
+      return r;
+    });
   }
+  /** The order check sent to the customer on WhatsApp (*bold* is WhatsApp's own). Same look for every category. */
+  function orderMessageText(o, ask) {
+    var clean = function (v) { return String(v == null ? "" : v).replace(/[*_~`]/g, "").replace(/\s+/g, " ").trim(); };
+    var n = function (v) { var x = parseFloat(String(v == null ? "" : v).replace(/[^\d.\-]/g, "")); return isFinite(x) ? x : 0; };
+    var tk = function (v) { return "৳" + String(Math.round(v)).replace(/\B(?=(\d{3})+(?!\d))/g, ","); };
+    var type = function (t) {
+      if (/full|ফুল/i.test(t)) return "*ফুল সেট* (" + t + ")";
+      if (/^(only\s+abaya|abaya\s+only)$/i.test(t)) return "*শুধু আবায়া* (ফুল সেট নয়)";
+      return "*" + t + "*" + (/\bonly\b|শুধু/i.test(t) ? " (ফুল সেট নয়)" : "");
+    };
+    var size = function (t) { return t.replace(/\bBody\s+/gi, "বডি ").replace(/\bPalazzo(?:\s+Length)?\s+/gi, "পালাজো ").replace(/\bSleeve(?:\s+Length)?\s+/gi, "হাতা ").replace(/\bLength\s+/gi, "লম্বা "); };
+    var items = orderMessageLines(o), total = n(o.total), charge = n(o.charge), advance = n(o.advance), off = n(o.discount) + n(o.couponDiscount);
+    var due = o.due != null && o.due !== "" ? n(o.due) : Math.max(0, total - advance), goods = total - charge + off;
+    // Prices of the single products only when they add up to what the order says (an edited order may not).
+    var sum = items.reduce(function (s, it) { return it.price == null ? NaN : s + it.price; }, 0), priced = items.length > 0 && Math.abs(sum - goods) < 1;
+    var bar = "━━━━━━━━━━━━━━", out = ["আসসালামু আলাইকুম" + (clean(o.name) ? " *" + clean(o.name) + "*" : "") + ",", "",
+      "*Muslim Abaya*-তে অর্ডার করার জন্য ধন্যবাদ।", "পাঠানোর আগে অর্ডারটি একবার মিলিয়ে নিন:", "", "*অর্ডার নম্বর:* " + (clean(o.orderId) || "—"), bar];
+    items.forEach(function (it, i) {
+      if (i) out.push("");
+      out.push("*" + (items.length > 1 ? (i + 1) + ") " : "") + it.name + "*");
+      if (it.type) out.push("▪ ধরন: " + type(it.type));
+      if (it.color) out.push("▪ রং: " + it.color);
+      if (it.size) out.push("▪ মাপ: " + size(it.size));
+      out.push("▪ পরিমাণ: " + it.qty + "টি");
+      if (priced && items.length > 1) out.push("▪ দাম: " + tk(it.price));
+    });
+    out.push(bar, "পণ্যের দাম: " + tk(goods), "ডেলিভারি চার্জ: " + (charge > 0 ? tk(charge) : "ফ্রি"));
+    if (off > 0) out.push("ছাড়: −" + tk(off));
+    out.push("*মোট: " + tk(total) + "*");
+    if (advance > 0) out.push("অগ্রিম পেয়েছি: " + tk(advance));
+    out.push("*পার্সেল পেয়ে দেবেন: " + tk(due) + "*", bar);
+    var address = clean(o.address).replace(/[.,\s]+$/, ""), district = clean(o.district);
+    // "ঢাকার বাইরে" is the delivery zone, not a place.
+    if (address) out.push("*ঠিকানা:* " + address + (district && !/বাইরে|outside/i.test(district) && address.indexOf(district) === -1 ? ", " + district : ""));
+    if (clean(o.phone)) out.push("*মোবাইল:* " + clean(o.phone));
+    out.push("", ask || "✅ সব ঠিক থাকলে *হ্যাঁ* লিখে জানান।\nসাইজ, রং বা অন্য কিছু বদলাতে চাইলে এখানেই লিখুন।", "", "ধন্যবাদ, *Muslim Abaya*");
+    return out.join("\n");
+  }
+  /* ORDER-MESSAGE-END */
+  function confirmMessage(o) { return orderMessageText(o); }
 
   /* Public shop contacts used in customer messages. Override with window.MA_SHOP_CONTACT = { bkash, reviewUrl }. */
   var SHOP_DEFAULT = { bkash: "01551642683",
@@ -247,7 +299,7 @@
     return { send: send, skip: skip };
   }
 
-  var api = { typeLabel: typeLabel, typeBadge: typeBadge, REASONS: REASONS, waPhone: waPhone, confirmMessage: confirmMessage, waUrl: waUrl, needsReason: needsReason,
+  var api = { orderMessageText: orderMessageText, typeLabel: typeLabel, typeBadge: typeBadge, REASONS: REASONS, waPhone: waPhone, confirmMessage: confirmMessage, waUrl: waUrl, needsReason: needsReason,
     reasonOf: reasonOf, withReason: withReason, outcome: outcome, parseItem: parseItem, parseItems: parseItems, report: report,
     courierPlan: courierPlan, failRate: failRate, guessDistrict: guessDistrict,
     advanceMessage: advanceMessage, reviewMessage: reviewMessage, advanceReason: advanceReason, canAskAdvance: canAskAdvance,

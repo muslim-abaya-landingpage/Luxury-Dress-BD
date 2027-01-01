@@ -17,7 +17,7 @@ test('WhatsApp link uses the Bangladesh country code and carries the order summa
   assert.match(url, /^https:\/\/wa\.me\/8801711111111\?text=/);
   const msg = decodeURIComponent(url.split('text=')[1]);
   assert.match(msg, /MA-1/); assert.match(msg, /Black Abaya/);
-  assert.match(msg, /অগ্রিম পেয়েছি: ৳130 · ডেলিভারির সময় দেবেন: ৳1,500/);
+  assert.match(msg, /অগ্রিম পেয়েছি: ৳130\n\*পার্সেল পেয়ে দেবেন: ৳1,500\*/);
   assert.equal(T.waUrl(order({ phone: '' })), '');
 });
 

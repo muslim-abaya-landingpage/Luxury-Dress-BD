@@ -130,12 +130,19 @@ function waConfirmDeliver_(o, to, fallbackPhotos) {
   var open = waCustomerOpen_(to), paidOn = waConfirmPaidOn_();
   if (!open && !paidOn) return waConfirmRefuse_('WINDOW_CLOSED', 'কাস্টমার গত ২৪ ঘণ্টায় 01947-186391-এ মেসেজ দেননি, তাই ফ্রিতে পাঠানো যাবে না।');
   if (open && !paidOn && waCount_().free >= WA_FREE_MONTHLY_) return waConfirmRefuse_('FREE_USED_UP', 'এ মাসের ১,০০০ ফ্রি মেসেজ শেষ।');
-  var values = waConfirmValues_(o), text = waConfirmText_(values), body;
+  // Free message: the same tidy text as the order page's own WhatsApp button. The paid template's words are fixed by Meta.
+  var values = waConfirmValues_(o), text = open ? orderMessageText(o, 'সব ঠিক থাকলে নিচের *হ্যাঁ* বোতামে চাপুন, অথবা লিখে জানান।') : waConfirmText_(values), body;
   var photos = waConfirmPhotos_(o, fallbackPhotos).map(waProductPhotoId_).filter(String);
   if (open) {
     // Each further product's photo first, so the details and buttons stay last.
     photos.slice(1).forEach(function (id) { waPostMessage_(to, { type: 'image', image: { id: id } }); });
-    var box = { type: 'button', body: { text: text.slice(0, 1024) }, action: { buttons: [
+    // A message with buttons holds 1,024 characters: a longer order goes first as plain text.
+    var long = text.length > 1024;
+    if (long) {
+      var first = waPostMessage_(to, { type: 'text', text: { preview_url: false, body: text.slice(0, 4000) } });
+      if (!first.ok && !first.unsure) return waConfirmRefuse_('SEND_FAILED', 'WhatsApp নেয়নি: ' + (first.message || first.code || ''));
+    }
+    var box = { type: 'button', body: { text: long ? 'উপরে অর্ডার ' + o.orderId + '-এর সব তথ্য দেওয়া আছে। সব কি ঠিক আছে?' : text }, action: { buttons: [
       { type: 'reply', reply: { id: 'cfm_yes:' + o.orderId, title: WA_CONFIRM_YES_TITLE_ } },
       { type: 'reply', reply: { id: 'cfm_edit:' + o.orderId, title: WA_CONFIRM_EDIT_TITLE_ } }] } };
     if (photos.length) box.header = { type: 'image', image: { id: photos[0] } };

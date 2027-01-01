@@ -22,7 +22,7 @@ const relaySource = fs.readFileSync(path.join(__dirname, '../../apps-script/What
 const helpSource = fs.readFileSync(path.join(__dirname, '../../apps-script/CustomerHelp.gs'), 'utf8');
 const botSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppCatalogBot.gs'), 'utf8');
 const alwaysSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppAlways.gs'), 'utf8');
-const confirmSource = fs.readFileSync(path.join(__dirname, '../../apps-script/WhatsAppConfirm.gs'), 'utf8');
+const confirmSource = ['WhatsAppConfirm.gs', 'OrderMessage.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const alertSource = ['OrderSync.gs', 'WhatsAppAssistant.gs'].map((f) => fs.readFileSync(path.join(__dirname, '../../apps-script', f), 'utf8')).join('\n');
 const appSecret = 'test-wa-app-secret-123456';
 const hmac = (raw) => 'sha256=' + crypto.createHmac('sha256', appSecret).update(raw, 'utf8').digest('hex');
@@ -651,6 +651,14 @@ test('confirmation inside 24 hours is free: photo, details and buttons; yes gets
   assert.equal(h.outgoing.length, 1); assert.match(h.outgoing[0].text, /ধন্যবাদ Rahima[\s\S]*MA-1/);
   assert.equal(h.alerts.filter((a) => /"হ্যাঁ" বলেছেন/.test(a)).length, 1);
   assert.equal(h.confirmRows[1][5], 'yes');
+});
+
+test('a long order goes as plain text first, then the buttons', () => {
+  const h = confirmContext({ order: { cartItems: [], items: Array.from({ length: 12 }, (x, i) => 'Long Product Name For Testing ' + i + ' [Color: Classic Black] (Body 46 · Length 52) × 1 = ৳100') } }); h.open();
+  assert.equal(h.send().ok, true);
+  const all = h.outgoing.map((o) => o.payload), plain = all.findIndex((p) => p && p.type === 'text'), box = all.findIndex((p) => p && p.type === 'interactive');
+  assert.ok(plain >= 0 && plain < box); assert.match(all[plain].text.body, /12\) Long Product/);
+  assert.ok(all[box].interactive.body.text.length < 1024);
 });
 
 test('a typed yes answers the waiting order only; other words go to the usual bot', () => {
