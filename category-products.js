@@ -1,6 +1,6 @@
 /**
  * প্রোডাক্ট ডেটা — product-manager.html থেকে এডিট করুন
- * আপডেট: 2026-12-31
+ * আপডেট: 2027-01-01
  */
 window.CATEGORY_PRODUCTS = {
   abaya: [
@@ -15,7 +15,6 @@ window.CATEGORY_PRODUCTS = {
       colorLabel: "Lavender, Peach, Maroon, Grey, Navy",
       fabric: "Dubai Cherry",
       sizes: ["46"],
-      lengthSizes: ["46"],
       detailNote: "✨ প্রিমিয়াম ডিজাইনের স্টাইলিশ বোরকা – মার্জিত লুকে অনন্য! 💜\n\nআরামদায়ক ও রুচিশীল ডিজাইনের এই সুন্দর বোরকাটি আপনার প্রতিদিনের পর্দার পোশাকে যোগ করবে আভিজাত্য। প্রিমিয়াম ফিনিশিং ও আকর্ষণীয় ডিজাইনে এটি হতে পারে আপনার পছন্দের কালেকশন। 🌸\n\n📏 পণ্যের বিস্তারিত:\n\n• Fabric: CY\n\n• Dress Length: 42 Inch\n\n• Body: 52 Inch\n\n• Sleeve Length: 15 Inch\n\n• Shalwar Length: 40 Inch\n\n• Height (Hy): 17 Inch\n\n💰 অফার প্রাইস: ১,১৫০ টাকা মাত্র!\n\n🛍️ অর্ডার করতে ভিজিট করুন:\n🌐 https://muslimabaya.com\n\n📲 WhatsApp: 01551642683\nশুধুমাত্র মেসেজ করুন।\n\n🚚 ঘরে বসেই অর্ডার করুন আপনার পছন্দের পোশাকটি।\n\nMUSLIM ABAYA – মার্জিত পর্দায় আভিজাত্যের ছোঁয়া। 💜",
       types: ["Full Set Abaya", "Abaya Only"],
       priceByType: {
@@ -29,6 +28,7 @@ window.CATEGORY_PRODUCTS = {
       colorVariants: [{"color":"lavender","colorLabel":"Lavender","image":"https://images.muslimabaya.com/images/uploads/new-product-1794075821175-edb223634a6118e4f99e.webp"},{"color":"peach","colorLabel":"Peach","image":"https://images.muslimabaya.com/images/uploads/new-product-1794075831805-g1-14959a2c3fa730f91755.webp"},{"color":"maroon","colorLabel":"Maroon","image":"https://images.muslimabaya.com/images/uploads/new-product-1794075831958-g2-fc4da2259b48b096c19d.webp"},{"color":"grey","colorLabel":"Grey","image":"https://images.muslimabaya.com/images/uploads/new-product-1794075832117-g3-666c2d0b7007ed9ffd31.webp"},{"color":"navy","colorLabel":"Navy","image":"https://images.muslimabaya.com/images/uploads/new-product-1794075832271-g4-4a7632553a913d5e5697.webp"}],
       bodySizes: ["52"],
       sleeveSizes: ["15"],
+      lengthSizes: ["46"],
       dressLengths: ["42"],
       palazzoLengths: ["40"],
       shortDescription: "<p>✨ Elegant &amp; Stylish CY Fabric Abaya with Matching Shalwar.</p><p>Designed for effortless elegance, comfort &amp; modest style.</p><p><strong>Set Includes:</strong> Abaya &amp; Shalwar Only (Hijab Not Included).</p>",
@@ -272,7 +272,6 @@ window.CATEGORY_PRODUCTS = {
       imageCard: "https://images.muslimabaya.com/images/uploads/aby-butterfly-14-1793831187440-card-a5fe7a9e1f5e026a1a05.webp",
       images: ["https://images.muslimabaya.com/images/uploads/aby-butterfly-14-1793831193945-g1-5f07bf3e76ee79a3d7d1.webp", "https://images.muslimabaya.com/images/uploads/aby-butterfly-14-1794009951768-g2-b03408d3dd6d6f459726.webp"],
       price: 1350,
-      stock: 12,
       color: "black",
       colorLabel: "Classic Black",
       fabric: "Dubai Cherry",
@@ -437,27 +436,27 @@ window.CATEGORY_PRODUCTS = {
       imageViewOf: "",
       category: "premium-two-piece",
       categoryLabel: "প্রিমিয়াম টু-পিস",
-      dateAdded: "2026-07-05",
-      productUrl: "/",
-      addedAt: 1798744818834,
-      regularPrice: 1050,
-      productType: "variable",
       colorVariants: [{"color":"black-white","colorLabel":"Black / White","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp"},{"color":"charcoal","colorLabel":"Charcoal","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp"}],
-      descriptionHtml: "<p>✨ <strong>PREMIUM BLACK &amp; WHITE CHECK TWO-PIECE</strong> ✨</p><p>স্টাইলিশ ও রুচিশীল ডিজাইনের প্রিমিয়াম লং ড্রেস ও পায়জামা সেট। সুন্দর Black &amp; White Check ডিজাইন এবং আকর্ষণীয় কলি কাটিংয়ের এই ড্রেসটি আপনার দৈনন্দিন ব্যবহার ও বিশেষ মুহূর্তের জন্য দারুণ পছন্দ।</p><p><strong>প্রোডাক্টের বিস্তারিত:</strong></p><ul><li><p>👗 সেট: লং জামা ও ম্যাচিং পায়জামা</p></li><li><p>🧵 ফেব্রিক: Jafran</p></li><li><p>📏 বডি সাইজ: 48, 50, 52</p></li><li><p>👗 জামার লং: 46 ইঞ্চি</p></li><li><p>👖 পায়জামার লং: 40 ইঞ্চি</p></li><li><p>🧵 হাতার লং: 21 ইঞ্চি</p></li><li><p>✨ হাতা: সুন্দর কাফ ডিজাইন</p></li><li><p>🌸 জামা: আকর্ষণীয় কলি ডিজাইন</p></li><li><p>🎨 কালার: Black &amp; White Check</p></li></ul><p><strong>অর্ডার করতে ইনবক্স করুন অথবা MUSLIM ABAYA ওয়েবসাইট থেকে অর্ডার করুন।</strong></p><p>ধন্যবাদ ❤️</p>",
       bodySizes: ["48","50","52"],
-      variationAttributes: ["color","body","length","sleeve","palazzo"],
       sleeveSizes: ["21"],
       dressLengths: ["46"],
       palazzoLengths: ["40"],
+      variations: [{"color":"black-white","size":"Body 48 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-BLACK-WHITE-48-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp","price":990,"regularPrice":1050},{"color":"black-white","size":"Body 50 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-BLACK-WHITE-50-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp","price":990,"regularPrice":1050},{"color":"black-white","size":"Body 52 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-BLACK-WHITE-52-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp","price":990,"regularPrice":1050},{"color":"charcoal","size":"Body 48 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-CHARCOAL-48-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp","price":990,"regularPrice":1050},{"color":"charcoal","size":"Body 50 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-CHARCOAL-50-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp","price":990,"regularPrice":1050},{"color":"charcoal","size":"Body 52 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-CHARCOAL-52-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp","price":990,"regularPrice":1050}],
+      regularPrice: 1050,
       shortDescription: "<p>Premium Jafran Fabric Black &amp; White Check Two-Piece. Long Dress &amp; Matching Pajama Set. Available Sizes: 48, 50, 52. Stylish Koli Design with Beautiful Cuff Sleeves.</p>",
+      descriptionHtml: "<p>✨ <strong>PREMIUM BLACK &amp; WHITE CHECK TWO-PIECE</strong> ✨</p><p>স্টাইলিশ ও রুচিশীল ডিজাইনের প্রিমিয়াম লং ড্রেস ও পায়জামা সেট। সুন্দর Black &amp; White Check ডিজাইন এবং আকর্ষণীয় কলি কাটিংয়ের এই ড্রেসটি আপনার দৈনন্দিন ব্যবহার ও বিশেষ মুহূর্তের জন্য দারুণ পছন্দ।</p><p><strong>প্রোডাক্টের বিস্তারিত:</strong></p><ul><li><p>👗 সেট: লং জামা ও ম্যাচিং পায়জামা</p></li><li><p>🧵 ফেব্রিক: Jafran</p></li><li><p>📏 বডি সাইজ: 48, 50, 52</p></li><li><p>👗 জামার লং: 46 ইঞ্চি</p></li><li><p>👖 পায়জামার লং: 40 ইঞ্চি</p></li><li><p>🧵 হাতার লং: 21 ইঞ্চি</p></li><li><p>✨ হাতা: সুন্দর কাফ ডিজাইন</p></li><li><p>🌸 জামা: আকর্ষণীয় কলি ডিজাইন</p></li><li><p>🎨 কালার: Black &amp; White Check</p></li></ul><p><strong>অর্ডার করতে ইনবক্স করুন অথবা MUSLIM ABAYA ওয়েবসাইট থেকে অর্ডার করুন।</strong></p><p>ধন্যবাদ ❤️</p>",
+      productType: "variable",
+      formerIds: ["KURTI-25"],
+      tags: ["Jafran","Jafran Fabric","Black White","Check Dress","Two Piece","Long Dress","Ladies Dress","Premium Two Piece","Muslim Abaya","জাফরান ড্রেস","মেয়েদের ড্রেস","লং জামা"],
+      brand: "Muslim Abaya",
+      dateAdded: "2026-07-05",
+      addedAt: 1798744818834,
       seoTitle: "Black White Check Jafran Two Piece",
       seoDescription: "Premium Jafran Check Dress & Pajama Set. জামার লং 46\", পায়জামা 40\", সাইজ 48, 50, 52। অর্ডার করুন MUSLIM ABAYA থেকে।",
+      productUrl: "/",
+      variationAttributes: ["color","body","length","sleeve","palazzo"],
       seoKeyword: "Black White Jafran Two Piece",
-      seoKeywords: ["Jafran dress","check dress","ladies two piece","long dress with pajama"],
-      brand: "Muslim Abaya",
-      tags: ["Jafran","Jafran Fabric","Black White","Check Dress","Two Piece","Long Dress","Ladies Dress","Premium Two Piece","Muslim Abaya","জাফরান ড্রেস","মেয়েদের ড্রেস","লং জামা"],
-      formerIds: ["KURTI-25"],
-      variations: [{"color":"black-white","size":"Body 48 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-BLACK-WHITE-48-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp","price":990,"regularPrice":1050},{"color":"black-white","size":"Body 50 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-BLACK-WHITE-50-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp","price":990,"regularPrice":1050},{"color":"black-white","size":"Body 52 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-BLACK-WHITE-52-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744623989-2-5b7c10a672ef5a53d5e6.webp","price":990,"regularPrice":1050},{"color":"charcoal","size":"Body 48 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-CHARCOAL-48-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp","price":990,"regularPrice":1050},{"color":"charcoal","size":"Body 50 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-CHARCOAL-50-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp","price":990,"regularPrice":1050},{"color":"charcoal","size":"Body 52 · Length 46 · Sleeve 21 · Palazzo 40","sku":"BLACK-WHITE-CHECK-JAFRAN-TWO-PIECE-CHARCOAL-52-46-21-40","image":"https://images.muslimabaya.com/images/uploads/kurti-25-1798744622585-1-059f31f59ea7d92e6303.webp","price":990,"regularPrice":1050}]
+      seoKeywords: ["Jafran dress","check dress","ladies two piece","long dress with pajama"]
     },
     {
       id: "striped-printed-two-piece-dress",
