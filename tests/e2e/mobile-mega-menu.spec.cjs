@@ -32,6 +32,7 @@ test.describe('desktop category bar', () => {
   });
 
   test('the picture follows the name under the mouse, in every category', async ({ page }) => {
+    test.slow(); // it grows with the number of products
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto('/index.html');
     const card = page.locator('#maMega .mega-card');
@@ -45,15 +46,19 @@ test.describe('desktop category bar', () => {
       const n = await links.count(), pictures = new Set();
       for (let i = 0; i < n; i++) {
         await links.nth(i).hover();
-        await expect(card.locator('b')).toHaveText(await links.nth(i).locator('span').textContent());
-        await expect(card).toHaveAttribute('href', await links.nth(i).getAttribute('href'));
-        const href = await links.nth(i).getAttribute('href');
-        const src = await card.locator('img').getAttribute('src');
-        pictures.add(src);
-        if (href.startsWith('/product/')) {
-          const right = await page.evaluate(([h, s]) => { const p = Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => '/product/' + encodeURIComponent(x.id) === h); const f = (u) => String(u || '').split('/').pop(); return [f(p.imageCard), f(p.image)].includes(f(s)); }, [href, src]);
-          expect(right, href).toBe(true);
-        }
+        // Everything about one name is read in a single step: the menu has dozens of names, and a step for each detail
+        // took this test over its time limit on a busy machine.
+        const read = () => page.evaluate((k) => {
+          const a = document.querySelectorAll('#maMega .mega-list a')[k], c = document.querySelector('#maMega .mega-card');
+          const href = a.getAttribute('href'), src = c.querySelector('img').getAttribute('src'), file = (u) => String(u || '').split('/').pop();
+          const p = href.startsWith('/product/') ? Object.values(window.CATEGORY_PRODUCTS).flat().find((x) => '/product/' + encodeURIComponent(x.id) === href) : null;
+          return { name: a.querySelector('span').textContent, href, src, cardName: c.querySelector('b').textContent, cardHref: c.getAttribute('href'),
+            ownPhoto: !href.startsWith('/product/') || (!!p && [file(p.imageCard), file(p.image)].includes(file(src))) };
+        }, i);
+        await expect.poll(async () => { const r = await read(); return r.cardName === r.name && r.cardHref === r.href; }, { message: `${key}: name ${i + 1}` }).toBe(true);
+        const now = await read();
+        pictures.add(now.src);
+        expect(now.ownPhoto, now.href).toBe(true);
       }
       if (n > 3) expect(pictures.size).toBeGreaterThan(2);
     }

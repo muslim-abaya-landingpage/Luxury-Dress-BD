@@ -12,7 +12,8 @@ module.exports = defineConfig({
   workers: process.env.CI ? 2 : undefined,
   timeout: 45_000,
   expect: { timeout: 8_000 },
-  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
+  // 'github' names each failed test on the commit's own page, so a red run can be read without opening the log.
+  reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }], ...(process.env.GITHUB_ACTIONS ? [['github']] : [])],
   use: {
     ...devices['Desktop Chrome'],
     baseURL,
