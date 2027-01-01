@@ -1362,6 +1362,8 @@ g.getAbayaSizeConfig = getAbayaSizeConfig;
 g.isAbayaProduct = isAbayaProduct;
 g.formatAbayaCartSize = formatAbayaCartSize;
 g.abayaCartSizeWithLength = abayaCartSizeWithLength;
+/** Size choices of a cart line: those of its own product, not the category default. */
+g.getCartAbayaSizeConfig = function (item) { return getAbayaSizeConfig(catalogProductById(item && item.id)); };
 g.parseAbayaLengthSize = parseAbayaLengthSize;
 
 g.getTwoPieceSizeConfig = getTwoPieceSizeConfig;

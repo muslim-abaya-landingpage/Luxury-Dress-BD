@@ -2654,7 +2654,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     function getCheckoutLengthSizes(item) {
-        var cfg = typeof getAbayaSizeConfig === 'function' ? getAbayaSizeConfig() : { lengthSizes: ['50', '52', '54', '56'] };
+        var cfg = typeof getCartAbayaSizeConfig === 'function' ? getCartAbayaSizeConfig(item) : { lengthSizes: ['50', '52', '54', '56'] };
         var raw = cfg.lengthSizes.slice();
         var selected = typeof parseAbayaLengthSize === 'function'
             ? parseAbayaLengthSize((item && (item.lengthSize || item.size || item.selectedSize)) || '')
@@ -2701,8 +2701,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     function getNextUnusedAbayaLength(item) {
-        var cfg = typeof getAbayaSizeConfig === 'function'
-            ? getAbayaSizeConfig()
+        var cfg = typeof getCartAbayaSizeConfig === 'function'
+            ? getCartAbayaSizeConfig(item)
             : { lengthSizes: ['50', '52', '54', '56'] };
         var used = getUsedAbayaLengthsForProduct(item);
         for (var i = 0; i < cfg.lengthSizes.length; i++) {
@@ -2718,8 +2718,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
 
     function buildAbayaDuplicateLine(sourceItem, lengthSize) {
-        var cfg = typeof getAbayaSizeConfig === 'function'
-            ? getAbayaSizeConfig()
+        var cfg = typeof getCartAbayaSizeConfig === 'function'
+            ? getCartAbayaSizeConfig(sourceItem)
             : { bodySizeLabel: '46 [Free size]', lengthSizes: ['50', '52', '54', '56'] };
         var len = String(lengthSize || cfg.lengthSizes[0] || '50');
         var sizeStr = typeof abayaCartSizeWithLength === 'function'
@@ -2850,7 +2850,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 '</div>';
         }
         if (typeof isAbayaProduct === 'function' && isAbayaProduct(item, item.category || item.categoryKey)) {
-            var cfg = typeof getAbayaSizeConfig === 'function' ? getAbayaSizeConfig() : { bodySizeLabel: '46 [Free size]', lengthSizes: ['50', '52', '54', '56'] };
+            var cfg = typeof getCartAbayaSizeConfig === 'function' ? getCartAbayaSizeConfig(item) : { bodySizeLabel: '46 [Free size]', lengthSizes: ['50', '52', '54', '56'] };
             var lengthSizes = getCheckoutLengthSizes(item);
             var currentLength = item.lengthSize || (typeof parseAbayaLengthSize === 'function' ? parseAbayaLengthSize(item.size || item.selectedSize) : lengthSizes[0]);
             var nextLen = getNextUnusedAbayaLength(item);

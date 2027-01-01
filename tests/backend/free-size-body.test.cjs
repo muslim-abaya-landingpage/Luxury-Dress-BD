@@ -29,6 +29,9 @@ test('store: changing the length keeps the chosen body size, and a product never
   assert.equal(w.getAbayaSizeConfig({ bodySizes: ['52'], bodySizeLabel: '46 [Free size]' }).bodySizeLabel, '52');
   assert.equal(w.getAbayaSizeConfig({ bodySizes: ['44', '46'], bodySizeLabel: '46 [Free size]' }).bodySizeLabel, '46 [Free size]');
   assert.equal(w.getAbayaSizeConfig().bodySizeLabel, '46 [Free size]');
+  w.CATEGORY_PRODUCTS.abaya.push({ id: 'L46', bodySizes: ['52'], lengthSizes: ['46'] });
+  assert.deepEqual(Array.from(w.getCartAbayaSizeConfig({ id: 'L46' }).lengthSizes), ['46']);
+  assert.ok(w.getCartAbayaSizeConfig({ id: 'gone' }).lengthSizes.length > 1);
 });
 
 test('checkout page uses the helper instead of the default body size', () => {

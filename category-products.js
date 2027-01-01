@@ -14,7 +14,8 @@ window.CATEGORY_PRODUCTS = {
       color: "lavender-peach-maroon-grey-navy",
       colorLabel: "Lavender, Peach, Maroon, Grey, Navy",
       fabric: "Dubai Cherry",
-      sizes: ["50", "52", "54", "56"],
+      sizes: ["46"],
+      lengthSizes: ["46"],
       detailNote: "✨ প্রিমিয়াম ডিজাইনের স্টাইলিশ বোরকা – মার্জিত লুকে অনন্য! 💜\n\nআরামদায়ক ও রুচিশীল ডিজাইনের এই সুন্দর বোরকাটি আপনার প্রতিদিনের পর্দার পোশাকে যোগ করবে আভিজাত্য। প্রিমিয়াম ফিনিশিং ও আকর্ষণীয় ডিজাইনে এটি হতে পারে আপনার পছন্দের কালেকশন। 🌸\n\n📏 পণ্যের বিস্তারিত:\n\n• Fabric: CY\n\n• Dress Length: 42 Inch\n\n• Body: 52 Inch\n\n• Sleeve Length: 15 Inch\n\n• Shalwar Length: 40 Inch\n\n• Height (Hy): 17 Inch\n\n💰 অফার প্রাইস: ১,১৫০ টাকা মাত্র!\n\n🛍️ অর্ডার করতে ভিজিট করুন:\n🌐 https://muslimabaya.com\n\n📲 WhatsApp: 01551642683\nশুধুমাত্র মেসেজ করুন।\n\n🚚 ঘরে বসেই অর্ডার করুন আপনার পছন্দের পোশাকটি।\n\nMUSLIM ABAYA – মার্জিত পর্দায় আভিজাত্যের ছোঁয়া। 💜",
       types: ["Full Set Abaya", "Abaya Only"],
       priceByType: {
