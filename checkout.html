@@ -2711,13 +2711,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         return null;
     }
 
+    /* Body size of a cart line as it will be ordered: the size text first, it is what the order carries. */
+    function checkoutBodySize(item) {
+        var m = /Body\s+([^\u00b7]+)/i.exec(String((item && (item.size || item.selectedSize)) || ''));
+        return m ? m[1].trim() : String((item && item.bodySize) || '').trim();
+    }
+
     function buildAbayaDuplicateLine(sourceItem, lengthSize) {
         var cfg = typeof getAbayaSizeConfig === 'function'
             ? getAbayaSizeConfig()
             : { bodySizeLabel: '46 [Free size]', lengthSizes: ['50', '52', '54', '56'] };
         var len = String(lengthSize || cfg.lengthSizes[0] || '50');
-        var sizeStr = typeof formatAbayaCartSize === 'function'
-            ? formatAbayaCartSize(len)
+        var sizeStr = typeof abayaCartSizeWithLength === 'function'
+            ? abayaCartSizeWithLength(sourceItem, len)
             : ('Body ' + cfg.bodySizeLabel + ' ? Length ' + len);
         var name = stripSizeFromCartName(sourceItem.name) + ' (' + sizeStr + ')';
         return {
@@ -2733,7 +2739,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             size: sizeStr,
             selectedSize: sizeStr,
             lengthSize: len,
-            bodySize: sourceItem.bodySize || cfg.bodySizeLabel,
+            bodySize: checkoutBodySize(sourceItem) || cfg.bodySizeLabel,
             productType: sourceItem.productType || '',
             category: sourceItem.category || sourceItem.categoryKey || 'abaya',
             categoryLabel: sourceItem.categoryLabel || ''
@@ -2855,7 +2861,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     '</button>'
                 : '';
             return '<div class="gb-order-size-wrap gb-order-size-wrap--abaya">' +
-                '<span class="gb-order-size-body">Body Size: ' + escapeHtml(item.bodySize || cfg.bodySizeLabel) + '</span>' +
+                '<span class="gb-order-size-body">Body Size: ' + escapeHtml(checkoutBodySize(item) || cfg.bodySizeLabel) + '</span>' +
                 '<label class="gb-order-size-row">' +
                 '<span class="gb-order-qty-label">Length:</span>' +
                 '<select class="gb-order-size-select" data-cart-action="length-size" data-cart-idx="' + idx + '" aria-label="Change length size">' +
@@ -3490,13 +3496,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                     cart.splice(idx, 1);
                 } else {
                     cart[idx].lengthSize = nextLength;
-                    cart[idx].size = typeof formatAbayaCartSize === 'function'
-                        ? formatAbayaCartSize(nextLength)
+                    cart[idx].size = typeof abayaCartSizeWithLength === 'function'
+                        ? abayaCartSizeWithLength(cart[idx], nextLength)
                         : nextLength;
                     cart[idx].selectedSize = cart[idx].size;
-                    if (!cart[idx].bodySize && typeof getAbayaSizeConfig === 'function') {
-                        cart[idx].bodySize = getAbayaSizeConfig().bodySizeLabel;
-                    }
+                    cart[idx].bodySize = checkoutBodySize(cart[idx]);
                     cart[idx].name = stripSizeFromCartName(cart[idx].name) + ' (' + cart[idx].size + ')';
                 }
                 persistCart();
@@ -3718,10 +3722,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 fabric: p.fabric
             };
             if (typeof isAbayaProduct === 'function' && isAbayaProduct(p, p.category) && typeof formatAbayaCartSize === 'function') {
-                var abayaCfg = typeof getAbayaSizeConfig === 'function' ? getAbayaSizeConfig() : null;
+                var abayaCfg = typeof getAbayaSizeConfig === 'function' ? getAbayaSizeConfig(p.product) : null;
                 var defaultLen = abayaCfg && abayaCfg.lengthSizes ? abayaCfg.lengthSizes[0] : '50';
                 line.lengthSize = defaultLen;
-                line.size = formatAbayaCartSize(defaultLen);
+                line.size = formatAbayaCartSize(defaultLen, '', p.product);
             }
             cart.push(line);
             persistCart();

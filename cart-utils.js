@@ -598,13 +598,15 @@
     }
 
     if (typeof global.isAbayaProduct === "function" && global.isAbayaProduct(out, catKey)) {
-      var abCfg = typeof global.getAbayaSizeConfig === "function" ? global.getAbayaSizeConfig() : null;
+      var abCfg = typeof global.getAbayaSizeConfig === "function" ? global.getAbayaSizeConfig(full) : null;
       if (abCfg) {
         var abLen = out.lengthSize || abCfg.lengthSizes[0];
         out.lengthSize = String(abLen);
-        out.bodySize = out.bodySize || abCfg.bodySizeLabel;
-        if (typeof global.formatAbayaCartSize === "function") {
-          out.size = global.formatAbayaCartSize(abLen);
+        /* a size the customer already chose is never replaced by the default */
+        var hasSize = /Body\s+\S.*Length\s+\S/i.test(String(out.size || ""));
+        out.bodySize = out.bodySize || (hasSize ? String(out.size).match(/Body\s+([^\u00b7]+)/i)[1].trim() : abCfg.bodySizeLabel);
+        if (!hasSize && typeof global.formatAbayaCartSize === "function") {
+          out.size = global.formatAbayaCartSize(abLen, out.bodySize, full);
         }
       }
     } else if (typeof global.isTwoPieceProduct === "function" && global.isTwoPieceProduct(out, catKey)) {

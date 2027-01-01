@@ -2370,6 +2370,7 @@ function handleOnlineOrderPost_(e) {
   var txn = (param_(e, 'TransactionID') || param_(e, 'SenderNumber') || '').trim();
   var notes = sanitizeCellText_(param_(e, 'SpecialNotes') || '', 1000);
   if (priceAdjustNote) notes = notes ? (notes + ' | ' + priceAdjustNote) : priceAdjustNote;
+  (pricing.sizeNotes || []).forEach(function (n) { notes = notes ? (notes + ' | ' + n) : n; });
   // অ্যাডভান্স: প্ল্যান ও % Worker-এর মালিক-সেটিং থেকে আসে; টাকা সার্ভারের যাচাই করা মোট থেকে হিসাব।
   var payPlan = orderAdvancePlan_(param_(e, 'PaymentPlanChecked'), param_(e, 'PaymentPlan'), payment,
     param_(e, 'AdvancePercentSetting'), verifiedTotal, charge);

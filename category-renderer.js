@@ -346,7 +346,7 @@ function buildShopCartLineSizeKey(item, sizeValue, categoryKey, bodyValueOpt, si
     String(sizeValue || "").trim() ||
     (abayaCfg ? abayaCfg.lengthSizes[0] : "50");
   if (isAbaya && typeof formatAbayaCartSize === "function") {
-    return formatAbayaCartSize(pickedLength, bodyValueOpt);
+    return formatAbayaCartSize(pickedLength, bodyValueOpt, item);
   }
   return pickedLength;
 }

@@ -1103,9 +1103,13 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
       g.SITE_LINKS.defaults.byCategory &&
       g.SITE_LINKS.defaults.byCategory.abaya;
     var p = product || {};
+    var label = p.bodySizeLabel || (ab && ab.bodySizeLabel) || "46 [Free size]";
+    /* The site default ("46 [Free size]") must not be shown or ordered for a product whose own body sizes lack it. */
+    var own = Array.isArray(p.bodySizes) ? p.bodySizes.map(String) : [];
+    if (own.length && own.indexOf((String(label).match(/\d+/) || [""])[0]) === -1) label = own[0];
     return {
       bodySize: p.bodySize || (ab && ab.bodySize) || "46",
-      bodySizeLabel: p.bodySizeLabel || (ab && ab.bodySizeLabel) || "46 [Free size]",
+      bodySizeLabel: label,
       bodySizes:
         (Array.isArray(p.bodySizes) && p.bodySizes.length && p.bodySizes.slice()) ||
         (ab && ab.bodySizes && ab.bodySizes.slice()) ||
@@ -1125,8 +1129,26 @@ if (typeof window !== "undefined") window.cleanProductMeasures = cleanProductMea
     return false;
   }
 
-  function formatAbayaCartSize(lengthSize, bodyLabelOverride) {
-    var cfg = getAbayaSizeConfig();
+  function catalogProductById(id) {
+    var cats = g.CATEGORY_PRODUCTS || {}, want = String(id || "").trim(), hit = null;
+    if (!want) return null;
+    Object.keys(cats).some(function (k) {
+      hit = (Array.isArray(cats[k]) ? cats[k] : []).filter(function (p) { return p && String(p.id || "") === want; })[0] || null;
+      return !!hit;
+    });
+    return hit;
+  }
+
+  /** Cart line of an abaya with another length: the body size the customer chose stays as it is.
+   *  Only a line with no body size at all gets one, from its own product. */
+  function abayaCartSizeWithLength(item, lengthSize) {
+    var it = item || {}, now = String(it.size || it.selectedSize || "");
+    if (/Body\s+\S/i.test(now) && /Length\s+[\d.]+/i.test(now)) return now.replace(/(Length\s+)[\d.]+/i, "$1" + String(lengthSize).trim());
+    return formatAbayaCartSize(lengthSize, it.bodySize, catalogProductById(it.id));
+  }
+
+  function formatAbayaCartSize(lengthSize, bodyLabelOverride, product) {
+    var cfg = getAbayaSizeConfig(product);
     var len = String(lengthSize || cfg.lengthSizes[0] || "50").trim();
     var bodyLabel = String(bodyLabelOverride || "").trim() || cfg.bodySizeLabel;
     return "Body " + bodyLabel + " · Length " + len;
@@ -1290,13 +1312,13 @@ function parsePanjabiSize(sizeStr) {
     if (direct) return direct;
     var cat = item.category || item.categoryKey || "";
     if (item.lengthSize) {
-      if (isAbayaProduct(item, cat)) return formatAbayaCartSize(item.lengthSize);
+      if (isAbayaProduct(item, cat)) return formatAbayaCartSize(item.lengthSize, item.bodySize, catalogProductById(item.id));
       if (isTwoPieceProduct(item, cat)) return formatTwoPieceCartSize(item.lengthSize);
       return String(item.lengthSize);
     }
     if (isAbayaProduct(item, cat)) {
       var fromName = parseAbayaLengthSize(item.name || "");
-      if (fromName) return formatAbayaCartSize(fromName);
+      if (fromName) return formatAbayaCartSize(fromName, item.bodySize, catalogProductById(item.id));
     }
     if (isTwoPieceProduct(item, cat)) {
       var tpLen = parseTwoPieceLengthSize(item.name || "");
@@ -1339,6 +1361,7 @@ function parsePanjabiSize(sizeStr) {
 g.getAbayaSizeConfig = getAbayaSizeConfig;
 g.isAbayaProduct = isAbayaProduct;
 g.formatAbayaCartSize = formatAbayaCartSize;
+g.abayaCartSizeWithLength = abayaCartSizeWithLength;
 g.parseAbayaLengthSize = parseAbayaLengthSize;
 
 g.getTwoPieceSizeConfig = getTwoPieceSizeConfig;
