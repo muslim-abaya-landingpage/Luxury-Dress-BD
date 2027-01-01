@@ -2510,7 +2510,7 @@ function handleOnlineOrderPost_(e) {
         'Customer: ' + validated.name + '\n' +
         'Phone: ' + validated.phone + '\n' +
         'ঠিকানা: ' + String(validated.address || '').slice(0, 300) + (district ? ' (' + district + ')' : '') + '\n' +
-        'পণ্য: ' + String(formatOnlineOrderSizes_(validated.cartItems, validated.design) ? (validated.design + '\nসাইজ: ' + formatOnlineOrderSizes_(validated.cartItems, validated.design)) : validated.design).slice(0, 600) + '\n' +
+        'পণ্য: ' + String(orderAlertProductText_(validated)).slice(0, 900) + '\n' +
         'Total: ৳' + totalStr + '\n' +
         'Status: Pending' +
         (untrackedStock.length ? '\n⚠️ স্টক সেটআপে নেই: ' + untrackedStock.join('; ') + ' — স্টক নিজে মিলিয়ে নিন' : '') +
@@ -2671,6 +2671,15 @@ function collectOrderImageUrls_(e) {
   for (i = 1; i <= ONLINE_ORDER_IMAGE_COUNT; i++) urls.push(String(param_(e, 'Image_' + i) || '').trim());
   while (urls.length && !urls[urls.length - 1]) urls.pop();
   return urls;
+}
+
+/** Products of a new order for the alert: each with its type (full set / only abaya), size, quantity and price. */
+function orderAlertProductText_(v) {
+  var lines = String(v.design || '').split(/\n/).map(function (l) { return l.replace(/^\s*\d+\.\s*/, '').trim(); }).filter(Boolean);
+  var full = admItemLines_(lines, v.cartItems);
+  if (full !== lines) return full.map(function (l, i) { return (i + 1) + '. ' + l; }).join('\n');
+  var sizes = formatOnlineOrderSizes_(v.cartItems, v.design);
+  return sizes ? v.design + '\nসাইজ: ' + sizes : v.design;
 }
 
 /** Copies of the ordered lines with the photo of each bag line added, for the order alert (not stored in the sheet). */
@@ -10004,6 +10013,8 @@ function admRowToOrder_(r, rowNumber) {
   var items = design.split(/\n/).map(function (s) {
     return String(s || '').replace(/^\d+\.\s*/, '').trim();
   }).filter(Boolean);
+  var cartItems = admCartItems_(r[32]);
+  items = admItemLines_(items, cartItems);
   return {
     row: rowNumber,
     time: formatCell_(r[0]),
@@ -10040,7 +10051,7 @@ function admRowToOrder_(r, rowNumber) {
     isTestOrder: admIsTestOrderDataRow_(r),
     courier: String(r[ADM_COL_COURIER - 1] || '') || 'Steadfast',
     // Product IDs from the saved cart (column 33), so the panel can show each product's photo.
-    cartItems: admCartItems_(r[32])
+    cartItems: cartItems
   };
 }
 
@@ -10058,9 +10069,25 @@ function admCartItems_(cell) {
       name: String(it.name || '').trim().slice(0, 160),
       qty: Number(it.qty) || 0,
       size: String(it.size || it.selectedSize || '').trim().slice(0, 80),
-      color: String(it.color || '').trim().slice(0, 80)
+      color: String(it.color || '').trim().slice(0, 80),
+      // Which part of the set was ordered ("Full Set Abaya", "Only Abaya" …) and its price for one piece.
+      productType: String(it.productType || '').trim().slice(0, 80),
+      price: Number(it.price) || 0
     };
   }).filter(function (it) { return it.id || it.name; });
+}
+
+/**
+ * Website orders save only the product names as text. Adds what was ordered to each line, as manual orders have it:
+ * "Name [Color: X] (Only Abaya · Body 46 · Length 52) × 1 = ৳1,050". Lines that already carry a price, or that do
+ * not match the saved cart one to one, stay as they are. The sheet itself is not changed.
+ */
+function admItemLines_(lines, cart) {
+  if (!cart || !cart.length || lines.length !== cart.length || lines.some(function (l) { return /=\s*৳/.test(l); })) return lines;
+  return lines.map(function (line, i) {
+    var it = cart[i], extra = [it.productType, it.size].filter(function (x) { return x && line.indexOf('(' + x) === -1; }).join(' · '), qty = Number(it.qty) || 1;
+    return line + (extra ? ' (' + extra + ')' : '') + ' × ' + qty + (it.price > 0 ? ' = ৳' + Math.round(it.price * qty).toLocaleString('en-US') : '');
+  });
 }
 
 function admReadAll_(sheet) {

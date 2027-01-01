@@ -57,7 +57,7 @@ function courierApprovalRequest_(order, hist) {
     'অর্ডার: ' + order.orderId,
     'গ্রাহক: ' + order.name + ' (' + order.phone + ')',
     'ঠিকানা: ' + order.address,
-    'পণ্য: ' + order.design + (order.qty ? ' × ' + order.qty : ''),
+    'পণ্য: ' + ((order.items || []).join('\n') || order.design) + (order.qty ? ' × ' + order.qty : ''),
     'মোট: ৳' + order.due + ' (' + (order.payment || 'Cash On Delivery') + ')',
     'ঝুঁকি: ' + riskLabelBn + ' (সফল ডেলিভারি ' + (hist.successRate == null ? '—' : hist.successRate + '%') + ', আগের অর্ডার ' + hist.stats.total + 'টি)',
     '',

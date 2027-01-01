@@ -2503,7 +2503,7 @@ function handleOnlineOrderPost_(e) {
         'Customer: ' + validated.name + '\n' +
         'Phone: ' + validated.phone + '\n' +
         'ঠিকানা: ' + String(validated.address || '').slice(0, 300) + (district ? ' (' + district + ')' : '') + '\n' +
-        'পণ্য: ' + String(formatOnlineOrderSizes_(validated.cartItems, validated.design) ? (validated.design + '\nসাইজ: ' + formatOnlineOrderSizes_(validated.cartItems, validated.design)) : validated.design).slice(0, 600) + '\n' +
+        'পণ্য: ' + String(orderAlertProductText_(validated)).slice(0, 900) + '\n' +
         'Total: ৳' + totalStr + '\n' +
         'Status: Pending' +
         (untrackedStock.length ? '\n⚠️ স্টক সেটআপে নেই: ' + untrackedStock.join('; ') + ' — স্টক নিজে মিলিয়ে নিন' : '') +
@@ -2664,6 +2664,15 @@ function collectOrderImageUrls_(e) {
   for (i = 1; i <= ONLINE_ORDER_IMAGE_COUNT; i++) urls.push(String(param_(e, 'Image_' + i) || '').trim());
   while (urls.length && !urls[urls.length - 1]) urls.pop();
   return urls;
+}
+
+/** Products of a new order for the alert: each with its type (full set / only abaya), size, quantity and price. */
+function orderAlertProductText_(v) {
+  var lines = String(v.design || '').split(/\n/).map(function (l) { return l.replace(/^\s*\d+\.\s*/, '').trim(); }).filter(Boolean);
+  var full = admItemLines_(lines, v.cartItems);
+  if (full !== lines) return full.map(function (l, i) { return (i + 1) + '. ' + l; }).join('\n');
+  var sizes = formatOnlineOrderSizes_(v.cartItems, v.design);
+  return sizes ? v.design + '\nসাইজ: ' + sizes : v.design;
 }
 
 /** Copies of the ordered lines with the photo of each bag line added, for the order alert (not stored in the sheet). */

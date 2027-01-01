@@ -241,8 +241,9 @@ function orderAlertCards_(orderId, cartItems) {
   var images = orderAlertProductImages_();
   return items.map(function (it, index) {
     var caption = '🛍️ ' + orderId + ' · পণ্য ' + (index + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
+      (it.productType ? '\nধরন: ' + String(it.productType).slice(0, 80) : '') +
       (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
-      '\nপরিমাণ: ' + (Number(it.qty) || 1);
+      '\nপরিমাণ: ' + (Number(it.qty) || 1) + (Number(it.price) > 0 ? '\nদাম: ৳' + Math.round(Number(it.price)) : '');
     var picked = orderAlertPhotoFor_(it, images);
     if (picked.url && !picked.exact) caption += '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি';
     return { photo: picked.url, caption: caption, link: it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '' };

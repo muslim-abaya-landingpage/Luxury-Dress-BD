@@ -144,6 +144,8 @@ function admRowToOrder_(r, rowNumber) {
   var items = design.split(/\n/).map(function (s) {
     return String(s || '').replace(/^\d+\.\s*/, '').trim();
   }).filter(Boolean);
+  var cartItems = admCartItems_(r[32]);
+  items = admItemLines_(items, cartItems);
   return {
     row: rowNumber,
     time: formatCell_(r[0]),
@@ -180,7 +182,7 @@ function admRowToOrder_(r, rowNumber) {
     isTestOrder: admIsTestOrderDataRow_(r),
     courier: String(r[ADM_COL_COURIER - 1] || '') || 'Steadfast',
     // Product IDs from the saved cart (column 33), so the panel can show each product's photo.
-    cartItems: admCartItems_(r[32])
+    cartItems: cartItems
   };
 }
 
@@ -198,9 +200,25 @@ function admCartItems_(cell) {
       name: String(it.name || '').trim().slice(0, 160),
       qty: Number(it.qty) || 0,
       size: String(it.size || it.selectedSize || '').trim().slice(0, 80),
-      color: String(it.color || '').trim().slice(0, 80)
+      color: String(it.color || '').trim().slice(0, 80),
+      // Which part of the set was ordered ("Full Set Abaya", "Only Abaya" …) and its price for one piece.
+      productType: String(it.productType || '').trim().slice(0, 80),
+      price: Number(it.price) || 0
     };
   }).filter(function (it) { return it.id || it.name; });
+}
+
+/**
+ * Website orders save only the product names as text. Adds what was ordered to each line, as manual orders have it:
+ * "Name [Color: X] (Only Abaya · Body 46 · Length 52) × 1 = ৳1,050". Lines that already carry a price, or that do
+ * not match the saved cart one to one, stay as they are. The sheet itself is not changed.
+ */
+function admItemLines_(lines, cart) {
+  if (!cart || !cart.length || lines.length !== cart.length || lines.some(function (l) { return /=\s*৳/.test(l); })) return lines;
+  return lines.map(function (line, i) {
+    var it = cart[i], extra = [it.productType, it.size].filter(function (x) { return x && line.indexOf('(' + x) === -1; }).join(' · '), qty = Number(it.qty) || 1;
+    return line + (extra ? ' (' + extra + ')' : '') + ' × ' + qty + (it.price > 0 ? ' = ৳' + Math.round(it.price * qty).toLocaleString('en-US') : '');
+  });
 }
 
 function admReadAll_(sheet) {

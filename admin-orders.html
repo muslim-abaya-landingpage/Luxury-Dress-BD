@@ -225,7 +225,7 @@
   <script src="admin-order-insights.js?v=ca41e34c5d460caf"></script>
   <script src="admin-manual-order.js?v=f3784836eb524fef" defer></script>
   <script src="admin-invoice.js?v=dcfc20ad99180e46" defer></script>
-  <script src="admin-order-tools.js?v=20261230-bar1" defer></script>
+  <script src="admin-order-tools.js?v=20270101-type1" defer></script>
   <script>
     (function () {
       var esc = MaPanel.esc;
@@ -267,7 +267,9 @@
       var categoryFilter = "all";
       var productFilter = "all";
       var productQuery = "";
-      function orderProducts(o){return (Array.isArray(o.items) && o.items.length ? o.items : [o.design || ""]).map(function(x){return String(x || "").trim();}).filter(Boolean);}
+      function orderProducts(o){return (Array.isArray(o.items) && o.items.length ? o.items : [o.design || ""]).map(function(x){return String(x || "").replace(/\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*×\s*\d+[^()]*$/,"").trim();}).filter(Boolean);}
+      function typeBadge(t){return window.MaOrderTools&&MaOrderTools.typeBadge?MaOrderTools.typeBadge(t):"";}
+      function listTypes(o){var seen={};return (Array.isArray(o.cartItems)?o.cartItems:[]).map(function(c){var b=typeBadge(c&&c.productType);if(!b||seen[b])return "";seen[b]=1;return b;}).join(" ");}
       function detailItems(o) {
         var src = Array.isArray(o.orderItems)&&o.orderItems.length ? o.orderItems : (Array.isArray(o.items)&&o.items.length?o.items:[o.design||""]);
         return src.map(function(x){
@@ -603,7 +605,7 @@
               (!o.name && !phone ? '<span class="sub">No details</span>' : '') +
               (o.address || o.district ? '<span class="sub od-address" title="' + esc(o.address || "") + '">' + esc([o.address, o.district].filter(Boolean).join(", ")) + '</span>' : '') + customerBadge(o) + '</td>' +
             '<td class="wc-col-products" data-label="Products"><div class="od-product"><span class="od-thumb qp-item-thumb" data-qp-pid="' + esc(item.id) + '" data-qp-pname="' + esc(item.name) + '" data-qp-pcolor="' + esc(item.color) + '"></span><span>' +
-              (products.length ? esc(products[0]) + (products.length > 1 ? ' <span class="sub">+' + (products.length - 1) + ' more</span>' : '') : '<span class="sub">—</span>') + '</span></div></td>' +
+              (products.length ? esc(products[0]) + (products.length > 1 ? ' <span class="sub">+' + (products.length - 1) + ' more</span>' : '') : '<span class="sub">—</span>') + '</span></div>' + listTypes(o) + '</td>' +
             '<td class="wc-col-total" data-label="Amount">' + (amount === null ? '<span class="sub">Not saved</span>' : '<strong>' + esc(MaPanel.money(o.total)) + '</strong><span class="sub">' + (advance ? 'Adv ' + esc(MaPanel.money(advance))  : '') + (/^delivered$/i.test(status) ? '' : (advance ? ' · ' : '') + 'Due ' + esc(MaPanel.money(due))) + '</span>') + '</td>' +
             '<td class="wc-col-status" data-label="Status"><mark class="wc-status wc-status-' + MaPanel.statusClass(status) + '">' + esc(status) + '</mark>' + payBadge(o) + '</td>' +
             '<td class="wc-col-courier" data-label="Courier">' + courierCell + '</td>' +
@@ -768,6 +770,8 @@
         paymentFilter = e.target.value;
         renderRows();
       });
+      // Rows painted from the saved copy before admin-order-tools.js ran have no type badge yet.
+      if(!window.MaOrderTools)document.addEventListener("DOMContentLoaded",function(){if(all.length)renderRows();});
       document.getElementById("ordCategoryFilter").addEventListener("change",function(e){categoryFilter=e.target.value;renderRows();});
       document.getElementById("ordProductFilter").addEventListener("change",function(e){productFilter=e.target.value;renderRows();});
       document.getElementById("ordPriorityFilter").addEventListener("change", function(e){ priorityFilter=e.target.value; renderRows(); });
@@ -901,11 +905,11 @@
         var money=function(n){return n==null?"—":MaPanel.money(n);};
         var wa=qpWaNumber(o.phone), tel=String(o.phone||"").replace(/[^\d+]/g,"");
         var cart=Array.isArray(o.cartItems)?o.cartItems.filter(function(c){return c&&(c.id||c.name);}):[];
-        var lines=cart.length?cart.map(function(c){return {id:c.id,name:c.name||c.id,size:c.size||o.size||null,color:c.color||null,design:null,qty:c.qty||null};}):detailItems(o);
+        var lines=cart.length?cart.map(function(c){return {id:c.id,name:c.name||c.id,size:c.size||(cart.length===1?o.size:null)||null,color:c.color||null,design:null,qty:c.qty||null,type:c.productType||"",price:c.price?money(c.price*(c.qty||1)):null};}):detailItems(o);
         var items=lines.map(function(v){
-          var meta=[["সাইজ",v.size],["কালার",v.color],["ডিজাইন",v.design!==v.name?v.design:null],["পরিমাণ",v.qty]].filter(function(p){return p[1]!=null&&String(p[1]).trim()!=="";})
+          var meta=[["সাইজ",v.size],["কালার",v.color],["ডিজাইন",v.design!==v.name?v.design:null],["পরিমাণ",v.qty],["দাম",v.price]].filter(function(p){return p[1]!=null&&String(p[1]).trim()!=="";})
             .map(function(p){return '<span>'+esc(p[0])+': '+esc(p[1])+'</span>';}).join("");
-          return '<div class="qp-item"><div class="qp-item-thumb" data-qp-pid="'+esc(v.id||"")+'" data-qp-pname="'+esc(v.name||"")+'" data-qp-pcolor="'+esc(v.color||"")+'"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
+          return '<div class="qp-item"><div class="qp-item-thumb" data-qp-pid="'+esc(v.id||"")+'" data-qp-pname="'+esc(v.name||"")+'" data-qp-pcolor="'+esc(v.color||"")+'"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/></svg></div><div class="qp-item-body"><strong>'+esc(v.name)+'</strong>'+typeBadge(v.type)+(meta?'<div class="qp-item-meta">'+meta+'</div>':'')+'</div></div>';
         }).join("");
         var sumRows=[];
         if(sub!=null)sumRows.push(["সাবটোটাল",money(sub)]);

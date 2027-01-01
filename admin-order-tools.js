@@ -33,6 +33,23 @@
     return String((o && o.design) || "").split(/\n/).map(function (s) { return s.replace(/^\d+\.\s*/, "").trim(); }).filter(Boolean);
   }
 
+  /**
+   * What the customer chose of a product sold as a set or in parts: { text, full }, or null when the product has no types.
+   * "Only Abaya" and "Abaya Only" are two spellings of the same choice.
+   */
+  function typeLabel(type) {
+    var t = text(type);
+    if (!t) return null;
+    if (/full|ফুল/i.test(t)) return { text: "ফুল সেট · " + t, full: true };
+    if (/^(only\s+abaya|abaya\s+only)$/i.test(t)) return { text: "শুধু আবায়া (ফুল সেট নয়)", full: false };
+    if (/\bonly\b|শুধু/i.test(t)) return { text: t + " (ফুল সেট নয়)", full: false };
+    return { text: t, full: false };
+  }
+  function typeBadge(type) {
+    var l = typeLabel(type);
+    return l ? '<span class="ot-type' + (l.full ? " is-full" : "") + '">' + l.text.replace(/[&<>"]/g, function (c) { return "&#" + c.charCodeAt(0) + ";"; }) + "</span>" : "";
+  }
+
   function confirmMessage(o) {
     var total = num(o.total), advance = num(o.advance);
     var due = o.due != null ? num(o.due) : Math.max(0, total - advance);
@@ -41,7 +58,8 @@
       "অর্ডার নম্বর: " + (text(o.orderId) || "—")];
     var items = itemsOf(o);
     if (items.length) { lines.push("পণ্য:"); items.forEach(function (it) { lines.push("• " + it); }); }
-    if (text(o.size) && items.join(" ").indexOf(text(o.size)) === -1) lines.push("সাইজ: " + text(o.size));
+    var all = items.join(" "), sizes = String(o.size || "").split(/\n/).map(function (x) { return x.replace(/^\s*\d+\.\s*/, "").trim(); }).filter(Boolean);
+    if (sizes.some(function (x) { return all.indexOf(x) === -1; })) lines.push("সাইজ: " + text(o.size));
     lines.push("মোট: " + money(total) + " (ডেলিভারি চার্জসহ)");
     if (advance > 0) lines.push("অগ্রিম পেয়েছি: " + money(advance) + " · ডেলিভারির সময় দেবেন: " + money(due));
     else lines.push("ডেলিভারির সময় দেবেন: " + money(due));
@@ -229,7 +247,7 @@
     return { send: send, skip: skip };
   }
 
-  var api = { REASONS: REASONS, waPhone: waPhone, confirmMessage: confirmMessage, waUrl: waUrl, needsReason: needsReason,
+  var api = { typeLabel: typeLabel, typeBadge: typeBadge, REASONS: REASONS, waPhone: waPhone, confirmMessage: confirmMessage, waUrl: waUrl, needsReason: needsReason,
     reasonOf: reasonOf, withReason: withReason, outcome: outcome, parseItem: parseItem, parseItems: parseItems, report: report,
     courierPlan: courierPlan, failRate: failRate, guessDistrict: guessDistrict,
     advanceMessage: advanceMessage, reviewMessage: reviewMessage, advanceReason: advanceReason, canAskAdvance: canAskAdvance,
@@ -244,6 +262,7 @@
   function toast(msg, bad) { if (root.MaPanel && root.MaPanel.toast) root.MaPanel.toast(msg, bad); else if (bad) alert(msg); }
 
   var CSS =
+    ".ot-type{display:inline-block!important;margin:5px 0 2px;padding:2px 9px;border-radius:6px;background:#fff1dc;color:#8a4b00;border:1px solid #f0c98a;font-size:12.5px;font-weight:700;line-height:1.5}.ot-type.is-full{background:#e3f6ea;color:#0c6a3a;border-color:#a5dcbc}" +
     ".ot-wa{display:inline-flex;align-items:center;gap:4px;font-size:.78rem;color:#128c4b;text-decoration:none;font-weight:600}.ot-wa:hover{text-decoration:underline}" +
     ".ot-bulk{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0;padding:8px 10px;border-radius:10px;background:rgba(99,91,255,.07)}" +
     ".ot-bulk[hidden]{display:none}.ot-bulk b{margin-right:4px}.ot-sel{width:18px;height:18px;cursor:pointer}" +

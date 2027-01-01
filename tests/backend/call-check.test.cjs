@@ -37,7 +37,7 @@ function setup(order) {
     param_: (e, k) => (e.parameter[k] == null ? '' : e.parameter[k]), getParams_: () => ({}),
     verifyAdminSession_: () => ({ ok: true }), normalizePhone_: (p) => String(p), isOwnTestPhone_: (p) => p === '01551642683',
     isPhoneBlocked_: () => false, admGetSheet_: () => sheet, admFindRow_: () => 2, admIsTestOrderRow_: () => false, admIsTestOrderDataRow_: () => false,
-    formatCell_: String, admCartItems_: () => [], appendAutoCourierNote_: (s, r, n) => { rows[r - 1][16] = (rows[r - 1][16] ? rows[r - 1][16] + ' | ' : '') + n; },
+    formatCell_: String, admCartItems_: () => [], admItemLines_: (l) => l, appendAutoCourierNote_: (s, r, n) => { rows[r - 1][16] = (rows[r - 1][16] ? rows[r - 1][16] + ' | ' : '') + n; },
     sendToFacebookCAPI: () => { calls.push('meta'); return { ok: true, code: 'OK' }; }, sendToTikTokCAPI: () => { calls.push('tiktok'); return { ok: true, code: 'OK' }; },
     sendGa4ConfirmedPurchaseForRow_: () => { calls.push('ga4'); return { ok: true, code: 'OK' }; },
     waRecallCtwaClid_: () => null, readOnlineOrderTrackingClient_: () => ({}), purchaseContentsFromCartJson_: () => [],

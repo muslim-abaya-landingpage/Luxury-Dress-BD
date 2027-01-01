@@ -70,7 +70,7 @@ function waConfirmMoney_(n) { return String(Math.round(Number(n) || 0)).replace(
 /** The template's seven values, in order. Meta allows no line breaks in them. */
 function waConfirmValues_(o) {
   return [waTemplateValue_(o.name || 'গ্রাহক', 60), waTemplateValue_(o.orderId, 60),
-    waTemplateValue_((o.items || []).join('; '), 300), waTemplateValue_(o.size, 120),
+    waTemplateValue_((o.items || []).join('; '), 600), waTemplateValue_(o.size, 120),
     waConfirmMoney_(o.total), waConfirmMoney_(o.due),
     waTemplateValue_([o.address, o.district && String(o.address).indexOf(o.district) === -1 ? o.district : ''].filter(String).join(', '), 200)];
 }

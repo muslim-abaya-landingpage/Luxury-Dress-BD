@@ -252,7 +252,7 @@
   <script src="admin-fraud-modal.js?v=source"></script>
   <script src="admin-invoice.js?v=dcfc20ad99180e46"></script>
   <script src="admin-order-photo.js?v=20261229-3"></script>
-  <script src="admin-order-tools.js?v=20261230-bar1"></script>
+  <script src="admin-order-tools.js?v=20270101-type1"></script>
   <script>
     (function () {
       var esc = MaPanel.esc;
@@ -342,9 +342,14 @@
       }
       function renderItems(o) {
         var items = Array.isArray(o.items) && o.items.length ? o.items : ["(পণ্যের তথ্য নেই)"];
+        var cart = Array.isArray(o.cartItems) && o.cartItems.length === items.length ? o.cartItems : [];
+        var badge = window.MaOrderTools && MaOrderTools.typeBadge;
         var rows = items.map(function (raw, index) {
-          var it = splitItem(raw), size = sizeFor(o, index, items.length);
-          return '<tr><td><strong>' + esc(it.name) + '</strong>' + (size ? '<small>Size: ' + esc(size) + '</small>' : '') + '</td>' +
+          var it = splitItem(raw), c = cart[index] || {}, size = c.size || sizeFor(o, index, items.length);
+          // The type and the size get their own lines: take them off the name.
+          var inName = [c.productType, c.size].filter(Boolean).join(" · ");
+          if (inName) it.name = it.name.replace(" (" + inName + ")", "");
+          return '<tr><td><strong>' + esc(it.name) + '</strong>' + (badge ? badge(c.productType) : '') + (size ? '<small>Size: ' + esc(size) + '</small>' : '') + '</td>' +
             '<td class="wo-item-qty">' + (it.qty ? '× ' + esc(it.qty) : '—') + '</td>' +
             '<td class="wo-item-price">' + (it.price ? MaPanel.money(Number(it.price)) : '—') + '</td></tr>';
         }).join("");

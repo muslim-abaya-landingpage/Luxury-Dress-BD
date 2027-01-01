@@ -834,8 +834,9 @@ async function sendOrderPhotos(env, pairs) {
       const picked = orderLinePhoto(it, items[i].lineImage, images, colorImages);
       const link = it.id ? 'https://muslimabaya.com/product/' + encodeURIComponent(String(it.id)) : '';
       const caption = '🛍️ পণ্য ' + (i + 1) + '/' + items.length + '\n' + String(it.name || it.id || '').slice(0, 200) +
+        (it.productType ? '\nধরন: ' + String(it.productType).slice(0, 80) : '') +
         (it.color ? '\nরং: ' + it.color : '') + (it.size ? '\nসাইজ: ' + String(it.size).slice(0, 200) : '') +
-        '\nপরিমাণ: ' + (Number(it.qty) || 1) + (picked.url && !picked.exact ? '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি' : '') + (link ? '\n' + link : '');
+        '\nপরিমাণ: ' + (Number(it.qty) || 1) + (Number(it.price) > 0 ? '\nদাম: ৳' + Math.round(Number(it.price)) : '') + (picked.url && !picked.exact ? '\n⚠️ এই রঙের আলাদা ছবি নেই, এটি পণ্যের মূল ছবি' : '') + (link ? '\n' + link : '');
       const photo = picked.url;
       let ok = false;
       if (photo) ok = !!(await tgSendImage(api, env.TELEGRAM_CHAT_ID, photo, caption));
@@ -857,7 +858,7 @@ export function orderSummary(row) {
   let sizes = '';
   try {
     const cart = JSON.parse(get('CartJSON') || '[]');
-    if (Array.isArray(cart)) sizes = cart.map((it) => String((it && it.size) || '').trim()).filter(Boolean).join(' | ');
+    if (Array.isArray(cart)) sizes = cart.map((it) => [it && it.productType, it && it.size].map((x) => String(x || '').trim()).filter(Boolean).join(' · ')).filter(Boolean).join(' | ');
   } catch (e) { sizes = ''; }
   const lines = ['নাম: ' + (row.name || get('Name')), 'ফোন: ' + (row.phone || get('Phone'))];
   const address = get('Address'), district = get('District') || get('Thana');
