@@ -771,7 +771,7 @@
         renderRows();
       });
       // Rows painted from the saved copy before admin-order-tools.js ran have no type badge yet.
-      if(!window.MaOrderTools)document.addEventListener("DOMContentLoaded",function(){if(all.length)renderRows();});
+      if(document.addEventListener)document.addEventListener("DOMContentLoaded",function(){if(all.length)renderRows();});
       document.getElementById("ordCategoryFilter").addEventListener("change",function(e){categoryFilter=e.target.value;renderRows();});
       document.getElementById("ordProductFilter").addEventListener("change",function(e){productFilter=e.target.value;renderRows();});
       document.getElementById("ordPriorityFilter").addEventListener("change", function(e){ priorityFilter=e.target.value; renderRows(); });
